@@ -18,6 +18,7 @@ const Hive = preload("res://world/hive.gd")
 var hive = Hive.new()
 const Commanders = preload("res://world/commanders.gd")
 var command = Commanders.new()
+var wyrm = preload("res://world/wyrm.gd").new()
 var signatures = Gear.Signature.new()
 var specialists = preload("res://world/specialists.gd").new()
 var traits = Gear.Affix.new()
@@ -371,6 +372,7 @@ func launch():
 	pending_story = false
 	command.begin(self)
 	meteor.reset()
+	wyrm.reset()
 	fractures.begin(self)
 	specialists.reset()
 	field.convoy.deploy(self)
@@ -646,6 +648,8 @@ func pulse():
 	if (school.active and school.stage<3) or fleet.ending or (drill.active and drill.duel<0) or not flying or dock or pulse_charge < pulse_cost:
 		return
 	field.battery.pulse(self)
+	if wyrm.active:
+		wyrm.interrupt()
 	if hive.active:
 		hive.pincers.interrupt(self)
 	pulse_charge = 0
@@ -821,6 +825,8 @@ func destroy(e):
 		frontier.count(self)
 	if e.kind in ["officer","auxiliary"]:
 		command.down(self,e)
+	if e.kind=="wyrm":
+		wyrm.down(self,e)
 	if e.kind=="specialist":
 		specialists.down(self,e)
 	if e.kind=="hive":
@@ -974,6 +980,8 @@ func pursuit(e,aim,speed):
 			shoot(e.pos,Vector2.DOWN.rotated(aim+.42*e.side)*234,12,true,false,"seeker")
 
 func move_enemy(e,dt):
+	if e.kind=="wyrm":
+		return
 	if e.has("squad"):
 		if e.hp>0 and e.pos.y<860 and e.pos.distance_to(pilot)<e.radius+11:
 			damage(19,e.pos-pilot)
@@ -1083,6 +1091,8 @@ func strike(e,amount,channel=Logbook.GUN,socket=-2):
 		amount = vault.adjust(e,amount)
 		if amount<=0:
 			return
+	elif e.kind=="wyrm" and e.node==0:
+		amount *= 1.0-.01*wyrm.armor()
 	elif e.kind=="officer":
 		amount = command.guard(amount)
 	elif e.kind=="hive":
@@ -1293,6 +1303,8 @@ func step(dt):
 		field.tick(self,dt)
 		flyover.ambience(self,dt)
 		meteor.tick(self,dt)
+		if wyrm.active:
+			wyrm.tick(self,dt)
 		if secret:
 			vault.claim(self,dt)
 		special.tick(self,dt)
@@ -1348,7 +1360,9 @@ func step(dt):
 		if wave==Routes.BOSS_WAVE:
 			finish(true)
 		elif leg_time>=duration():
-			if story.active and wave in [2,4]:
+			if wyrm.eligible(self):
+				wyrm.start(self)
+			elif story.active and wave in [2,4]:
 				story.begin_operation(self)
 			else:
 				start_wave(wave+1)
@@ -1409,7 +1423,10 @@ func battlefield():
 		fleet.counter.draw(self)
 	fleet.links(self)
 	squadrons.signals(self)
+	wyrm.draw(self)
 	for e in enemies:
+		if e.kind=="wyrm":
+			continue
 		if e.has("deck") or e.has("vault") or e.kind in ["officer","auxiliary"]:
 			continue
 		if e.kind=="specialist":

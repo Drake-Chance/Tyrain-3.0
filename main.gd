@@ -1112,6 +1112,8 @@ func hud():
 		var goal = 6 if hunt_key else Field.QUOTA[sector]
 		middle(684,31,"%s   /   %d of %d     •     %ds"%[target,mini(field.progress,goal),goal,maxi(0,ceili(Field.RAID_TIME-elapsed))],17,Field.AMBER,true)
 		meter(460,46,448,elapsed/Field.RAID_TIME,GREEN if field.cleared else Field.AMBER,7)
+	elif wyrm.active:
+		wyrm.hud(self)
 	elif rivals.active:
 		rivals.hud(self)
 	elif gauntlet.choice:
@@ -1145,13 +1147,14 @@ func hud():
 			middle(684,31,"%s     /     %02d   %s"%[route_name,wave,leg_name()],17,ICE,true)
 		for i in 6:
 			meter(460+i*76,45,68,1 if i+1<wave else leg_time/duration() if i+1==wave else 0,c,6)
-	if field.dread.active and not field.dread.missed and not field.dread.prize and not fleet.ending and commander<0 and not rivals.active:
+	var free_line = not wyrm.active and not fleet.ending and commander<0 and not rivals.active
+	if free_line and field.dread.active and not field.dread.missed and not field.dread.prize:
 		field.dread.hud(self)
-	elif meteor.live and not fleet.ending and commander<0 and not rivals.active:
+	elif free_line and meteor.live:
 		meteor.hud(self)
-	elif command.rank and not fleet.ending and commander<0 and not rivals.active:
+	elif free_line and command.rank:
 		middle(684,73,"%d / 2 COMMANDERS    •    %s"%[mini(command.defeated,2),Gear.Signature.NAMES[sector].to_upper()],14,GREEN if command.defeated>=2 else ORANGE,true)
-	elif not fleet.ending and commander<0 and not rivals.active and not field.convoy.groups.is_empty():
+	elif free_line and not field.convoy.groups.is_empty():
 		field.convoy.hud(self)
 	label(987,33,"PULSE",14,GREEN if pulse_charge==pulse_cost else DIM,true)
 	meter(1057,24,132,float(pulse_charge)/pulse_cost,GREEN,7)

@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 47
+# Tyrain 3.0 · Windows Playtest 48
 
 [Download the latest Windows x64 build](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip) · [Previous builds](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
@@ -17,6 +17,16 @@ Start in the Kestrel and unlock three more ships in a single-player scrolling sh
 | 1 · The Rift | Orbital stations, a jungle river delta and crossing squadrons | Warden fires sweeping fans |
 | 2 · Ember Fault | Volcanic canyons, a geothermal foundry and diving wings | Furnace splits its fire around you |
 | 3 · Neon Reach | Neon rooftops, flooded streets and rail batteries | Archon launches rotating rings |
+
+## Hunt the Glasswyrm
+
+A sixteen-segment creature crosses your path after wave five in standard **Veteran** and **Ace** sectors, and in **Overrun** at any difficulty. You have 25 seconds. If it escapes, your flight continues into the meteor belt.
+
+* The amber eye is the head. Each green heart blocks 21% of damage to the head and fires its own torpedo.
+* Move away from the red target and the line leading to it. The beam leaves a second blast at the marked spot. Wait for the ring to clear before returning. A pulse can interrupt the attack.
+* Kill the head for one spore. Break all three hearts first and finish the head in time to earn a pinned living relic as well.
+
+The Rift awards **Tidal Borealis**, Ember Fault awards **Feral Sunspore** and Neon Reach awards **Tidal Duskthorn**. Relics start at level 7, gain one level on Ace and one for every two Overrun ranks, up to level 10. A full inventory sends the relic to storage for later delivery.
 
 ## See where your bonuses come from
 

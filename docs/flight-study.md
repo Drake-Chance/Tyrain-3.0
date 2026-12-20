@@ -298,3 +298,20 @@ Run `godot --headless --script tests/claws_flights.gd` for twelve scripted fight
 | Ace | Shrike with Sunrail | Win in 59s | Razor in 66s |
 
 Originally, guided weapons targeted the extended claws first and all six pilots ignoring the bonus earned both cuts. Now direct aim matters. All six runs targeting the claws severed both, and none of the six runs focused on the eyes did. Earning the graft also requires surviving the rest of the encounter. The two Ace losses illustrate the extra exposure. These single-seed simulations do not measure player win rates.
+
+## Glasswyrm and equipment choices
+
+Run `godot --headless --script tests/wyrm_flights.gd -- all` to compare five level-10 loadouts across three sectors and three strategies. These 90 deterministic sessions start at the encounter with full hull. Each uses the same seed. The stationary pilot relies on automatic fire. Both active pilots steer, use charged attacks, pulse and wing commands. Only the order in which they target the head and hearts differs.
+
+| Encounter | Strategy | Relic | Spore only | Wyrm escaped | Pilot lost |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Veteran | Stationary | 4 | 0 | 0 | 11 |
+| Veteran | Head first | 0 | 12 | 3 | 0 |
+| Veteran | Hearts first | 13 | 0 | 2 | 0 |
+| Ace, Overrun V | Stationary | 0 | 0 | 0 | 15 |
+| Ace, Overrun V | Head first | 0 | 11 | 0 | 4 |
+| Ace, Overrun V | Hearts first | 12 | 0 | 3 | 0 |
+
+All three stationary living builds defeated the Veteran creature. To isolate how much their own repairs mattered, run `godot --headless --script tests/wyrm_repairs.gd`. This restores the pre-heal hull value immediately after living critical-hit and kill effects. The unchanged build finished The Rift with 93 hull and Neon Reach with 127. Removing those repairs left 74 and 90 respectively. In Ember Fault the living pilot won with 13 hull. Without the repairs it lost after 8.5 seconds. Gear and targeting both affect this result. These runs cover one set of rolls and begin with no damage from the first five waves.
+
+The moving eyes and armor share a curve sampled by distance. Overlapping plates, jaws and fins use local meshes. The shape between the eyes lets shots through. Check the beam, delayed blast and sight lines at full speed using `tests/wyrm_art.gd` for reference frames.

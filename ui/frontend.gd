@@ -680,6 +680,9 @@ func routes():
 			poly([x+197,729,x+219,729,x+208,740],c)
 		if not chosen:
 			draw_rect(r,Color("020a1526"))
+	if (rank or pilot.difficulty>=2) and not (secret_page or vault_page or hunts):
+		var drop = pilot.Gear.Bio.HYBRIDS[selection]
+		middle(720,764,"Glasswyrm after wave 5    /    Break all three hearts first for "+drop,17,pilot.Gear.Bio.BIO,true)
 	var locked = (secret_page and not pilot.gear.maps[selection]) or (vault_page and not pilot.gear.vaults[selection])
 	var switch_text = "Secret missions" if vault_page else "Main sectors" if secret_page else "Secret missions    %d / 3"%pilot.gear.maps.count(true)
 	button(SWITCH,switch_text+("   [RB]" if pilot.controls.pad else "   [Tab]"))

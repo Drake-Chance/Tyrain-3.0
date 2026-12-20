@@ -294,6 +294,7 @@ func test_all():
 	test_terrain(path)
 	test_claws(path)
 	test_manual(path)
+	test_wyrm(path)
 	DirAccess.remove_absolute(game.options.path)
 	DirAccess.remove_absolute(path)
 	print(checks-failures," of ",checks," checks passed")
@@ -5444,4 +5445,103 @@ func test_manual(path):
 	check(game.flying and game.dock and lab.shown and not game.drill.active,"Disable loans during flight")
 	press(KEY_ESCAPE)
 	press(KEY_ESCAPE)
+	game.finish(false)
+
+func approach_wyrm(level,zone=0,rank=0):
+	game.gear = Gear.new()
+	game.gear.initial()
+	game.front.hide()
+	game.options.values.difficulty = level
+	game.sector = zone
+	game.command.pending = rank
+	game.launch()
+	game.start_wave(5)
+	game.beat = 8
+	game.leg_time = game.duration()
+	game.enemies.clear()
+	game.step(1./60)
+	return game.wyrm
+
+func test_wyrm(path):
+	for level in [0,1]:
+		var w = approach_wyrm(level)
+		check(not w.active and game.wave==6,"Ordinary Pilot and Cadet still go straight to mining")
+		game.finish(false)
+	var serpent = approach_wyrm(0,0,1)
+	check(serpent.active and serpent.organs.size()==4,"All Overrun ranks include the serpent")
+	var core = serpent.organs[0]
+	serpent.timer = 2
+	serpent.tick(game,.01)
+	var hp = core.hp
+	game.strike(core,100)
+	check(serpent.armor()==63 and is_equal_approx(float(core.hp),float(hp)-37),"Every heart removes 21 percent of head damage")
+	game.strike(core,999999)
+	check(serpent.defeated and not serpent.active and not serpent.prize and game.gear.spores==1,"Head rush earns a spore alone")
+	check(game.enemies.is_empty() and not serpent.eligible(game),"All segments leave when the head dies")
+	game.step(1./60)
+	check(game.wave==6,"No extra Glasswyrm after a kill")
+	game.finish(false)
+	for zone in 3:
+		var w = approach_wyrm(2,zone)
+		check(w.active and not w.defeated and w.broken==0 and w.timer==0,"Fresh wyrm for each flight")
+		for k in 8:
+			w.timer = 3.+2.3*k
+			w.pose(game,.02)
+			for n in 4:
+				check(w.organs[n].pos==w.skeleton[w.NODES[n]],"Contact follows eye on path")
+			for n in range(1,w.LENGTH):
+				var d = w.skeleton[n].distance_to(w.skeleton[n-1])
+				check(d>41 and d<51,"Joined body spacing on turns")
+		w.timer = 3.
+		w.pose(game,.01)
+		for n in [2,3,1]:
+			var heart = w.organs[n]
+			var was = w.armor()
+			game.strike(heart,999999)
+			check(heart.hp<=0 and w.armor()==was-21 and not w.prize,"Heart destroyed, no early reward")
+		check(w.broken==3 and w.armor()==0,"Exposed head")
+		if zone==2:
+			while game.gear.free_slot()>=0:
+				game.gear.collect(game.gear.roll(0,1,0))
+		game.strike(w.organs[0],999999)
+		var prize = w.prize
+		check(prize and prize.level==7 and prize.locked and prize.strain==(1 if zone==1 else 2),"Pinned evolved living relic")
+		check(prize and game.gear.title(prize)==Gear.Bio.HYBRIDS[zone],"Sector-specific hybrid identity")
+		check(game.gear.spores==1 and (game.gear.locate(prize)>=0 if zone!=2 else prize in game.gear.pending_rewards),"Full cargo keeps the living relic in delivery")
+		game.finish(false)
+		var loadback = Gear.new()
+		check(loadback.restore(path) and (prize in loadback.cargo or prize in loadback.reserve or prize in loadback.pending_rewards),"Evolved relic loads after defeat")
+	var w = approach_wyrm(3,0,5)
+	w.timer = w.next-.6
+	w.tick(game,.01)
+	check(w.organs[0].aim==game.pilot and not w.breath,"Breath warning tracks the marked point")
+	game.pulse()
+	check(not w.organs[0].aim and w.next>w.timer+2,"Pulse cancels a warning")
+	w.timer = w.next-.41
+	w.tick(game,.01)
+	game.immune = 0
+	var total = game.shield+game.hull
+	w.tick(game,.42)
+	check(w.breath>0 and w.blast>0 and game.shield+game.hull<total,"Staying in the beam takes damage")
+	game.pulse_charge = game.pulse_cost
+	game.pulse()
+	check(w.breath==0 and w.blast==0,"Pulse cancels breath and delayed blast")
+	game.hull = game.stats[5]
+	game.shield = game.stats[4]
+	w.timer = w.next-.4
+	w.tick(game,.01)
+	var aim = w.organs[0].aim
+	game.pilot = aim+Vector2(180,0)
+	game.immune = 0
+	total = game.hull+game.shield
+	w.tick(game,.42)
+	check(game.hull+game.shield==total and w.blast>0,"Sidestep a beam")
+	game.pilot = aim
+	w.tick(game,w.DELAY+.02)
+	check(game.hull+game.shield<total and w.blast<=0,"Returning too soon risks the blast")
+	w.timer = w.TIME
+	w.tick(game,.01)
+	check(not w.active and not w.defeated and not w.prize and game.enemies.is_empty(),"Timed escape retires the complete body")
+	game.step(.01)
+	check(game.wave==6,"Escape continues into the meteor belt")
 	game.finish(false)
