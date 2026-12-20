@@ -14,6 +14,7 @@ var stage_id = 1
 var samples = [0.0,0.0]
 var razor_trial = -1
 var next_round = .0
+var lab
 var planning = false
 var shipyard = false
 var duel = -1
@@ -115,6 +116,12 @@ func change_level(game,stage):
 	game.launch()
 	if shipyard and game.set_power.kind>=0:
 		game.charged.reserve = game.charged.MAXIMUM
+	if lab and lab.section==lab.SET and lab.index==lab.Powers.ROOT:
+		game.hull = maxf(1.0,game.hull-24)
+	if lab and lab.section==lab.CHIP and lab.index==3:
+		game.hull = maxf(1.0,game.hull-40)
+		for i in 5:
+			game.drops.append({"pos":Vector2(170+270*i,143),"power":"repair"})
 	game.field.planes.clear()
 	game.field.targets.clear()
 	game.toast_time = 0
@@ -151,7 +158,10 @@ func stop(game):
 	elif shipyard:
 		shipyard = false
 		airframe = -1
-		if razor_trial>=0:
+		if lab:
+			lab = null
+			game.loadout.show()
+		elif razor_trial>=0:
 			game.front.open(game.Frontend.Page.HIVE)
 			game.front.selection = razor_trial
 			razor_trial = -1
@@ -187,7 +197,9 @@ func tick(game,dt):
 	if duel>=0:
 		game.special.tick(game,dt)
 		return
-	if razor_trial>=0:
+	if lab:
+		game.special.tick(game,dt)
+	if razor_trial>=0 or (lab and lab.incoming()):
 		game.immune = 2
 		if game.elapsed>=next_round:
 			next_round += 2.6
@@ -240,6 +252,9 @@ func hud(game):
 	game.right(1082,48,"%.1f DPS"%rate,21,game.GREEN,true)
 	game.button(RETURN,"Return    [Start]" if game.controls.pad else "Return    [Esc]" if airframe>=0 else "Back to foundry    [Esc]",true)
 	game.box(0,854,1440,46,game.INK)
+	if lab:
+		lab.trial_hud(game)
+		return
 	if razor_trial>=0:
 		var button = "LT" if game.controls.pad else game.keys.name(5)
 		game.caption(41,884,"RAZOR    /    Dash through the pink rounds    ["+button+"]",19,game.SILVER)

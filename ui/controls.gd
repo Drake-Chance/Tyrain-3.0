@@ -207,8 +207,12 @@ func button_press(index,down):
 		send({JOY_BUTTON_A:KEY_ENTER,JOY_BUTTON_START:KEY_ENTER,JOY_BUTTON_B:KEY_ESCAPE}.get(index,0))
 	elif game.comparison.visible:
 		send({JOY_BUTTON_A:KEY_E,JOY_BUTTON_B:KEY_ESCAPE,JOY_BUTTON_X:KEY_R,JOY_BUTTON_Y:KEY_TAB}.get(index,0))
+	elif game.loadout.visible and game.loadout.synergies.shown:
+		send({JOY_BUTTON_A:KEY_ENTER,JOY_BUTTON_B:KEY_ESCAPE,JOY_BUTTON_X:KEY_R,JOY_BUTTON_LEFT_SHOULDER:KEY_LEFT,JOY_BUTTON_RIGHT_SHOULDER:KEY_RIGHT,RT:KEY_ESCAPE}.get(index,0))
 	elif game.loadout.visible and game.loadout.planner.shown:
 		send({JOY_BUTTON_A:KEY_ENTER,JOY_BUTTON_B:KEY_ESCAPE,JOY_BUTTON_X:KEY_R,JOY_BUTTON_Y:KEY_SPACE,LT:KEY_Q}.get(index,0))
+	elif game.loadout.visible and index==RT and not game.loadout.links.shown:
+		send(KEY_INSERT)
 	elif game.loadout.visible and index==LT and not game.loadout.links.shown:
 		send(KEY_Q)
 	elif game.loadout.visible and game.loadout.page==0 and index==JOY_BUTTON_LEFT_STICK and not game.loadout.links.shown:

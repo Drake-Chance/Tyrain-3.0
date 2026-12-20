@@ -349,7 +349,7 @@ func dispatch_input(event):
 			if event.button_index==MOUSE_BUTTON_MIDDLE:
 				support.command(self,2)
 				return
-			if (not drill.active or drill.airframe>=0) and event.button_index==MOUSE_BUTTON_LEFT and support.click(self,event.position):
+			if (not drill.active or (drill.airframe>=0 and not drill.lab and drill.razor_trial<0)) and event.button_index==MOUSE_BUTTON_LEFT and support.click(self,event.position):
 				return
 	if flying and not dock and not school.active and not front.visible:
 		if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_SPACE:
@@ -368,7 +368,9 @@ func dispatch_input(event):
 			elif not drill.comparison_mode() and event.keycode in [KEY_1,KEY_2,KEY_3,KEY_4]:
 				drill.change_level(self,event.keycode-KEY_1)
 		elif event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
-			if drill.RETURN.has_point(event.position):
+			if drill.lab and drill.lab.section==drill.lab.CHIP and drill.lab.SKILL.has_point(event.position):
+				special.activate(self)
+			elif drill.RETURN.has_point(event.position):
 				drill.stop(self)
 			elif drill.comparison_mode():
 				for i in 2:
@@ -504,6 +506,10 @@ func dispatch_input(event):
 					open_secrets()
 				else:
 					field_loot.inspect(self)
+			KEY_S:
+				if dock:
+					open_builds()
+					loadout.synergies.open(loadout,true)
 			KEY_Q:
 				if dock:
 					open_builds()
@@ -541,6 +547,10 @@ func dispatch_input(event):
 				open_secrets()
 			elif (SECRET_SHIP if gear.maps[sector] else RETURN_SHIP).has_point(p):
 				change_view()
+		return
+	if event.pressed and event.button_index==MOUSE_BUTTON_LEFT and loadout.synergies.ENTRY.has_point(p):
+		open_builds()
+		loadout.synergies.open(loadout,true)
 		return
 	if event.pressed and not BULK.has_point(p):
 		if bulk:
@@ -716,9 +726,7 @@ func draw_brand():
 	if not recorder.session:
 		right(1195,51,"SCRAP",15,DIM,true)
 	line(1224,25,1224,65,LINE)
-	label(1260,51,"SOUND   " + ("OFF" if muted else "ON"),15,DIM,true)
-	for i in 4:
-		box(1366+i*6,53-[9,17,12,21][i],3,[9,17,12,21][i],STEEL if muted else GREEN)
+	button(loadout.synergies.ENTRY,"Synergies" if controls.pad else "Synergies  [S]")
 
 func draw_mount(index,hover):
 	var r = slot_rect(index)

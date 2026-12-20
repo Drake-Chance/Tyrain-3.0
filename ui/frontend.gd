@@ -69,7 +69,7 @@ const REFIT = [
 	["Level up","U","Every fitted part earns XP. Spend scrap to raise one level."],
 	["Mastery","U AT LEVEL 10","Choose a branch. The first choice is free. Test both with R."],
 	["Recover a chip","R THEN U","Remove a chip from a stored part without destroying the part."],
-	["Living tech","O THEN TAB","Try a Brood build. Two living parts hatch a swarm every eight kills."],
+	["Synergies","S","In outfitting, see what powers your ship. Try any bonus with R."],
 	["Pilot journal","P AT TITLE","Find the next mission, its unlock path and the rewards on offer."]
 ]
 const Intercepts = preload("res://ui/intercepts.gd")

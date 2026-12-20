@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 46
+# Tyrain 3.0 · Windows Playtest 47
 
 [Download the latest Windows x64 build](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip) · [Previous builds](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
@@ -17,6 +17,16 @@ Start in the Kestrel and unlock three more ships in a single-player scrolling sh
 | 1 · The Rift | Orbital stations, a jungle river delta and crossing squadrons | Warden fires sweeping fans |
 | 2 · Ember Fault | Volcanic canyons, a geothermal foundry and diving wings | Furnace splits its fire around you |
 | 3 · Neon Reach | Neon rooftops, flooded streets and rail batteries | Archon launches rotating rings |
+
+## See where your bonuses come from
+
+Choose **Synergies** at the top right of **Ship outfitting**, or press **S**. On a controller open Builds with **RB**, then use **RT**.
+
+* **Equipment sets** highlights the parts earning each bonus. See what is active, what needs more training and which pieces to keep. Press **Enter** to open that family in the Set planner.
+* **Chip powers** shows the six-chip specials and three-chip bonuses. **Enter** selects an available socket and the chip color when possible.
+* **Weapon links** shows which weapons contribute to each reaction. **Enter** suggests the missing color or opens the linked weapons. No chip is bought or moved until you install it.
+
+Try any of the fourteen bonuses with **R** or **X** while docked. The range lends you the right gear. Fire a fully charged shot for a set power, click the lower button for a chip special, or hit one enemy with both weapon colors. Use **Esc** or **Start** to return to your ship.
 
 ## Take both claws from the Empress
 

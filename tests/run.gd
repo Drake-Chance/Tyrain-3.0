@@ -293,6 +293,7 @@ func test_all():
 	test_planner(path)
 	test_terrain(path)
 	test_claws(path)
+	test_manual(path)
 	DirAccess.remove_absolute(game.options.path)
 	DirAccess.remove_absolute(path)
 	print(checks-failures," of ",checks," checks passed")
@@ -5344,3 +5345,103 @@ func test_claws(path):
 		press(KEY_ESCAPE)
 		check(game.front.visible and game.front.page==game.Frontend.Page.HIVE and game.front.selection==choice and game.gear==inv,"Restore selected Hive sample")
 	check(before_trial==FileAccess.get_file_as_bytes(path),"Razor test never modifies pilot save")
+
+func test_manual(path):
+	game.gear = Gear.new()
+	var inv = game.gear
+	inv.initial()
+	game.front.hide()
+	game.dock = true
+	game.flying = false
+	game.hive.pending = false
+	game.selected = 0
+	game.auto_fire = true
+	game.refresh()
+	game.persist()
+	var before = FileAccess.get_file_as_bytes(path)
+	var original = (inv.equipped+inv.supports).duplicate(true)
+	var menu = game.loadout
+	var lab = menu.synergies
+	mouse(lab.ENTRY.get_center(),true)
+	check(menu.visible and lab.shown and lab.index==0 and lab.totals==[6,0,0,0],"Fitted Glacier on outfitting entry")
+	check(lab.trained==[0,0,0,0] and lab.member(2) and not lab.member(0),"Starting six are fitted but not trained")
+	for mode in 3:
+		mouse(lab.tab(mode).get_center(),true)
+		check(lab.section==mode,"Switch synergy tab by mouse")
+		for index in lab.TITLES[mode].size():
+			mouse(lab.row(index).get_center(),true)
+			check(lab.index==index and lab.section==mode,"Select trial by mouse")
+			mouse(lab.TRY.get_center(),true)
+			check(game.drill.lab==lab and game.drill.active and not menu.visible and game.gear!=inv,"Trial isolates ship")
+			match mode:
+				lab.SET:
+					check(game.set_power.kind==index and game.charged.reserve==3,"Full set charge")
+					press(KEY_SPACE)
+				lab.CHIP:
+					check(game.special.kind==index,"Loaned matching chips")
+					mouse(lab.SKILL.get_center(),true)
+					check(game.special.active==index and game.special.cooldown>0,"Special button overrides hidden wing command")
+				lab.LINK:
+					check(game.reactions.enabled and lab.Links.matches(game.reactions.socket,index),"Loaned link ready")
+			for i in 180:
+				game.step(1.0/60)
+			if mode==lab.SET:
+				check(game.set_power.calls==1,"Loaned set activates")
+				if index==lab.Powers.ROOT:
+					check(game.set_power.healed>0,"Bloodroot can show healing on the damaged test ship")
+				if index==lab.Powers.ICE:
+					check(game.set_power.stops>0,"Ice wall catches practice rounds")
+			elif mode==lab.CHIP:
+				check(game.special.cooldown<26,"Trial advances special")
+				if index==3:
+					check(game.drops.is_empty() and game.hull==game.stats[5],"Recover hull and pull in practice items")
+			else:
+				check(game.reactions.counts[index]>0,"Trigger weapon link %d in practice"%index)
+			press(KEY_ESCAPE)
+			check(not game.drill.lab and menu.visible and lab.shown and lab.index==index and lab.section==mode,"Same synergy selected on return")
+			check(game.gear==inv and (inv.equipped+inv.supports)==original and inv.builds.stock==[1,1,1,1],"Keep items and stock")
+	press(KEY_ESCAPE)
+	check(not menu.visible,"Esc returns directly to outfitting")
+	check(before==FileAccess.get_file_as_bytes(path),"All synergy trials leave save unchanged")
+	press(KEY_S)
+	press(KEY_DOWN)
+	press(KEY_ENTER)
+	check(menu.planner.shown and menu.planner.family==1 and menu.planner.swaps==6,"Plan an owned Kiln build")
+	press(KEY_ESCAPE)
+	press(KEY_ESCAPE)
+	press(KEY_S)
+	press(KEY_2)
+	press(KEY_UP)
+	press(KEY_ENTER)
+	check(not lab.shown and menu.page==0 and menu.chip==3,"Select desired chips without spending")
+	press(KEY_ESCAPE)
+	inv.equipped[0].level = 4
+	inv.equipped[1].level = 4
+	inv.equipped[0].chip = 0
+	inv.equipped[3].chip = 1
+	game.refresh()
+	tap(JOY_BUTTON_RIGHT_SHOULDER)
+	axis(JOY_AXIS_TRIGGER_RIGHT,1)
+	axis(JOY_AXIS_TRIGGER_RIGHT,0)
+	check(menu.visible and lab.shown and not lab.direct,"Builds to Synergies by trigger")
+	tap(JOY_BUTTON_LEFT_SHOULDER)
+	check(lab.section==lab.LINK and lab.index==0 and lab.count(0)==1 and not lab.member(3),"Only weapon sockets count for links")
+	tap(JOY_BUTTON_A)
+	check(not lab.shown and menu.mount==1 and menu.chip==1,"Suggest open weapon and missing color")
+	check(inv.builds.stock==[1,1,1,1] and not inv.equipped[1].has("chip"),"Suggestion makes no purchase")
+	press(KEY_ENTER)
+	press(KEY_INSERT)
+	press(KEY_3)
+	check(lab.count(0)==2,"Two distinct weapon colors")
+	press(KEY_ENTER)
+	check(menu.links.shown and menu.links.index==0,"Inspect active link")
+	press(KEY_ESCAPE)
+	press(KEY_ESCAPE)
+	game.launch()
+	press(KEY_I)
+	press(KEY_S)
+	press(KEY_R)
+	check(game.flying and game.dock and lab.shown and not game.drill.active,"Disable loans during flight")
+	press(KEY_ESCAPE)
+	press(KEY_ESCAPE)
+	game.finish(false)
