@@ -1,6 +1,6 @@
-# Tyrain 3.0 · Windows Playtest 63
+# Tyrain 3.0 · Windows Playtest 64
 
-**[Download for Windows x64](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip)** · [Watch the opening run](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/feedback-flight.mp4) · [Listen to five flight themes](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/flight-score.mp3) · [Equipment and combat video](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/living-flight.mp4) · [First flight video](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/first-flight.mp4) · [Previous releases](https://github.com/Drake-Chance/Tyrain-3.0/releases)
+**[Download for Windows x64](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip)** · [Watch the opening run](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/feedback-flight.mp4) · [Download the music kit](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/Tyrain-Music-Kit.zip) · [Listen to five flight themes](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/flight-score.mp3) · [Equipment and combat video](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/living-flight.mp4) · [First flight video](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/first-flight.mp4) · [Previous releases](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
 Fly a Kestrel through a jungle river delta, a volcanic foundry and the flooded streets of Neon Reach. Hunt the ships above you and destroy installations below to uncover secret missions. Your eleven pieces of equipment gain experience as you fly. Swap one in midair or grow an entire ship of living parts.
 
@@ -833,12 +833,22 @@ The three secret sorties have their own FM pieces. Listen for the descending war
 
 ### Play your music in a mission
 
+[Download the music kit](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/Tyrain-Music-Kit.zip) for five editable multitrack MIDI scores, ten drum hits, ten instrument samples and a timing sheet. Import the MIDI in your music software and export a song as audio. The game's original arrangements and synthesized samples are included.
+
 1. From the title screen press **J**. Choose a song by its destination. Try **Updraft** for The Rift.
 2. Press **C** for **Your music**, then drag one Ogg Vorbis, MP3 or WAV file onto the window. The preview loops on that slot while you work. Choose a file between 2 seconds and 15 minutes, up to 64 MiB.
 3. Press **J** to return to the title and fly. A dropped draft stays active until you quit. Keep the source file available while playing.
 4. To keep it across launches, press **K** on the music page. This saves a named copy to your personal Music folder. If a song already occupies that slot, use **O** to open the folder and move the previous copy first.
 
 **I** compares the built-in and local versions for this session. **Delete** forgets a temporary draft without deleting any files. **U** rescans the folders after a change. Use Left and Right to change the destination. Song choices leave your pilot save alone.
+
+**Loop & volume** opens with **L** when a local song is playing on the Your music page. Play the intro once and repeat from a point you choose.
+
+* Click the timeline or press **P** to mark the playback position. Left and Right adjust the marker by 100 ms, or by 10 ms with Shift and 1 ms with Ctrl. The final second is reserved for playback.
+* **T** previews the transition from the ending to your marker. Up and Down change this song by 1 dB at a time, from −18 to +6 dB. **Home** restores the default volume and loops the entire song.
+* **K** keeps a draft and its mix. **S** saves a mix for a song already in your library. The game writes settings to `Music/Mix` in your user folder. The source audio stays intact. **Esc** returns to the song page.
+
+![Choosing an intro length and a volume in the jukebox](docs/gallery/loop-editor.png)
 
 You can also put named files in the `Music` folder next to `Tyrain.exe` or in `%APPDATA%\Godot\app_userdata\Tyrain 3.0\Music`. For example, `updraft.ogg` changes the music in The Rift. The game tries your active draft first, then your personal folder, then the folder next to the executable. Within a folder the order is Ogg Vorbis, MP3, WAV. Invalid replacements fall back to the built-in score.
 
@@ -855,7 +865,7 @@ You can also put named files in the `Music` folder next to `Tyrain.exe` or in `%
 
 ## Develop
 
-Run `godot --audio-driver Dummy --script tests/music_mix.gd` with a display to check song transitions. Run `godot --audio-driver Dummy --script tests/warnings.gd` to check the three audio buses, signal priority, near misses and weapon voices. Run `python3 tools/score_sampler.py` to rebuild the short music preview. Run `python3 tests/audio.py --playback` with a display, FFmpeg, NumPy and Godot to verify the built-in audio and exercise local Ogg, MP3 and WAV playback, repeat and scene transitions.
+Run `godot --audio-driver Dummy --script tests/music_mix.gd` with a display to check song transitions. Run `godot --audio-driver Dummy --script tests/warnings.gd` to check the three audio buses, signal priority, near misses and weapon voices. Run `python3 tools/music_kit.py` with Mido 1.3, NumPy and SciPy to export the editable arrangements. Run `python3 tools/score_sampler.py` to rebuild the short music preview. Run `python3 tests/audio.py --playback` with a display, FFmpeg, NumPy and Godot to verify the built-in audio and exercise local Ogg, MP3 and WAV playback, repeat and scene transitions.
 
 The source lives on `main`. Windows releases link to a ZIP on the separate `playtests/windows` branch. To download only the current source and the game assets, use a shallow checkout.
 
@@ -897,4 +907,4 @@ python3 tools/package.py
 
 For a local Linux x86-64 build, run `./exports/linux/Tyrain.x86_64` after export.
 
-For a new playtest, match both Windows version fields in `export_presets.cfg` to the four version numbers in `project.godot`. For example, `0.1.0-prototype.63` uses `0.1.0.63`. The packaging script checks the embedded name, version and export headers and creates `exports/windows/Tyrain-Windows-x64.zip`. Include GODOT-NOTICES.txt when distributing the builds. It includes the SIL Open Font License notices for Rajdhani and Exo 2.
+For a new playtest, match both Windows version fields in `export_presets.cfg` to the four version numbers in `project.godot`. For example, `0.1.0-prototype.64` uses `0.1.0.64`. The packaging script checks the embedded name, version and export headers and creates `exports/windows/Tyrain-Windows-x64.zip`. Include GODOT-NOTICES.txt when distributing the builds. It includes the SIL Open Font License notices for Rajdhani and Exo 2.

@@ -368,6 +368,20 @@ func test_local_music(path):
 		check(player.stream.loop_end==48000 and player.stream.loop_mode==AudioStreamWAV.LOOP_FORWARD,"Loop the full WAV")
 	mouse(j.LIBRARY.get_center(),true)
 	check(j.personal,"Open personal music page")
+	mouse(j.REPEAT.get_center(),true)
+	check(j.editor.opened and bank.mix.intro(bank,1)==0,"Personal mixes default to a full loop")
+	mouse(j.editor.TIMELINE.get_center(),true)
+	check(player.stream.loop_begin==24000 and bank.mix.intro(bank,1)==1500,"The midpoint of a three second WAV is frame 24000")
+	press(KEY_RIGHT)
+	mouse(j.editor.QUIETER.get_center(),true)
+	check(player.stream.loop_begin==25600 and bank.mix.trim(bank,1)==-1,"Move loop start by 100ms and reduce only this song")
+	j.position = 2.985
+	press(KEY_P)
+	check(bank.mix.intro(bank,1)==2000,"Allow at least one second to loop")
+	press(KEY_HOME)
+	check(player.stream.loop_begin==0 and bank.mix.trim(bank,1)==0,"Reset mix defaults")
+	press(KEY_ESCAPE)
+	check(j.personal and not j.editor.opened,"Back out of editor to the current song")
 	press(KEY_SPACE)
 	mouse(j.ORIGINAL.get_center(),true)
 	check(not j.paused and not bank.enabled(1) and player.stream==score.TRACKS[1],"Switch to built-in track while paused")
@@ -408,17 +422,53 @@ func test_local_music(path):
 	press(KEY_U)
 	check(bank.source(1)=="" and player.stream==score.TRACKS[1],"Removing override restores the score")
 	game.get_window().files_dropped.emit(PackedStringArray([draft]))
-	mouse(j.KEEP.get_center(),true)
+	press(KEY_L)
+	j.position = 1.178
+	press(KEY_P)
+	var event = InputEventKey.new()
+	event.keycode = KEY_RIGHT
+	event.pressed = true
+	event.shift_pressed = true
+	game._input(event)
+	event.shift_pressed = false
+	event.ctrl_pressed = true
+	game._input(event)
+	check(bank.mix.intro(bank,1)==1189 and player.stream.loop_begin==19024,"Fine adjustments place the loop at the expected sample")
+	for i in 20:
+		press(KEY_DOWN)
+	check(bank.mix.trim(bank,1)==-18,"Limit local track attenuation")
+	for i in 26:
+		press(KEY_UP)
+	check(bank.mix.trim(bank,1)==6,"Limit local track boost")
+	press(KEY_DOWN)
+	mouse(j.editor.APPLY.get_center(),true)
 	var kept = bank.folder.path_join("updraft.wav")
 	check(not j.failed and bank.source(1)==kept and not bank.dropped.has(1),"Keep creates a named personal song")
 	check(FileAccess.get_file_as_bytes(kept)==bytes and player.stream.get_length()==6,"Personal song matches the original")
 	var next_launch = load("res://world/local_music.gd").new()
 	next_launch.folder = bank.folder
 	next_launch.setup(score.NAMES)
-	check(next_launch.resolve(1).get_length()==6,"Kept track is ready for the next launch")
+	var loaded = next_launch.resolve(1)
+	check(loaded.get_length()==6,"Kept track is ready for the next launch")
+	check(loaded.loop_begin==19024 and next_launch.mix.trim(next_launch,1)==5,"Loop and volume persist with the song")
+	press(KEY_HOME)
+	press(KEY_S)
+	check(not j.failed,"Save an updated mix separately")
+	press(KEY_L)
+	press(KEY_I)
+	check(score.players[1].stream==score.TRACKS[1] and score.song_level(1)==score.gain,"The built-in track is independent")
+	var mix_file = bank.mix.location(bank.folder,bank.stems[1])
+	var conflict = FileAccess.open(mix_file,FileAccess.WRITE)
+	conflict.store_string('{"artist":"other project"}')
+	conflict.close()
+	press(KEY_I)
+	press(KEY_L)
+	press(KEY_S)
+	check(j.failed and FileAccess.get_file_as_string(mix_file)=='{"artist":"other project"}',"Preserve unrelated files in the mix folder")
 	check(FileAccess.get_file_as_bytes(draft)==bytes,"Preview and forget never write to the dropped file")
 	press(KEY_J)
-	for file in [kept,draft,broken,too_short,bank.portable,bank.folder,base]:
+	check(not j.editor.opened and game.front.page==game.Frontend.Page.TITLE,"Return to title from the editor")
+	for file in [mix_file,mix_file.get_base_dir(),kept,draft,broken,too_short,bank.portable,bank.folder,base]:
 		check(DirAccess.remove_absolute(file)==OK,"Remove temporary test file")
 	bank.folder = original[0]
 	bank.portable = original[1]

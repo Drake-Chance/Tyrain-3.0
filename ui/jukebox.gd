@@ -19,6 +19,7 @@ var fx = false
 var repeat = false
 var paused = false
 var personal = false
+var editor = preload("res://ui/song_editor.gd").new()
 var note = ""
 var failed = false
 var position = 0.0
@@ -29,6 +30,7 @@ var listener = null
 func enter(game):
 	fx = false
 	personal = false
+	editor.opened = false
 	feedback("")
 	amplitude.resize(BARS)
 	amplitude.fill(0)
@@ -51,6 +53,7 @@ func detach():
 
 func exit(game):
 	detach()
+	editor.opened = false
 	game.stop_audio()
 	game.music.preview = -1
 	game.set_music()
@@ -76,6 +79,7 @@ func activate(game):
 
 func choose(game,id):
 	feedback("")
+	editor.opened = false
 	if fx:
 		effect = posmod(id,Score.EFFECTS.size())
 	else:
@@ -89,6 +93,7 @@ func feedback(message,bad=false):
 func receive(game,paths):
 	if fx:
 		return
+	editor.opened = false
 	personal = true
 	if paths.size()!=1:
 		feedback("Drop one audio file at a time.",true)
@@ -121,7 +126,10 @@ func adjust(game,action):
 				return
 			game.music.reload_track(track,stream)
 			activate(game)
-			feedback("Saved "+bank.source(track).get_file()+" in your Music folder. Your original file is untouched.")
+			if bank.mix.message:
+				feedback("Song kept. "+bank.mix.message,true)
+			else:
+				feedback("Saved "+bank.source(track).get_file()+" in your Music folder. Your original file is untouched.")
 			return
 		KEY_I:
 			if bank.source(track)=="":
@@ -158,7 +166,9 @@ func update(game,dt):
 		var player = game.music.players[track]
 		if player.playing:
 			var playhead = player.get_playback_position()
-			if not personal and not repeat and playhead+1.0<position:
+			# The shortest selectable loop is one second. Allow for several
+			# frames of latency between the audio and drawing threads.
+			if not personal and not repeat and playhead+.5<position:
 				choose(game,track+1)
 			else:
 				position = playhead
@@ -182,6 +192,8 @@ func columns():
 
 func input(c,event):
 	var game = c.pilot
+	if editor.input(self,c,event):
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var index = effect if fx else track
 		match event.keycode:
@@ -204,7 +216,9 @@ func input(c,event):
 			KEY_ENTER,KEY_KP_ENTER,KEY_SPACE:
 				transport(game)
 			KEY_L,KEY_H:
-				if not fx and not personal:
+				if personal:
+					editor.toggle(self,game)
+				elif not fx:
 					repeat = not repeat
 			KEY_UP,KEY_W:
 				choose(game,index-columns())
@@ -226,8 +240,11 @@ func input(c,event):
 			activate(game)
 		elif TRANSPORT.has_point(p):
 			transport(game)
-		elif REPEAT.has_point(p) and not fx and not personal:
-			repeat = not repeat
+		elif REPEAT.has_point(p) and not fx:
+			if personal:
+				editor.toggle(self,game)
+			else:
+				repeat = not repeat
 		elif not fx and LIBRARY.has_point(p):
 			personal = not personal
 		elif not fx and RESTART.has_point(p):
@@ -304,7 +321,9 @@ func draw(c):
 			c.box(x,190,8,100,Color("132b40"))
 			c.box(x,290-height,8,height,c.AQUA.lerp(c.ORANGE,amplitude[i]*amplitude[i]))
 			c.box(x,285-height,8,2,c.ICE)
-	if personal:
+	if editor.opened:
+		editor.draw(self,c,bank)
+	elif personal:
 		library(c,bank)
 	else:
 		draw_slots(c,game,bank)
@@ -313,7 +332,9 @@ func draw(c):
 	else:
 		c.button(LIBRARY,"Track list    [C]" if personal else "Your music    [C]",personal)
 		c.button(RESTART,"Restart    [R]")
-		if personal:
+		if editor.opened or personal and bank.enabled(track):
+			c.button(REPEAT,("Done" if editor.opened else "Loop & volume")+("   [Y]" if pad else "   [L]"),editor.opened)
+		elif personal:
 			c.middle(REPEAT.get_center().x,818,"Looping preview",17,c.SILVER,true)
 		else:
 			c.button(REPEAT,("Repeat one" if repeat else "Play all")+("    [Y]" if pad else "    [L]"))

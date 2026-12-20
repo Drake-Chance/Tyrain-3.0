@@ -258,10 +258,10 @@ def backbeat(band, p, bar, kicks, power=1., hats=1.):
 
 
 @piece("updraft")
-def updraft():
+def updraft(band_type=Band):
     # The Rift. A six-note call launches the flight. The second half
     # answers it with an ascending countermelody and a half-time bridge.
-    s = Band(56,138)
+    s = band_type(56,138)
     em = (40,[52,59,67,74])
     c = (36,[52,55,60,71])
     g = (43,[50,55,59,69])
@@ -346,14 +346,14 @@ def updraft():
             for k,i in enumerate([0,1,2,3,2,1,0,2,1,2,3,2,1,0,1,2]):
                 s.play("keys",p+k*.25,chord[i]+12,.38,.086,.4*(-1)**i,echo=.31)
             s.play("horn",p,[64,67,69,75][j],3.78,.16,bend=-1.7,room=.33)
-    s.export("updraft")
+    return s.export("updraft")
 
 
 @piece("daybreak")
-def daybreak():
+def daybreak(band_type=Band):
     # Hangar. A high bell sounds over the same D pedal for the first four
     # bars. After the drum entrance the tune moves from reed to synth brass.
-    s = Band(32,102)
+    s = band_type(32,102)
     changes = [
         (38,[50,57,65,76]),(34,[50,57,62,65]),(41,[53,60,67,69]),(36,[52,55,62,67]),
         (38,[50,57,64,65]),(34,[50,57,62,65]),(31,[50,58,62,69]),(33,[49,55,61,64])
@@ -411,14 +411,14 @@ def daybreak():
             s.drum("up",p,.49)
         if bar in (7,15,23):
             cadence(s,p,.57)
-    s.export("daybreak")
+    return s.export("daybreak")
 
 
 @piece("crucible")
-def crucible():
+def crucible(band_type=Band):
     # Ember Fault. A hammer answers a short low guitar on a 3+3+2 cycle.
     # The hammer stops entirely when the second melody takes the foreground.
-    s = Band(40,118)
+    s = band_type(40,118)
     fs = (42,[54,61,69])
     g = (43,[55,62,71])
     d = (38,[54,57,62])
@@ -496,14 +496,14 @@ def crucible():
         if 20<=bar<24 or bar>=32:
             for k in [0,1,3,5,6,7]:
                 s.play("keys",p+.25+k*.5,chord[k%3]+12,.52,.057,.64*(-1)**k,echo=.42)
-    s.export("crucible")
+    return s.export("crucible")
 
 
 @piece("nightfall")
-def nightfall():
+def nightfall(band_type=Band):
     # Neon Reach. Sixteenth-note chord gates on alternating sides of the
     # screen. The middle section drops the kick for a floating city flyover.
-    s = Band(48,146)
+    s = band_type(48,146)
     changes = [
         (33,[52,55,60,71]),(41,[52,57,60,67]),(36,[52,55,62,67]),(43,[50,55,59,69]),
         (33,[52,57,60,67]),(38,[50,57,60,65]),(41,[53,57,64,67]),(40,[52,56,62,71])
@@ -568,14 +568,14 @@ def nightfall():
                 s.phrase(p+.028,notes,"solo",.098,-12,.37,.23)
             if 16<=bar<24 or bar>=40:
                 s.phrase(p+.05,notes,"horn",.128,-12,-.26,.24)
-    s.export("nightfall")
+    return s.export("nightfall")
 
 
 @piece("siege")
-def siege():
+def siege(band_type=Band):
     # Flagships. Short 7/8 + 9/8 pairs against the regular bass drum.
     # A temporary change in the bass makes the middle section feel slower.
-    s = Band(48,162)
+    s = band_type(48,162)
     changes = [
         (38,[50,57,65]),(38,[50,57,65]),(39,[51,58,67]),(38,[50,57,65]),
         (34,[53,58,65]),(36,[52,55,60]),(31,[50,58,62]),(33,[49,55,64])
@@ -643,7 +643,7 @@ def siege():
             else:
                 s.phrase(p,alarm[cell],"horn",.194,0,-.25,.38)
                 s.phrase(p+.037,alarm[cell],"solo",.135,-12,.24,.31)
-    s.export("siege")
+    return s.export("siege")
 
 
 if __name__=="__main__":

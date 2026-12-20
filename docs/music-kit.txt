@@ -1,0 +1,43 @@
+TYRAIN 3.0     /     Music kit
+
+Start with The Rift
+
+1. Import Scores/updraft.mid into your music software. Accept its tempo map.
+   The arrangement runs for 56 bars at 138 BPM in 4/4. Set your loop from
+   the first beat of bar 1 to the first beat of bar 57.
+
+2. Mute the Solo track to make room for your own melody. The first four
+   bars move through E minor, C, A minor and B. Try an answer on Ribbon.
+   The full band lifts at bar 25 and pulls back at bar 33.
+
+3. Assign your own instruments or load the included WAVs into a sampler.
+   The number in each instrument filename is its root MIDI note. The drum
+   filenames start with the note to trigger. Channel 10 carries the drums.
+   All samples are mono, 16-bit PCM at 32 kHz.
+
+4. Export your mix as Ogg Vorbis, MP3 or WAV. Use the full loop length,
+   with no count-in or silent export tail. For a tight seam try PCM WAV
+   or Ogg Vorbis. Aim near -14 LUFS integrated with true peaks under -1 dB.
+   Test at a comfortable level before turning up the volume.
+
+5. Open the title screen and press J. Pick Updraft and press C. Drop the
+   rendered song into the game. Press L for Loop & volume. Click the timeline
+   where the intro should end, or press P to mark the current playback time.
+   Leave the marker at zero if you want to repeat the full arrangement.
+   Press T to hear the transition. Use Up and Down to match the volume.
+   Press K to keep a copy of a new draft with its mix, or S to save the
+   settings for a local song. J returns to the title. Fly The Rift.
+
+The other cues
+
+Cue sheet.csv lists all five arrangements, their destinations, lengths
+and tempos. These are the original Tyrain 3.0 arrangements from the game.
+The MIDI captures notes, rhythms and parts. Your instrument choices will
+change the sound. The game's FM envelopes, bends, delay, room and final
+mix are rendered in tools/flight_band.py. The WAVs give you single notes
+and drum hits from those instruments.
+
+Keep the MIDI in your music software. The game plays your audio export.
+Drop one file at a time, 2 seconds to 15 minutes long, up to 64 MiB.
+The game leaves your source audio untouched. You can compare your mix
+with the built-in score by pressing I on the Your music page.

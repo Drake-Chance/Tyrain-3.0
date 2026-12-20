@@ -85,6 +85,11 @@ func reload_track(id,stream=null):
 		players[id].stream = stream
 	preview = id
 
+func song_level(track):
+	if players[track].stream==TRACKS[track]:
+		return gain
+	return gain*db_to_linear(local.mix.trim(local,track))
+
 func crossfade(track):
 	# Preserve the first transient. A solo start is immediately audible.
 	# When another cue is playing, divide the energy between the two.
@@ -94,7 +99,7 @@ func crossfade(track):
 			outgoing[i] = players[i].volume_linear
 	opening = PI/2 if outgoing.is_empty() else ENTRY_ANGLE
 	transition = 1.0 if outgoing.is_empty() else 0.0
-	players[track].volume_linear = gain*sin(opening)
+	players[track].volume_linear = song_level(track)*sin(opening)
 	for i in outgoing:
 		players[i].volume_linear = outgoing[i]*cos(opening)
 
@@ -137,7 +142,8 @@ func _process(dt):
 		if not p.playing:
 			continue
 		if i==current:
-			p.volume_linear = lerpf(p.volume_linear,gain*sin(angle),1-exp(-dt*36)) if transition>=1 else gain*sin(angle)
+			var level = song_level(i)*sin(angle)
+			p.volume_linear = lerpf(p.volume_linear,level,1-exp(-dt*36)) if transition>=1 else level
 		elif transition<1 and outgoing.has(i):
 			p.volume_linear = outgoing[i]*cos(angle)
 		else:

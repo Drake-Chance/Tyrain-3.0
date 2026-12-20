@@ -15,6 +15,7 @@ var ignored = {}
 var durations = {}
 var errors = {}
 var reason = ""
+var mix = preload("res://world/song_mix.gd").new()
 
 func setup(names):
 	stems.clear()
@@ -105,6 +106,7 @@ func resolve(id):
 	var stream = decode(source(id))
 	if stream:
 		durations[id] = stream.get_length()
+		mix.attach(self,id,stream)
 	else:
 		errors[id] = reason
 	return stream
@@ -116,6 +118,7 @@ func audition(id,path):
 		ignored.erase(id)
 		errors.erase(id)
 		durations[id] = stream.get_length()
+		mix.attach(self,id,stream)
 	return stream
 
 # This is the one action that writes music. A kept track never replaces
@@ -140,6 +143,7 @@ func keep(id):
 	ignored.erase(id)
 	scan()
 	durations[id] = stream.get_length()
+	mix.kept(self,id,path,stream)
 	return stream
 
 func open_folder():

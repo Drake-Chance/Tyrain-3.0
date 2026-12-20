@@ -46,6 +46,25 @@ func test_all():
 		p.seek(p.stream.get_length()-.7)
 		await create_timer(1.35).timeout
 		check(j.track==i+1 and score.current==i+1,"Playlist advances after local song %d"%i)
+		j.choose(game,i)
+		press(KEY_C)
+		press(KEY_L)
+		check(j.editor.opened,"Edit local music %d"%i)
+		for k in 13:
+			press(KEY_RIGHT)
+		for k in 3:
+			press(KEY_DOWN)
+		await create_timer(.45).timeout
+		check(absf(p.volume_linear-score.gain*db_to_linear(-3.0))<.01,"Per-song trim reaches the music bus")
+		if i==1:
+			await capture("music-loop-editor")
+		press(KEY_T)
+		await create_timer(2.4).timeout
+		print("Loop ",i," 1.3 + .4 at ",j.position,"s")
+		check(j.position>1.37 and j.position<2.32 and p.playing,"Play intro once and loop at 1.3s for format %d"%i)
+		press(KEY_HOME)
+		press(KEY_ESCAPE)
+		press(KEY_C)
 	j.choose(game,1)
 	game.get_window().files_dropped.emit(PackedStringArray([path.path_join("crucible.mp3")]))
 	await create_timer(.65).timeout
