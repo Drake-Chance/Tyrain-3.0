@@ -231,10 +231,79 @@ func test_all():
 	press(KEY_ENTER)
 	check(not game.flying and not game.dock and game.outcome=="Flight ended","Voluntary flight end")
 	check(game.gear.records["0"]==record,"Abort preserves prior best")
-	mouse(game.RETURN_SHIP.get_center(),true)
+	mouse((game.SECRET_SHIP if game.gear.maps[game.sector] else game.RETURN_SHIP).get_center(),true)
 	press(KEY_ESCAPE)
 	check(game.front.visible and game.front.page==game.Frontend.Page.TITLE,"Return to title")
+	test_surfaces(path)
 	DirAccess.remove_absolute(game.options.path)
 	DirAccess.remove_absolute(path)
 	print(checks-failures," of ",checks," checks passed")
 	quit(1 if failures else 0)
+
+func test_surfaces(path):
+	var saved = Gear.new()
+	game.gear.maps = [false,false,false]
+	game.front.open(game.Frontend.Page.ROUTES)
+	press(KEY_TAB)
+	press(KEY_ENTER)
+	check(game.front.visible and not game.flying,"Uncharted secret cannot launch")
+	press(KEY_TAB)
+	for zone in 3:
+		press(KEY_1+zone)
+		press(KEY_ENTER)
+		check(game.flying and game.sector==zone and not game.secret,"Start standard sector")
+		var field = game.field
+		var dish = field.planes[0].sites[1]
+		var start = (282-dish.local.y-field.planes[0].base)/field.SPEED
+		field.position_planes(start)
+		check(field.targets.has(dish) and dish.kind=="relay","Dish appears with terrain")
+		var y = dish.pos.y
+		field.position_planes(start+.25)
+		check(is_equal_approx(dish.pos.y-y,field.SPEED*.25),"Pad and terrain scroll together")
+		game.shoot(dish.pos+Vector2(0,5),Vector2.UP*600,999)
+		game.update_shots(1.0/60)
+		check(dish.hp<=0 and game.gear.maps[zone] and game.field.discovered,"Guns unlock a secret route")
+		check(saved.restore(path) and saved.maps[zone],"Map persists immediately")
+		var tanks = field.planes[1].sites
+		field.position_planes((230-tanks[1].local.y-field.planes[1].base)/field.SPEED)
+		var old = game.gear.scrap
+		field.strike(game,tanks[1],200)
+		check(tanks[1].hp<=0 and tanks[2].hp<=0 and game.gear.scrap==old+20,"Fuel chain reaction")
+		field.strike(game,tanks[1],200)
+		check(game.gear.scrap==old+20,"No second reward from wrecks")
+		game.finish(false)
+		mouse(game.SECRET_MENU.get_center(),true)
+		check(game.front.visible and game.front.secret_page and game.front.selection==zone,"Open discovered mission from debrief")
+		press(KEY_I)
+		check(game.dock and game.pending_secret,"Outfitting remembers the selected secret")
+		press(KEY_ENTER)
+		check(game.secret and game.flying and game.record_id()=="secret-"+str(zone),"Start secret")
+		for tick in 5000:
+			if tick%9==0:
+				var target = null
+				for mark in game.field.targets:
+					if mark.objective and mark.hp>0 and mark.pos.y<694:
+						target = mark
+						break
+				if not target:
+					target = game.nearest(Vector2(game.pilot.x,565))
+				if target:
+					game.point_ship(Vector2(target.pos.x,725))
+			if game.shots.filter(func(b): return b.bad).size()>=7:
+				game.pulse()
+			game.step(1.0/60)
+			if not game.flying:
+				break
+		print("Secret ",zone+1," / ",game.outcome," / targets ",field.progress," / ",game.debrief)
+		check(game.victory and field.progress>=field.QUOTA[zone] and game.elapsed>=field.RAID_TIME,"Complete secret %d in real flight"%zone)
+		check(saved.restore(path) and saved.records[game.record_id()].wins==1,"Independent secret record")
+		var all_parts = saved.cargo+saved.pending_rewards
+		check(all_parts.any(func(part): return part and part.slot==field.PAYOUT[zone] and part.tier==3 and part.level>=4),"Receive leveled legendary")
+		press(KEY_ENTER)
+		press(KEY_ESCAPE)
+		game.front.open(game.Frontend.Page.ROUTES)
+	press(KEY_TAB)
+	press(KEY_ENTER)
+	game.elapsed = game.Field.RAID_TIME
+	game.step(1.0/60)
+	check(not game.victory and game.outcome=="Objective missed","No win if objective missed")

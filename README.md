@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 3
+# Tyrain 3.0 · Windows Playtest 4
 
 [Download the latest Windows x64 build](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip) · [Previous builds](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
@@ -12,9 +12,22 @@ Pilot the Kestrel in a single-player scrolling shooter built in Godot 4.7.2. Cho
 
 | Sector | Route | Flagship |
 | --- | --- | --- |
-| 1 · The Rift | Orbital stations, wedge formations and crossing squadrons | Warden fires sweeping fans |
-| 2 · Ember Fault | Volcanic canyons, diving wings and heavy escorts | Furnace splits its fire around you |
-| 3 · Neon Reach | City towers, pincers and rail batteries | Archon launches rotating rings |
+| 1 · The Rift | Orbital stations, a jungle river delta and crossing squadrons | Warden fires sweeping fans |
+| 2 · Ember Fault | Volcanic canyons, a geothermal foundry and diving wings | Furnace splits its fire around you |
+| 3 · Neon Reach | Neon rooftops, flooded streets and rail batteries | Archon launches rotating rings |
+
+## Ground attack and secret missions
+
+Your forward guns can hit structures on the ground. Guided missiles pursue aircraft. Destroy a turquoise crate for equipment, a twin cannon for repairs or a red tank for an explosion that can catch other tanks and aircraft. Each target yields 10 scrap and 500 points. You can fly safely over the structures.
+
+Look for an encrypted signal as you descend. Each of the three sectors hides a separate 78-second mission. Once you reveal a mission it stays available, even after a defeat. Open **Secret missions** from the mission menu or press **Tab** in the hangar or flight report. Destroy the highlighted targets and survive until extraction for a level 4 legendary part and 120 scrap. Secret missions have their own records.
+
+<details>
+<summary>Reveal the first location</summary>
+
+In The Rift, look left of the first bridge around 20 seconds into the flight. Line up with the gold dish and keep firing until it breaks. If you miss it, watch for another one during the second descent. You can finish the sector or pause and use **End flight** to try the new mission straight away.
+
+</details>
 
 ## Controls
 
@@ -27,6 +40,7 @@ Pilot the Kestrel in a single-player scrolling shooter built in Godot 4.7.2. Cho
 | F | Toggle automatic gunfire |
 | Space or left mouse | Fire manually |
 | I or Esc during combat | Pause for inventory or resume. Losing focus also pauses the flight. |
+| Tab on a mission card, in the hangar or after a flight | Open secret missions |
 | F11 | Switch fullscreen or windowed mode |
 | Esc in hangar | Cancel a salvage request or return to the main menu |
 | M / B | Mute all audio / toggle music |
@@ -62,7 +76,7 @@ godot --headless --script tests/run.gd
 godot
 ```
 
-The tests use isolated saves and fly through the three routes using mouse targets. With a display, `godot --script tests/screens.gd` captures menu, hangar, flight, boss and result images under user://. The included art and music are ready to use. The title illustration, sector paintings and Kestrel sprite are original AI-generated art. For the procedural backdrops, tools/sky.py and tools/worlds.py use Python, NumPy, Pillow and SciPy. The loop in tools/soundtrack.py uses NumPy and FFmpeg.
+The tests use isolated saves and fly through all three sectors and three secret missions using mouse targets. With a display, `godot --script tests/screens.gd` captures menu, hangar, flight, boss and result images under user://. The included art and music are ready to use. The title illustration, sector paintings, landscapes, spacecraft and structure sprites are original AI-generated art. For the procedural backdrops, tools/sky.py and tools/worlds.py use Python, NumPy, Pillow and SciPy. The loop in tools/soundtrack.py uses NumPy and FFmpeg.
 
 Install matching Godot export templates before building releases.
 

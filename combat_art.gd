@@ -31,156 +31,132 @@ func draw_world(zone,time,p):
 		if i%9==0:
 			halo(point,6,Color(tint,.65))
 
+const SCENERY = preload("res://assets/scenery.png")
+
 func rock(pos,k,rotation,zone):
 	draw_set_transform(pos,rotation,Vector2.ONE*k)
-	var dark = Color("10192a") if zone==0 else Color("241724")
-	var lit = Color("465978") if zone==0 else Color("885139")
-	poly([-108,-13,-51,-91,19,-101,82,-48,98,19,54,57,-4,110,-85,77],dark)
-	poly([-108,-13,-51,-91,19,-101,-11,-44,-78,0,-85,77],lit)
-	poly([-51,-91,19,-101,82,-48,42,-60,-21,-65],lit.lightened(.1))
-	poly([-78,0,-11,-44,71,-40,36,-12,-32,19,-85,77],lit.darkened(.41))
-	poly([-21,69,36,-12,82,-48,98,19,54,57],dark.lightened(.05))
-	poly([-108,-13,-51,-91,-60,-47],lit.darkened(.25))
-	poly([-11,-44,19,-101,42,-60],lit.darkened(.34))
-	poly([-85,77,-32,19,-21,69,-4,110],lit.darkened(.55))
-	for i in 3:
-		var u = -51+43*i
-		var v = -23+(i%2)*50
-		draw_circle(Vector2(u,v),17-i*3,lit.darkened(.3))
-		draw_circle(Vector2(u-3,v-3),16-i*3,dark)
+	var region = Rect2(19,35,559,530) if zone==0 else Rect2(19,619,577,572)
+	draw_texture_rect_region(SCENERY,Rect2(-108,-106,216,212),region,Color(.55,.61,.73))
 	draw_set_transform(Vector2.ZERO)
 
 func outpost(pos,k,side,zone,time):
-	draw_set_transform(pos,side*.22,Vector2.ONE*k)
-	var lights = ACCENTS[zone]
-	var plates = Color("253753") if zone==0 else Color("1d484e")
-	var shadow = Color("0b1424")
-	for d in [-1,1]:
-		box(-48,72*d-119,96,238,shadow)
-		box(-22,132*d-83,44,166,plates)
-		for n in 3:
-			box(-53,(103+n*32)*d-10,106,21,shadow)
-			box(-38,(103+n*32)*d-8,76,10,plates)
-			box(-6,(103+n*32)*d-5,12,3,lights)
-		if zone==0:
-			box(d*168-76,-27,152,54,shadow)
-			for j in 5:
-				box(d*(108+j*29)-11,-66,23,132,plates)
-				for h in 8:
-					box(d*(108+j*29)-10,-61+16*h,20,12,Color("16244a"))
-			box(d*228,-72,4,144,lights.darkened(.55))
-		else:
-			box(d*83-31,-55,62,110,shadow)
-			for j in 9:
-				box(d*83-27,-50+12*j,54,8,plates)
-				box(d*83-19,-50+12*j,6,3,lights.darkened(.4))
-	draw_circle(Vector2.ZERO,109,shadow)
-	ring(0,0,96,plates,12)
-	ring(0,0,74,plates,18)
-	for i in 8:
-		var a = i*PI/4+time*.085
-		draw_arc(Vector2.ZERO,86,a,a+.59,12,lights.darkened(.5),3,true)
-		draw_line(Vector2.from_angle(a)*56,Vector2.from_angle(a)*106,shadow,8)
-	draw_circle(Vector2.ZERO,41,plates)
-	ring(0,0,31,shadow,7)
-	ring(0,0,22,lights.darkened(.24),2)
-	halo(Vector2.ZERO,49,Color(lights,.38))
+	var scale_factor = k*(1.0 if zone==0 else .84)
+	draw_set_transform(pos,side*(.22+time*.028) if zone==0 else 0.0,Vector2.ONE*scale_factor)
+	var region = Rect2(639,16,599,548) if zone==0 else Rect2(645,572,593,647)
+	var square = Rect2(-188,-172,376,344) if zone==0 else Rect2(-182,-199,364,398)
+	draw_texture_rect_region(SCENERY,square,region,Color(.49,.55,.68))
+	if zone==0:
+		halo(Vector2.ZERO,52+12*sin(time*3),Color(AQUA,.53))
 	draw_set_transform(Vector2.ZERO)
+
+const TERRAIN = [preload("res://assets/delta.png"),preload("res://assets/smelter.png"),preload("res://assets/canals.png")]
+const SMOG = [Color("b3dff0"),Color("a17d77"),Color("5e84ae")]
+const LAND = [Color(.65,.70,.76),Color(.7,.67,.71),Color(.72,.74,.82)]
+
+func draw_surface(field):
+	var zone = field.sector
+	var texture = TERRAIN[zone]
+	var edge = 205.0
+	var tint = LAND[zone]
+	var size = Vector2(texture.get_size())
+	for plane in field.planes:
+		if plane.y>1050 or plane.y+field.HEIGHT< -160:
+			continue
+		var y = floor(plane.y)
+		draw_set_transform(Vector2(1440 if plane.flip else 0,y),0,Vector2(-1 if plane.flip else 1,1))
+		var cut = edge/field.HEIGHT*size.y
+		draw_texture_rect_region(texture,Rect2(0,edge,1440,field.HEIGHT-edge*2),Rect2(0,cut,size.x,size.y-cut*2),tint)
+		# Dissolve between the high and low altitude art at the cloud deck.
+		var band = edge/41
+		for dir in [0,1]:
+			var boundary = dir*field.HEIGHT
+			if y+boundary>1240 or y+boundary< -320:
+				continue
+			# Internal seams meet over water or bedrock. Only dissolve at the
+			# outside edges of the continuous landscape.
+			var outside = plane.first if dir==1 else plane.last
+			if not outside:
+				box(0,boundary-edge if dir==1 else boundary,1440,edge,[Color("022b34"),Color("13161e"),Color("081322")][zone])
+			for i in 41:
+				var local = boundary+i*band if dir==0 else boundary-(i+1)*band
+				var f = smoothstep(0.0,.93,(i+.5)/41.0)
+				draw_texture_rect_region(texture,Rect2(0,local,1440,band),Rect2(0,local*size.y/field.HEIGHT,size.x,band*size.y/field.HEIGHT),Color(tint,f))
+			if not outside and dir==1:
+				continue
+			for i in 42:
+				var p = Vector2(i*37-32+sin(field.clock*.45+i)*47,boundary+sin(i*2.3)*86)
+				halo(p,170+(i%7)*23,Color(SMOG[zone],.21))
+		draw_set_transform(Vector2.ZERO)
+		for site in plane.sites:
+			if site.pos.y>990 or site.pos.y< -100:
+				continue
+			draw_site(site,field)
+
+const FLEET = preload("res://assets/fleet.png")
+# Each ship pivots around the engine core. Coordinates are in atlas pixels.
+const FIGHTERS = {
+	"dart":[Rect2(58,6,315,348),Vector2(216,178),58,Color("ff4353")],
+	"weaver":[Rect2(414,31,426,294),Vector2(626,189),73,Color("ff3573")],
+	"dive":[Rect2(917,5,256,350),Vector2(1043,180),45,Color("ffc134")],
+	"heavy":[Rect2(50,380,330,283),Vector2(217,521),100,Color("ff7929")],
+	"rail":[Rect2(423,366,404,341),Vector2(626,515),94,Color("d654ff")],
+	"ace":[Rect2(850,360,390,326),Vector2(1046,527),152,Color("ff4158")]
+}
+const CARRIERS = [
+	[Rect2(0,708,422,509),Vector2(215,927),257,Color("ff2534")],
+	[Rect2(426,712,399,514),Vector2(629,937),247,Color("ff6814")],
+	[Rect2(835,705,419,524),Vector2(1048,909),244,Color("eb33ff")]
+]
 
 func enemy_art(e,zone):
-	var kind = e.kind
-	var color = {"dart":Color("ff5265"),"rail":Color("ef6cff"),"heavy":ORANGE,
-		"weaver":Color("fa527c"),"dive":Color("ffcd54"),"boss":Color("fc5374"),"ace":Color("f5a45b")}[kind]
-	var c = ICE if e.flash>0 else color
-	var armor = [Color("886484"),Color("97523e"),Color("75549a")][zone]
-	var dark = Color("241831")
+	var design = CARRIERS[zone] if e.boss else FIGHTERS[e.kind]
+	var region = design[0]
+	var center = design[1]
+	var scale_factor = design[2]/region.size.x
+	var color = design[3]
 	var p = e.pos
-	var k = e.radius/25.0
-	halo(p,e.radius*1.9,Color(color,.33))
+	var radius = e.radius
+	var dest = Rect2((region.position-center)*scale_factor,region.size*scale_factor)
+	var angle = e.tilt*(.31 if e.elite else 1)
+	var thrust = 1.0+.16*sin(clock*25+p.x*.03)
+	var damaged = e.flash>0
+	halo(p,radius*1.85,Color(color,.32))
+	draw_set_transform(p+Vector2(9,13),angle)
+	draw_texture_rect_region(FLEET,dest,region,Color("01020a98"))
+	draw_set_transform(p,angle)
+	if not e.elite:
+		var width = 5 if e.kind=="dive" else 8
+		for d in [-1,1]:
+			var exhaust = Vector2(radius*d*.44,-radius*.64)
+			var length = radius*(2.6 if e.kind=="dive" and e.locked else .91)*thrust
+			draw_line(exhaust,exhaust+Vector2.UP*length,Color(color,.61),width,true)
+			draw_line(exhaust,exhaust+Vector2.UP*length*.84,Color(ICE,.82),width*.4,true)
+			halo(exhaust,radius,Color(color,.68))
+	draw_texture_rect_region(FLEET,dest,region,Color(2.3,2.3,2.3) if damaged else Color.WHITE)
+	var firing = clampf(1-e.cd/.45,0,1)
+	var light = radius*(.55+firing*.64)
+	halo(Vector2.ZERO,light,Color(color,.64))
+	draw_circle(Vector2.ZERO,1.9+firing*radius*.13,Color(ICE,.84))
 	if e.elite:
-		flagship(e,c,armor,zone)
-	else:
-		if kind=="dive" and not e.locked and p.y>=192:
-			ring(p.x,p.y,24+e.cd*26,ORANGE,2)
-		for side in [-1,1]:
-			draw_set_transform(p,e.tilt,Vector2(k*side,k))
-			halo(Vector2(10,-18),14,Color(color,.8))
-			poly([5,-14,10,-31,15,-13],c)
-			poly([0,-21,17,-13,23,7,14,22,10,7,0,15],dark)
-			poly([4,-17,16,-9,19,5,12,11],c)
-			match kind:
-				"weaver":
-					poly([9,-9,35,-22,24,2,18,10],armor)
-					poly([13,-3,34,-21,26,-5,18,9],c)
-				"dive":
-					poly([1,35,12,-2,21,-23,7,-18],c)
-					poly([3,25,15,-16,22,-24,16,4],armor)
-				"heavy":
-					poly([9,-13,19,-21,30,-10,31,12,18,24,14,9],dark)
-					poly([12,-9,21,-19,29,-10,25,8,14,14],armor)
-					box(16,-7,10,8,c)
-					box(19,8,4,12,SILVER)
-				"rail":
-					poly([6,-10,29,-24,29,8,9,25],armor)
-					box(12,-13,9,31,dark)
-					box(15,-11,3,24,c)
-					box(4,12,5,21,c)
-				_:
-					poly([10,-5,27,-21,22,8,12,16],c)
-					poly([13,5,23,-11,19,7,11,15],armor)
-			poly([0,-25,12,-7,0,16],armor)
-			poly([0,-15,6,-3,0,8],dark)
-			box(0,-5,5,6,Color("fff7ac"))
+		var enraged = e.hp<e.max*.5
+		var r = radius*(.33 if e.boss else .29)
+		var c = ORANGE if enraged else color
+		for i in 4:
+			var start = i*PI*.5+clock*(2.4 if enraged else 1.15)
+			draw_arc(Vector2.ZERO,r,start,start+1.08,10,Color(c,.83),2,true)
+		halo(Vector2.ZERO,r*1.36,Color(c,.44+firing*.3))
+		draw_circle(Vector2.ZERO,r*.24*thrust,ICE)
+		if e.boss:
+			for d in [-1,1]:
+				halo(Vector2(d*88,-5),17+firing*21,Color(c,.9))
+	if damaged:
+		halo(Vector2.ZERO,radius*.95,Color(ICE,.68))
 	draw_set_transform(Vector2.ZERO)
+	if e.kind=="dive" and not e.locked and p.y>=192:
+		ring(p.x,p.y,24+e.cd*26,ORANGE,2)
 	if e.hp<e.max and not e.elite:
-		box(p.x-e.radius,p.y-e.radius-10,e.radius*2,4,INK)
-		box(p.x-e.radius,p.y-e.radius-10,e.radius*2*e.hp/e.max,4,c)
-
-func flagship(e,c,armor,zone):
-	var k = e.radius/90.0
-	var dark = Color("241931")
-	var steel = Color("b6a6bf")
-	for d in [-1,1]:
-		draw_set_transform(e.pos,e.tilt*.27,Vector2(k*d,k))
-		for x in [30,71,100]:
-			halo(Vector2(x,-61),54,Color(c,.82))
-			poly([x-10,-43,x,-88+9*sin(clock*20+x),x+10,-43],c)
-			box(x-12,-55,24,13,dark)
-		match zone:
-			0:
-				poly([40,-25,105,-52,171,-29,146,9,94,56,51,44],dark)
-				poly([101,-39,170,-29,110,8,82,6],armor)
-				poly([84,22,149,-3,102,42,66,43],steel)
-				poly([107,-30,167,-30,139,-18],c)
-			1:
-				poly([43,-42,117,-57,150,4,142,95,101,66,53,14],dark)
-				poly([70,-26,110,-52,143,1,127,55,93,31],armor)
-				poly([92,11,149,9,140,90,119,40],c)
-				box(110,-17,24,20,ORANGE)
-			2:
-				poly([31,-37,170,-94,135,-5,165,39,67,34],dark)
-				poly([44,-26,166,-90,116,-10,159,35,80,10],armor)
-				poly([81,-21,159,-81,97,-13],c)
-				poly([88,2,138,14,153,31,79,16],steel)
-		poly([0,-81,42,-62,86,-23,66,56,22,83,0,72],dark)
-		poly([0,-80,36,-59,54,-20,28,3,0,-24],armor)
-		poly([17,-69,34,-49,44,-21,21,-43],steel)
-		poly([46,-46,82,-39,72,24,37,57,56,-15],c)
-		poly([32,34,76,14,42,66,9,80],armor)
-		box(75,-16,20,66,dark)
-		box(79,-8,11,48,armor)
-		box(81,25,7,21,c)
-		for j in 4:
-			box(53,-22+j*8,17,4,dark)
-		line(9,53,22,39,c,3)
-	draw_set_transform(e.pos,clock*.5,Vector2.ONE*k)
-	draw_circle(Vector2.ZERO,42,dark)
-	for i in 6:
-		draw_arc(Vector2.ZERO,35,i*PI/3,i*PI/3+.78,12,c,6,true)
-	halo(Vector2.ZERO,52,c)
-	draw_circle(Vector2.ZERO,19+sin(clock*8)*3,c)
-	draw_circle(Vector2.ZERO,10,ICE)
-	draw_set_transform(Vector2.ZERO)
+		box(p.x-radius,p.y-radius-14,radius*2,4,INK)
+		box(p.x-radius,p.y-radius-14,radius*2*e.hp/e.max,4,color)
 
 func beam_art(beam):
 	var start = beam.owner.pos
@@ -200,3 +176,58 @@ func beam_art(beam):
 			line(x-10,a-8,x,a,tint,2)
 			line(x+10,a-8,x,a,tint,2)
 	halo(Vector2(x,y),36,tint)
+
+const STRUCTURES = preload("res://assets/structures.png")
+const PADS = [
+	[Rect2(85,67,482,483),Vector2(327,308),86,AQUA],
+	[Rect2(705,55,466,570),Vector2(940,283),94,RED],
+	[Rect2(76,643,490,553),Vector2(322,904),89,Color("ffca58")],
+	[Rect2(657,658,559,529),Vector2(936,919),73,ORANGE]
+]
+
+func draw_site(site,field):
+	var sprite = PADS[field.KEYS.find(site.kind)]
+	var source = sprite[0]
+	var k = sprite[2]/source.size.x
+	var dest = Rect2((source.position-sprite[1])*k,source.size*k)
+	var p = site.pos
+	var c = field.AMBER if site.objective else sprite[3]
+	if site.hp<=0:
+		halo(p,100,Color("0c0707e8"))
+		draw_circle(p,site.radius,Color("23150ccf"))
+		for i in 15:
+			var point = p+Vector2.from_angle(9.7*i)*site.radius*(.51+.6*sin(1.7*i))
+			draw_circle(point,6+i%8,Color("17131a"))
+			var heat = .56+.36*sin(field.clock*6+i)
+			halo(point,8+i,Color(ORANGE,heat))
+			draw_circle(point,2,Color("ffad3a",heat))
+		for i in 4:
+			var t = fposmod(field.clock+i*.44,1.76)
+			halo(p-Vector2(22*t,48*t),31+t*36,Color("2f2c31",.76-t*.4))
+		return
+	var angle = site.aim if site.kind=="gun" else 0
+	draw_set_transform(p+Vector2(7,12),angle)
+	draw_texture_rect_region(STRUCTURES,dest,source,Color("05060cd5"))
+	draw_set_transform(p,angle)
+	draw_texture_rect_region(STRUCTURES,dest,source,Color(2.5,2.5,2.5) if site.flash>0 else Color.WHITE)
+	if site.kind=="gun" and site.cd<=.42 and p.y<620:
+		for x in [-10,10]:
+			halo(Vector2(x,62),23,c)
+			draw_circle(Vector2(x,63),3,ICE)
+	if site.kind=="relay":
+		var t = fposmod(field.clock,1.45)/1.45
+		ring(0,-5,36+t*54,Color(c,1-t),2)
+		halo(Vector2(0,-7),29,c)
+	draw_set_transform(Vector2.ZERO)
+	var size = site.radius+14+2*sin(field.clock*6)
+	if site.objective or site.kind!="fuel":
+		for d in [Vector2(-1,-1),Vector2(-1,1),Vector2(1,-1),Vector2(1,1)]:
+			var tip = p+d*size
+			var points = PackedVector2Array([tip-Vector2(13*d.x,0),tip,tip-Vector2(0,13*d.y)])
+			draw_polyline(points,INK,5,true)
+			draw_polyline(points,c,3,true)
+	if site.objective:
+		cut_panel(Rect2(p.x-36,p.y-size-32,72,23),INK,5)
+		middle(p.x,p.y-size-15,"TARGET",13,c,true)
+	if site.hp<site.max:
+		meter(p.x-35,p.y+size+4,70,float(site.hp)/site.max,c,5)

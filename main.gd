@@ -3,6 +3,8 @@ extends "res://flight.gd"
 const Frontend = preload("res://ui/frontend.gd")
 const SETTINGS = Rect2(552,23,152,43)
 const MENU = Rect2(722,23,173,43)
+const SECRET_MENU = Rect2(373,650,298,58)
+const SECRET_SHIP = Rect2(695,650,362,58)
 const RETURN_SHIP = Rect2(564,650,312,58)
 var front = Frontend.new()
 const GRID = Vector2(850,173)
@@ -103,6 +105,14 @@ func change_view():
 	else:
 		launch()
 
+func open_secrets():
+	dock = true
+	held = -1
+	confirm = false
+	front.open(Frontend.Page.ROUTES)
+	front.toggle_chart()
+	set_music()
+
 func _input(event):
 	if closing:
 		return
@@ -131,10 +141,14 @@ func _input(event):
 					front.open(Frontend.Page.TITLE)
 			KEY_ENTER,KEY_KP_ENTER:
 				change_view()
+			KEY_TAB:
+				if not flying:
+					open_secrets()
 			KEY_Q:
 				pulse()
 			KEY_1, KEY_2, KEY_3:
 				if dock and not flying:
+					pending_secret = false
 					sector = event.keycode-KEY_1
 					sfx("equip")
 			KEY_E:
@@ -147,12 +161,18 @@ func _input(event):
 		if event.pressed and event.button_index==MOUSE_BUTTON_RIGHT:
 			pulse()
 		if event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
-			if (flying and Rect2(1227,18,172,44).has_point(p)) or (not flying and RETURN_SHIP.has_point(p)):
+			if flying:
+				if Rect2(1227,18,172,44).has_point(p):
+					change_view()
+			elif gear.maps[sector] and SECRET_MENU.has_point(p):
+				open_secrets()
+			elif (SECRET_SHIP if gear.maps[sector] else RETURN_SHIP).has_point(p):
 				change_view()
 		return
 	if not flying and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
 		for j in Routes.NAMES.size():
 			if route_rect(j).has_point(p):
+				pending_secret = false
 				sector = j
 				sfx("equip")
 				return
@@ -387,21 +407,22 @@ func route_bar():
 	if flying:
 		label(46,839,"Flight paused    /    Swap equipment here",18,ICE,true)
 		label(46,865,"Mouse or WASD to steer     •     Right-click for pulse     •     Shift to dash",15,DIM)
-		right(1081,839,"SECTOR  0%d"%(sector+1),14,ORANGE,true)
-		right(1081,864,Routes.NAMES[sector],19,ICE,true)
+		right(1081,839,"SECRET MISSION" if secret else "SECTOR  0%d"%(sector+1),14,ORANGE,true)
+		right(1081,864,Field.NAMES[sector] if secret else Routes.NAMES[sector],19,ICE,true)
 	else:
 		label(46,839,"Select sector",19,ICE,true)
-		label(46,864,"Keys  1   2   3",15,DIM)
+		label(46,864,"Secrets   [Tab]" if gear.maps.has(true) else "Keys  1   2   3",15,DIM)
 		for i in Routes.NAMES.size():
 			var r = route_rect(i)
 			var x = r.position.x
 			var hot = i==sector
-			var c = Routes.COLORS[i]
+			var special = pending_secret and hot
+			var c = Field.AMBER if special else Routes.COLORS[i]
 			var hover = r.has_point(get_local_mouse_position())
 			frame(r,Color(c,.12) if hot or hover else PANEL,c if hot else SILVER if hover else LINE)
 			sector_image(i,Rect2(x+6,821,61,48))
-			label(x+80,838,"0%d    /    %s"%[i+1,["PATROL","ASSAULT","SIEGE"][i]],12,c if hot else DIM,true)
-			label(x+80,862,Routes.NAMES[i],18,ICE if hot else SILVER,true)
+			label(x+80,838,"SECRET    /    78 SEC" if special else "0%d    /    %s"%[i+1,["PATROL","ASSAULT","SIEGE"][i]],12,c if hot else DIM,true)
+			label(x+80,862,Field.NAMES[i] if special else Routes.NAMES[i],18,ICE if hot else SILVER,true)
 			if hot:
 				box(x,876,r.size.x,3,c)
 	button(Rect2(1110,815,280,58),"Resume flight   [I]" if flying else "Launch   [Enter]    ›",true)
@@ -424,7 +445,10 @@ func hud():
 	label(285,58,"%d / %d"%[ceili(shield),stats[4]],14)
 	var special = enemies.find_custom(func(e): return e.elite)
 	var c = Routes.COLORS[sector]
-	if special>=0:
+	if secret:
+		middle(684,31,"%s   /   %d of %d     •     %ds"%[Field.ORDERS[sector],mini(field.progress,Field.QUOTA[sector]),Field.QUOTA[sector],maxi(0,ceili(Field.RAID_TIME-elapsed))],17,Field.AMBER,true)
+		meter(460,46,448,elapsed/Field.RAID_TIME,GREEN if field.cleared else Field.AMBER,7)
+	elif special>=0:
 		var e = enemies[special]
 		var nameplate = Routes.BOSSES[sector] if e.boss else Routes.ELITES[sector]
 		middle(684,33,"%s   /   %s   •   %d%%" % [nameplate.to_upper(),"PHASE II" if e.hp<e.max*.5 else "PHASE I",ceili(100.0*e.hp/e.max)],17,RED,true)
@@ -443,7 +467,9 @@ func hud():
 	var parts = "1 part" if loot_count==1 else "%d parts"%loot_count
 	var tally = "1 kill" if kills==1 else "%d kills"%kills
 	label(29,883,"%02d:%02d    •    %s    •    %s    •    %d scrap"%[int(elapsed)/60,int(elapsed)%60,tally,parts,gear.scrap],15,ICE,true)
-	if toast_time>0:
+	if field.alert>0:
+		middle(720,883,field.notice,17,Field.AMBER,true)
+	elif toast_time>0:
 		middle(720,883,toast,16,c,true)
 	elif overdrive>0:
 		middle(720,883,"OVERDRIVE   %.1fs"%overdrive,16,ORANGE,true)
@@ -467,25 +493,29 @@ func results():
 	sector_image(sector,Rect2(339,143,762,164),Color(.52,.6,.7))
 	box(339,143,762,164,Color("01091660"))
 	box(339,305,762,3,c)
-	middle(720,203,"SECTOR  0%d    /    %s"%[sector+1,Routes.NAMES[sector].to_upper()],17,ICE,true)
+	middle(720,203,"SECRET MISSION    /    "+Field.NAMES[sector].to_upper() if secret else "SECTOR  0%d    /    %s"%[sector+1,Routes.NAMES[sector].to_upper()],17,ICE,true)
 	middle(720,266,outcome,44,ICE,true)
 	caption(389,360,"NEW BEST" if new_record else "SCORE",21,c)
 	label(388,410,"%08d"%score,36,ICE,true)
 	right(1051,361,"FLIGHT TIME",15,DIM,true)
 	right(1051,410,"%02d:%02d"%[int(elapsed)/60,int(elapsed)%60],32,ICE,true)
 	line(389,440,1051,440,STEEL)
-	var rows = [["Ships down",kills],["Best chain",longest_chain],["Parts found",loot_count],["Item XP",earned_xp],["Levels gained",levels_gained],["Sector wins",gear.records[str(sector)].wins]]
+	var rows = [["Ships down",kills],["Best chain",longest_chain],["Parts found",loot_count],["Item XP",earned_xp],["Levels gained",levels_gained],["Wins",gear.records[record_id()].wins]]
 	for i in rows.size():
 		var x = 390+(i%3)*233
 		var y = 489+floori(i/3.0)*50
 		label(x,y,rows[i][0],17,SILVER)
 		right(x+192,y,rows[i][1],19,ICE,true)
 	line(389,569,1051,569,STEEL)
+	if debrief!="":
+		middle(720,599,debrief,18,Field.AMBER,true)
 	if gear.pending_rewards.is_empty():
-		middle(720,615,"Equipment, XP and scrap retained",18,GREEN)
+		middle(720,626,"Equipment, XP and scrap retained",16,GREEN)
 	else:
-		middle(720,615,"Free a cargo slot to receive your legendary gear",18,ORANGE)
-	button(RETURN_SHIP,"Return to ship   [Enter]",true)
+		middle(720,626,"Free a cargo slot to receive your legendary gear",16,ORANGE)
+	if gear.maps[sector]:
+		button(SECRET_MENU,"Secret missions   [Tab]")
+	button(SECRET_SHIP if gear.maps[sector] else RETURN_SHIP,"Return to ship   [Enter]",true)
 
 func _draw():
 	if front.visible and front.page!=Frontend.Page.ABORT:

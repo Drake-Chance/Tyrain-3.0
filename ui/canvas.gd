@@ -74,7 +74,9 @@ func middle(x,y,value,size=16,tint=ICE,strong=false):
 	label(round(x-width/2),y,value,size,tint,strong)
 
 func right(x,y,value,size=16,tint=ICE,strong=false):
-	label(x-340,y,value,size,tint,strong,340,HORIZONTAL_ALIGNMENT_RIGHT)
+	var face = bold if strong else font
+	var width = face.get_string_size(str(value),HORIZONTAL_ALIGNMENT_LEFT,-1,size).x
+	label(round(x-width),y,value,size,tint,strong)
 
 func frame(rect,color,edge=LINE):
 	draw_rect(rect,color)

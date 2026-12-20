@@ -23,6 +23,9 @@ const GUIDE = [
 	["Refit","I  /  ESC","Pause and swap gear. Right-click an item or drag it to a mount."],
 	["Collect","FLY NEAR","Grab a green cross for repairs or a lightning bolt for overdrive."]
 ]
+const Field = preload("res://world/field.gd")
+const SWITCH = Rect2(270,784,300,54)
+var secret_page = false
 const BACK = Rect2(74,784,159,54)
 const ACTION = Rect2(1102,777,266,65)
 const LOADOUT = Rect2(837,777,248,65)
@@ -68,6 +71,7 @@ func open(view, via_hangar=false):
 			selection = menu_memory
 		Page.ROUTES:
 			selection = pilot.sector
+			secret_page = false
 		_:
 			selection = 0
 	show()
@@ -90,7 +94,14 @@ func card_rect(i):
 func setting_rect(i):
 	return Rect2(288,176+i*62,864,59)
 
+func toggle_chart():
+	secret_page = not secret_page
+	if secret_page and not pilot.gear.maps[selection] and pilot.gear.maps.has(true):
+		selection = pilot.gear.maps.find(true)
+	pilot.sfx("equip")
+
 func open_hangar():
+	pilot.pending_secret = page==Page.ROUTES and secret_page and pilot.gear.maps[selection]
 	pilot.dock = true
 	pilot.held = -1
 	pilot.confirm = false
@@ -108,6 +119,10 @@ func confirm_choice():
 				3: open(Page.OPTIONS)
 				4: open(Page.QUIT)
 		Page.ROUTES:
+			if secret_page and not pilot.gear.maps[selection]:
+				pilot.sfx("alarm")
+				return
+			pilot.pending_secret = secret_page
 			pilot.sector = selection
 			hide()
 			pilot.launch()
@@ -150,6 +165,8 @@ func menu_input(ev):
 			confirm_choice()
 		elif page==Page.ROUTES and ev.keycode in [KEY_1,KEY_2,KEY_3]:
 			choose(ev.keycode-KEY_1)
+		elif page==Page.ROUTES and ev.keycode==KEY_TAB:
+			toggle_chart()
 		elif page==Page.ROUTES and ev.keycode==KEY_I:
 			pilot.sector = selection
 			open_hangar()
@@ -191,7 +208,9 @@ func menu_input(ev):
 					if ev.double_click:
 						confirm_choice()
 					return
-			if click and ACTION.has_point(p):
+			if click and SWITCH.has_point(p):
+				toggle_chart()
+			elif click and ACTION.has_point(p):
 				confirm_choice()
 			elif click and LOADOUT.has_point(p):
 				pilot.sector = selection
@@ -258,7 +277,7 @@ func title_screen():
 	caption(115,y,"LOCAL PROFILE",16,SILVER)
 	line(252,y-15,252,y,STEEL)
 	caption(275,y,"%d SCRAP"%pilot.gear.scrap,16,SILVER)
-	right(1370,839,"PLAYTEST  03",14,ICE,true)
+	right(1370,839,"PLAYTEST  %02d"%int(ProjectSettings.get_setting("application/config/version").get_slice(".",3)),14,ICE,true)
 
 func pilot_light(x,y):
 	var r = 66+sin(time*13)*10
@@ -274,16 +293,30 @@ func subpage(title, subtitle):
 	button(BACK,"‹    Back    Esc")
 
 func routes():
-	subpage("Mission select","Select a sector    /    1   2   3")
+	subpage("Secret missions" if secret_page else "Mission select","Strafe the marked targets and survive to extraction" if secret_page else "Select a sector    /    1   2   3")
 	for i in 3:
 		var r = card_rect(i)
 		var x = r.position.x
 		var c = Routes.COLORS[i]
 		var chosen = selection==i
 		var hover = r.has_point(get_local_mouse_position())
-		var best = pilot.gear.records.get(str(i),{})
+		var found = pilot.gear.maps[i]
+		var best = pilot.gear.records.get(("secret-" if secret_page else "")+str(i),{})
+		if secret_page:
+			c = Field.AMBER if found else DIM
 		frame(r,Color("0e1c2d"),STEEL)
-		sector_image(i,Rect2(x+1,173,414,316),Color.WHITE if chosen or hover else Color(.66,.72,.8))
+		var art = Rect2(x+1,173,414,316)
+		var tint = Color.WHITE if chosen or hover else Color(.66,.72,.8)
+		if secret_page:
+			var terrain = pilot.TERRAIN[i]
+			draw_texture_rect_region(terrain,art,Rect2(0,455,941,718),tint if found else Color(.2,.25,.32))
+			if not found:
+				middle(x+207,355,"?",72,SILVER,true)
+		else:
+			sector_image(i,art,tint)
+			if found:
+				cut_panel(Rect2(x+20,429,213,39),INK,6)
+				caption(x+34,455,"SECRET ROUTE FOUND",19,Field.AMBER)
 		cut_panel(Rect2(x+18,193,63,43),INK,6)
 		middle(x+49,222,"0%d"%(i+1),22,c,true)
 		if best.get("wins",0)>0:
@@ -291,12 +324,19 @@ func routes():
 			caption(x+288,218,"CLEARED",18,GREEN)
 			caption(x+369,218,str(best.wins),18,GREEN)
 		box(x,488,416,3,c)
-		label(x+25,539,Routes.NAMES[i],32,ICE,true)
-		caption(x+26,572,["ORBITAL PATROL","CANYON ASSAULT","CITY SIEGE"][i],19,c)
-		for j in 3:
-			box(x+322+j*22,556,16,12,c if j<=i else STEEL)
-		label(x+26,609,Routes.BRIEF[i][0],17,SILVER)
-		label(x+26,635,Routes.BRIEF[i][1],17,SILVER)
+		if secret_page:
+			label(x+25,539,Field.NAMES[i] if found else "Encrypted",32,ICE,true)
+			caption(x+26,572,Routes.NAMES[i].to_upper()+("    /    78 SEC" if found else ""),19,c)
+			label(x+26,609,Field.ORDERS[i] if found else "Find the gold dish on the ground.",17,SILVER)
+			var reward = pilot.gear.SLOTS[Field.PAYOUT[i]].to_lower()
+			label(x+26,635,"Legendary %s  +  120 scrap"%reward if found else "Destroy it to decode the signal.",17,c)
+		else:
+			label(x+25,539,Routes.NAMES[i],32,ICE,true)
+			caption(x+26,572,["ORBITAL PATROL","CANYON ASSAULT","CITY SIEGE"][i],19,c)
+			for j in 3:
+				box(x+322+j*22,556,16,12,c if j<=i else STEEL)
+			label(x+26,609,Routes.BRIEF[i][0],17,SILVER)
+			label(x+26,635,Routes.BRIEF[i][1],17,SILVER)
 		line(x+25,662,x+391,662,LINE)
 		caption(x+26,701,"BEST SCORE",18,DIM)
 		right(x+388,703,"%08d"%best.get("score",0),22,ICE,true)
@@ -306,8 +346,10 @@ func routes():
 			poly([x+197,729,x+219,729,x+208,740],c)
 		if not chosen:
 			draw_rect(r,Color("020a1526"))
+	var locked = secret_page and not pilot.gear.maps[selection]
+	button(SWITCH,"Main sectors    [Tab]" if secret_page else "Secret missions    %d / 3    [Tab]"%pilot.gear.maps.count(true))
 	button(LOADOUT,"Ship outfitting   [I]")
-	button(ACTION,"Launch    [Enter]    ›",true)
+	button(ACTION,"Signal locked" if locked else "Launch    [Enter]    ›",true,locked)
 
 func options():
 	subpage("Settings","Changes save automatically" if pilot.options.last_error==OK else "Could not save settings")

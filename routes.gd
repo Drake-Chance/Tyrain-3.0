@@ -3,7 +3,7 @@ extends RefCounted
 # Each character dispatches one formation. The last group of wave 3 guards a repair gate.
 const NAMES = ["The Rift", "Ember Fault", "Neon Reach"]
 const BRIEF = [
-	["Find the missing relay in the shipyard.", "Break the Warden’s blockade."],
+	["Trace the signal in the island chain.", "Break the Warden’s blockade."],
 	["Follow the foundry convoy upriver.", "Shut down the Furnace at the caldera."],
 	["Cross the sky bridge to the summit.", "Take out the Archon above the city."]
 ]
@@ -11,7 +11,7 @@ const BOSSES = ["Warden", "Furnace", "Archon"]
 const ELITES = ["Longbow", "Hammerhead", "Nightjar"]
 const COLORS = [Color("50d4ff"), Color("ff9c54"), Color("68f4c9")]
 const LEGS = [
-	["Outer orbit", "Broken relay", "Shipyard", "Debris field", "Blockade", "Inner ring"],
+	["Orbital drop", "River delta", "Shipyard", "Island chain", "Blockade", "Inner ring"],
 	["Ash clouds", "Lava delta", "The forge", "Fault line", "Smelter", "Caldera"],
 	["City limits", "Power grid", "High towers", "Expressway", "Sky bridge", "The summit"]
 ]

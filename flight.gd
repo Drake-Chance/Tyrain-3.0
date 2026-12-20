@@ -2,6 +2,12 @@ extends "res://combat_art.gd"
 
 const Gear = preload("res://gear.gd")
 const Routes = preload("res://routes.gd")
+const Field = preload("res://world/field.gd")
+var field = Field.new()
+var secret = false
+var pending_secret = false
+var debrief = ""
+var fragments = []
 const SKY = preload("res://sky.png")
 const MIN_POS = Vector2(45,124)
 const MAX_POS = Vector2(1395,810)
@@ -90,17 +96,19 @@ func sound_bank():
 	set_music()
 	if DisplayServer.get_name() != "headless":
 		music.play()
-	for key in ["fire","hit","loot","equip","dash","up","alarm","nova","laser","tick"]:
-		var freq = {"fire":720,"hit":115,"loot":900,"equip":370,"dash":185,"up":550,"alarm":280,"nova":85,"laser":460,"tick":1240}[key]
+	for key in ["fire","hit","loot","equip","dash","up","alarm","nova","laser","tick","blast"]:
+		var freq = {"fire":720,"hit":115,"loot":900,"equip":370,"dash":185,"up":550,"alarm":280,"nova":85,"laser":460,"tick":1240,"blast":96}[key]
 		var audio = AudioStreamWAV.new()
 		audio.format = AudioStreamWAV.FORMAT_16_BITS
 		audio.mix_rate = 22050
 		var pcm = PackedByteArray()
-		var samples = 1900 if key in ["fire","equip","tick"] else 12800 if key in ["alarm","nova","laser"] else 5500
+		var samples = 1900 if key in ["fire","equip","tick"] else 12800 if key in ["alarm","nova","laser","blast"] else 5500
 		pcm.resize(samples*2)
 		for i in samples:
 			var t = float(i)/samples
 			var tone = sin(TAU*i/22050.0*freq*(1.0+t*(.55 if key in ["up","loot","equip"] else -.47)))
+			if key=="blast":
+				tone = .65*tone+.42*sin(490*t)+sin(74821*t)*sin(63093*t*t)*1.25
 			if key == "hit":
 				tone += randf_range(-.6,.6)
 			pcm.encode_s16(i*2,int(7400*tone*(1-t)*(1-t)))
@@ -180,7 +188,14 @@ func steer(dt, keys, boost):
 	pilot = (pilot+velocity*dt).clamp(MIN_POS,MAX_POS)
 	bank = lerpf(bank,clampf(velocity.x*.00042,-.30,.30),1-exp(-dt*12))
 
+func record_id():
+	return ("secret-" if secret else "")+str(sector)
+
 func launch():
+	secret = pending_secret and gear.maps[sector]
+	pending_secret = false
+	debrief = ""
+	field.begin(sector,secret)
 	refresh()
 	release_controls()
 	hull = stats[5]
@@ -209,9 +224,12 @@ func launch():
 	overdrive = 0
 	damage_flash = 0
 	pilot = Vector2(720,735)
-	for group in [enemies,shots,sparks,drops,blasts,beams,banners]:
+	for group in [enemies,shots,sparks,drops,blasts,beams,banners,fragments]:
 		group.clear()
 	start_wave(1)
+	if secret:
+		field.radio(Field.ORDERS[sector]+"    /    Survive 78 seconds")
+		message("Secret mission    /    "+Field.NAMES[sector])
 	set_music()
 	sfx("dash")
 
@@ -223,9 +241,22 @@ func finish(success):
 	victory = success
 	if victory:
 		score += 5000 + roundi(2000.0*hull/stats[5])
-	var previous = gear.records.get(str(sector),{"score":0,"wins":0})
+	if secret and victory:
+		var reward = gear.roll(Field.PAYOUT[sector],3,sector)
+		gear.add_xp(reward,260)
+		gear.collect(reward)
+		loot_count += 1
+		gear.scrap += 120
+		debrief = "Legendary %s  +  120 scrap"%gear.title(reward)
+	elif secret:
+		debrief = "Targets destroyed    %d / %d"%[mini(field.progress,Field.QUOTA[sector]),Field.QUOTA[sector]]
+	elif field.discovered:
+		debrief = "Secret mission unlocked    /    "+Field.NAMES[sector]
+	elif field.broken>0:
+		debrief = "%d ground targets destroyed    /    +%d scrap"%[field.broken,field.broken*10]
+	var previous = gear.records.get(record_id(),{"score":0,"wins":0})
 	new_record = score>previous.score
-	gear.records[str(sector)] = {"score":maxi(score,previous.score),"wins":previous.wins+int(success)}
+	gear.records[record_id()] = {"score":maxi(score,previous.score),"wins":previous.wins+int(success)}
 	sfx("up" if success else "alarm")
 	release_controls()
 	for drop in drops:
@@ -235,6 +266,8 @@ func finish(success):
 	gear.record = maxi(gear.record,kills)
 	toast_time = 0
 	outcome = "Sector cleared" if success else "Ship disabled"
+	if secret:
+		outcome = "Mission complete" if success else "Objective missed" if hull>0 else "Ship disabled"
 	set_music()
 	persist()
 
@@ -261,8 +294,9 @@ func start_wave(number):
 func dispatch():
 	if wave==Routes.BOSS_WAVE:
 		return
-	var sequence = Routes.WAVES[sector][wave-1]
-	if beat<sequence.length() and leg_time>=beat*Routes.INTERVALS[sector]:
+	var sequence = Field.PATROLS[sector] if secret else Routes.WAVES[sector][wave-1]
+	var interval = Field.INTERVAL if secret else Routes.INTERVALS[sector]
+	if beat<sequence.length() and leg_time>=beat*interval:
 		var lane = [720,350,1040,520,880,1130,400,720][(beat+2*(wave-1))%8]
 		var mirror = 1 if (beat+wave)%2==0 else -1
 		for unit in Routes.formation(sequence[beat],lane,mirror):
@@ -296,6 +330,8 @@ func pulse():
 	for e in enemies.duplicate():
 		if e.pos.y>76:
 			strike(e,120 if e.elite else 65)
+	for target in field.targets.duplicate():
+		field.strike(self,target,35)
 	sfx("nova")
 
 func shoot(p,v,damage,hostile=false,missile=false):
@@ -361,6 +397,14 @@ func take_drop(drop):
 func multiplier():
 	return 1+mini(4,floori(chain/5.0))
 
+func explode(pos,radius):
+	blasts.append({"pos":pos,"time":0.0,"size":radius})
+	burst(pos,ORANGE,14 if radius<75 else 40)
+	if not options.values.reduced_motion:
+		for i in (5 if radius<75 else 13):
+			var speed = Vector2.from_angle(randf()*TAU)*randf_range(84,290)
+			fragments.append({"pos":pos,"v":speed,"life":randf_range(.24,.74),"size":randf_range(2,6),"spin":randf_range(-14,14)})
+
 func destroy(e):
 	enemies.erase(e)
 	kills += 1
@@ -372,8 +416,10 @@ func destroy(e):
 	if chain in [5,10,15,20]:
 		popup(e.pos,"×%d  CHAIN"%multiplier(),ORANGE)
 	pulse_charge = mini(PULSE_COST,pulse_charge+1)
-	blasts.append({"pos":e.pos,"time":0.0,"size":e.radius*2.3})
-	burst(e.pos,ORANGE,60 if e.boss else 20)
+	explode(e.pos,e.radius*2.3)
+	if e.elite:
+		shots = shots.filter(func(b): return not b.bad)
+		beams.clear()
 	gear.scrap += (20 if e.boss else 3) * (2 if gear.legendary(7) else 1)
 	if gear.legendary(3):
 		shield = minf(shield+5,stats[4])
@@ -388,7 +434,7 @@ func destroy(e):
 		sfx("up")
 		refresh()
 	else:
-		sfx("hit")
+		sfx("blast")
 	if e.elite or kills == 1 or randf()<.052:
 		drops.append({"pos":e.pos,"item":gear.roll(-1,3 if e.boss else 2 if e.elite else -1)})
 	if kills%10==0 and not e.boss:
@@ -531,6 +577,7 @@ func update_shots(dt):
 				damage(b.damage)
 				shots.erase(b)
 		else:
+			var contacted = false
 			for e in enemies:
 				if e.pos.y>76 and b.pos.distance_to(e.pos)<e.radius+6:
 					burst(b.pos,AQUA,4)
@@ -538,12 +585,21 @@ func update_shots(dt):
 						popup(b.pos,"%d!"%roundi(b.damage),GREEN)
 					shots.erase(b)
 					strike(e,b.damage)
+					contacted = true
 					break
+			if not contacted:
+				field.hit(self,b)
 
 func popup(pos,caption,tint):
 	banners.append({"pos":pos,"caption":caption,"tint":tint,"life":.84})
 
 func update_effects(dt):
+	for part in fragments.duplicate():
+		part.life -= dt
+		part.pos += part.v*dt
+		part.v *= exp(-2.6*dt)
+		if part.life<=0:
+			fragments.erase(part)
 	for s in sparks.duplicate():
 		s.pos += s.v*dt
 		s.life -= dt
@@ -581,6 +637,7 @@ func step(dt):
 		int(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))-int(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
 	steer(dt,keys,Input.is_key_pressed(KEY_SHIFT))
 	dispatch()
+	field.tick(self,dt)
 	if reload <= 0 and (auto_fire or Input.is_key_pressed(KEY_SPACE) or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)):
 		fire()
 	if missile_timer <= 0 and gear.equipped[1] and nearest(pilot):
@@ -605,6 +662,9 @@ func step(dt):
 	update_effects(dt)
 	if hull <= 0:
 		finish(false)
+	elif secret:
+		if elapsed>=Field.RAID_TIME:
+			finish(field.cleared)
 	elif enemies.is_empty():
 		if wave==Routes.BOSS_WAVE:
 			finish(true)
@@ -613,6 +673,7 @@ func step(dt):
 
 func battlefield():
 	draw_world(sector,elapsed,Vector2(720,450) if options.values.reduced_motion else pilot)
+	draw_surface(field)
 	for d in drops:
 		var c
 		if d.has("item"):
@@ -641,6 +702,11 @@ func battlefield():
 		halo(ex.pos,ex.size*1.5,Color(ORANGE,1-t))
 		ring(ex.pos.x,ex.pos.y,radius,Color("ffaa51",1-t),5*(1-t)+1)
 		draw_circle(ex.pos,radius*(1-t),Color("fff1b4",maxf(0,1-2*t)))
+	for part in fragments:
+		draw_set_transform(part.pos,part.life*part.spin,Vector2.ONE*part.size)
+		poly([-1,0,1,-.7,.7,.6,-.6,.5],Color("734f41",minf(1,part.life*4)))
+		line(-1,0,1,-.7,Color(ORANGE,minf(1,part.life*4)),.5)
+	draw_set_transform(Vector2.ZERO)
 	for b in shots:
 		var c = RED if b.bad else ORANGE if b.guided else GREEN if b.crit else AQUA
 		halo(b.pos,22,c)

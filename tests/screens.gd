@@ -28,7 +28,11 @@ func run():
 			game._process(1.0/60)
 			game.step(1.0/60)
 		await capture("user://sortie%d.png"%i)
-		game.enemies.clear()
+		for tick in 930:
+			game._process(1.0/60)
+			game.step(1.0/60)
+		await capture("user://ground%d.png"%i)
+		game.launch()
 		game.start_wave(7)
 		for tick in 390:
 			game._process(1.0/60)
@@ -36,6 +40,15 @@ func run():
 		await capture("user://boss%d.png"%i)
 	game.finish(true)
 	await capture("user://results.png")
+	game.gear.maps = [true,true,false]
+	game.open_secrets()
+	game.front.entered = 1
+	await capture("user://secrets.png")
+	game.front.confirm_choice()
+	for tick in 475:
+		game._process(1.0/60)
+		game.step(1.0/60)
+	await capture("user://covert.png")
 	DirAccess.remove_absolute(game.save_path)
 	game.music.stop()
 	await create_timer(.35).timeout
