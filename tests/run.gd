@@ -288,6 +288,7 @@ func test_all():
 	test_salvage(path)
 	test_pressure(path)
 	test_batteries(path)
+	test_sets(path)
 	DirAccess.remove_absolute(game.options.path)
 	DirAccess.remove_absolute(path)
 	print(checks-failures," of ",checks," checks passed")
@@ -4999,3 +5000,62 @@ func test_batteries(path):
 	game.launch()
 	check(not game.standard_sector() and field.battery.launched==0,"Secret mission rules remain separate")
 	game.finish(false)
+
+func test_sets(path):
+	var inv = Gear.new()
+	game.gear = inv
+	inv.initial()
+	game.front.hide()
+	game.flying = false
+	game.dock = true
+	game.selected = 32
+	game.persist()
+	var before = FileAccess.get_file_as_bytes(path)
+	var yard = game.yard
+	var power = game.set_power
+	var w = game.Hardware.Wings
+	press(KEY_O)
+	for n in 4:
+		press(KEY_1+n)
+		check(yard.visible and yard.full and yard.demo==n and power.full(yard.candidate)==n,"Preview full set %d"%n)
+		var parts = yard.candidate.duplicate(true)
+		var cut = 2 if n<3 else 5
+		for i in range(cut):
+			if n==3:
+				parts[i].level = 6
+		parts[cut].level = 6
+		check(power.full(parts)==-1 and power.tally(parts)[n]==5,"Each set needs six trained parts")
+		for id in 4:
+			var socket = game.Hardware.SOCKETS[id][0]
+			var mesh = w.build(yard.candidate,socket)
+			check(mesh and mesh.get_aabb().size.x>.35 and mesh.get_aabb().size.z>0,"Fins fit airframe %d set %d"%[id,n])
+			check(w.build(parts,socket)==null,"Breaking a set retracts the fins")
+		press(KEY_R)
+		check(game.drill.active and power.kind==n and game.charged.reserve==3,"A free Shipyard trial starts primed")
+		for e in game.enemies:
+			e.hp = 8000
+			e.max = 8000
+		game.hull -= 40
+		game.charged.requested = true
+		game.step(1.0/60)
+		check(power.calls==1 and power.running and game.charged.reserve<1,"Full cell discharge triggers one set power")
+		if n==0:
+			game.shoot(game.pilot+Vector2(0,-150),Vector2.DOWN*12,12,true)
+		for tick in 90:
+			game.step(1.0/60)
+		match n:
+			0: check(power.stops==1,"A moving wall blocks a hostile shot")
+			1: check(power.fired==3,"Three bombs reach their targets")
+			2: check(power.wings.size()==2 and power.wings[0].x<power.wings[1].x and power.fired>3,"Two wingmen fly and fire")
+			3: check(power.healed>0 and power.healed<=24,"Bloodroot repairs hull only from actual damage")
+		game.charged.reserve = 2
+		game.charged.requested = true
+		game.step(1.0/60)
+		check(power.calls==1,"Two cells do not retrigger the power")
+		power.fit(parts)
+		check(power.kind<0 and not power.running and power.wings.is_empty() and power.targets.is_empty(),"Broken set stops effects")
+		press(KEY_ESCAPE)
+		check(yard.visible and game.gear==inv and FileAccess.get_file_as_bytes(path)==before,"Set trial never edits the real ship")
+	press(KEY_TAB)
+	check(not yard.full and inv.equipped[0].level==1,"Restore the original choices")
+	press(KEY_ESCAPE)

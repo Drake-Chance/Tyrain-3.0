@@ -104,6 +104,8 @@ var stats = []
 var enemies = []
 var shots = []
 var drops = []
+const Sets = preload("res://world/set_powers.gd")
+var set_power = Sets.new()
 var field_loot = preload("res://ui/field_loot.gd").new()
 var sparks = []
 var elapsed = 0.0
@@ -231,6 +233,7 @@ func refresh():
 			field_loot.preview(gear,field_loot.featured)
 		else:
 			field_loot.forget(field_loot.featured)
+	set_power.fit(gear.equipped+gear.supports)
 	traits.fit(gear.equipped+gear.supports)
 	mastery.fit(gear.equipped+gear.supports)
 	reactions.fit(gear.equipped+gear.supports)
@@ -370,6 +373,7 @@ func launch():
 	mastery.reset()
 	reactions.reset()
 	charged.reset()
+	set_power.reset()
 	refresh()
 	release_controls()
 	hull = stats[5]
@@ -1274,6 +1278,9 @@ func step(dt):
 		if fleet.ending:
 			return
 	charged.tick(self,dt)
+	set_power.tick(self,dt)
+	if fleet.ending:
+		return
 	var trigger = auto_fire or controls.firing() or keys.pressed(4) or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 	if school.active and (school.stage<2 or school.stage==3 or school.delay>0):
 		trigger = false
@@ -1413,6 +1420,7 @@ func battlefield():
 	draw_set_transform(Vector2.ZERO)
 	field.battery.draw(self)
 	fractures.draw(self)
+	set_power.draw(self)
 	charged.paint(self)
 	arsenal.draw(self)
 	support.draw(self)

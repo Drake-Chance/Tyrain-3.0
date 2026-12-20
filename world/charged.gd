@@ -67,6 +67,8 @@ func unleash(game):
 	paid = floori(reserve)
 	reserve -= paid
 	game.strains.charge(game,paid)
+	if paid==MAXIMUM:
+		game.set_power.activate(game)
 	last = gun.model
 	var damage = game.stats[0]*SCALE[paid]
 	if game.mastery.branch[0]==1:
@@ -186,7 +188,11 @@ func meter(game,range_mode=false):
 		game.cut_panel(Rect2(x-8,y-21,354,31),game.INK)
 	var input = "A / RT" if game.controls.pad else "LMB"
 	var shade = game.RED if hurt>0 else tint if reserve>=1 else game.DIM
-	game.label(x,y,"CHARGE",12,shade,true)
+	if game.set_power.kind>=0 and reserve>=MAXIMUM:
+		shade = game.Sets.COLORS[game.set_power.kind]
+		game.label(x,y,game.Sets.NAMES[game.set_power.kind].to_upper(),10,shade,true)
+	else:
+		game.label(x,y,"CHARGE",12,shade,true)
 	for i in 3:
 		var start = x+64+i*58
 		game.meter(start,y-8,53,clampf(reserve-i,0,1),shade if reserve>=i+1 else tint.darkened(.35),6)

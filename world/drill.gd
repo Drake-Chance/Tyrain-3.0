@@ -109,6 +109,8 @@ func change_level(game,stage):
 	damage = 0
 	respawns.clear()
 	game.launch()
+	if shipyard and game.set_power.kind>=0:
+		game.charged.reserve = game.charged.MAXIMUM
 	game.field.planes.clear()
 	game.field.targets.clear()
 	game.toast_time = 0

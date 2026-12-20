@@ -19,6 +19,7 @@ var mount = 0
 var slot = 0
 var mode = 0
 var full = false
+var demo = 3
 var choices = []
 var sources = []
 var candidate = []
@@ -104,8 +105,9 @@ func rebuild():
 	if full:
 		for n in candidate.size():
 			var kind = game.gear.mount_type(PORTS[n])
-			candidate[n] = blueprint(kind,Gear.NAMES[kind].size())
-		mode = choices.size()-1
+			candidate[n] = blueprint(kind,Gear.NAMES[kind].size() if demo==3 else demo)
+			candidate[n].level = game.Sets.LEVEL
+		mode = choices.size()-1 if demo==3 else demo
 	else:
 		candidate[mount] = choices[mode]
 	notice = ""
@@ -119,7 +121,12 @@ func change(n):
 	game.sfx("tick")
 
 func experiment():
-	full = not full
+	set_trial(-1 if full else 3)
+
+func set_trial(n):
+	full = n>=0
+	if full:
+		demo = n
 	select_port(mount)
 	game.sfx("tick")
 
@@ -211,6 +218,8 @@ func handle(event):
 			KEY_DOWN,KEY_S: select_port(mount+1)
 			KEY_ENTER,KEY_KP_ENTER,KEY_E: accept()
 			KEY_TAB: experiment()
+			KEY_1,KEY_2,KEY_3,KEY_4: set_trial(event.keycode-KEY_1)
+			KEY_PAGEUP: set_trial((demo+1)%4 if full else 0)
 			KEY_R: trial()
 			KEY_G: growth.open(self)
 	if not (event is InputEventMouseButton and event.pressed):
@@ -227,6 +236,10 @@ func handle(event):
 		if inspection.INSPECT.has_point(p):
 			inspection.toggle(self)
 			return
+		for i in 4:
+			if not inspection.room and set_card(i).has_point(p):
+				set_trial(i)
+				return
 		for i in choices.size():
 			if option(i).has_point(p):
 				change(i)
@@ -282,21 +295,29 @@ func paint_ship():
 	Hardware.paint(self,candidate,id,CENTER,zoom(),0,false,mount,clock,true)
 	Hardware.core(self,game.gear.core,id,CENTER,zoom(),0)
 
+static func set_card(i):
+	return Rect2(352+151*i,636,145,110)
+
 func draw_sets():
 	var tally = Bio.counts(candidate)
+	var ready = game.Sets.tally(candidate)
 	for i in 4:
 		var x = 352+151*i
 		var levels = [2,4] if i==3 else [3,5]
 		var shade = Bio.COLORS[i]
-		frame(Rect2(x,636,145,110),Color("0d1b2c"),shade if tally[i]>=levels[0] else LINE)
-		label(x+10,663,Bio.LINES[i],18,shade,true)
-		right(x+131,663,tally[i],18,ICE,true)
+		var card = set_card(i)
+		var active = ready[i]>=game.Sets.NEED
+		frame(card,Color(shade,.15) if active else Color("0d1b2c"),ICE if card.has_point(get_local_mouse_position()) else shade if tally[i]>=levels[0] else LINE)
+		label(x+8,658,("%d   "%(i+1) if not game.controls.pad else "")+Bio.LINES[i],17,shade,true)
+		right(x+133,658,tally[i],16,ICE,true)
 		for n in 2:
-			var y = 689+n*32
+			var y = 678+n*23
 			var ink = GREEN if tally[i]>=levels[n] else DIM
 			var effect = Bio.BONUSES[i][n] if i!=3 else ["Brood swarm","Heal 12 on swarm"][n]
 			label(x+10,y,"%d  %s"%[levels[n],effect],13,ink)
-			meter(x+10,y+6,122,float(tally[i])/levels[n],shade,3)
+			meter(x+10,y+4,122,float(tally[i])/levels[n],shade,2)
+		label(x+10,731,game.Sets.NAMES[i],14,shade if active else SILVER,true)
+		right(x+132,731,"%d/6"%mini(ready[i],6),14,GREEN if active else DIM,true)
 
 func details():
 	var gear = game.gear
@@ -385,8 +406,8 @@ func _draw():
 	box(0,0,1440,900,INK)
 	caption(54,43,Gear.Hull.NAMES[gear.airframe].to_upper()+"    /    OUTFITTING",17,ORANGE)
 	label(53,101,"Shipyard",42,ICE,true)
-	label(351,62,"Living strains" if growth.active else "Brood simulation" if full else "Airframe inspection" if inspection.room else "Select a mount, then try a different part.",21,Bio.Strain.TINT[growth.option] if growth.active else Bio.BIO if full else ICE,true)
-	var help = "All eleven mounts are simulated. Your parts stay safe." if full else "Click the ship or use ↑ ↓ to select. Use ← → to compare."
+	label(351,62,"Living strains" if growth.active else (Bio.LINES[demo]+" simulation    /    "+game.Sets.NAMES[demo]) if full else "Airframe inspection" if inspection.room else "Select a mount, then try a different part.",21,Bio.Strain.TINT[growth.option] if growth.active else Bio.COLORS[demo] if full else ICE,true)
+	var help = game.Sets.EFFECTS[demo] if full else "Click the ship or use ↑ ↓ to select. Use ← → to compare."
 	if inspection.room:
 		help = "Right stick to orbit. Triggers to zoom. D-pad to compare." if pad else "Drag to orbit. Scroll to zoom. Click a part or use the arrow keys."
 	if growth.active:
@@ -412,7 +433,7 @@ func draw_model(gear,pad):
 	for i in PORTS.size():
 		var r = tile(i)
 		var hot = i==mount
-		var item = gear.at(PORTS[i])
+		var item = candidate[i] if full else gear.at(PORTS[i])
 		var y = r.position.y
 		frame(r,Color("15344b") if hot else PANEL,AQUA if hot else STEEL if r.has_point(get_local_mouse_position()) else LINE)
 		if item:
@@ -426,9 +447,11 @@ func draw_model(gear,pad):
 	button(inspection.INSPECT,"Inspect 3D   [LB]" if pad else "Inspect 3D   [I]")
 
 func footer(pad):
-	var info = "Earn spores from wins and intact shipments. Veteran pays 2 per win, Ace pays 3."
+	var info = ("Click RS" if pad else "Press 1–4")+" to try a set. Six matching level 7 parts add a power to shots that spend three cells."
 	if inspection.room and not pad:
 		info = "Use ↑ ↓ to select a mount and ← → to compare parts. Press Home to reset the camera."
+	if full:
+		info = "Free trial    /    "+("X to fly, A to fire with three full cells. Click RS to cycle sets." if pad else "R to fly, then click with three full cells. Press 1–4 to change sets here.")
 	if notice:
 		info = notice
 	middle(720,773,info,16,Bio.BIO if not armed else ORANGE)

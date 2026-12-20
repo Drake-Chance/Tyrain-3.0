@@ -46,9 +46,5 @@ func ship(p,scale_factor,lean,thrust,model,parts,focus=-1):
 	for x in outlets:
 		halo(Vector2(x,socket.y+2),32,Color(jet.lightened(.42),.81))
 	draw_set_transform(Vector2.ZERO)
-	if not in_flight:
-		parts = parts.duplicate()
-		parts[8] = null
-		parts[9] = null
-	Hardware.paint(self,parts,model,p,scale_factor,idx,in_flight,focus,clock if not self.options.values.reduced_motion else 0.0)
+	Hardware.paint(self,parts,model,p,scale_factor,idx,in_flight,focus,clock if not self.options.values.reduced_motion else 0.0,false,true)
 	Hardware.core(self,self.gear.core,model,p,scale_factor,idx)

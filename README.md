@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 41
+# Tyrain 3.0 · Windows Playtest 42
 
 [Download the latest Windows x64 build](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip) · [Previous builds](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
@@ -375,6 +375,15 @@ Targeting, reactor, shield, hull, thrusters and collector models have different 
 | Kiln | 3 parts grant 16 missile power | 5 parts add 7 gun damage |
 | Raptor | 3 parts grant 15% fire rate | 5 parts add 15% critical chance |
 | Brood | 2 living parts hatch a swarm every 8 kills | 4 living parts also repair 12 hull per swarm |
+
+At **level 7**, six trained parts from one set add physical wing attachments and unlock a power. Match the targeting unit, reactor, shield, hull, thrusters and collector for a mechanical set. Brood can use any six living parts. Tap Fire with all three charge cells full to trigger the power with your regular charged shot. You keep the smaller set bonuses. Removing a required part stops the effect.
+
+* **Glacier** sends out an ice wall that sweeps incoming fire away.
+* **Kiln** calls down three blasts on airborne and ground targets. Watch the impact circles as the targeting locks in.
+* **Raptor** launches a pair of interceptors for five seconds.
+* **Brood** drains up to three nearby ships for four pulses, repairing 2 hull per successful hit. Hive corrosion blocks repairs.
+
+Click a set card or press **1–4** in the Shipyard to preview a trained set. Click the right stick on a controller to cycle through sets. Inspect the new wings with **I** or launch a trial with **R**. The firing range starts with all three cells charged for Shipyard set trials. **Tab** restores your real parts in the preview.
 
 All eleven mounts count toward Brood. Fang bloom hatches larvae every third volley. Egg sac scatters spines on impact. Hunt eye heals on every sixth critical hit. Second heart accelerates fire with shields down. Spore veil strikes back when shields break. Carapace trades 30 shield capacity for hull repairs on kills. Molt jets leave mines when dashing, and Tendrils repair hull on part pickups. Command a Hatchling to release larvae or switch Stinger’s aim to lay a mine.
 

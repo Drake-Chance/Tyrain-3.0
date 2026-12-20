@@ -16,6 +16,7 @@ var camera = Camera3D.new()
 var variant = 0
 var hull
 var pieces = []
+var fins = MeshInstance3D.new()
 var vines = Node3D.new()
 var samples = {}
 var shape_cache = {}
@@ -44,6 +45,7 @@ func _ready():
 	generator.free()
 	stage.add_child(hull)
 	stage.add_child(vines)
+	stage.add_child(fins)
 	shell.code = """
 shader_type spatial;
 render_mode unshaded, cull_disabled;
@@ -83,6 +85,7 @@ func coordinates(n,side):
 
 func install(candidates,selected):
 	focused = selected
+	fins.mesh = Hardware.Wings.build(candidates,Hardware.SOCKETS[variant][0])
 	for group in pieces:
 		for part in group:
 			part.node.free()

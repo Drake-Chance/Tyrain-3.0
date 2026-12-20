@@ -7,6 +7,7 @@ const Tune = preload("res://world/tuning.gd")
 const Textures = preload("res://world/textures.gd")
 const Bio = preload("res://world/biology.gd")
 const Hull = preload("res://world/airframes.gd")
+const Wings = preload("res://world/set_wings.gd")
 const Pose = preload("res://world/kestrel.gd")
 const ATLAS = ["res://assets/hardpoints.png","res://assets/powerplants.png","res://assets/engines.png","res://assets/artillery.png"]
 # Each point lies in the same 336-unit drawing as the nozzle stations.
@@ -69,7 +70,8 @@ static func exhaust(jets,id):
 		return Bio.Strain.color(jets)
 	return [Hull.PLUME[id],Color("ffb131"),Color("ff4838")][jets.model]
 
-static func paint(c,parts,id,center,scale_factor,frame,flight,selected=-1,t=0.0,guide=false):
+static func paint(c,parts,id,center,scale_factor,frame,flight,selected=-1,t=0.0,guide=false,hide_supports=false):
+	Wings.paint(c,Wings.Sets.full(parts),SOCKETS[id][0],center,scale_factor,frame)
 	var foreshortening = cos(frame*Pose.ANGLE)
 	for index in [0,1,2,3,4,5,6,7,10]:
 		if not Bio.alien(parts[index]):
@@ -83,7 +85,7 @@ static func paint(c,parts,id,center,scale_factor,frame,flight,selected=-1,t=0.0,
 				b = port(id,6,side,frame)
 			vein(c,center+a*scale_factor,center+b*scale_factor,side,scale_factor,t,index,Bio.Strain.color(parts[index]))
 	for index in PAINT_ORDER:
-		if flight and index>=8:
+		if (flight and index>=8) or (hide_supports and index in [8,9]):
 			continue
 		var item = parts[index]
 		if not item and not guide:

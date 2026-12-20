@@ -75,6 +75,9 @@ func totals(parts):
 
 static func effects(parts):
 	var result = []
+	var family = preload("res://world/set_powers.gd").full(parts)
+	if family>=0:
+		result.append("Full charge    /    "+preload("res://world/set_powers.gd").NAMES[family])
 	var tally = Bio.counts(parts)
 	var chips = Gear.Loadouts.counts(parts)
 	for k in 4:
