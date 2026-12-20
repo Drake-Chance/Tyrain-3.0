@@ -1,9 +1,9 @@
-# Tyrain 3.0 · Windows Playtest 8
+# Tyrain 3.0 · Windows Playtest 9
 
 [Download the latest Windows x64 ZIP](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip)
 
 Extract the entire ZIP and launch **Tyrain.exe**. Keep **Tyrain.pck** in the same folder. Godot is included.
 
-[Source and controls](https://github.com/Drake-Chance/Tyrain-3.0/tree/c1044baf0c17caba013941446831aac15d0dce6f) · [All playtests](https://github.com/Drake-Chance/Tyrain-3.0/releases)
+[Source and controls](https://github.com/Drake-Chance/Tyrain-3.0/tree/f7737a5ddf1066ccadffb37573184b08d37d6c21) · [All playtests](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
-SHA-256 of the ZIP  620a0477cfd154e2af238e302798e52a740a65f2a52025514636f6927aed31f2
+SHA-256 of the ZIP  0174af72a2f660f012e168ed78acef00f29fbcc5ed9ae51f2bf400be5501f710
