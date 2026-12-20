@@ -287,6 +287,7 @@ func test_all():
 	test_gauntlet(path)
 	test_salvage(path)
 	test_pressure(path)
+	test_batteries(path)
 	DirAccess.remove_absolute(game.options.path)
 	DirAccess.remove_absolute(path)
 	print(checks-failures," of ",checks," checks passed")
@@ -4901,4 +4902,100 @@ func test_pressure(path):
 	game.immune = 0
 	game.damage(44)
 	check(fx.lost==12 and fx.pieces.front().value==12,"A partially depleted shield only ejects the energy it actually had")
+	game.finish(false)
+
+func test_batteries(path):
+	var inv = Gear.new()
+	game.gear = inv
+	inv.initial()
+	game.front.hide()
+	game.sector = 0
+	var field = game.field
+	var fx = field.battery
+	for level in 4:
+		game.options.values.difficulty = level
+		game.launch()
+		game.elapsed = 25.15
+		for i in 69:
+			game.elapsed += 1.0/60
+			field.tick(game,1.0/60)
+		if not level:
+			check(fx.shells.is_empty(),"Regular Cadet batteries keep the old fan")
+			game.finish(false)
+			continue
+		check(fx.shells.size()==(2 if level==3 else 1),"Artillery locks after entering the world")
+		if not fx.shells:
+			return
+		var first = fx.shells[0]
+		var gun = first.gun
+		check(gun in field.targets and first.age<0 and first.pos==game.pilot,"Warning before launch")
+		var score = game.score
+		field.strike(game,gun,1000)
+		check(fx.shells.is_empty() and fx.broken==1 and game.score==score+1250,"Destroy the charging battery for bonus points")
+		game.finish(false)
+	for level in range(1,4):
+		game.options.values.difficulty = level
+		game.launch()
+		game.elapsed = 25.15
+		for i in 129:
+			game.elapsed += 1.0/60
+			field.tick(game,1.0/60)
+		var gun = field.targets.filter(func(site): return site.kind=="gun")[0]
+		var count = 2 if level==3 else 1
+		check(fx.launched==count and fx.shells.size()==count and fx.shells[0].gun==null,"Detached shells after launch")
+		var s = fx.shells[0]
+		check(fx.point_at(s,.5).y<s.from.lerp(s.pos,.5).y and fx.point_at(s,1).is_equal_approx(s.pos),"Parabolic ascent and precise landing")
+		field.strike(game,gun,1000)
+		check(fx.shells.size()==count and not fx.broken,"A live round survives destruction of the barrel")
+		game.pulse()
+		check(fx.caught==count and fx.shells.is_empty(),"Pulse intercepts airborne shells")
+		fx.tick(game,.95)
+		check(not fx.hits,"Intercepted volley cannot detonate later")
+		game.finish(false)
+	game.options.values.difficulty = 1
+	for mode in 3:
+		game.launch()
+		var gun = {"pos":Vector2(188,202),"hp":141,"aim":.1,"kind":"gun"}
+		fx.acquire(game,gun)
+		var spot = fx.shells.front().pos
+		if mode==0:
+			game.pilot.x += 223
+		elif mode==1:
+			game.immune = 3
+		else:
+			game.immune = 0
+		var hp = game.shield
+		fx.tick(game,fx.WARN+fx.AIR+.01)
+		check(fx.shells.is_empty() and game.shots.size()==6 and game.shots.all(func(b): return b.bad and b.fx=="flak" and b.pos==spot),"Six fragments on Pilot")
+		check(fx.hits==int(mode==2) and is_equal_approx(game.shield,hp-(34 if mode==2 else 0)),"Move, dash or take a direct hit")
+		game.finish(false)
+	game.command.pending = 5
+	game.launch()
+	var target = {"pos":Vector2(240,180),"hp":140,"aim":.5,"kind":"gun"}
+	fx.acquire(game,target)
+	check(fx.shells.size()==3,"Overrun V covers three lanes")
+	game.start_wave(2)
+	check(fx.shells.is_empty(),"No carryover between waves")
+	game.finish(false)
+	game.launch()
+	var gun = {"pos":Vector2(220,205),"hp":170,"aim":0.0,"kind":"gun"}
+	var zone = game.pilot
+	fx.acquire(game,gun)
+	fx.tick(game,1.0)
+	game.pilot.x += 221
+	var other = {"pos":zone,"hp":90,"aim":0.0,"kind":"gun","radius":41,"objective":false,"flash":0.0}
+	var dart = game.spawn_enemy("dart",zone.x)
+	dart.pos = zone
+	var boss = game.spawn_enemy("ace",zone.x)
+	boss.pos = zone
+	field.targets.append(other)
+	fx.acquire(game,other)
+	fx.tick(game,.8)
+	check(other.hp<=0 and dart.hp<=0 and boss.hp==boss.max and fx.lured==1,"Bait shells into turrets and squadrons while preserving elites")
+	check(fx.shells.is_empty() and fx.broken==1 and game.shield==game.stats[4],"Friendly fire can cancel a neighboring salvo")
+	game.finish(false)
+	game.pending_secret = true
+	inv.maps[0] = true
+	game.launch()
+	check(not game.standard_sector() and field.battery.launched==0,"Secret mission rules remain separate")
 	game.finish(false)

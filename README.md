@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 40
+# Tyrain 3.0 · Windows Playtest 41
 
 [Download the latest Windows x64 build](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip) · [Previous builds](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
@@ -17,6 +17,17 @@ Start in the Kestrel and unlock three more ships in a single-player scrolling sh
 | 1 · The Rift | Orbital stations, a jungle river delta and crossing squadrons | Warden fires sweeping fans |
 | 2 · Ember Fault | Volcanic canyons, a geothermal foundry and diving wings | Furnace splits its fire around you |
 | 3 · Neon Reach | Neon rooftops, flooded streets and rail batteries | Archon launches rotating rings |
+
+## Turn ground fire against the enemy
+
+On Pilot and above in the standard sectors and Frontier, and at every Overrun rank, ground batteries fire timed flak shells.
+
+* The **amber circle** marks the impact area. The dashed line leads to the gun. Strafe the gun before launch for **750 bonus points** and a cancelled salvo.
+* When the circle turns **red**, the shell is airborne. Move clear, dash through the blast or use a pulse before impact. Destroying the gun after it fires leaves its shells in flight.
+* You can draw a shot onto another battery, a fuel depot or passing fighters. A direct blast deals 180 damage to ordinary aircraft and static ground targets. Watch for flying debris after the explosion.
+* Veteran gunners lead your movement. Ace and Overrun add a second impact area. Overrun IV and V can cover three lanes at once.
+
+Ordinary Cadet patrols and story and secret missions keep their original ground fire.
 
 ## Recover your shield
 

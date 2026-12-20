@@ -22,6 +22,7 @@ const AMBER = Color("ffca58")
 const KEYS = ["cache","gun","relay","fuel"]
 
 var dread = preload("res://world/dreadnought.gd").new()
+var battery = preload("res://world/batteries.gd").new()
 var convoy = preload("res://world/convoy.gd").new()
 var sector = 0
 var covert = false
@@ -37,6 +38,7 @@ var alert = 0.0
 
 func begin(zone, secret):
 	convoy.reset()
+	battery.reset()
 	sector = zone
 	covert = secret
 	clock = 0
@@ -119,6 +121,7 @@ func tick(game,dt):
 	if game.siege.active>=0:
 		targets = targets.filter(func(target): return not game.siege.covers(target.pos))
 	alert -= dt
+	battery.tick(game,dt)
 	for target in targets:
 		target.flash -= dt
 		if target.age==0 and not covert and target.kind=="relay" and not game.gear.maps[sector]:
@@ -128,6 +131,9 @@ func tick(game,dt):
 			convoy.tick(game,target,dt)
 			continue
 		if target.kind!="gun" or target.pos.y>=620:
+			continue
+		if game.standard_sector() and (game.difficulty>0 or game.command.rank):
+			battery.track(game,target,dt)
 			continue
 		target.cd -= dt
 		if target.cd>.42:
@@ -160,6 +166,8 @@ func strike(game,target,damage,channel=0):
 	target.flash = .07
 	if target.hp>0:
 		return
+	if target.kind=="gun":
+		battery.silence(game,target)
 	broken += 1
 	game.gear.scrap += 10
 	game.score += 500

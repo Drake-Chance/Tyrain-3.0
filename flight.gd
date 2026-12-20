@@ -345,6 +345,9 @@ func record_id():
 		return Challenge.record(frontier.record(frontier.active),difficulty)
 	return Challenge.record(("story-" if story.active else "secret-" if secret else "")+str(sector),difficulty)
 
+func standard_sector():
+	return not story.active and not school.active and not drill.active and not secret and not gauntlet.active and siege.active<0 and not hive.active and vault.active<0
+
 func launch():
 	gauntlet.begin(self)
 	vault.begin(self)
@@ -547,6 +550,7 @@ func finish(success):
 
 func start_wave(number):
 	fractures.rebuild()
+	field.battery.shells.clear()
 	wave = number
 	beat = 0
 	leg_time = 0
@@ -629,6 +633,7 @@ func spawn_enemy(kind="dart", x=720, offset=0, side=1):
 func pulse():
 	if (school.active and school.stage<3) or fleet.ending or (drill.active and drill.duel<0) or not flying or dock or pulse_charge < pulse_cost:
 		return
+	field.battery.pulse(self)
 	pulse_charge = 0
 	pulse_time = .55
 	if 3 in hive.mutations:
@@ -1406,6 +1411,7 @@ func battlefield():
 		poly([-1,0,1,-.7,.7,.6,-.6,.5],Color("734f41",minf(1,part.life*4)))
 		line(-1,0,1,-.7,Color(ORANGE,minf(1,part.life*4)),.5)
 	draw_set_transform(Vector2.ZERO)
+	field.battery.draw(self)
 	fractures.draw(self)
 	charged.paint(self)
 	arsenal.draw(self)

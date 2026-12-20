@@ -144,6 +144,7 @@ func defeated(game,e):
 		game.field.radio(PODS[game.sector][int(e.side>0)]+" offline    /    "+status)
 		game.sfx("rupture")
 	elif e.boss:
+		game.field.battery.shells.clear()
 		ending = true
 		time = 0
 		explosions = 0

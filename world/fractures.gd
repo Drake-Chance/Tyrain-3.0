@@ -15,7 +15,7 @@ var caught = 0
 var recovered = 0
 
 func begin(g):
-	active = g.difficulty>0 and not g.story.active and not g.school.active and not g.drill.active and not g.secret and not g.gauntlet.active and g.siege.active<0 and not g.hive.active and g.vault.active<0
+	active = g.difficulty>0 and g.standard_sector()
 	sent = 0
 	caught = 0
 	recovered = 0
