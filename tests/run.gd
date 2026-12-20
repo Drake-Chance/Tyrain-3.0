@@ -306,6 +306,7 @@ func test_all():
 	test_guide(path)
 	test_mount_picker(path)
 	test_owned_parts(path)
+	test_fire_preview(path)
 	test_local_music(path)
 	DirAccess.remove_absolute(game.options.path)
 	DirAccess.remove_absolute(path)
@@ -2104,6 +2105,78 @@ func test_bindings():
 	press(KEY_I)
 	check(not game.dock and game.flying,"Resume after settings")
 	game.finish(false)
+
+func test_fire_preview(path):
+	game.gear = Gear.new()
+	var gear = game.gear
+	gear.initial()
+	game.front.hide()
+	game.dock = true
+	game.flying = false
+	game.selected = 32
+	game.refresh()
+	game.persist()
+	var autoshoot = game.auto_fire
+	var saved = FileAccess.get_file_as_bytes(path)
+	var old_projectiles = game.shots.duplicate(true)
+	var old_timer = game.reload
+	var old_volley = game.arsenal.volley
+	var yard = game.yard
+	press(KEY_O)
+	mouse(yard.TestFire.BUTTON.get_center(),true)
+	var preview = yard.preview
+	check(preview and preview.visible and preview.pulses==1 and preview.shots.size()==1,"Click to fire the fitted gun")
+	if not preview:
+		yard.hide()
+		return
+	press(KEY_RIGHT)
+	check(preview.visible and preview.shots.size()==2 and preview.gear.equipped[0].model==1,"Switch to Twin Lance during a burst")
+	press(KEY_ESCAPE)
+	check(not preview.visible and yard.visible,"Escape ends the burst")
+	for slot in 2:
+		yard.select_port(slot)
+		for i in yard.choices.size():
+			yard.change(i)
+			var item = yard.candidate[slot]
+			seed(8300+i)
+			var next_random = randf()
+			seed(8300+i)
+			press(KEY_SPACE)
+			check(preview.visible and preview.selected_slot==slot and not is_same(preview.gear.equipped[slot],item),"Isolated preview of "+gear.title(item))
+			check(preview.pulses==1 and (not preview.shots.is_empty() or not preview.arsenal.traces.is_empty()),"Immediate volley for "+gear.title(item))
+			if slot==1:
+				check(preview.shots[0].guided and preview.arsenal.volley==0,"Only fire the rack")
+			else:
+				check(preview.arsenal.salvos==0 and is_equal_approx(preview.interval,preview.arsenal.RATE[item.model]/(1+preview.stats[3]*.01)),"Fire rate matches the real gun")
+			for step in 32:
+				preview.animate(.1)
+			check(not preview.visible and preview.pulses>=2,"Timed stop after a full burst")
+			check(not preview.marks.is_empty(),"Show impact positions for "+gear.title(item))
+			check(randf()==next_random,"Gun trials consume no combat randomness")
+	yard.select_port(4)
+	press(KEY_SPACE)
+	check(not preview.visible,"No test fire from a shield")
+	yard.select_port(0)
+	press(KEY_C)
+	axis(JOY_AXIS_TRIGGER_RIGHT,.88)
+	axis(JOY_AXIS_TRIGGER_RIGHT,0)
+	check(preview.visible and preview.parts[0]==gear.cargo[0],"Controller trigger previews selected spare")
+	press(KEY_I)
+	check(yard.inspection.room and not preview.visible,"3D cancels live fire")
+	press(KEY_SPACE)
+	check(yard.inspection.expanded and not preview.visible,"Space still separates parts in 3D")
+	press(KEY_ESCAPE)
+	press(KEY_SPACE)
+	game.pause_on_blur()
+	check(not preview.visible,"Loss of focus stops audio trigger")
+	check(game.shots==old_projectiles and game.arsenal.volley==old_volley and game.reload==old_timer,"Testing at the dock leaves mission projectiles and timers intact")
+	press(KEY_SPACE)
+	press(KEY_R)
+	check(not preview.visible and game.drill.active,"Flight range stops the preview")
+	game.drill.stop(game)
+	press(KEY_ESCAPE)
+	check(game.auto_fire==autoshoot and FileAccess.get_file_as_bytes(path)==saved,"Settings and pilot file unchanged")
+	game.picker.reset()
 
 func test_owned_parts(path):
 	game.gear = Gear.new()

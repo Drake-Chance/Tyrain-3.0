@@ -2,6 +2,8 @@ extends "res://ui/canvas.gd"
 
 const Gear = preload("res://gear.gd")
 const Bio = Gear.Bio
+const TestFire = preload("res://ui/test_fire.gd")
+var preview
 const PORTS = Gear.Loadouts.MOUNTS
 const CENTER = Vector2(671,384)
 const ENTRY = Rect2(275,449,148,43)
@@ -36,9 +38,35 @@ var clock = 0.0
 
 func _ready():
 	game = get_parent()
+	visibility_changed.connect(end_fire)
+
+func can_fire():
+	return mount<2 and not inspection.room and not growth.active
+
+func end_fire():
+	if preview:
+		preview.hide()
+
+func toggle_fire():
+	if not can_fire():
+		return
+	if preview and preview.visible:
+		end_fire()
+		return
+	if not preview:
+		preview = TestFire.new()
+		add_child(preview)
+	armed = false
+	notice = ""
+	preview.start(self)
 
 func _process(dt):
 	if visible:
+		if preview and preview.visible:
+			if can_fire() and not game.controls.guide:
+				preview.animate(dt)
+			else:
+				end_fire()
 		if inspection.room:
 			inspection.step(self,dt)
 		if not game.options.values.reduced_motion:
@@ -170,13 +198,18 @@ func rebuild():
 		candidate[mount] = choices[mode]
 	notice = ""
 	armed = false
+	end_fire()
 	inspection.update_parts(self)
 
 func change(n):
+	var firing = preview and preview.visible
 	full = false
 	mode = posmod(n,choices.size())
 	rebuild()
-	game.sfx("tick")
+	if firing:
+		toggle_fire()
+	else:
+		game.sfx("tick")
 
 func experiment():
 	set_trial(-1 if full else 3)
@@ -200,6 +233,7 @@ func trial():
 	game.drill.begin(game,0,0,game.gear.airframe,candidate)
 
 func accept():
+	end_fire()
 	if full:
 		experiment()
 		return
@@ -278,13 +312,19 @@ func handle(event):
 		growth.handle(self,event)
 		return
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_I:
+		end_fire()
 		inspection.toggle(self)
 		return
 	if inspection.room and inspection.handle(self,event):
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
-			KEY_ESCAPE,KEY_O: leave()
+			KEY_ESCAPE,KEY_O:
+				if preview and preview.visible:
+					end_fire()
+				else:
+					leave()
+			KEY_SPACE: toggle_fire()
 			KEY_C: toggle_owned()
 			KEY_LEFT,KEY_A: change(mode-1)
 			KEY_RIGHT,KEY_D: change(mode+1)
@@ -304,6 +344,12 @@ func handle(event):
 		change(mode-1)
 	elif event.button_index==MOUSE_BUTTON_LEFT:
 		var p = event.position
+		if can_fire() and TestFire.BUTTON.has_point(p):
+			toggle_fire()
+			return
+		if preview and preview.visible and TestFire.PANEL_AREA.has_point(p):
+			end_fire()
+			return
 		if not full and BROWSE.has_point(p):
 			toggle_owned()
 			return
@@ -314,6 +360,7 @@ func handle(event):
 			growth.open(self)
 			return
 		if inspection.INSPECT.has_point(p):
+			end_fire()
 			inspection.toggle(self)
 			return
 		for i in 4:
@@ -550,7 +597,11 @@ func draw_model(gear,pad):
 		if not full and counts[i]:
 			right(320,y+20,"%d fit"%counts[i],13,AQUA,true)
 		label(116,y+40,gear.title(item) if item else "Empty",16,ICE if item else DIM,true)
-	paint_ship()
+	if not preview or not preview.visible:
+		paint_ship()
+	if can_fire():
+		var firing = preview and preview.visible
+		button(TestFire.BUTTON,("Stop" if firing else "Test fire")+("    [RT]" if pad else "   [Space]"),firing)
 	draw_sets()
 	button(inspection.INSPECT,"Inspect 3D   [LB]" if pad else "Inspect 3D   [I]")
 

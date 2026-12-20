@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 61
+# Tyrain 3.0 · Windows Playtest 62
 
 **[Download for Windows x64](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip)** · [Watch the opening run](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/feedback-flight.mp4) · [Listen to five flight themes](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/flight-score.mp3) · [Equipment and combat video](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/living-flight.mp4) · [First flight video](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/first-flight.mp4) · [Previous releases](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
@@ -326,6 +326,10 @@ In the **Flight log**, press **V** or click **Defense**. Open the log with **D**
 ### Shipyard and living tech
 
 In **Ship outfitting**, hover over cargo to preview a swap. The brackets show which part will change and the stat panel shows the difference. Click the ship, choose **Shipyard** or press **O** for the enlarged view. On a controller press **RB** then **LB**. Click a mount on the ship or choose a row on the left. Use the arrows to change mounts and compare parts. Green under a model marks the fitted copy and blue marks a stored one. The number beside each mount counts all its spares, including duplicate designs.
+
+**Test fire** a main gun or missile rack in top view. Click the button or press **Space** (**RT** on a controller). Switch designs with Left and Right during a burst to hear and see each one. Each burst lasts three seconds. The little ticks show where each projectile crossed the line. The counter records volleys and the reload time includes your equipment. This test has no targets. Use **R** for a full flight with guidance, critical hits and enemies.
+
+![Scattergun spread and its marks on the measuring line](docs/gallery/test-fire.png)
 
 ![Comparing a pinned Fang bloom with other stored main guns in 3D](docs/gallery/spares-inspection.png)
 
@@ -892,4 +896,4 @@ python3 tools/package.py
 
 For a local Linux x86-64 build, run `./exports/linux/Tyrain.x86_64` after export.
 
-For a new playtest, match both Windows version fields in `export_presets.cfg` to the four version numbers in `project.godot`. For example, `0.1.0-prototype.61` uses `0.1.0.61`. The packaging script checks the embedded name, version and export headers and creates `exports/windows/Tyrain-Windows-x64.zip`. Include GODOT-NOTICES.txt when distributing the builds. It includes the SIL Open Font License notices for Rajdhani and Exo 2.
+For a new playtest, match both Windows version fields in `export_presets.cfg` to the four version numbers in `project.godot`. For example, `0.1.0-prototype.62` uses `0.1.0.62`. The packaging script checks the embedded name, version and export headers and creates `exports/windows/Tyrain-Windows-x64.zip`. Include GODOT-NOTICES.txt when distributing the builds. It includes the SIL Open Font License notices for Rajdhani and Exo 2.

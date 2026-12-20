@@ -71,10 +71,10 @@ var impacts = preload("res://world/impact.gd").new()
 var sound_times = {}
 var banners = []
 var beams = []
-var music = preload("res://world/score.gd").new()
+var music
 var keys:
 	get: return options.bindings
-var controls = preload("res://ui/controls.gd").new()
+var controls
 var music_on:
 	get: return options.values.music
 var score = 0
@@ -189,13 +189,10 @@ func sound_bank():
 
 func stop_audio():
 	sound_field.stop()
-	music.stop()
+	if music:
+		music.stop()
 	for sound in sounds.values():
 		sound.stop()
-
-func _exit_tree():
-	stop_audio()
-	Textures.finish()
 
 const INTERVAL = {"aftershock":.092,"ping":.08,"impact":.094,"blast":.059,"lock":.45,"turret":.16,"laser":.06,"reform":1.0,"flyby":.33,"symbiote":.34}
 
@@ -702,9 +699,12 @@ func pulse():
 	Gear.Core.pulse(self)
 	sfx("nova")
 
+func roll_critical():
+	return randf()*100 < stats[2]
+
 func shoot(p,v,damage,hostile=false,missile=false,effect="",channel=Logbook.GUN):
 	var multiplier = 3 if gear.legendary(2) else 2
-	var crit = not hostile and randf()*100 < stats[2]
+	var crit = not hostile and roll_critical()
 	if hostile:
 		v *= Challenge.SPEED[difficulty]
 	if hostile and effect=="":

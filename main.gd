@@ -1,5 +1,15 @@
 extends "res://flight.gd"
 
+# Only the main window owns input devices, music and the shared texture cache.
+# The Shipyard can run the same flight weapons without taking over any of them.
+func _init():
+	controls = preload("res://ui/controls.gd").new()
+	music = preload("res://world/score.gd").new()
+
+func _exit_tree():
+	stop_audio()
+	Textures.finish()
+
 const Frontend = preload("res://ui/frontend.gd")
 const RIVAL_PAGE = Rect2(429,449,149,43)
 const STORAGE = Rect2(545,109,263,44)
@@ -268,6 +278,7 @@ func check_focus():
 
 func pause_on_blur():
 	controls.reset()
+	yard.end_fire()
 	held = -1
 	if front.practicing():
 		front.exercise.leave()

@@ -77,9 +77,7 @@ func _ready():
 		choices.append(0)
 		ace.append(false)
 		medals.append(false)
-	controls.free()
 	controls = instructor.controls
-	add_child(music)
 	init_art()
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	hide()
