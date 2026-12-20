@@ -187,3 +187,19 @@ Run `godot --audio-driver Dummy --script tests/stereo.gd` with a display. It cap
 Run `godot --headless --script tests/dread.gd -- 1 0` and then `-- 3 0` for Pilot and Ace. Each flies 36 short sections at 60 physics steps per second, starting at wave three. These runs use ordinary steering and automatic fire. The right route tracks the right turret first, then the left, then the reactor. No special attacks or charged shots are used.
 
 An early run with the Sunrail hit the wrong bay in Ember Fault. Bay selection now needs 0.32 seconds in the same lane. The revised controller reached the intended side in all 72 passes. The initial equipment won the guarded prize once on Pilot and never on Ace. Bringing those same parts at level 10 won three of three on Pilot and two on Ace. The four specialized builds recovered every guarded prize in this seed. The open route was possible on both difficulties with a fresh ship. This measures the time available to concentrate damage in a single encounter. It does not measure survival from launch or a human success rate.
+
+## Linked formations and firing lanes
+
+OpenTyrian 2000 uses identifiers to [move several enemies together](https://github.com/KScl/opentyrian2000/blob/aad5aca01af139c0b089237c38ef765f7a84355d/src/tyrian2.c#L4538-L4561) and [propagate damage between members](https://github.com/KScl/opentyrian2000/blob/aad5aca01af139c0b089237c38ef765f7a84355d/src/tyrian2.c#L1517-L1579). Tyrain's three formations take this in a tactical direction. A visible leader controls the entire firing order until its ring runs out. The linked craft approach along curves, take up stations, lock the aim at 1.65 seconds and open fire at 2.72. A missed interruption leaves a little over a second to change course after the lock.
+
+The original experiment replaced a normal group and made The Rift easier. The ship in `tests/balance.gd` took 21 hits on Pilot, down from 29. Delaying the normal formation behind the linked ships raised that to 31. The Rift now also increases the share of distant fighters covering a second lane at waves 2 and 4 on Pilot. This preserves close-range openings and makes later waves harder for ships traveling at a constant speed.
+
+Run `godot --headless --script tests/steering.gd -- 1 1 185` and replace the final seed to reproduce the following runs with the change. Both pilots move along the same horizontal line and steer away from beam warnings. The second also uses pulse when surrounded and the right wing to recharge shields. The same seed starts each pair with identical rolls. Later drops and enemy choices can diverge once the player takes a different action.
+
+| Seed | Mouse only | Mouse, pulse and wing |
+| --- | --- | --- |
+| 185 | 51 hits, 84 minimum hull | 35 hits, 163 minimum hull |
+| 927 | 41 hits, 141 minimum hull | 37 hits, 149 minimum hull |
+| 475 | 53 hits, 117 minimum hull | 34 hits, 174 minimum hull |
+
+All six cleared The Rift. The results cover fixed steering strategies and a small number of rolls. They are useful for comparisons across builds. To isolate the first coordinated attack in each sector use `godot --headless --script tests/squads.gd -- 1`. The second pilot targets the marked leader with a charged attack. In the first 16 seconds on Pilot the fresh ship interrupted one of three attacks with normal steering and all three by aiming for the leader.

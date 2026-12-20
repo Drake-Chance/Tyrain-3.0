@@ -25,6 +25,7 @@ var mastery = Gear.Mastery.new()
 const Reactions = preload("res://world/reactions.gd")
 var reactions = Reactions.new()
 var charged = preload("res://world/charged.gd").new()
+var squadrons = preload("res://world/squadrons.gd").new()
 var fleet = preload("res://world/fleet.gd").new()
 var difficulty:
 	get: return clampi(options.values.difficulty,0,3)
@@ -382,6 +383,7 @@ func launch():
 	damage_flash = 0
 	pilot = Vector2(720,735)
 	fleet.reset()
+	squadrons.reset()
 	rivals.reset()
 	impacts.reset()
 	relics.reset()
@@ -561,8 +563,11 @@ func dispatch():
 	if beat<sequence.length() and leg_time>=beat*interval:
 		var lane = [720,350,1040,520,880,1130,400,720][(beat+2*(wave-1))%8]
 		var mirror = 1 if (beat+wave)%2==0 else -1
+		var linked = squadrons.scheduled(self)
+		if linked:
+			squadrons.deploy(self)
 		for unit in Routes.formation(sequence[beat],lane,mirror):
-			spawn_enemy(unit[0],unit[1],unit[2],unit[3])
+			spawn_enemy(unit[0],unit[1],unit[2]-(210 if linked else 0),unit[3])
 		if frontier.active>=0:
 			frontier.formation(self)
 		elif not secret:
@@ -745,6 +750,8 @@ func destroy(e):
 		explode(e.pos,83)
 		sfx("blast",e.pos.x,clampf(1.13-e.radius*.004,.82,1.1))
 		return
+	if e.has("squad"):
+		squadrons.down(self,e)
 	traits.down(self,e)
 	chain += 1
 	relics.chain(self)
@@ -890,7 +897,12 @@ func command_attack(e):
 # but lock their heading at the muzzle so a reversal will dodge the round.
 func pursuit(e,aim,speed):
 	var range_to_ship = e.pos.distance_to(pilot)
-	var bracket = difficulty>0 and (int(e.x/81)+wave)%3<difficulty and range_to_ship>200
+	var coverage = difficulty
+	# Gradually teach the crossfire pattern in The Rift. This only widens
+	# the number of firing lanes, never the close-range exclusion radius.
+	if sector==0 and difficulty==1 and not field.convoy.groups.is_empty():
+		coverage = 3 if wave>=4 else 2 if wave>=2 else 1
+	var bracket = coverage>0 and (int(e.x/81)+wave)%3<coverage and range_to_ship>200
 	var lead = 0.0
 	if difficulty>=2 and range_to_ship>260:
 		var offset = (velocity*.32).limit_length(170.0)
@@ -906,6 +918,10 @@ func pursuit(e,aim,speed):
 			shoot(e.pos,Vector2.DOWN.rotated(aim+.42*e.side)*234,12,true,false,"seeker")
 
 func move_enemy(e,dt):
+	if e.has("squad"):
+		if e.hp>0 and e.pos.y<860 and e.pos.distance_to(pilot)<e.radius+11:
+			damage(19,e.pos-pilot)
+		return
 	if e.kind=="specialist":
 		specialists.move(self,e,dt)
 		return
@@ -1207,6 +1223,7 @@ func step(dt):
 			command.tick(self,dt)
 		story.tick(self,dt)
 		fleet.tick(self,dt)
+		squadrons.tick(self,dt)
 		field.tick(self,dt)
 		if secret:
 			vault.claim(self,dt)
@@ -1316,6 +1333,7 @@ func battlefield():
 		beam_art(beam)
 	fleet.counter.draw(self)
 	fleet.links(self)
+	squadrons.signals(self)
 	for e in enemies:
 		if e.has("deck") or e.has("vault") or e.kind in ["officer","auxiliary"]:
 			continue
@@ -1333,6 +1351,7 @@ func battlefield():
 			story.hazard_art(self,e)
 		else:
 			enemy_art(e,sector)
+	squadrons.marker(self)
 	if command.enabled:
 		command.draw(self)
 	if not hive.active:

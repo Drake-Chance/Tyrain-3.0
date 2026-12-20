@@ -2,7 +2,7 @@ extends RefCounted
 
 # Ordinals are only used by a live sortie. No combat objects go into the save.
 enum { GUN, MISSILES, LEFT, RIGHT, AFT, POWERS, RELICS, LIVING, CORE, SURFACE }
-const LABELS = ["Main gun","Missiles","Left wing","Right wing","Rear gun","Pulse and chips","Relics","Living parts","Flight core","Fuel chains"]
+const LABELS = ["Main gun","Missiles","Left wing","Right wing","Rear gun","Pulse and chips","Relics","Living parts","Flight core","Chain reactions"]
 const TINT = [Color("60e1ff"),Color("ffa64a"),Color("8598ff"),Color("5eebbc"),Color("e986da"),
 	Color("ffc855"),Color("ffe995"),Color("b4f65f"),Color("ee80ff"),Color("ff7651")]
 var session = {}
@@ -103,6 +103,7 @@ func finish(game):
 	session.duration = game.elapsed
 	session.outcome = game.outcome
 	session.links = game.reactions.counts.duplicate()
+	session.squads = [game.squadrons.stopped,game.squadrons.sent]
 	session.specialists = [game.specialists.wins,game.specialists.sent,game.specialists.breaks]
 	# One comparison per route and difficulty. Only aggregate values are kept.
 	if game.elapsed>=10:

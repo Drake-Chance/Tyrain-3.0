@@ -61,8 +61,20 @@ const ADVANCED = [
 	["Deep vaults","V","In a secret mission destroy all six targets and fly through the ring."],
 	["The Hive","V AT TITLE","Choose a living part, then fight or extract at each chamber gate."]
 ]
-const MANUAL_PAGES = [GUIDE,GEAR_HELP,TACTICS,ADVANCED,[]]
-const MANUAL_TABS = ["Flight","Equipment","Tactics","Upgrades","Specialists"]
+const REFIT = [
+	["Compare","X","In outfitting, compare exact spares. Up and Down change mounts."],
+	["Test changes","R","In Compare, fly both ships for free. Use 1 and 2 to switch."],
+	["Target loot","R THEN L","In outfitting, pick a priority mount for drops and freighters."],
+	["Recycling","R THEN L","Auto-salvage level 1 commons or rares. Priority loot skips this rule."],
+	["Level up","U","Every fitted part earns XP. Spend scrap to raise one level."],
+	["Mastery","U AT LEVEL 10","Choose a branch. The first choice is free. Test both with R."],
+	["Recover a chip","R THEN U","Remove a chip from a stored part without destroying the part."],
+	["Living tech","O THEN TAB","Try a Brood build. Two living parts hatch a swarm every eight kills."],
+	["Pilot journal","P AT TITLE","Find the next mission, its unlock path and the rewards on offer."]
+]
+const Intercepts = preload("res://ui/intercepts.gd")
+const MANUAL_PAGES = [GUIDE,GEAR_HELP,TACTICS,ADVANCED,[],[],REFIT]
+const MANUAL_TABS = ["Flight","Equipment","Tactics","Upgrades","Specialists","Intercepts","Refitting"]
 const Field = preload("res://world/field.gd")
 const LEVEL = Rect2(589,784,228,54)
 const SWITCH = Rect2(270,784,300,54)
@@ -683,12 +695,14 @@ func options():
 	button(pilot.keys.EDIT,"Flight keys    [X]" if pilot.controls.pad else "Flight keys    [K]")
 
 func manual_tab(i):
-	return Rect2(434+i*189,784,177,54)
+	return Rect2(249+i*161,784,151,54)
 
 func manual():
 	subpage("Flight manual",MANUAL_TABS[selection]+"    /    "+pilot.Hull.NAMES[pilot.gear.airframe])
 	if selection==4:
 		pilot.specialists.manual(self)
+	elif selection==5:
+		Intercepts.manual(self)
 	var rows = MANUAL_PAGES[selection]
 	for i in rows.size():
 		var y = 181+66*i
@@ -703,7 +717,7 @@ func manual():
 		label(309,y+8,rows[i][0],23,ICE,true)
 		var description = rows[i][2]%pilot.keys.name(9) if selection==2 and i==2 else rows[i][2]
 		label(540,y+7,description,19,SILVER)
-	label(270,817,"Switch with RB" if pilot.controls.pad else "Switch with Tab",17,DIM)
+	right(1366,70,"RB   Next page" if pilot.controls.pad else "Tab   Next page",16,DIM)
 	for i in MANUAL_PAGES.size():
 		button(manual_tab(i),MANUAL_TABS[i],selection==i)
 

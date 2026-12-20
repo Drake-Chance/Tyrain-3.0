@@ -280,6 +280,7 @@ func test_all():
 	test_thrust(path)
 	test_dread(path)
 	test_compare(path)
+	test_squads(path)
 	DirAccess.remove_absolute(game.options.path)
 	DirAccess.remove_absolute(path)
 	print(checks-failures," of ",checks," checks passed")
@@ -3509,6 +3510,10 @@ func test_specialists(path):
 		press(KEY_TAB)
 	check(game.front.selection==4,"Specialists accessible by keyboard")
 	press(KEY_TAB)
+	check(game.front.selection==5,"Illustrated interceptions page")
+	press(KEY_TAB)
+	check(game.front.selection==6,"Refit guide")
+	press(KEY_TAB)
 	check(game.front.selection==0,"Manual wraps")
 	mouse(game.front.manual_tab(4).get_center(),true)
 	check(game.front.selection==4,"Specialists accessible by pointer")
@@ -4280,3 +4285,77 @@ func test_compare(path):
 		press(KEY_E)
 		check(is_same(gear.at(address),item) and game.stats==ui.values[1].slice(0,8),"Fits and totals agree for mount %d"%i)
 	game.controls.reset()
+
+func test_squads(path):
+	seed(1386)
+	game.front.hide()
+	game.flying = false
+	game.gear = Gear.new()
+	var gear = game.gear
+	gear.initial()
+	var squads = game.squadrons
+	for z in 3:
+		game.sector = z
+		for mode in 4:
+			game.options.values.difficulty = mode
+			game.launch()
+			check(squads.sent==0 and squads.stopped==0 and squads.members.is_empty(),"Squadron resets")
+			for wave in range(1,7):
+				game.wave = wave
+				game.beat = 1
+				check(squads.scheduled(game)==(mode>0 and wave!=3),"No new formations on Cadet or at freighter pass")
+				game.beat = 2
+				check(not squads.scheduled(game),"Only at second beat")
+			if mode==0:
+				game.finish(false)
+				continue
+			game.wave = 1
+			game.beat = 1
+			game.leg_time = 5
+			game.dispatch()
+			check(squads.members.size()==5 and squads.leader and squads.pattern==z,"First coordinated formation matches sector")
+			check(game.enemies.size()>5 and game.beat==2,"Ordinary reinforcements delayed behind linked craft")
+			for n in 102:
+				squads.tick(game,1.0/60)
+			check(squads.members.all(func(e):return e.pos.is_equal_approx(squads.station(e.squad)) and e.dir.is_normalized()),"Formation arrives on station and locks heading")
+			var aim_point = squads.target
+			var guard = squads.members.front()
+			var heading = guard.dir
+			game.pilot.x += 216
+			squads.tick(game,.35)
+			check(heading.is_equal_approx(guard.dir) and squads.target==aim_point,"Visible lock never tracks your dodge")
+			var escort = squads.members[4]
+			game.strike(escort,99999)
+			check(squads.members.size()==4 and squads.leader and not squads.stopped,"An escort can be destroyed on its own")
+			game.charged.reserve = 1.62
+			game.strike(squads.leader,99999)
+			check(squads.stopped==1 and game.kills==5 and not squads.leader and squads.members.is_empty(),"Breaking link detonates all remaining wingmen")
+			check(is_equal_approx(game.charged.reserve,2.62) and game.score>=1500 and game.recorder.session.damage[game.Logbook.SURFACE]>0,"One cell, bonus points and recorded collateral damage")
+			squads.tick(game,2)
+			check(squads.released==0 and game.shots.filter(func(b):return b.bad).is_empty(),"Interrupted volley never launches")
+			game.finish(false)
+			check(game.recorder.session.squads==[1,1],"Flight log stores skill objective")
+			game.launch()
+			squads.deploy(game)
+			for n in 202:
+				squads.tick(game,1.0/60)
+			check(squads.released==[2,3,1][z] and game.shots.size()==[20,15,15][z],"Complete timed salvo")
+			check(game.shots.all(func(b):return b.bad and b.v.length()>0 and b.fx in ["shard","tracer","torpedo","flak"]),"All live fire uses physical round types")
+			game.strike(squads.leader,99999)
+			check(squads.members.size()==4 and not squads.stopped and game.charged.reserve==0,"Too late for leader bonus after launch")
+			squads.tick(game,2.5)
+			check(not squads.leader and squads.members.is_empty() and not game.enemies and squads.escaped==4,"Peel away leaves no stale targets")
+			game.finish(false)
+	game.options.values.difficulty = 0
+	game.command.pending = 3
+	game.launch()
+	game.beat = 1
+	check(squads.scheduled(game),"Overrun retains linked formations at all difficulties")
+	game.finish(false)
+	game.options.values.difficulty = 1
+	game.gear.maps[game.sector] = true
+	game.pending_secret = true
+	game.launch()
+	game.beat = 1
+	check(not squads.scheduled(game),"No interference with raids")
+	game.finish(false)

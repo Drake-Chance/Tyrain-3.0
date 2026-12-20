@@ -174,7 +174,7 @@ func enemy_art(e,zone):
 	draw_set_transform(Vector2.ZERO)
 	if e.kind=="dive" and not e.locked and p.y>=192:
 		ring(p.x,p.y,24+e.cd*26,ORANGE,2)
-	if e.hp<e.max and not e.elite:
+	if e.hp<e.max and not e.elite and not e.get("marked",false):
 		box(p.x-radius,p.y-radius-14,radius*2,4,INK)
 		box(p.x-radius,p.y-radius-14,radius*2*e.hp/e.max,4,color)
 

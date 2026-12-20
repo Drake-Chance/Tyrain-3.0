@@ -279,7 +279,9 @@ func _draw():
 	box(0,0,1440,900,Color("02122698"))
 	caption(75,54,s.difficulty.to_upper()+"    /    "+s.ship.to_upper(),18,ORANGE)
 	if s.has("specialists") and s.specialists[1]:
-		label(436,54,"Specialists    %d / %d    •    %d interrupts"%s.specialists,16,game.GREEN,true)
+		label(349,54,"Specialists    %d / %d    •    %d interrupts"%s.specialists,16,game.GREEN,true)
+	if s.has("squads") and s.squads[1]:
+		label(735,54,"Formations broken    %d / %d"%s.squads,16,game.AQUA,true)
 	label(72,109,"Flight log",43,ICE,true)
 	label(332,106,s.name+"    /    "+s.outcome,24,SILVER,true)
 	right(1366,57,"%02d:%02d      •      %s      •      %s"%[int(s.duration+.00001)/60,int(s.duration+.00001)%60,count_label(s.kills,"kill"),count_label(s.ground,"ground target")],17,ICE,true)

@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 34
+# Tyrain 3.0 · Windows Playtest 35
 
 [Download the latest Windows x64 build](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip) · [Previous builds](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
@@ -15,6 +15,16 @@ Start in the Kestrel and unlock three more ships in a single-player scrolling sh
 | 1 · The Rift | Orbital stations, a jungle river delta and crossing squadrons | Warden fires sweeping fans |
 | 2 · Ember Fault | Volcanic canyons, a geothermal foundry and diving wings | Furnace splits its fire around you |
 | 3 · Neon Reach | Neon rooftops, flooded streets and rail batteries | Archon launches rotating rings |
+
+## Break the formation
+
+Five coordinated attacks now appear in each standard sector on Pilot, Veteran and Ace. Overrun has them at every difficulty. Look for them in waves 1, 2, 4, 5 and 6. Regular Cadet, story chapters and special missions keep their previous encounters.
+
+* Follow the gold links and destroy the marked leader before its ring runs out. This detonates the remaining escorts, cancels their volley, adds **1,500 points** and restores **one charge cell** if you have room. A charged main gun shot helps.
+* **Scissors** crosses the firing lines twice. **Spearhead** sends three quick volleys in a widening fan. **Bulwark** spreads across the screen and launches torpedoes between flak rounds. When the red sights appear the aim is fixed. Move clear or use pulse once the shots leave the guns.
+* In **The Rift** on Pilot, more enemies cover a second lane from wave 2 onward. This gives you a reason to vary your route as the sector progresses. The higher difficulties retain their lead shots and pursuit fire.
+
+Press **D** after the mission to see formations broken and chain reaction damage in the flight log. The **Flight manual** has new Intercepts and Refitting pages with diagrams, target order, comparison controls and gear progression tips.
 
 ## Compare gear
 
