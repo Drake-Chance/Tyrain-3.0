@@ -31,20 +31,39 @@ func _ready():
 	options.apply_display()
 	init_art()
 	sound_bank()
-	if not gear.restore(save_path):
-		if FileAccess.file_exists(save_path):
-			var backup = save_path + ".corrupt-" + str(int(Time.get_unix_time_from_system()))
-			if DirAccess.rename_absolute(save_path, backup) != OK:
-				save_path += ".recovery"
-			message("Save unreadable   /   Original preserved")
-		if not default_profile or not gear.restore(PREVIOUS):
-			gear.initial()
-		persist()
+	load_profile([RESERVE_SAVE,PREVIOUS] if default_profile else [],default_profile)
 	refresh()
 	choose_bay(0)
 	add_child(front)
 	add_child(workshop)
 	workshop.hide()
+
+func load_profile(legacy,backup_on_open):
+	# The backup is the last validated session start. Never replace a good
+	# snapshot with a file that failed validation, even during migration.
+	var snapshot = save_path+".bak"
+	if gear.restore(save_path):
+		if backup_on_open and not gear.save_game(snapshot):
+			message("Backup unavailable    /    Check storage")
+		return
+	if FileAccess.file_exists(save_path):
+		var damaged = save_path+".corrupt-"+str(int(Time.get_unix_time_from_system()))
+		if DirAccess.rename_absolute(save_path,damaged)!=OK:
+			save_path += ".recovery"
+		message("Save unreadable    /    Original preserved")
+	if gear.restore(snapshot):
+		message("Pilot restored from backup")
+	else:
+		var migrated = false
+		for source in legacy:
+			if gear.restore(source):
+				migrated = true
+				break
+		if not migrated:
+			gear.initial()
+		if backup_on_open and not gear.save_game(snapshot):
+			message("Backup unavailable    /    Check storage")
+	persist()
 
 func _process(dt):
 	clock += dt
@@ -188,6 +207,9 @@ func change_view():
 	elif not dock:
 		dock = true
 		choose_bay(0)
+		if story.active:
+			front.open(Frontend.Page.STORY)
+			front.selection = mini(2,sector+int(victory))
 	else:
 		launch()
 
@@ -261,6 +283,7 @@ func _input(event):
 			KEY_1, KEY_2, KEY_3:
 				if dock and not flying:
 					pending_secret = false
+					pending_story = false
 					sector = event.keycode-KEY_1
 					sfx("equip")
 			KEY_E:
@@ -289,6 +312,7 @@ func _input(event):
 		for j in Routes.NAMES.size():
 			if route_rect(j).has_point(p):
 				pending_secret = false
+				pending_story = false
 				sector = j
 				sfx("equip")
 				return
@@ -546,8 +570,8 @@ func route_bar():
 	if flying:
 		label(46,839,"Flight paused    /    Swap equipment here",18,ICE,true)
 		label(46,865,"Mouse or WASD to steer     •     Right-click for pulse     •     Shift to dash",15,DIM)
-		right(1081,839,"SECRET MISSION" if secret else "SECTOR  0%d"%(sector+1),14,ORANGE,true)
-		right(1081,864,Field.NAMES[sector] if secret else Routes.NAMES[sector],19,ICE,true)
+		right(1081,839,"CHAPTER  0%d"%(sector+1) if story.active else "SECRET MISSION" if secret else "SECTOR  0%d"%(sector+1),14,ORANGE,true)
+		right(1081,864,Story.TITLES[sector] if story.active else Field.NAMES[sector] if secret else Routes.NAMES[sector],19,ICE,true)
 	else:
 		label(46,839,"Select sector",19,ICE,true)
 		label(46,864,"Secrets   [Tab]" if gear.maps.has(true) else "Keys  1   2   3",15,DIM)
@@ -555,13 +579,14 @@ func route_bar():
 			var r = route_rect(i)
 			var x = r.position.x
 			var hot = i==sector
+			var chapter = pending_story and hot
 			var special = pending_secret and hot
 			var c = Field.AMBER if special else Routes.COLORS[i]
 			var hover = r.has_point(get_local_mouse_position())
 			frame(r,Color(c,.12) if hot or hover else PANEL,c if hot else SILVER if hover else LINE)
 			sector_image(i,Rect2(x+6,821,61,48))
-			label(x+80,838,"SECRET    /    78 SEC" if special else "0%d    /    %s"%[i+1,["PATROL","ASSAULT","SIEGE"][i]],12,c if hot else DIM,true)
-			label(x+80,862,Field.NAMES[i] if special else Routes.NAMES[i],18,ICE if hot else SILVER,true)
+			label(x+80,838,"CHAPTER  0%d"%(i+1) if chapter else "SECRET    /    78 SEC" if special else "0%d    /    %s"%[i+1,["PATROL","ASSAULT","SIEGE"][i]],12,c if hot else DIM,true)
+			label(x+80,862,Story.TITLES[i] if chapter else Field.NAMES[i] if special else Routes.NAMES[i],18,ICE if hot else SILVER,true)
 			if hot:
 				box(x,876,r.size.x,3,c)
 	button(Rect2(1110,815,280,58),"Resume flight   [I]" if flying else "Launch   [Enter]    ›",true)
@@ -590,7 +615,9 @@ func hud():
 	label(285,58,"%d / %d"%[ceili(shield),stats[4]],14)
 	var special = enemies.find_custom(func(e): return e.elite)
 	var c = Routes.COLORS[sector]
-	if secret:
+	if story.active and (story.hold>0 or story.operation!=""):
+		story.hud(self)
+	elif secret:
 		middle(684,31,"%s   /   %d of %d     •     %ds"%[Field.ORDERS[sector],mini(field.progress,Field.QUOTA[sector]),Field.QUOTA[sector],maxi(0,ceili(Field.RAID_TIME-elapsed))],17,Field.AMBER,true)
 		meter(460,46,448,elapsed/Field.RAID_TIME,GREEN if field.cleared else Field.AMBER,7)
 	elif special>=0:
@@ -638,7 +665,12 @@ func results():
 	sector_image(sector,Rect2(339,143,762,164),Color(.52,.6,.7))
 	box(339,143,762,164,Color("01091660"))
 	box(339,305,762,3,c)
-	middle(720,203,"SECRET MISSION    /    "+Field.NAMES[sector].to_upper() if secret else "SECTOR  0%d    /    %s"%[sector+1,Routes.NAMES[sector].to_upper()],17,ICE,true)
+	var heading = "SECTOR  0%d    /    %s"%[sector+1,Routes.NAMES[sector].to_upper()]
+	if story.active:
+		heading = "CHAPTER  0%d    /    %s"%[sector+1,Story.TITLES[sector].to_upper()]
+	elif secret:
+		heading = "SECRET MISSION    /    "+Field.NAMES[sector].to_upper()
+	middle(720,203,heading,17,ICE,true)
 	middle(720,266,outcome,44,ICE,true)
 	caption(389,360,"NEW BEST" if new_record else "SCORE",21,c)
 	label(388,410,"%08d"%score,36,ICE,true)
@@ -652,15 +684,21 @@ func results():
 		label(x,y,rows[i][0],17,SILVER)
 		right(x+192,y,rows[i][1],19,ICE,true)
 	line(389,569,1051,569,STEEL)
-	if debrief!="":
-		middle(720,599,debrief,18,Field.AMBER,true)
-	if gear.pending_rewards.is_empty():
-		middle(720,626,"Equipment, XP and scrap retained",16,GREEN)
+	if story.active and victory:
+		var ending = Story.ENDINGS[sector]
+		middle(720,593,ending[0]+" "+ending[1],16,ICE,true)
+		middle(720,622,debrief,18,Field.AMBER,true)
 	else:
-		middle(720,626,"Free a slot to receive your legendary gear",16,ORANGE)
+		if debrief!="":
+			middle(720,599,debrief,18,Field.AMBER,true)
+		if gear.pending_rewards.is_empty():
+			middle(720,626,"Equipment, XP and scrap retained",16,GREEN)
+		else:
+			middle(720,626,"Free a slot to receive your legendary gear",16,ORANGE)
 	if gear.maps[sector]:
 		button(SECRET_MENU,"Secret missions   [Tab]")
-	button(SECRET_SHIP if gear.maps[sector] else RETURN_SHIP,"Return to ship   [Enter]",true)
+	var action = "Chapters   [Enter]" if story.active else "Return to ship   [Enter]"
+	button(SECRET_SHIP if gear.maps[sector] else RETURN_SHIP,action,true)
 
 func _draw():
 	if workshop.visible or (front.visible and front.page!=Frontend.Page.ABORT):

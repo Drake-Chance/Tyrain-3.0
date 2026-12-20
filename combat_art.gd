@@ -50,18 +50,19 @@ func outpost(pos,k,side,zone,time):
 	draw_set_transform(Vector2.ZERO)
 
 const TERRAIN = [preload("res://assets/delta.png"),preload("res://assets/smelter.png"),preload("res://assets/canals.png")]
+const LANDMARKS = [preload("res://assets/wreck.png"),preload("res://assets/plant.png"),preload("res://assets/span.png")]
 const SMOG = [Color("b3dff0"),Color("a17d77"),Color("5e84ae")]
 const LAND = [Color(.65,.70,.76),Color(.7,.67,.71),Color(.72,.74,.82)]
 
 func draw_surface(field):
 	var zone = field.sector
-	var texture = TERRAIN[zone]
 	var edge = 205.0
 	var tint = LAND[zone]
-	var size = Vector2(texture.get_size())
 	for plane in field.planes:
 		if plane.y>1050 or plane.y+field.HEIGHT< -160:
 			continue
+		var texture = LANDMARKS[zone] if plane.get("campaign",false) else TERRAIN[zone]
+		var size = Vector2(texture.get_size())
 		var y = floor(plane.y)
 		draw_set_transform(Vector2(1440 if plane.flip else 0,y),0,Vector2(-1 if plane.flip else 1,1))
 		var cut = edge/field.HEIGHT*size.y

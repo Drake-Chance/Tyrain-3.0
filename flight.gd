@@ -8,6 +8,9 @@ var arsenal = preload("res://world/arsenal.gd").new()
 var drill = preload("res://world/drill.gd").new()
 var secret = false
 var pending_secret = false
+const Story = preload("res://world/campaign.gd")
+var story = Story.new()
+var pending_story = false
 var debrief = ""
 var fragments = []
 const SKY = preload("res://sky.png")
@@ -67,7 +70,8 @@ var toast_time = 0.0
 var auto_fire:
 	get: return options.values.auto_fire
 var loot_count = 0
-const SAVE = "user://hangar-v2.json"
+const SAVE = "user://hangar-v3.json"
+const RESERVE_SAVE = "user://hangar-v2.json"
 const PREVIOUS = "user://hangar-v1.json"
 var save_path = SAVE
 var sounds = {}
@@ -135,6 +139,8 @@ func set_music():
 	var track = 0
 	if flying:
 		track = 4 if wave==Routes.BOSS_WAVE else sector+1
+		if story.operation!="":
+			track = music.SHELTER if story.phase==0 else music.PURSUIT
 	music.cue(track,0 if muted or not music_on else level*(.22 if dock or not flying else .38))
 	for key in sounds:
 		sounds[key].volume_db = volume(key)
@@ -196,13 +202,15 @@ func steer(dt, keys, boost):
 	bank = move_toward(bank,target,dt*(9.8 if target*bank<0 else 6.9))
 
 func record_id():
-	return ("secret-" if secret else "")+str(sector)
+	return ("story-" if story.active else "secret-" if secret else "")+str(sector)
 
 func launch():
 	secret = pending_secret and gear.maps[sector]
 	pending_secret = false
 	debrief = ""
 	field.begin(sector,secret)
+	story.begin(self,pending_story and not secret and not drill.active and sector<=Story.unlocked(gear))
+	pending_story = false
 	refresh()
 	release_controls()
 	hull = stats[5]
@@ -261,6 +269,8 @@ func finish(success):
 		debrief = "Secret mission unlocked    /    "+Field.NAMES[sector]
 	elif field.broken>0:
 		debrief = "%d ground targets destroyed    /    +%d scrap"%[field.broken,field.broken*10]
+	if story.active and victory:
+		story.on_victory(self)
 	var previous = gear.records.get(record_id(),{"score":0,"wins":0})
 	new_record = score>previous.score
 	gear.records[record_id()] = {"score":maxi(score,previous.score),"wins":previous.wins+int(success)}
@@ -273,6 +283,8 @@ func finish(success):
 	gear.record = maxi(gear.record,kills)
 	toast_time = 0
 	outcome = "Sector cleared" if success else "Ship disabled"
+	if story.active and victory:
+		outcome = "Chapter cleared" if sector<2 else "Campaign complete"
 	if secret:
 		outcome = "Mission complete" if success else "Objective missed" if hull>0 else "Ship disabled"
 	set_music()
@@ -283,6 +295,8 @@ func start_wave(number):
 	beat = 0
 	leg_time = 0
 	if wave==Routes.BOSS_WAVE:
+		if story.active:
+			story.speak(Story.THREAT[sector])
 		spawn_enemy("boss",720)
 		set_music()
 		message("Flagship detected   /   "+Routes.BOSSES[sector])
@@ -314,9 +328,9 @@ func dispatch():
 func spawn_enemy(kind="dart", x=720, offset=0, side=1):
 	var boss = kind=="boss"
 	var elite = kind=="ace" or boss
-	var hp = {"dart":27, "weaver":23, "dive":31, "heavy":115, "rail":82, "ace":890, "boss":2950}[kind]
+	var hp = {"mine":27, "node":132, "dart":27, "weaver":23, "dive":31, "heavy":115, "rail":82, "ace":890, "boss":2950}[kind]
 	hp = roundi(hp*(1.0+.24*sector+.09*(wave-1)))
-	var radius = {"dart":21,"weaver":20,"dive":19,"heavy":36,"rail":30,"ace":54,"boss":86}[kind]
+	var radius = {"mine":25,"node":47,"dart":21,"weaver":20,"dive":19,"heavy":36,"rail":30,"ace":54,"boss":86}[kind]
 	var p = Vector2(x, -radius+offset)
 	var e = {"kind":kind,"pos":p,"x":x,"side":side,"hp":hp,"max":hp,"age":0.0,
 		"boss":boss,"elite":elite,"radius":radius,"tilt":0.0,"cycle":0,"locked":false,
@@ -423,7 +437,9 @@ func destroy(e):
 	chain += 1
 	chain_window = 5.0
 	longest_chain = maxi(longest_chain,chain)
-	var points = {"dart":100,"weaver":125,"dive":125,"rail":300,"heavy":300,"ace":1500,"boss":3500}
+	if story.active:
+		story.on_kill(e)
+	var points = {"mine":125,"node":450,"dart":100,"weaver":125,"dive":125,"rail":300,"heavy":300,"ace":1500,"boss":3500}
 	score += points[e.kind]*multiplier()
 	if chain in [5,10,15,20]:
 		popup(e.pos,"×%d  CHAIN"%multiplier(),ORANGE)
@@ -533,6 +549,10 @@ func move_enemy(e,dt):
 	var p = e.pos
 	var aim = Vector2.DOWN.angle_to(p.direction_to(pilot))
 	match e.kind:
+		"mine","node":
+			story.hazards(self,e,dt)
+			if not enemies.has(e):
+				return
 		"dart":
 			e.pos.y += (142+sector*9)*dt
 			e.pos.x = e.x + sin(age*1.85)*73*e.side
@@ -574,7 +594,7 @@ func move_enemy(e,dt):
 				e.pos.x += sin(age*2.5)*73
 			if e.cd<=0 and p.y>130:
 				command_attack(e)
-	if e.kind!="dive":
+	if e.kind not in ["dive","mine","node"]:
 		e.tilt = lerpf(e.tilt,clampf((p.x-e.pos.x)/dt*.0005,-.48,.48),1-exp(-dt*10))
 	if e.pos.distance_to(pilot)<e.radius+11:
 		damage(19)
@@ -707,7 +727,9 @@ func step(dt):
 	if drill.active:
 		drill.tick(self,dt)
 	else:
-		dispatch()
+		if story.operation=="":
+			dispatch()
+		story.tick(self,dt)
 		field.tick(self,dt)
 	var trigger = auto_fire or Input.is_key_pressed(KEY_SPACE) or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 	var preview_rack = drill.active and drill.part.slot==1
@@ -738,11 +760,14 @@ func step(dt):
 	elif secret:
 		if elapsed>=Field.RAID_TIME:
 			finish(field.cleared)
-	elif enemies.is_empty():
+	elif enemies.is_empty() and story.operation=="":
 		if wave==Routes.BOSS_WAVE:
 			finish(true)
 		elif leg_time>=Routes.duration(sector):
-			start_wave(wave+1)
+			if story.active and wave in [2,4]:
+				story.begin_operation(self)
+			else:
+				start_wave(wave+1)
 
 func battlefield():
 	draw_world(sector,elapsed,Vector2(720,450) if options.values.reduced_motion else pilot)
@@ -750,6 +775,8 @@ func battlefield():
 		drill.draw(self)
 	else:
 		draw_surface(field)
+		if story.active:
+			story.draw(self)
 	for d in drops:
 		var c
 		if d.has("item"):
@@ -771,7 +798,10 @@ func battlefield():
 	for beam in beams:
 		beam_art(beam)
 	for e in enemies:
-		enemy_art(e,sector)
+		if e.kind in ["node","mine"]:
+			story.hazard_art(self,e)
+		else:
+			enemy_art(e,sector)
 	for ex in blasts:
 		var t = ex.time/.46
 		var radius = ex.size*sqrt(t)

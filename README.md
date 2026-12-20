@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 6
+# Tyrain 3.0 · Windows Playtest 7
 
 [Download the latest Windows x64 build](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip) · [Previous builds](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
@@ -16,13 +16,27 @@ Pilot the Kestrel in a single-player scrolling shooter built in Godot 4.7.2. Cho
 | 2 · Ember Fault | Volcanic canyons, a geothermal foundry and diving wings | Furnace splits its fire around you |
 | 3 · Neon Reach | Neon rooftops, flooded streets and rail batteries | Archon launches rotating rings |
 
+## Story campaign · The last ferry
+
+From the title choose **Story campaign**, select a chapter, then **Begin chapter**. Press **I** on the chapter screen to refit first. In the hangar, keep the highlighted chapter selected and press **Enter**. Selecting a different sector with the numbered keys returns to free flight.
+
+The passenger ferry is under attack from the city’s own defense grid. Captain Anya Jade and Chief Tomás Vega guide you across the delta, through the power plant and under the city bridge. Each chapter adds two 38-second operations to its sector. Allow 4–6 minutes per chapter.
+
+| Chapter | First objective | Second objective |
+| --- | --- | --- |
+| Lifeboats | Fly through 4 of the 6 green rings | Keep mines away from the ferry |
+| The firebreak | Destroy 5 violet generators | Shoot down 12 mines |
+| Silent city | Shoot down 12 mines | Protect the ferry through the city |
+
+Every successful operation pays 90 scrap and 3,500 points immediately. If you miss one, keep flying. Defeating the flagship adds 200 scrap and 5,500 story points to the usual clear rewards, saves medals for completed objectives and opens the next chapter. Replay chapters to earn missed medals. Chapter scores are separate from free flight and secret missions.
+
 ## Flight and weapons
 
 Move sideways to roll. The nose stays pointed up the screen. The Kestrel levels its wings at the cursor or edge of the field. The blue center dot marks the center of your hit area. **Reduced motion** locks the wings level and disables projectile wakes.
 
 Watch the leading tip of each round. Darts fire narrow tracers, Weavers use magenta flechettes, and ground guns fire brass flak. Heavy ships launch a white torpedo that accelerates out of the spread. Red finned seekers steer for 0.8 seconds and then coast. The trailing smoke is safe to cross. Your blue-finned missiles accelerate and steer toward aircraft.
 
-The [flight study](https://github.com/Drake-Chance/Tyrain-3.0/blob/main/docs/flight-study.md) links the OpenTyrian 2000 source observations to these controls, weapons and the five original FM music cues. The reference stays in its own repository. This project needs no original game files.
+The [flight study](https://github.com/Drake-Chance/Tyrain-3.0/blob/main/docs/flight-study.md) links the OpenTyrian 2000 source observations to these controls, weapons and the original FM music cues. The reference stays in its own repository. This project needs no original game files.
 
 ## Ground attack and secret missions
 
@@ -77,7 +91,7 @@ Each part rolls a primary stat. Rare parts add a random bonus, epic parts get tw
 
 Spend scrap to buy the next level or select Salvage twice to recycle unwanted cargo. Use **Pin** to protect your favorites. **Sort** puts pins first and groups by mount, rarity and level. **Salvage common** previews the total, then recycles unpinned common parts in the current bay on confirmation. When both bays are full, new legendary pickups wait for the next free slot. Other overflow converts to scrap. Parts that drift off screen are lost. Drops still on screen at the end of a flight are recovered.
 
-Equipment, XP, scrap and pending legendary rewards persist through defeat. Closing the game ends the sortie. On first launch this build reads existing Playtest 1–4 progress and saves a new `user://hangar-v2.json`. The original `hangar-v1.json` stays intact. Each version saves independently. On Windows, the files are in `%APPDATA%\Godot\app_userdata\Tyrain 3.0`.
+Equipment, XP, scrap and pending legendary rewards persist through defeat. Closing the game ends the sortie. On first launch, the campaign imports your Playtest 5–6 profile or, if unavailable, your Playtest 1–4 profile. This version writes to `user://hangar-v3.json` and keeps a backup from the start of the last session. The old files stay unchanged. Older builds continue to use their own saves. On Windows, the files are in `%APPDATA%\Godot\app_userdata\Tyrain 3.0`.
 
 ## Foundry and firing range
 
@@ -106,7 +120,7 @@ godot --headless --script tests/run.gd
 godot
 ```
 
-The tests use isolated saves and fly through all three sectors and three secret missions using mouse targets. With a display, `godot --script tests/screens.gd` captures menu, hangar, flight, boss and result images under user://. The included art and music are ready to use. The title illustration, sector paintings, landscapes, spacecraft and structure sprites are original AI-generated art. For the procedural backdrops, tools/sky.py and tools/worlds.py use Python, NumPy, Pillow and SciPy. The score and 20 effects are already rendered. To reproduce them with NumPy, SciPy and FFmpeg, run `python3 tools/score.py` and `python3 tools/effects.py`. Use `python3 tests/audio.py` to decode and check levels and loop boundaries. The earlier single-loop composition remains in tools/soundtrack.py.
+The tests use isolated saves and fly through all three sectors, three secret missions and three story chapters using mouse targets. With a display, `godot --script tests/screens.gd` captures menu, hangar, flight, boss and result images under user://. The included art and music are ready to use. The title illustration, sector paintings, landscapes, character portraits, spacecraft and structure sprites are original AI-generated art. For the procedural backdrops, tools/sky.py and tools/worlds.py use Python, NumPy, Pillow and SciPy. The seven music cues and 20 effects are already rendered. To reproduce them with NumPy, SciPy and FFmpeg, run `python3 tools/score.py` and `python3 tools/effects.py`. Use `python3 tests/audio.py` to decode and check levels and loop boundaries. The earlier single-loop composition remains in tools/soundtrack.py.
 
 Install matching Godot export templates before building releases.
 

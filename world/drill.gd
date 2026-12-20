@@ -6,6 +6,7 @@ const TARGETS = [Vector2(268,253),Vector2(500,290),Vector2(720,223),Vector2(720,
 
 var profile
 var secret_selected = false
+var story_selected = false
 var active = false
 var part
 var damage = 0.0
@@ -17,6 +18,7 @@ func begin(game,recipe,tier):
 	# Swap in an isolated ship. No score, loot, skill or inventory changes cross
 	# from the range to the pilot, even if the window closes mid-session.
 	profile = game.gear
+	story_selected = game.pending_story
 	secret_selected = game.pending_secret
 	game.pending_secret = false
 	active = true
@@ -48,6 +50,7 @@ func stop(game):
 	game.gear = profile
 	profile = null
 	game.pending_secret = secret_selected
+	game.pending_story = story_selected
 	active = false
 	game.refresh()
 	game.set_music()

@@ -2,7 +2,8 @@ extends "res://ui/canvas.gd"
 
 const Routes = preload("res://routes.gd")
 const TITLE_ART = preload("res://assets/title.png")
-const MENU = ["Fly mission","Ship outfitting","Flight manual","Settings","Quit"]
+const Story = preload("res://world/campaign.gd")
+const MENU = ["Fly mission","Ship outfitting","Story campaign","Flight manual","Settings","Quit"]
 const SETTINGS = [
 	["fullscreen","Fullscreen","F11"],
 	["mouse","Mouse steering",""],
@@ -32,7 +33,7 @@ const LOADOUT = Rect2(837,777,248,65)
 const DECLINE = Rect2(456,514,250,56)
 const ACCEPT = Rect2(732,514,250,56)
 
-enum Page { TITLE, ROUTES, GUIDEBOOK, OPTIONS, QUIT, ABORT }
+enum Page { TITLE, ROUTES, GUIDEBOOK, OPTIONS, QUIT, ABORT, STORY }
 var page = Page.TITLE
 var selection = 0
 var menu_memory = 0
@@ -69,6 +70,8 @@ func open(view, via_hangar=false):
 	match page:
 		Page.TITLE:
 			selection = menu_memory
+		Page.STORY:
+			selection = mini(2,Story.unlocked(pilot.gear))
 		Page.ROUTES:
 			selection = pilot.sector
 			secret_page = false
@@ -101,6 +104,12 @@ func toggle_chart():
 	pilot.sfx("equip")
 
 func open_hangar():
+	if page==Page.STORY and selection>Story.unlocked(pilot.gear):
+		pilot.sfx("alarm")
+		return
+	pilot.pending_story = page==Page.STORY
+	if page in [Page.STORY,Page.ROUTES]:
+		pilot.sector = selection
 	pilot.pending_secret = page==Page.ROUTES and secret_page and pilot.gear.maps[selection]
 	pilot.dock = true
 	pilot.held = -1
@@ -115,13 +124,24 @@ func confirm_choice():
 			match selection:
 				0: open(Page.ROUTES)
 				1: open_hangar()
-				2: open(Page.GUIDEBOOK)
-				3: open(Page.OPTIONS)
-				4: open(Page.QUIT)
+				2: open(Page.STORY)
+				3: open(Page.GUIDEBOOK)
+				4: open(Page.OPTIONS)
+				5: open(Page.QUIT)
+		Page.STORY:
+			if selection>Story.unlocked(pilot.gear):
+				pilot.sfx("alarm")
+				return
+			pilot.pending_story = true
+			pilot.pending_secret = false
+			pilot.sector = selection
+			hide()
+			pilot.launch()
 		Page.ROUTES:
 			if secret_page and not pilot.gear.maps[selection]:
 				pilot.sfx("alarm")
 				return
+			pilot.pending_story = false
 			pilot.pending_secret = secret_page
 			pilot.sector = selection
 			hide()
@@ -163,19 +183,18 @@ func menu_input(ev):
 			back()
 		elif ev.keycode in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE]:
 			confirm_choice()
-		elif page==Page.ROUTES and ev.keycode in [KEY_1,KEY_2,KEY_3]:
+		elif page in [Page.STORY,Page.ROUTES] and ev.keycode in [KEY_1,KEY_2,KEY_3]:
 			choose(ev.keycode-KEY_1)
 		elif page==Page.ROUTES and ev.keycode==KEY_TAB:
 			toggle_chart()
-		elif page==Page.ROUTES and ev.keycode==KEY_I:
-			pilot.sector = selection
+		elif page in [Page.ROUTES,Page.STORY] and ev.keycode==KEY_I:
 			open_hangar()
 		elif ev.keycode in [KEY_UP,KEY_W,KEY_DOWN,KEY_S,KEY_LEFT,KEY_A,KEY_RIGHT,KEY_D]:
 			var delta = -1 if ev.keycode in [KEY_UP,KEY_W,KEY_A,KEY_LEFT] else 1
 			if page==Page.OPTIONS and ev.keycode in [KEY_LEFT,KEY_RIGHT,KEY_A,KEY_D]:
 				adjust(delta)
 			else:
-				var counts = [MENU.size(),3,1,SETTINGS.size(),2,2]
+				var counts = [MENU.size(),3,1,SETTINGS.size(),2,2,3]
 				choose(posmod(selection+delta,counts[page]))
 		return
 	if ev is not InputEventMouseMotion and ev is not InputEventMouseButton:
@@ -190,7 +209,7 @@ func menu_input(ev):
 			slide(p.x)
 			return
 		slider_index = -1
-	if click and page in [Page.GUIDEBOOK,Page.OPTIONS,Page.ROUTES] and BACK.has_point(p):
+	if click and page in [Page.GUIDEBOOK,Page.OPTIONS,Page.ROUTES,Page.STORY] and BACK.has_point(p):
 		back()
 		return
 	match page:
@@ -201,19 +220,19 @@ func menu_input(ev):
 					if click:
 						confirm_choice()
 					return
-		Page.ROUTES:
+		Page.ROUTES,Page.STORY:
 			for i in 3:
-				if card_rect(i).has_point(p) and click:
+				var rect = chapter_rect(i) if page==Page.STORY else card_rect(i)
+				if rect.has_point(p) and click:
 					choose(i)
 					if ev.double_click:
 						confirm_choice()
 					return
-			if click and SWITCH.has_point(p):
+			if page==Page.ROUTES and click and SWITCH.has_point(p):
 				toggle_chart()
 			elif click and ACTION.has_point(p):
 				confirm_choice()
 			elif click and LOADOUT.has_point(p):
-				pilot.sector = selection
 				open_hangar()
 		Page.OPTIONS:
 			for i in SETTINGS.size():
@@ -400,8 +419,64 @@ func _draw():
 	match page:
 		Page.TITLE: title_screen()
 		Page.ROUTES: routes()
+		Page.STORY: chapters()
 		Page.GUIDEBOOK: manual()
 		Page.OPTIONS: options()
 		Page.ABORT,Page.QUIT: confirm_dialog()
 	if not pilot.options.values.reduced_motion and entered<.17:
 		box(0,0,1440,900,Color(INK,.55*(1-entered/.17)))
+
+func chapter_rect(i):
+	return Rect2(75,178+i*142,337,127)
+
+func chapters():
+	var unlocked = Story.unlocked(pilot.gear)
+	var cleared = Story.wins(pilot.gear,selection)>0
+	var locked = selection>unlocked
+	var hue = Routes.COLORS[selection]
+	subpage("The last ferry","STORY CAMPAIGN      /      %d of 3 chapters cleared"%unlocked)
+	for i in 3:
+		var r = chapter_rect(i)
+		var chosen = selection==i
+		var hover = r.has_point(get_local_mouse_position())
+		var done = Story.wins(pilot.gear,i)>0
+		var ink = Routes.COLORS[i] if i<=unlocked else DIM
+		var y = r.position.y
+		frame(r,Color(ink,.12) if chosen else PANEL,ink if chosen else STEEL if hover else LINE)
+		if chosen:
+			box(75,y,4,127,ink)
+		caption(97,y+32,"CHAPTER   0%d"%(i+1),18,ink)
+		if done:
+			right(385,y+31,"CLEARED",14,GREEN,true)
+		elif i>unlocked:
+			right(385,y+31,"LOCKED",14,DIM,true)
+		label(96,y+69,Story.TITLES[i],26,ICE if i<=unlocked else SILVER,true)
+		label(97,y+101,Routes.NAMES[i],17,SILVER)
+		if chosen:
+			chevron(Vector2(377,y+88),ink,.88)
+	caption(77,649,"BONUS OBJECTIVES",17,ORANGE)
+	for i in 2:
+		var complete = pilot.gear.badges[selection] & (1<<i)
+		var color = GREEN if complete else STEEL
+		var y = 679+i*35
+		ring(85,y-6,8,color,2)
+		if complete:
+			draw_circle(Vector2(85,y-6),4,GREEN)
+		label(107,y,Story.ORDERS[Story.TASKS[selection][i]],18,GREEN if complete else ICE,true)
+	var image = Rect2(451,179,914,301)
+	draw_texture_rect_region(Story.CHAPTERS,image,Rect2(0,selection*417+3,1254,410))
+	box(451,479,914,3,hue)
+	frame(Rect2(451,483,914,249),PANEL,LINE)
+	Story.portrait(self,Story.SPEAKER[selection],Rect2(471,503,210,210))
+	caption(715,541,Story.CREW[Story.SPEAKER[selection]].to_upper(),23,hue)
+	for i in 3:
+		label(714,585+i*30,Story.BRIEFING[selection][i],21,ICE,true)
+	line(715,673,1339,673,LINE)
+	var info = "Complete chapter 0%d to unlock"%selection if locked else "Clear reward    /    200 scrap"
+	label(715,704,info,16,ORANGE if locked else SILVER)
+	if cleared:
+		right(1338,704,"Best score    %08d"%pilot.gear.records["story-"+str(selection)].score,16,hue,true)
+	elif not locked:
+		right(1338,704,"4–6 minutes",16,hue,true)
+	button(LOADOUT,"Outfitting    [I]",false,locked)
+	button(ACTION,"Locked" if locked else "Replay chapter" if cleared else "Begin chapter",not locked,locked)

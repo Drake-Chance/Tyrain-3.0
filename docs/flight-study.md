@@ -41,6 +41,12 @@ The reference [scrolls layers independently](https://github.com/KScl/opentyrian2
 
 In Tyrain, scenery, moving enemies and the surface travel at different rates. Wrecks stay on their platforms. Destroying a gold dish triggers a unique musical signal and writes a new destination immediately. The pilot chooses when to fly it. The eight equipment mounts keep independent item XP. The current drone wing and missile rack fire automatically. Separately controlled side weapons and power-dependent firing patterns remain opportunities for deeper equipment progression.
 
+## Event pacing in Playtest 7
+
+The reference [changes the speed of three scrolling layers and can pause the map](https://github.com/KScl/opentyrian2000/blob/aad5aca01af139c0b089237c38ef765f7a84355d/src/tyrian2.c#L4308-L4358). It also [changes the color filter during a level](https://github.com/KScl/opentyrian2000/blob/aad5aca01af139c0b089237c38ef765f7a84355d/src/tyrian2.c#L4836-L4848). An event can change how the world moves and feels underneath the pilot.
+
+In the story campaign, clearing a formation can start a rescue, a minefield, an escort or a generator attack. Each operation has a new low-altitude landscape and weather. A slow pass gives the pilot time to read the central landmark. The camera speeds up as the landmark passes. Once the second operation ends, the next descent starts relative to the actual clear time. This prevents faster or slower players from losing the last part of the level. Two original FM pieces play during these sections. The sector music continues from its previous phrase afterward.
+
 ## Playtest protocol
 
 1. Sweep left, stop, then dash right. Compare the nose to a vertical line through the blue center dot. Observe the canopy and exhausts. Hold against the edge and check that the ship levels.

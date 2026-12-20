@@ -43,6 +43,7 @@ var scrap = 0
 var record = 0
 var records = {}
 var maps = [false,false,false]
+var badges = [0,0,0]
 var pending_rewards = []
 
 func roll(slot = -1, quality = -1, model = -1):
@@ -256,7 +257,7 @@ func save_game(path):
 	var file = FileAccess.open(path + ".new", FileAccess.WRITE)
 	if not file:
 		return false
-	file.store_string(JSON.stringify({"version":2, "gear":equipped, "reserve":reserve, "cargo":cargo, "scrap":scrap, "record":record,"records":records,"maps":maps,"pending":pending_rewards}))
+	file.store_string(JSON.stringify({"version":3, "gear":equipped, "reserve":reserve, "cargo":cargo, "scrap":scrap, "record":record,"records":records,"maps":maps,"badges":badges,"pending":pending_rewards}))
 	file.flush()
 	if file.get_error() != OK:
 		return false
@@ -266,9 +267,18 @@ func save_game(path):
 func restore(path):
 	if not FileAccess.file_exists(path):
 		return false
-	var data = JSON.parse_string(FileAccess.get_file_as_string(path))
-	if not data is Dictionary or (data.get("version")!=1 and data.get("version")!=2):
+	var json = JSON.new()
+	if json.parse(FileAccess.get_file_as_string(path))!=OK:
 		return false
+	var data = json.data
+	if not data is Dictionary or typeof(data.get("version")) not in [TYPE_FLOAT,TYPE_INT]:
+		return false
+	# JSON parses version numbers as floats. Avoid strict integer array membership.
+	if data.version!=1 and data.version!=2 and data.version!=3:
+		return false
+	for field in ["scrap","record"]:
+		if typeof(data.get(field,0)) not in [TYPE_INT,TYPE_FLOAT] or data.get(field,0)<0:
+			return false
 	if not data.get("gear") is Array or not data.get("cargo") is Array or data.gear.size() != 8 or data.cargo.size() != CAPACITY:
 		return false
 	var pending = data.get("pending",[])
@@ -285,6 +295,8 @@ func restore(path):
 	for i in all_items.size():
 		var item = all_items[i]
 		if item == null:
+			if i>=data.gear.size()+data.cargo.size()+stored.size():
+				return false
 			continue
 		if not item is Dictionary or not item.get("mods") is Dictionary:
 			return false
@@ -294,7 +306,7 @@ func restore(path):
 			item[key] = int(item[key])
 		if item.slot not in range(8) or (i < 8 and item.slot != i) or item.tier not in range(4) or item.model not in range(NAMES[item.slot].size()) or item.level < 1 or item.level > MAX_LEVEL:
 			return false
-		if item.get("locked",false) is not bool:
+		if item.base<1 or item.xp<0 or item.get("locked",false) is not bool:
 			return false
 		for key in item.mods:
 			if not key.is_valid_int() or int(key) not in range(8) or typeof(item.mods[key]) not in [TYPE_FLOAT,TYPE_INT]:
@@ -310,6 +322,11 @@ func restore(path):
 	var discoveries = data.get("maps",[])
 	for i in 3:
 		maps[i] = discoveries is Array and discoveries.size()>i and discoveries[i] is bool and discoveries[i]
+	var medals = data.get("badges",[])
+	for i in 3:
+		badges[i] = 0
+		if medals is Array and medals.size()>i and typeof(medals[i]) in [TYPE_INT,TYPE_FLOAT]:
+			badges[i] = clampi(int(medals[i]),0,3)
 	records.clear()
 	var results = data.get("records",{})
 	if results is Dictionary:

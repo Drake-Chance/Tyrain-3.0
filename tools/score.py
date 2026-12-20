@@ -258,8 +258,54 @@ def updraft():
     s.export("updraft")
 
 
+
+def convoy(escort):
+    """A lifeboat call in 3+3+2 or a motoric minefield ostinato."""
+    s = Score(24, 144 if escort else 128, 909 if escort else 434)
+    chords = ([(40,3),(36,4),(41,4),(35,4),(40,3),(43,4),(38,4),(35,4)] if escort else
+              [(38,3),(34,4),(41,4),(36,4),(43,3),(38,3),(34,4),(33,4)])
+    response = ([71,72,71,67,66,63,59,66,67,71,74,78,76,75,71,75] if escort else
+                [69,74,81,77,74,72,69,67,70,74,77,79,81,76,73,69])
+    for bar in range(24):
+        r, third = chords[bar%8]
+        p = bar*4
+        if bar%8==0:
+            s.drum(p,"splash",.79)
+            s.drum(p,"rise",.58)
+        chord = [r+12,r+12+third,r+19,r+24]
+        s.note(p,r if escort else r+12,4.1,.086,"cello",-.15,.37)
+        for j,k in enumerate(chord):
+            s.note(p-.57,k+12,5.5,.034,"air",.55*(-1)**j,.51)
+        for j in ([0,3,7,10,13] if escort else [0,6,12]):
+            s.drum(p+j*.25,"kick",.89)
+            s.note(p+j*.25,r,.8,.186,"bass",0,.06)
+        for j in ([4,12] if escort else [8]):
+            s.drum(p+j*.25,"snare",.81)
+        for i in range(8):
+            s.drum(p+i*.5+.25,"hat",.75 if i%2 else .4)
+            key = chord[[0,1,2,3,0,2,1,2][i]]
+            s.note(p+i*.5,key+(12 if not escort else 0),.75,.061,
+                   "pluck" if escort else "glass",.46*(-1)**i,.48)
+        if bar%4==3:
+            for i in [9,10,13,15]:
+                s.drum(p+i*.25,"tom",.66)
+        if bar>=4 and not 12<=bar<=13:
+            for i in [0,1]:
+                key = response[bar%8*2+i]
+                beat = p+(1.5 if i else 0.0)
+                s.note(beat,key,1.45 if not i else 2.4,.096,"lead",.06,.53)
+                s.note(beat+.75,key-12,1.4,.062,"brass",-.37,.42)
+        if bar>=12:
+            for j in [0,6,12]:
+                for key in [r+19,r+24]:
+                    s.note(p+j*.25,key,.73,.047,"brass",.35,.23)
+    s.export("pursuit" if escort else "shelter")
+
+
 if __name__ == "__main__":
     opening()
     updraft()
     for theme in range(3):
         action(theme)
+    convoy(False)
+    convoy(True)

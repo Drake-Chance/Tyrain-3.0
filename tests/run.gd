@@ -68,7 +68,7 @@ func test_all():
 	press(KEY_ESCAPE)
 	check(game.front.page==game.Frontend.Page.QUIT,"Confirm quit")
 	press(KEY_ESCAPE)
-	mouse(game.front.title_rect(3).get_center(),true)
+	mouse(game.front.title_rect(4).get_center(),true)
 	mouse(game.front.setting_rect(1).get_center(),true)
 	check(game.front.page==game.Frontend.Page.OPTIONS and not game.options.values.mouse,"Mouse opt out")
 	var config = preload("res://ui/options.gd").new()
@@ -237,6 +237,8 @@ func test_all():
 	test_surfaces(path)
 	test_foundry(path)
 	test_flight_feel()
+	test_campaign(path)
+	test_profile(path)
 	DirAccess.remove_absolute(game.options.path)
 	DirAccess.remove_absolute(path)
 	print(checks-failures," of ",checks," checks passed")
@@ -437,7 +439,7 @@ func test_flight_feel():
 	game.sector = 1
 	game.launch()
 	check(game.music.current==2 and game.music.gain>0,"Flight music follows sector")
-	check(game.music.TRACKS.all(func(track): return track.loop and track.get_length()>45),"Looping music loaded")
+	check(game.music.TRACKS.all(func(track): return track.loop and track.get_length()>39),"Looping music loaded")
 	check(game.sounds.size()==20 and game.sounds.values().all(func(s): return s.stream and s.stream.get_length()>0),"Playable effects bank")
 	check(game.volume("twin")<game.volume("blast") and game.volume("blast")<game.volume("alarm"),"Combat mix priorities")
 	game.set_option("music",false)
@@ -504,3 +506,133 @@ func test_flight_feel():
 	check(not game.shots.has(missile),"Round lifespan is bounded")
 	game.finish(false)
 	check(game.music.current==0,"Debrief returns to menu score")
+
+func test_campaign(path):
+	seed(719)
+	game.gear = Gear.new()
+	game.gear.initial()
+	game.gear.move_item(0,32)
+	game.options.values.auto_fire = true
+	game.muted = true
+	game.change_view()
+	press(KEY_ESCAPE)
+	mouse(game.front.title_rect(2).get_center(),true)
+	check(game.front.page==game.Frontend.Page.STORY and game.front.selection==0,"Open first chapter")
+	press(KEY_3)
+	press(KEY_ENTER)
+	press(KEY_I)
+	check(game.front.visible and not game.flying,"Locked chapters reject launch and outfitting")
+	press(KEY_1)
+	press(KEY_I)
+	check(game.pending_story and not game.pending_secret and game.dock,"Story outfitting")
+	press(KEY_G)
+	press(KEY_R)
+	press(KEY_ESCAPE)
+	press(KEY_ESCAPE)
+	check(game.pending_story and not game.drill.active,"Range preserves story selection")
+	var saved = Gear.new()
+	for i in 3:
+		var id = "story-"+str(i)
+		press(KEY_ENTER)
+		check(game.story.active and game.flying and game.sector==i and game.record_id()==id,"Chapter %d launches"%i)
+		var seen = []
+		var radio = false
+		for tick in 60*450:
+			if not game.flying:
+				break
+			var story = game.story
+			if story.operation!="" and story.operation not in seen:
+				seen.append(story.operation)
+				check(game.music.current==5+story.phase and game.field.planes.back().campaign,"Objective has its own music and terrain")
+			if game.wave==7 and story.hold>0:
+				radio = true
+			if tick%5==0:
+				var target = game.nearest(Vector2(game.pilot.x,560))
+				if story.operation in ["sabotage","sweep","escort"]:
+					var hazards = game.enemies.filter(func(e): return e.kind in ["mine","node"] and e.pos.y>86)
+					if hazards.size()>0:
+						target = hazards[0]
+				if not story.pods.is_empty() and story.pods[0].y>342:
+					game.point_ship(story.pods[0]+Vector2.DOWN*41)
+				elif target:
+					var lane = target.pos.x
+					if target.elite:
+						lane += cos(target.age*(.68+i*.13))*120
+					for beam in game.beams:
+						if absf(lane-beam.x)<75:
+							lane += -105 if lane>720 else 105
+					game.point_ship(Vector2(lane,650+sin(game.elapsed*2.3)*105))
+			if game.shots.filter(func(b): return b.bad).size()>=8:
+				game.pulse()
+			game.step(1.0/60)
+		print("Chapter ",i+1," / ",game.outcome," / ",seen," / ",int(game.elapsed),"s / ",game.story.medals," medals / ",game.hull," hull")
+		check(game.victory and game.elapsed>255 and seen==game.Story.TASKS[i] and radio,"Two operations and a finale")
+		check(game.story.achieved==3,"Both chapter objectives achievable")
+		check(saved.restore(path) and saved.badges[i]==3 and saved.records[id].wins==1 and not saved.records.has(str(i)),"Isolated chapter record")
+		press(KEY_ENTER)
+		check(game.front.page==game.Frontend.Page.STORY and game.front.selection==mini(2,i+1),"Next chapter selected")
+	check(game.Story.unlocked(game.gear)==3,"Campaign completed")
+	press(KEY_1)
+	press(KEY_ENTER)
+	game.start_wave(2)
+	game.story.begin_operation(game)
+	game.story.finish_operation(game)
+	check(game.music.current==1,"Sector score resumes after rescue")
+	check(game.story.medals==0 and game.wave==3,"Missed rescue allows progress")
+	game.start_wave(4)
+	game.story.begin_operation(game)
+	for i in 5:
+		var mine = game.spawn_enemy("mine")
+		mine.pos = game.story.ferry
+		mine.pursuit = true
+		game.story.immunity = 0
+		game.move_enemy(mine,.01)
+	game.story.finish_operation(game)
+	check(game.story.integrity==0 and game.story.medals==0 and game.wave==5,"Diverted ferry denies escort medal")
+	game.finish(false)
+	check(saved.restore(path) and saved.badges==[3,3,3],"Replay loss preserves medals")
+	game.change_view()
+	press(KEY_I)
+	press(KEY_2)
+	press(KEY_ENTER)
+	check(not game.story.active and game.record_id()=="1","Switch from story to free flight")
+	game.finish(false)
+
+func test_profile(path):
+	var original = FileAccess.get_file_as_bytes(path)
+	var data = JSON.parse_string(original.get_string_from_utf8())
+	var legacy = path+".v2"
+	data.erase("badges")
+	data.version = 2
+	data.scrap = 7739
+	var file = FileAccess.open(legacy,FileAccess.WRITE)
+	file.store_string(JSON.stringify(data))
+	file.close()
+	game.save_path = path+".v3"
+	var pilot = game.save_path
+	game.gear = Gear.new()
+	game.load_profile([legacy,path],true)
+	check(game.gear.scrap==7739 and game.gear.badges==[0,0,0],"V2 pilot preferred and badges initialized")
+	check(original==FileAccess.get_file_as_bytes(path) and JSON.parse_string(FileAccess.get_file_as_string(legacy)).version==2,"Legacy saves untouched")
+	check(FileAccess.get_file_as_bytes(pilot)==FileAccess.get_file_as_bytes(pilot+".bak"),"First v3 session protected")
+	game.gear.scrap = 8501
+	game.gear.badges[1] = 3
+	game.persist()
+	game.gear = Gear.new()
+	game.load_profile([legacy],true)
+	check(game.gear.scrap==8501 and game.gear.badges[1]==3,"Current profile takes priority")
+	file = FileAccess.open(pilot,FileAccess.WRITE)
+	file.store_string("{")
+	file.close()
+	game.gear = Gear.new()
+	game.load_profile([legacy],true)
+	check(game.gear.scrap==8501 and game.gear.badges[1]==3 and game.toast.contains("backup"),"Restore last good session after corruption")
+	var check_save = Gear.new()
+	check(check_save.restore(pilot) and check_save.badges[1]==3,"Restored progress saved to current path")
+	for item in DirAccess.get_files_at("user://"):
+		if item.begins_with(pilot.get_file()+".corrupt-"):
+			check(FileAccess.get_file_as_string("user://"+item)=="{","Corrupt file preserved")
+			DirAccess.remove_absolute("user://"+item)
+	for item in [pilot,pilot+".bak",legacy]:
+		DirAccess.remove_absolute(item)
+	game.save_path = path

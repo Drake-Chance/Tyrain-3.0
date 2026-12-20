@@ -79,11 +79,24 @@ func add_site(plane,pos,kind):
 		"objective":covert and kind==TARGET[sector],"age":0.0,"flash":0.0,
 		"cd":1.5,"radius":29 if kind=="fuel" else 40,"aim":0.0})
 
+# Unlike the fixed sector timeline, the start of an operation depends on how
+# quickly its escort wave is cleared. The ground follows that actual start.
+func operation_landscape(start,phase):
+	var speed = 88.0
+	var terrain = {"flip":phase==1,"first":true,"last":true,"speed":speed,
+		"base":-(start-.9)*speed-HEIGHT,"y":-HEIGHT,"sites":[],"campaign":true}
+	planes.append(terrain)
+
 func position_planes(elapsed):
 	clock = elapsed
 	targets.clear()
 	for plane in planes:
-		plane.y = plane.base+elapsed*SPEED
+		plane.y = plane.base+elapsed*plane.get("speed",SPEED)
+		if plane.get("campaign",false):
+			# Ease into a low pass over the landmark, then accelerate away.
+			# Progress is monotone, so scenery never moves backward.
+			var fraction = clampf((plane.y+HEIGHT)/(HEIGHT+900.0),0,1)
+			plane.y += 178*sin(TAU*fraction)
 		if plane.y>1000 or plane.y+HEIGHT<0:
 			continue
 		for target in plane.sites:

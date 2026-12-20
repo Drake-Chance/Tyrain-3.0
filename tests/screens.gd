@@ -77,6 +77,34 @@ func run():
 	await capture("user://salvo.png")
 	game.bank = -1
 	await capture("user://bank_left.png")
+	game.finish(false)
+	game.front.open(game.Frontend.Page.STORY)
+	game.front.entered = 1
+	game.front.selection = 0
+	await capture("user://chapters.png")
+	game.front.selection = 1
+	await capture("user://locked.png")
+	game.front.hide()
+	for i in 3:
+		game.sector = i
+		game.pending_story = true
+		game.launch()
+		await capture("user://radio%d.png"%i)
+		for leg in [2,4]:
+			game.enemies.clear()
+			game.start_wave(leg)
+			game.elapsed = 68.0 if leg==2 else 174.0
+			game.story.begin_operation(game)
+			for tick in 900:
+				game.step(1.0/60)
+			await capture("user://story%d-%d.png"%[i,leg])
+			game.story.marks = 99
+			game.story.finish_operation(game)
+		game.finish(true)
+		await capture("user://ending%d.png"%i)
+	game.front.open(game.Frontend.Page.STORY)
+	game.front.entered = 1
+	await capture("user://finale.png")
 	DirAccess.remove_absolute(game.save_path)
 	game.music.stop()
 	await create_timer(.35).timeout
