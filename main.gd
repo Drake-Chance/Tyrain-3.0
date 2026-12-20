@@ -52,6 +52,8 @@ func _ready():
 	add_child(storage)
 	storage.hide()
 	add_child(controls)
+	Textures.request([SECTORS,Airframe.POSES[gear.airframe],WORLDS[sector],FLEET,MUNITIONS,
+		SUPPORT_ART,impacts.ATLAS,SCENERY,SKY,PARTS,WEAPONS,Hull.LIVERY[gear.airframe]])
 
 func load_profile(legacy,backup_on_open):
 	# The backup is the last validated session start. Never replace a good
@@ -81,6 +83,7 @@ func load_profile(legacy,backup_on_open):
 	persist()
 
 func _process(dt):
+	Textures.update()
 	clock += dt
 	toast_time -= dt
 	queue_redraw()
@@ -261,12 +264,23 @@ func open_secrets():
 	set_music()
 
 func _input(event):
+	if event is InputEventKey and not closing and front.visible and keys.active and keys.capturing and not controls.guide:
+		controls.pad = false
+		front.menu_input(event)
+		return
 	if closing or fleet.ending or controls.handle(event):
 		return
+	if flying and not dock and event is InputEventKey:
+		event = keys.translate(event)
+		if not event:
+			return
 	dispatch_input(event)
 
 func dispatch_input(event):
 	if event is InputEventKey and event.pressed and not event.echo:
+		if front.visible and keys.active:
+			front.menu_input(event)
+			return
 		var shortcuts = {KEY_F11:"fullscreen", KEY_B:"music", KEY_M:"sound", KEY_F:"auto_fire"}
 		if event.keycode in shortcuts:
 			var setting = shortcuts[event.keycode]
@@ -668,10 +682,10 @@ func draw_details():
 		right(1363,698,gear.pattern(item),15,AQUA,true)
 	if gear.mounted(selected):
 		if item.slot==8:
-			label(1121,607,"Wing command    ["+("Z" if selected==Gear.SUPPORT else "X")+"]",16,GREEN)
+			label(1121,607,"Wing command    ["+keys.name(7 if selected==Gear.SUPPORT else 8)+"]",16,GREEN)
 			label(1121,631,["Guided salvo","Shield transfer","Lightning fan"][item.model],15,DIM)
 		elif item.slot==9:
-			label(1121,607,"Switch aim    [V]",16,GREEN)
+			label(1121,607,"Switch aim    ["+keys.name(9)+"]",16,GREEN)
 			label(1121,631,"Tracking or rear fire",15,DIM)
 		else:
 			label(1121,607,"Gains XP on kills",16,GREEN)
@@ -699,9 +713,9 @@ func draw_details():
 
 func hangar():
 	if sector==0:
-		draw_texture_rect(SKY,Rect2(0,0,1440,900),false)
+		draw_texture_rect(Textures.fetch(SKY),Rect2(0,0,1440,900),false)
 	else:
-		draw_texture_rect(WORLDS[sector],Rect2(0,-435,1440,2160),false)
+		draw_texture_rect(Textures.fetch(WORLDS[sector]),Rect2(0,-435,1440,2160),false)
 	box(0,0,1440,900,Color("04091562"))
 	draw_brand()
 	var hue = Hull.COLORS[gear.airframe]
@@ -781,7 +795,7 @@ func route_bar():
 		right(1050,854,frontier.ORDERS[destination_id],18,ICE,true)
 	elif flying:
 		label(46,839,"Flight paused    /    Swap equipment here",18,ICE,true)
-		label(46,865,"Left stick to steer     •     X to pulse     •     B to dash     •     View for controls" if controls.pad else "Mouse or WASD to steer     •     Right-click for pulse     •     Shift to dash",15,DIM)
+		label(46,865,"Left stick to steer     •     X to pulse     •     B to dash     •     View for controls" if controls.pad else "Mouse or "+keys.movement()+" to steer     •     Right-click for pulse     •     "+keys.name(5)+" to dash",15,DIM)
 		right(1081,839,"CHAPTER  0%d"%(sector+1) if story.active else "SECRET MISSION" if secret else "SECTOR  0%d"%(sector+1),14,ORANGE,true)
 		right(1081,864,Story.TITLES[sector] if story.active else Field.NAMES[sector] if secret else Routes.NAMES[sector],19,ICE,true)
 	else:
@@ -911,13 +925,13 @@ func results():
 	if unlocked_ship>=0:
 		var tone = Hull.COLORS[unlocked_ship]
 		frame(Rect2(406,762,628,76),INK,tone)
-		draw_texture_rect(Hull.LIVERY[unlocked_ship],Rect2(426,768,65,65),false)
+		draw_texture_rect(Textures.fetch(Hull.LIVERY[unlocked_ship]),Rect2(426,768,65,65),false)
 		caption(513,795,"NEW AIRFRAME    /    "+Hull.NAMES[unlocked_ship].to_upper(),21,tone)
 		label(513,820,"Choose Airframes in Builds to take it for a spin.",17,ICE)
 	var c = GREEN if victory else ORANGE
 	frame(Rect2(338,142,764,605),PANEL,STEEL)
 	if frontier.active>=0:
-		draw_texture_rect_region(frontier.MAPS[frontier.active],Rect2(339,143,762,164),Rect2(0,649,941,202),Color(.65,.69,.77))
+		draw_texture_rect_region(Textures.fetch(frontier.MAPS[frontier.active]),Rect2(339,143,762,164),Rect2(0,649,941,202),Color(.65,.69,.77))
 	else:
 		sector_image(sector,Rect2(339,143,762,164),Color(.52,.6,.7))
 	box(339,143,762,164,Color("01091660"))

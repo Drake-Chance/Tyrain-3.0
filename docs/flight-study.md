@@ -109,3 +109,9 @@ Tyrain has distinct copies of a weapon with their own XP, random bonuses and chi
 2. Fly a heavy escort wave and watch the middle torpedo separate from its flak. Dodge a flagship seeker after launch. Cross the faded exhaust behind it.
 3. Strafe the first dish in The Rift. Listen for the discovery cue. Pause and return to confirm music level changes and the saved route.
 4. Try each primary and launcher in the range. Check for a distinct report and silhouette, particularly at the default 1152 × 720 window size.
+
+## Flight controls and startup in Playtest 16
+
+The reference [swaps two commands if a chosen key is taken](https://github.com/KScl/opentyrian2000/blob/aad5aca01af139c0b089237c38ef765f7a84355d/src/game_menu.c#L2804-L2863). The [flight loop](https://github.com/KScl/opentyrian2000/blob/aad5aca01af139c0b089237c38ef765f7a84355d/src/mainint.c#L3731-L3744) reads those settings for movement, firing, aiming and the two sidekicks. Tyrain adds dash, pulse and the six-chip special. The selected keys appear in the guide, flight manual, training and in-flight prompts. Keeping these settings in a separate file means changing the controls leaves pilot progress untouched.
+
+The 13 poses for each airframe are now rendered at development time. Each image matched the output from the previous live 3D camera on the same renderer. The game loads the title first, then requests the art for nearby screens and missions in the background. In a pair of Linux runs at 1152×720 using llvmpipe and dummy audio, the time from script startup to the first draw fell from 8.75 to 2.16 seconds. The renderer reported 384 MiB of video memory in Playtest 15 and 144 MiB in Playtest 16 after 35 gameplay frames. These figures exclude Godot initialization and describe the test machine. Windows timing still needs measurement.

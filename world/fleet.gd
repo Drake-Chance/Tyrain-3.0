@@ -1,8 +1,9 @@
 extends RefCounted
 
+const Textures = preload("res://world/textures.gd")
 # Moving weapon stations, reinforcements and a short destruction sequence
 # use the same target list, damage and shot rules as other formations.
-const SHIPS = preload("res://assets/strike.png")
+const SHIPS = "res://assets/strike.png"
 const TINT = [Color("ff4634"),Color("ff9f3c"),Color("ff34b0"),Color("ff3621"),Color("42e2eb"),Color("ff8d2c")]
 const PODS = [["Guns","Missiles"],["Missiles","Prism"],["Prism","Guns"]]
 const TYPES = ["pod","lancer","guard","bomber"]
@@ -193,9 +194,9 @@ func paint(game,e):
 				game.ring(other.pos.x,other.pos.y,other.radius+13,Color(color,.66),2)
 				game.draw_line(e.pos,other.pos,Color(color,.26),2,true)
 	game.draw_set_transform(e.pos+Vector2(10,13),e.tilt)
-	game.draw_texture_rect_region(SHIPS,dest,source,Color("00081b8e"))
+	game.draw_texture_rect_region(Textures.fetch(SHIPS),dest,source,Color("00081b8e"))
 	game.draw_set_transform(e.pos,e.tilt)
-	game.draw_texture_rect_region(SHIPS,dest,source,Color(2,2,2) if e.flash>0 and not game.options.values.low_flash else Color.WHITE)
+	game.draw_texture_rect_region(Textures.fetch(SHIPS),dest,source,Color(2,2,2) if e.flash>0 and not game.options.values.low_flash else Color.WHITE)
 	var light = clampf(1-e.cd/.5,0,1)
 	game.halo(Vector2.DOWN*width*.23,16+light*23,Color(color,.42+light*.45))
 	game.draw_set_transform(Vector2.ZERO)

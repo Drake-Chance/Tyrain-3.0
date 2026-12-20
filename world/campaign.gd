@@ -1,9 +1,10 @@
 extends RefCounted
 
+const Textures = preload("res://world/textures.gd")
 const Challenge = preload("res://world/difficulty.gd")
-const CHAPTERS = preload("res://assets/chapters.png")
-const PORTRAITS = preload("res://assets/crew.png")
-const CONVOY = preload("res://assets/convoy.png")
+const CHAPTERS = "res://assets/chapters.png"
+const PORTRAITS = "res://assets/crew.png"
+const CONVOY = "res://assets/convoy.png"
 const CREW = ["Capt. Anya Jade","Chief Tomás Vega","Choir"]
 const TITLES = ["Lifeboats","The firebreak","Silent city"]
 const SPEAKER = [0,1,2]
@@ -78,9 +79,9 @@ static func wins(gear,i):
 	return count
 
 static func portrait(canvas,who,rect):
-	var width = PORTRAITS.get_width()/3
+	var width = Textures.fetch(PORTRAITS).get_width()/3
 	var src = Rect2(width*who+3,3,width-6,width-6)
-	canvas.draw_texture_rect_region(PORTRAITS,rect,src)
+	canvas.draw_texture_rect_region(Textures.fetch(PORTRAITS),rect,src)
 
 func speak(dialogue):
 	line = dialogue
@@ -265,7 +266,7 @@ func draw(game):
 		var wave = 0 if game.options.values.reduced_motion else 5*sin(time*6)
 		game.halo(pod,74,Color(game.GREEN,.68))
 		game.ring(pod.x,pod.y,44+wave,game.GREEN,2.5)
-		game.draw_texture_rect_region(CONVOY,Rect2(pod-Vector2(25,28),Vector2(50,56)),Rect2(782,130,317,349))
+		game.draw_texture_rect_region(Textures.fetch(CONVOY),Rect2(pod-Vector2(25,28),Vector2(50,56)),Rect2(782,130,317,349))
 	if operation!="escort" or integrity<=0:
 		return
 	var r = Rect2(ferry-Vector2(48,82),Vector2(96,164))
@@ -274,7 +275,7 @@ func draw(game):
 	var visibility = .33+.67*smoothstep(78.0,150.0,distance)
 	for x in [-33,0,33]:
 		game.halo(ferry+Vector2(x,75),32,Color(game.AQUA,.75*visibility))
-	game.draw_texture_rect_region(CONVOY,r,Rect2(135,0,367,627),Color(Color.WHITE,visibility))
+	game.draw_texture_rect_region(Textures.fetch(CONVOY),r,Rect2(135,0,367,627),Color(Color.WHITE,visibility))
 	if immunity>0:
 		game.ring(ferry.x,ferry.y,86,Color(game.ORANGE,immunity*1.8),3)
 	game.meter(ferry.x-42,ferry.y-97,84,integrity*.01,c,7)
@@ -286,10 +287,10 @@ func hazard_art(game,e):
 	var dest = Rect2(-64,-47,128,117) if node else Rect2(-35,-36,70,72)
 	var angle = 0 if game.options.values.reduced_motion else e.tilt
 	game.draw_set_transform(e.pos+Vector2(8,12),angle)
-	game.draw_texture_rect_region(CONVOY,dest,src,Color("0004158f"))
+	game.draw_texture_rect_region(Textures.fetch(CONVOY),dest,src,Color("0004158f"))
 	game.draw_set_transform(e.pos,angle)
 	game.halo(Vector2.ZERO,86 if node else 48,Color(tint,.56))
-	game.draw_texture_rect_region(CONVOY,dest,src,Color(2,2,2) if e.flash>0 and not game.options.values.low_flash else Color.WHITE)
+	game.draw_texture_rect_region(Textures.fetch(CONVOY),dest,src,Color(2,2,2) if e.flash>0 and not game.options.values.low_flash else Color.WHITE)
 	game.draw_set_transform(Vector2.ZERO)
 	if node:
 		game.meter(e.pos.x-42,e.pos.y-70,84,float(e.hp)/e.max,tint,6)

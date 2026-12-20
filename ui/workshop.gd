@@ -126,7 +126,7 @@ func handle(event):
 					choose_tier(i)
 
 func _draw():
-	draw_texture_rect(pilot.SKY,Rect2(0,0,1440,900),false,Color(.41,.52,.64))
+	draw_texture_rect(Textures.fetch(pilot.SKY),Rect2(0,0,1440,900),false,Color(.41,.52,.64))
 	box(0,0,1440,900,Color("020b19a7"))
 	caption(74,58,pilot.Hull.NAMES[pilot.gear.airframe].to_upper()+"    /    OUTFITTING",19,ORANGE)
 	label(72,117,"Foundry",46,ICE,true)
@@ -140,8 +140,8 @@ func _draw():
 		return
 	if recipe>=9:
 		caption(76,606,"FLIGHT COMMANDS",18,ORANGE)
-		label(75,649,"Z  /  X     Discharge left or right wing",18,ICE,true)
-		label(75,680,"V             Switch rear gun mode",18,ICE,true)
+		label(75,649,pilot.keys.name(7)+"  /  "+pilot.keys.name(8)+"     Discharge left or right wing",18,ICE,true)
+		label(75,680,pilot.keys.name(9)+"             Switch rear gun mode",18,ICE,true)
 		label(75,727,"Drag any sidekick to either wing in outfitting.",16,SILVER)
 	for i in entries():
 		var r = entry(i)

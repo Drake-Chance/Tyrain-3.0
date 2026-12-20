@@ -287,7 +287,7 @@ func sockets(gear):
 		label(x+115,y+76,stat(gear,Fits.BASIC[i],Fits.AMOUNT[i])+" per chip",16,ICE)
 		line(x+20,y+101,x+414,y+101,Color(tint,.32))
 		label(x+22,y+135,"3   /   "+stat(gear,Fits.BOOST[i],Fits.EXTRA[i]),16,GREEN if tally[i]>=3 else SILVER,true)
-		label(x+22,y+163,"6   /   "+Fits.SPECIALS[i]+"    [E]",16,GREEN if tally[i]>=6 else SILVER,true)
+		label(x+22,y+163,"6   /   "+Fits.SPECIALS[i]+"    ["+game.keys.name(10)+"]",16,GREEN if tally[i]>=6 else SILVER,true)
 		right(x+412,y+147,"%d fitted"%tally[i],16,tint,true)
 	var color = Fits.COLOR[chip]
 	label(482,681,Fits.SPECIALS[chip]+"   /   "+Fits.NOTES[chip],19,color,true)
@@ -370,7 +370,7 @@ func airframes(gear):
 		frame(rect,Color(tint,.16) if i==hull else PANEL,tint if i==hull else SILVER if over else STEEL)
 		if i==hull:
 			box(72,y,4,135,tint)
-		draw_texture_rect(Hull.LIVERY[i],Rect2(86,y+18,99,99),false,Color.WHITE if open else Color(.54,.58,.69))
+		draw_texture_rect(Textures.fetch(Hull.LIVERY[i]),Rect2(86,y+18,99,99),false,Color.WHITE if open else Color(.54,.58,.69))
 		caption(202,y+37,"0%d    /    %s"%[i+1,"IN USE" if mounted else "READY" if open else "LOCKED"],16,GREEN if mounted else tint if open else SILVER)
 		label(201,y+75,Hull.NAMES[i],26,ICE,true)
 		label(201,y+103,Hull.TYPES[i],16,SILVER)
@@ -392,7 +392,7 @@ func airframes(gear):
 		draw_arc(center,218,a,a+.52,21,c,2,true)
 	var point = center+Vector2(0,4*sin(tick*1.5))
 	var size = 358.0*Hull.SPAN[hull]
-	draw_texture_rect(Hull.LIVERY[hull],Rect2(point-Vector2.ONE*size*.5,Vector2.ONE*size),false)
+	draw_texture_rect(Textures.fetch(Hull.LIVERY[hull]),Rect2(point-Vector2.ONE*size*.5,Vector2.ONE*size),false)
 	var mount_point = Hull.OUTLET[hull]
 	for side in [-1,1]:
 		var nozzle = point+Vector2(side*mount_point.x,mount_point.y)*(size/336)

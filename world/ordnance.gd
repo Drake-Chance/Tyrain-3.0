@@ -1,7 +1,7 @@
 extends "res://art.gd"
 
 const HOT = Color("ff4536")
-const MUNITIONS = preload("res://assets/ordnance.png")
+const MUNITIONS = "res://assets/ordnance.png"
 const ROUND = {
 	"tracer":[Rect2(39,72,137,840),Vector2(11,29)],
 	"torpedo":[Rect2(237,52,263,874),Vector2(21,42)],
@@ -38,8 +38,8 @@ func round_art(b,reduced,dim=false):
 			poly([-5,y,0,y+length+5,5,y],Color(color,.64))
 			poly([-3,y,0,y+length,3,y],color)
 			poly([-2,y,0,y+length*.73,2,y],ICE)
-		draw_texture_rect_region(MUNITIONS,dest.grow(1.25),spec[0],Color("030712cf"))
-		draw_texture_rect_region(MUNITIONS,dest,spec[0])
+		draw_texture_rect_region(Textures.fetch(MUNITIONS),dest.grow(1.25),spec[0],Color("030712cf"))
+		draw_texture_rect_region(Textures.fetch(MUNITIONS),dest,spec[0])
 		halo(fore,11+2*sin(31*b.age),Color(color,.84))
 		line(0,fore.y-2,0,fore.y+1,Color("fff6d7"),2)
 	elif b.fx=="spore":

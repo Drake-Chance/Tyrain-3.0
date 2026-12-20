@@ -237,7 +237,7 @@ func _draw():
 	var gear = game.gear
 	var pad = game.controls.pad
 	var pointer = get_local_mouse_position()
-	draw_texture_rect(game.SKY,Rect2(0,0,1440,900),false,Color(.31,.44,.62))
+	draw_texture_rect(Textures.fetch(game.SKY),Rect2(0,0,1440,900),false,Color(.31,.44,.62))
 	box(0,0,1440,900,Color("020b19ae"))
 	caption(74,52,"OUTFITTING    /    CARGO AND RESERVE",18,ORANGE)
 	label(73,110,"Manage storage",44,ICE,true)

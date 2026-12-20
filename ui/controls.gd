@@ -295,7 +295,7 @@ func _draw():
 		if i%2==0:
 			box(141,y-30,1154,45,Color("112337"))
 		label(157,y,row[0],19,ICE,true)
-		label(618,y,row[1],18,AQUA)
+		label(618,y,game.keys.guide(i) if section==0 else row[1],18,AQUA)
 		label(991,y,row[2],18,ORANGE)
 	for i in 3:
 		button(tab(i),PAGES[i],i==section)

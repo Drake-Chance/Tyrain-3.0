@@ -42,7 +42,7 @@ const GEAR_HELP = [
 const TACTICS = [
 	["Difficulty","H","Switch before launch. Records are separate for each setting."],
 	["Lasers","RED ARROWS","Leave the marked lane before the beam goes live."],
-	["Ambush","ORANGE ARROWS","Fighters astern. Press V to shoot behind you."],
+	["Ambush","ORANGE ARROWS","Fighters astern. Press %s to shoot behind you."],
 	["Guard drone","CYAN FIELD","Destroy the drone to remove protection from the ships inside."],
 	["Fuel depot","RED TANK","Hit the tank to ignite nearby tanks and damage aircraft."],
 	["Secret signal","GOLD DISH","Destroy the dish. Press Tab at mission select to see your maps."],
@@ -243,6 +243,13 @@ func slide(x):
 		pilot.set_option(key,value)
 
 func menu_input(ev):
+	if page==Page.OPTIONS:
+		if pilot.keys.active:
+			pilot.keys.handle(self,ev)
+			return
+		if (ev is InputEventKey and ev.pressed and ev.keycode in [KEY_K,KEY_I]) or (ev is InputEventMouseButton and ev.pressed and ev.button_index==MOUSE_BUTTON_LEFT and pilot.keys.EDIT.has_point(ev.position)):
+			pilot.keys.enter()
+			return
 	if page==Page.JUKEBOX:
 		jukebox.input(self,ev)
 		return
@@ -424,7 +431,7 @@ func routes():
 		var art = Rect2(x+1,173,414,316)
 		var tint = Color.WHITE if chosen or hover else Color(.66,.72,.8)
 		if secret_page:
-			var terrain = pilot.TERRAIN[i]
+			var terrain = Textures.fetch(pilot.TERRAIN[i])
 			draw_texture_rect_region(terrain,art,Rect2(0,455,941,718),tint if found else Color(.2,.25,.32))
 			if not found:
 				middle(x+207,355,"?",72,SILVER,true)
@@ -469,6 +476,9 @@ func routes():
 	button(ACTION,"Signal locked" if locked else "Launch   [A]   ›" if pilot.controls.pad else "Launch    [Enter]    ›",true,locked)
 
 func options():
+	if pilot.keys.active:
+		pilot.keys.draw(self)
+		return
 	subpage("Settings","Changes save automatically" if pilot.options.last_error==OK else "Could not save settings")
 	for i in SETTINGS.size():
 		var row = SETTINGS[i]
@@ -489,7 +499,8 @@ func options():
 			for n in 10:
 				box(840+n*24,y-8,20,16,AQUA if n<value else STEEL)
 			right(1120,y+7,(str(10+value*2.5)+"%") if row[0]=="stick_deadzone" else str(value*10),17,ICE,true)
-	caption(332,817,"D-PAD    Select or adjust           A    Toggle" if pilot.controls.pad else "UP / DOWN    Select           LEFT / RIGHT    Adjust           ENTER    Toggle",19,SILVER)
+	caption(283,817,"D-PAD    Select or adjust           A    Toggle" if pilot.controls.pad else "UP / DOWN    Select           LEFT / RIGHT    Adjust           ENTER    Toggle",18,SILVER)
+	button(pilot.keys.EDIT,"Flight keys    [X]" if pilot.controls.pad else "Flight keys    [K]")
 
 func manual_tab(i):
 	return Rect2(456+i*270,784,252,54)
@@ -501,9 +512,15 @@ func manual():
 		var y = 181+66*i
 		line(75,y+33,1366,y+33,LINE)
 		cut_panel(Rect2(80,y-21,185,44),Color("15334d"),6)
-		middle(172,y+8,rows[i][1],18,AQUA,true)
+		var mapping = rows[i][1]
+		if selection==0:
+			mapping = pilot.keys.manual(i)
+		elif selection==1 and i==7:
+			mapping = pilot.keys.name(10)+" IN FLIGHT"
+		middle(172,y+8,mapping,15 if mapping.length()>13 else 18,AQUA,true)
 		label(309,y+8,rows[i][0],23,ICE,true)
-		label(540,y+7,rows[i][2],19,SILVER)
+		var description = rows[i][2]%pilot.keys.name(9) if selection==2 and i==1 else rows[i][2]
+		label(540,y+7,description,19,SILVER)
 	label(270,817,"Switch with RB" if pilot.controls.pad else "Switch with Tab",17,DIM)
 	for i in MANUAL_PAGES.size():
 		button(manual_tab(i),MANUAL_TABS[i],selection==i)
@@ -572,7 +589,7 @@ func chapters():
 			draw_circle(Vector2(85,y-6),4,GREEN)
 		label(107,y,Story.ORDERS[Story.TASKS[selection][i]],18,GREEN if complete else ICE,true)
 	var image = Rect2(451,179,914,301)
-	draw_texture_rect_region(Story.CHAPTERS,image,Rect2(0,selection*417+3,1254,410))
+	draw_texture_rect_region(Textures.fetch(Story.CHAPTERS),image,Rect2(0,selection*417+3,1254,410))
 	box(451,479,914,3,hue)
 	frame(Rect2(451,483,914,249),PANEL,LINE)
 	Story.portrait(self,Story.SPEAKER[selection],Rect2(471,503,210,210))

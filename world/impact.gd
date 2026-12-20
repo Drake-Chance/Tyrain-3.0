@@ -1,6 +1,7 @@
 extends RefCounted
 
-const ATLAS = preload("res://assets/burn.png")
+const Textures = preload("res://world/textures.gd")
+const ATLAS = "res://assets/burn.png"
 const MAX_BURSTS = 60
 const MAX_MARKS = 40
 var burns = []
@@ -64,7 +65,7 @@ func tick(game,dt):
 func draw(game):
 	var subdued = game.options.values.low_flash
 	var still = game.options.values.reduced_motion
-	var cell = ATLAS.get_size()/Vector2(4,3)
+	var cell = Textures.fetch(ATLAS).get_size()/Vector2(4,3)
 	for fire in burns:
 		if fire.age<0:
 			continue
@@ -86,7 +87,7 @@ func draw(game):
 		var target = Rect2(Vector2.ONE*-size*.5,Vector2.ONE*size)
 		var index = int(phase)
 		var corner = Vector2(index%4,floori(index/4.0))*cell
-		game.draw_texture_rect_region(ATLAS,target,Rect2(corner+Vector2.ONE*4,cell-Vector2.ONE*8),Color(Color.WHITE,alpha))
+		game.draw_texture_rect_region(Textures.fetch(ATLAS),target,Rect2(corner+Vector2.ONE*4,cell-Vector2.ONE*8),Color(Color.WHITE,alpha))
 	game.draw_set_transform(Vector2.ZERO)
 
 func draw_marks(game):

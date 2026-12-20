@@ -1,5 +1,6 @@
 extends Node2D
 
+const Textures = preload("res://world/textures.gd")
 const ICE = Color("e8f4ff")
 const DIM = Color("8fa8bf")
 const ORANGE = Color("ff8846")
@@ -16,7 +17,7 @@ const PANEL = Color("0d1929ee")
 
 const SECTION_FONT = preload("res://assets/fonts/Rajdhani-SemiBold.ttf")
 const BODY_FONT = preload("res://assets/fonts/Exo2.ttf")
-const SECTORS = preload("res://assets/sectors.png")
+const SECTORS = "res://assets/sectors.png"
 var font = weight(490)
 var bold = weight(690)
 
@@ -36,7 +37,7 @@ func sector_image(i,rect,tint=Color.WHITE):
 	else:
 		crop.x *= rect.size.x/rect.size.y
 	var center = Vector2((i+.5)*724,362)
-	draw_texture_rect_region(SECTORS,rect,Rect2(center-crop*.5,crop),tint)
+	draw_texture_rect_region(Textures.fetch(SECTORS),rect,Rect2(center-crop*.5,crop),tint)
 
 func cut_panel(r,tint,bevel=10):
 	var x = r.position.x
@@ -96,10 +97,10 @@ func meter(x,y,w,f,c,h=5):
 	box(x,y,w,h,Color("29374a"))
 	box(x,y,w*clampf(f,0,1),h,c)
 
-const PARTS = preload("res://assets/parts.png")
-const SUPPORT_ART = preload("res://assets/auxiliary.png")
-const TROPHIES = [preload("res://assets/relics.png"),preload("res://assets/rare.png")]
-const WEAPONS = preload("res://assets/weapons.png")
+const PARTS = "res://assets/parts.png"
+const SUPPORT_ART = "res://assets/auxiliary.png"
+const TROPHIES = ["res://assets/relics.png","res://assets/rare.png"]
+const WEAPONS = "res://assets/weapons.png"
 
 func icon(item,center,size,_tint=Color.WHITE):
 	var guns = item.slot==0
@@ -111,6 +112,7 @@ func icon(item,center,size,_tint=Color.WHITE):
 		atlas = TROPHIES[group]
 		columns = 3-group
 		index = item.relic-6*group
+	atlas = Textures.fetch(atlas)
 	var unit = Vector2(atlas.get_size())/Vector2(columns,2)
 	var origin = Vector2(index%columns,floori(float(index)/columns))*unit
 	var dest = Rect2(center-Vector2.ONE*size*.5,Vector2.ONE*size)

@@ -2,7 +2,7 @@ extends "res://world/ordnance.gd"
 
 var options = preload("res://ui/options.gd").new()
 const Frontier = preload("res://world/frontier.gd")
-const WORLDS = [preload("res://assets/orbit.webp"),preload("res://assets/fault.webp"),preload("res://assets/city.webp")]
+const WORLDS = ["res://assets/orbit.webp","res://assets/fault.webp","res://assets/city.webp"]
 const ACCENTS = [Color("51caff"),Color("fca74c"),Color("3df7d0")]
 
 func draw_world(zone,time,p):
@@ -10,7 +10,7 @@ func draw_world(zone,time,p):
 	var scroll = fposmod(time*[42,84,107][zone],height)
 	var x = -32+(720-p.x)*.042
 	for i in [-1,0]:
-		draw_texture_rect(WORLDS[zone],Rect2(x,scroll+i*height,1504,height),false)
+		draw_texture_rect(Textures.fetch(WORLDS[zone]),Rect2(x,scroll+i*height,1504,height),false)
 	# Faster structures and debris move independently of the terrain.
 	var near_scroll = time*(141+zone*25)
 	for i in 16:
@@ -33,12 +33,12 @@ func draw_world(zone,time,p):
 		if i%9==0:
 			halo(point,6,Color(tint,.65))
 
-const SCENERY = preload("res://assets/scenery.png")
+const SCENERY = "res://assets/scenery.png"
 
 func rock(pos,k,rotation,zone):
 	draw_set_transform(pos,rotation,Vector2.ONE*k)
 	var region = Rect2(19,35,559,530) if zone==0 else Rect2(19,619,577,572)
-	draw_texture_rect_region(SCENERY,Rect2(-108,-106,216,212),region,Color(.55,.61,.73))
+	draw_texture_rect_region(Textures.fetch(SCENERY),Rect2(-108,-106,216,212),region,Color(.55,.61,.73))
 	draw_set_transform(Vector2.ZERO)
 
 func outpost(pos,k,side,zone,time):
@@ -46,13 +46,13 @@ func outpost(pos,k,side,zone,time):
 	draw_set_transform(pos,side*(.22+time*.028) if zone==0 else 0.0,Vector2.ONE*scale_factor)
 	var region = Rect2(639,16,599,548) if zone==0 else Rect2(645,572,593,647)
 	var square = Rect2(-188,-172,376,344) if zone==0 else Rect2(-182,-199,364,398)
-	draw_texture_rect_region(SCENERY,square,region,Color(.49,.55,.68))
+	draw_texture_rect_region(Textures.fetch(SCENERY),square,region,Color(.49,.55,.68))
 	if zone==0:
 		halo(Vector2.ZERO,52+12*sin(time*3),Color(AQUA,.53))
 	draw_set_transform(Vector2.ZERO)
 
-const TERRAIN = [preload("res://assets/delta.png"),preload("res://assets/smelter.png"),preload("res://assets/canals.png")]
-const LANDMARKS = [preload("res://assets/wreck.png"),preload("res://assets/plant.png"),preload("res://assets/span.png")]
+const TERRAIN = ["res://assets/delta.png","res://assets/smelter.png","res://assets/canals.png"]
+const LANDMARKS = ["res://assets/wreck.png","res://assets/plant.png","res://assets/span.png"]
 const SMOG = [Color("b3dff0"),Color("a17d77"),Color("5e84ae")]
 const LAND = [Color(.65,.70,.76),Color(.7,.67,.71),Color(.72,.74,.82)]
 
@@ -67,6 +67,7 @@ func draw_surface(field):
 		if plane.has("planet"):
 			texture = Frontier.MAPS[plane.planet]
 			tint = [Color(.47,.6,.70),Color(.72,.62,.57),Color(.63,.6,.72),Color(.7,.7,.79)][plane.planet]
+		texture = Textures.fetch(texture)
 		var size = Vector2(texture.get_size())
 		var y = floor(plane.y)
 		draw_set_transform(Vector2(1440 if plane.flip else 0,y),0,Vector2(-1 if plane.flip else 1,1))
@@ -106,7 +107,7 @@ func draw_surface(field):
 			else:
 				draw_site(site,field)
 
-const FLEET = preload("res://assets/fleet.png")
+const FLEET = "res://assets/fleet.png"
 # Each ship pivots around the engine core. Coordinates are in atlas pixels.
 const FIGHTERS = {
 	"dart":[Rect2(58,6,315,348),Vector2(216,178),58,Color("ff4353")],
@@ -123,7 +124,7 @@ const CARRIERS = [
 ]
 
 func enemy_art(e,zone):
-	var texture = Frontier.FLEET if e.has("planet") else FLEET
+	var texture = Textures.fetch(Frontier.FLEET if e.has("planet") else FLEET)
 	var design = Frontier.ARMADA[e.planet] if e.has("planet") else CARRIERS[zone] if e.boss else FIGHTERS[e.kind]
 	var region = design[0]
 	var center = design[1]
@@ -192,7 +193,7 @@ func beam_art(beam):
 			line(x+10,a-8,x,a,tint,2)
 	halo(Vector2(x,y),36,tint)
 
-const STRUCTURES = preload("res://assets/structures.png")
+const STRUCTURES = "res://assets/structures.png"
 const PADS = [
 	[Rect2(85,67,482,483),Vector2(327,308),86,AQUA],
 	[Rect2(705,55,466,570),Vector2(940,283),94,RED],
@@ -222,9 +223,9 @@ func draw_site(site,field):
 		return
 	var angle = site.aim if site.kind=="gun" else 0
 	draw_set_transform(p+Vector2(7,12),angle)
-	draw_texture_rect_region(STRUCTURES,dest,source,Color("05060cd5"))
+	draw_texture_rect_region(Textures.fetch(STRUCTURES),dest,source,Color("05060cd5"))
 	draw_set_transform(p,angle)
-	draw_texture_rect_region(STRUCTURES,dest,source,Color(2.5,2.5,2.5) if site.flash>0 and not options.values.low_flash else Color.WHITE)
+	draw_texture_rect_region(Textures.fetch(STRUCTURES),dest,source,Color(2.5,2.5,2.5) if site.flash>0 and not options.values.low_flash else Color.WHITE)
 	if site.kind=="gun" and site.cd<=.42 and p.y<620:
 		for x in [-10,10]:
 			halo(Vector2(x,62),23,c)

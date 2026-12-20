@@ -100,7 +100,7 @@ func draw(c):
 	var lock = not Mission.unlocked(game.gear,selection)
 	var best = game.gear.records.get(game.Challenge.record(Mission.record(selection),game.difficulty),{})
 	c.frame(Rect2(900,170,467,568),c.PANEL,c.STEEL)
-	c.draw_texture_rect_region(Mission.MAPS[selection],Rect2(901,171,465,152),Rect2(1,[783,890,642,552][selection],939,308),Color(.69,.75,.82))
+	c.draw_texture_rect_region(c.Textures.fetch(Mission.MAPS[selection]),Rect2(901,171,465,152),Rect2(1,[783,890,642,552][selection],939,308),Color(.69,.75,.82))
 	c.box(901,321,465,3,tint)
 	c.caption(928,359,Mission.NAMES[selection].to_upper()+"    /    3–5 MIN",18,tint)
 	c.label(926,406,Mission.TITLES[selection],30,c.ICE,true)

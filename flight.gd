@@ -23,7 +23,7 @@ var story = Story.new()
 var pending_story = false
 var debrief = ""
 var fragments = []
-const SKY = preload("res://sky.png")
+const SKY = "res://sky.png"
 const MIN_POS = Vector2(45,124)
 const MAX_POS = Vector2(1395,810)
 var pulse_cost:
@@ -46,6 +46,8 @@ var sound_times = {}
 var banners = []
 var beams = []
 var music = preload("res://world/score.gd").new()
+var keys:
+	get: return options.bindings
 var controls = preload("res://ui/controls.gd").new()
 var music_on:
 	get: return options.values.music
@@ -148,6 +150,7 @@ func stop_audio():
 
 func _exit_tree():
 	stop_audio()
+	Textures.finish()
 
 const INTERVAL = {"aftershock":.092,"ping":.08,"impact":.094,"blast":.059,"lock":.45,"turret":.16,"laser":.06,"reform":1.0}
 
@@ -237,12 +240,12 @@ func point_ship(pos):
 	destination = pos.clamp(MIN_POS,MAX_POS)
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 
-func steer(dt, keys, boost):
-	if keys != Vector2.ZERO:
+func steer(dt, movement, boost):
+	if movement != Vector2.ZERO:
 		following = false
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var offset = destination-pilot
-	var direction = offset.normalized() if following else keys.normalized()
+	var direction = offset.normalized() if following else movement.normalized()
 	if boost and dash<=0 and direction!=Vector2.ZERO:
 		dash = dash_seconds
 		burst_time = .12
@@ -256,7 +259,7 @@ func steer(dt, keys, boost):
 		var speed = 1740 if burst_time>0 else stats[6]*2.65
 		velocity = offset.limit_length(speed*dt)/dt
 	elif burst_time<=0:
-		velocity = velocity.lerp(keys.limit_length()*stats[6],1-exp(-dt*18))
+		velocity = velocity.lerp(movement.limit_length()*stats[6],1-exp(-dt*18))
 	var old_x = pilot.x
 	pilot = (pilot+velocity*dt).clamp(MIN_POS,MAX_POS)
 	# Use actual displacement so steering into a wall or arriving at the cursor
@@ -322,6 +325,14 @@ func launch():
 		group.clear()
 	start_wave(1)
 	frontier.setup(self)
+	Textures.request([Airframe.POSES[gear.airframe],WORLDS[sector],FLEET,MUNITIONS,SUPPORT_ART,
+		impacts.ATLAS,SCENERY,fleet.SHIPS,STRUCTURES,PARTS,WEAPONS])
+	if frontier.active>=0:
+		Textures.request([Frontier.MAPS[frontier.active],Frontier.FLEET,Frontier.OBJECTS])
+	else:
+		Textures.request([TERRAIN[sector]])
+	if story.active:
+		Textures.request([Story.PORTRAITS,LANDMARKS[sector],Story.CONVOY])
 	if secret:
 		field.radio(Field.ORDERS[sector]+"    /    Survive 78 seconds")
 		message("Secret mission    /    "+Field.NAMES[sector])
@@ -915,12 +926,10 @@ func step(dt):
 		if shield<=0 and stats[4]>0:
 			sfx("reform")
 		shield = minf(stats[4],shield+dt*Challenge.REGEN[difficulty]*(2.2 if gear.legendary(4) else 1.0))
-	var keys = Vector2(
-		int(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT))-int(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)),
-		int(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))-int(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
-	if keys==Vector2.ZERO:
-		keys = controls.direction()
-	steer(dt,keys,controls.consume_dash() or Input.is_key_pressed(KEY_SHIFT))
+	var move = keys.direction()
+	if move==Vector2.ZERO:
+		move = controls.direction()
+	steer(dt,move,controls.consume_dash() or keys.pressed(5))
 	if school.active:
 		school.tick(self,dt)
 		if not school.active:
@@ -936,7 +945,7 @@ func step(dt):
 		special.tick(self,dt)
 		if fleet.ending:
 			return
-	var trigger = auto_fire or controls.firing() or Input.is_key_pressed(KEY_SPACE) or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	var trigger = auto_fire or controls.firing() or keys.pressed(4) or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 	if school.active and (school.stage<2 or school.stage==3 or school.delay>0):
 		trigger = false
 	var preview_rack = drill.active and drill.part!=null and drill.part.slot!=0

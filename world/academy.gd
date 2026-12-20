@@ -212,21 +212,21 @@ func instruction(game):
 	var pad = game.controls.pad
 	match stage:
 		0:
-			var steer = "Left stick" if pad else "Mouse or WASD" if game.options.values.mouse else "WASD or arrows"
+			var steer = "Left stick" if pad else "Mouse or "+game.keys.movement() if game.options.values.mouse else game.keys.movement()+" or arrows"
 			return "%s   /   Fly into the green rings   %d of 3"%[steer,gate]
 		1:
 			if boosted:
 				return "Fly into the last green ring."
 			if game.pilot.distance_to(GATES[3])<95:
-				return "Move away. Dash back with "+("B." if pad else "Shift.")
-			return ("B while moving" if pad else "Hold Shift while moving")+"   /   Dash, then reach the ring."
+				return "Move away. Dash back with "+("B." if pad else game.keys.name(5)+".")
+			return ("B while moving" if pad else "Hold "+game.keys.name(5)+" while moving")+"   /   Dash, then reach the ring."
 		2:
-			var trigger = "Line up below both crates" if game.auto_fire else "Hold A below both crates" if pad else "Hold Space below both crates"
+			var trigger = "Line up below both crates" if game.auto_fire else "Hold A below both crates" if pad else "Hold "+game.keys.name(4)+" below both crates"
 			return "%s   /   Destroyed  %d of 2"%[trigger,game.field.broken]
 		3:
-			return ("X" if pad else "Right-click or Q")+"   /   Clear the incoming shots with a pulse."
+			return ("X" if pad else "Right-click or "+game.keys.name(6))+"   /   Clear the incoming shots with a pulse."
 		4:
-			return ("LB" if pad else "Z or the Comet button")+"   /   Launch your left wing’s missiles."
+			return ("LB" if pad else game.keys.name(7)+" or the Comet button")+"   /   Launch your left wing’s missiles."
 		_:
 			var remaining = max(0,ceili(21-age))
 			return "Clear 4 hostiles   /   %d of 4     •     %ds left"%[mini(count,4),remaining] if remaining else "Stay on target   /   %d more to clear"%(4-count)

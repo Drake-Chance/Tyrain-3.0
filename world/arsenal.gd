@@ -168,5 +168,5 @@ func draw(game):
 			var p = drone_pos(game,d)
 			game.draw_set_transform(p)
 			game.halo(Vector2.DOWN*10,20,Color(DRONE,.7))
-			game.draw_texture_rect_region(game.SUPPORT_ART,Rect2(-15,-15,30,30),Rect2(0,0,512,512),Color(.61,1.5,.76))
+			game.draw_texture_rect_region(game.Textures.fetch(game.SUPPORT_ART),Rect2(-15,-15,30,30),Rect2(0,0,512,512),Color(.61,1.5,.76))
 			game.draw_set_transform(Vector2.ZERO)

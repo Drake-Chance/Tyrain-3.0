@@ -112,6 +112,6 @@ func hud(game):
 	var ready = cooldown<=0
 	game.frame(ACTION,game.PANEL,tint if ready else game.STEEL)
 	Fits.icon(game,kind,p-Vector2(17,1),51)
-	game.middle(p.x+20,p.y+5,("Y" if game.controls.pad else "E") if ready else str(ceili(cooldown)),17,game.ICE if ready else game.DIM,true)
+	game.middle(p.x+20,p.y+5,("Y" if game.controls.pad else game.keys.name(10)) if ready else str(ceili(cooldown)),12 if ready and game.keys.name(10).length()>2 else 17,game.ICE if ready else game.DIM,true)
 	game.meter(ACTION.position.x,ACTION.end.y-4,ACTION.size.x,1.0-cooldown/COOLDOWN,tint,4)
 	game.button(INVENTORY,"Start" if game.controls.pad else "Gear   [I]")

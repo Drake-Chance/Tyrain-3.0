@@ -1,11 +1,12 @@
 extends RefCounted
 
+const Textures = preload("res://world/textures.gd")
 const Challenge = preload("res://world/difficulty.gd")
 const Routes = preload("res://routes.gd")
 const Terrain = preload("res://world/field.gd")
-const MAPS = [preload("res://assets/frontier/iona.png"),preload("res://assets/frontier/rail.png"),preload("res://assets/frontier/nacre.png"),preload("res://assets/frontier/yard.png")]
-const FLEET = preload("res://assets/frontier/armada.png")
-const OBJECTS = preload("res://assets/frontier/sites.png")
+const MAPS = ["res://assets/frontier/iona.png","res://assets/frontier/rail.png","res://assets/frontier/nacre.png","res://assets/frontier/yard.png"]
+const FLEET = "res://assets/frontier/armada.png"
+const OBJECTS = "res://assets/frontier/sites.png"
 const ARMADA = [
 	[Rect2(3,2,620,569),Vector2(314,274),245,Color("41ddff")],
 	[Rect2(630,1,621,565),Vector2(941,276),255,Color("ff922c")],
@@ -265,9 +266,9 @@ static func sprite(game,id,p,angle,size):
 	var src = Rect2((id%3)*512+3,(id/3)*512+3,506,506)
 	var r = Rect2(-size*.5,-size*.5,size,size)
 	game.draw_set_transform(p+Vector2(7,11),angle)
-	game.draw_texture_rect_region(OBJECTS,r,src,Color("020410ad"))
+	game.draw_texture_rect_region(Textures.fetch(OBJECTS),r,src,Color("020410ad"))
 	game.draw_set_transform(p,angle)
-	game.draw_texture_rect_region(OBJECTS,r,src)
+	game.draw_texture_rect_region(Textures.fetch(OBJECTS),r,src)
 	game.draw_set_transform(Vector2.ZERO)
 
 static func art(game,e):

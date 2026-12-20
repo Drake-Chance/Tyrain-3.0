@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 15
+# Tyrain 3.0 · Windows Playtest 16
 
 [Download the latest Windows x64 build](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip) · [Previous builds](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
@@ -143,6 +143,8 @@ In The Rift, look left of the first bridge around 20 seconds into the flight. Li
 
 ## Controls
 
+To customize flight keys, open **Settings → Flight keys** or press **K** in Settings. Click a command or select it with the arrows and press **Enter**, then press a key. Choosing an assigned key swaps the two commands. **Esc** cancels a change. Press **Delete** twice to restore the default flight keys. The arrows always steer, **I** and **Esc** still pause, and menu, mouse and controller commands stay the same. Press **F1** for your current controls. The table shows the defaults.
+
 | Input | Action |
 | --- | --- |
 | T at the title | Start flight school |
@@ -279,6 +281,8 @@ godot
 ```
 
 Run `godot --headless --script tests/balance.gd -- 1` with sector 1, 2 or 3 to compare parked and steered flights at each difficulty with the same seed and starter gear. Append `ships` to compare all four airframes on steered flights instead. The tests use isolated saves and fly through all three sectors, three secret missions, three story chapters and four planets using mouse targets. With a display, `godot --script tests/screens.gd` captures menu, hangar, flight, boss and result images under user://. Use `godot --script tests/chart.gd` to capture the planets, armored train and four flagships. Use `godot --script tests/school.gd` to capture the training lessons and `godot --script tests/ships.gd` for all four ship previews, hangars and flight poses. With a display, `godot --audio-driver Dummy --script tests/jukebox.gd` checks live playback, transport, automatic advance and spectrum data. Use `godot --script tests/relics.gd` to inspect storage, relics and reward screens. The suite injects Godot controller events. Check the controller mapping on physical hardware as part of a platform playtest.
+
+To regenerate the four 13-pose airframe sheets from the 3D models, run `godot --script tools/poses.gd` with a display, then `godot --headless --import`. The checked-in sheets let players fly without rendering the 3D models at startup. `godot --script tests/controls.gd` captures customized controls and training prompts. `godot --audio-driver Dummy --script tests/performance.gd` measures the time from script startup to first draw and 180 gameplay frames. Use the same display size, graphics driver and machine load for comparisons.
 
 The included art and music are ready to use. The title illustration, sector paintings, landscapes, character portraits, spacecraft, explosion frames and structure sprites are original AI-generated art. For the procedural backdrops, tools/sky.py and tools/worlds.py use Python, NumPy, Pillow and SciPy. The 14 music cues and 35 effects are already rendered. To reproduce them with NumPy, SciPy and FFmpeg, run `python3 tools/score.py`, `python3 tools/frontier.py`, `python3 tools/raids.py` and `python3 tools/effects.py`. Use `python3 tests/audio.py` to decode and check levels and loop boundaries. The earlier single-loop composition remains in tools/soundtrack.py.
 

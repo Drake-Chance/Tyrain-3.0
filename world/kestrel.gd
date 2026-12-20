@@ -1,5 +1,6 @@
 extends SubViewport
 
+const Textures = preload("res://world/textures.gd")
 # The orthographic camera looks at the dorsal surface along -Z. Y is the
 # longitudinal axis of the airframe. Roll therefore changes depth, never heading.
 const Hull = preload("res://world/airframes.gd")
@@ -37,11 +38,14 @@ func _ready():
 		pose.rotation.y = index*ANGLE
 		add_child(pose)
 
-func paint(canvas,point,lean,width,shadow=false):
+const POSES = ["res://assets/poses/kestrel.png","res://assets/poses/shrike.png",
+	"res://assets/poses/bastille.png","res://assets/poses/oriel.png"]
+
+static func paint(canvas,id,point,lean,width,shadow=false):
 	var i = frame_index(lean)
 	var region = Rect2((i+STEPS)*SIDE,0,SIDE,SIDE)
 	var dest = Rect2(point-Vector2.ONE*width*.5,Vector2.ONE*width)
-	canvas.draw_texture_rect_region(get_texture(),dest,region,Color("00081278") if shadow else Color.WHITE)
+	canvas.draw_texture_rect_region(Textures.fetch(POSES[id]),dest,region,Color("00081278") if shadow else Color.WHITE)
 
 func vertex(point,shade):
 	# Work in blueprint coordinates and use the top-view livery as UVs.
@@ -153,6 +157,6 @@ void fragment() {
 """
 	var skin = ShaderMaterial.new()
 	skin.shader = shader
-	skin.set_shader_parameter("paint",Hull.LIVERY[model])
+	skin.set_shader_parameter("paint",Textures.fetch(Hull.LIVERY[model]))
 	result.surface_set_material(0,skin)
 	return result

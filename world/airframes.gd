@@ -3,7 +3,7 @@ extends RefCounted
 const Challenge = preload("res://world/difficulty.gd")
 const NAMES = ["Kestrel","Shrike","Bastille","Oriel"]
 const TYPES = ["Patrol fighter","Interceptor","Gunship","Survey craft"]
-const LIVERY = [preload("res://assets/kestrel.png"),preload("res://assets/shrike.png"),preload("res://assets/bastille.png"),preload("res://assets/oriel.png")]
+const LIVERY = ["res://assets/kestrel.png","res://assets/shrike.png","res://assets/bastille.png","res://assets/oriel.png"]
 const COLORS = [Color("ffa34b"),Color("dd99ff"),Color("ffca44"),Color("53f6cf")]
 const PLUME = [Color("1f81ff"),Color("d12cff"),Color("ff941f"),Color("19e4bd")]
 # Project the engine nozzles at their true width and depth when rolling.
