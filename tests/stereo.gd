@@ -43,6 +43,10 @@ func test_all():
 	check(right.y>right.x*1.25 and right.x>0,"Right launch")
 	check(absf(left.x-right.y)<.0005 and absf(left.y-right.x)<.0005,"Symmetric pan")
 	game.set_option("sound",false)
+	check(game.sound_field.pool.all(func(channel):return not channel.playing),"Mute stops every active voice")
+	# The mix thread can still deliver the tail of the last 650 ms rocket
+	# through the limiter. Drain it before capturing a new muted launch.
+	await create_timer(.18).timeout
 	var quiet = await measure(345)
 	check(quiet.length()<.0001,"Mute stops spatial effects")
 	game.stop_audio()

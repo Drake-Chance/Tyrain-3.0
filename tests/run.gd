@@ -1881,6 +1881,10 @@ func test_music_and_impacts():
 	var j = game.front.jukebox
 	var total = music.TRACKS.size()
 	check(total==16 and music.BPM.size()==total and music.PLACES.size()==total and music.NAMES.size()==total,"Each song has an index, tempo and placement")
+	var bars = {0:32,1:56,2:40,3:48,4:48,7:40,8:48,9:40,10:48}
+	for track in bars:
+		var expected = bars[track]*240.0/music.BPM[track]
+		check(absf(music.TRACKS[track].get_length()-expected)<.025,"Jukebox tempo matches the MIDI bars and audio length for "+music.NAMES[track])
 	check(AudioServer.get_bus_effect_count(0)>0 and AudioServer.get_bus_effect(0,0) is AudioEffectHardLimiter,"Peak limiter on master bus")
 	var old_save = FileAccess.get_file_as_string(game.save_path)
 	press(KEY_J)

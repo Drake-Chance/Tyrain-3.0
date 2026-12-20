@@ -36,7 +36,7 @@ const EFFECTS = {
 }
 const NAMES = ["Daybreak","Updraft","Crucible","Nightfall","Siege","Shelter","Pursuit",
 	"Whitewater","Switchyard","Pollination","Redshift","Undertow","Magnetite","Lights Out","Chitin","Coronation"]
-const BPM = [102,138,118,146,162,128,144,127,148,111,158,132,150,140,136,162]
+const BPM = [102,138,118,146,162,128,144,128,152,116,156,132,150,140,136,162]
 const PLACES = ["Hangar","The Rift","Ember Fault","Neon Reach","Flagships","First operation",
 	"Second operation","Iona","Red Mesa","Nacre","The Boneyard","Ghost Current","Magma Siphon","Blackout","The Hive","The Empress"]
 const HIVE = 14
