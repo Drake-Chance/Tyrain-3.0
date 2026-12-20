@@ -1062,7 +1062,10 @@ func hud():
 	elif commander>=0:
 		var e = enemies[commander]
 		var nameplate = leg_name() if e.boss else Routes.ELITES[sector]
-		middle(684,33,"%s   /   %s   •   %d%%" % [nameplate.to_upper(),"PHASE II" if e.hp<e.max*.5 else "PHASE I",ceili(100.0*e.hp/e.max)],17,RED,true)
+		var display = "%s   /   %s   •   %d%%" % [nameplate.to_upper(),"PHASE II" if e.hp<e.max*.5 else "PHASE I",ceili(100.0*e.hp/e.max)]
+		if e.boss and e.has("stations"):
+			display += "    /    %d%% armor"%(18*e.stations) if e.stations else "    /    Exposed"
+		middle(684,33,display,17,RED,true)
 		meter(460,42,448,float(e.hp)/e.max,RED,7)
 		if e.boss:
 			for i in fleet.stations.size():

@@ -13,6 +13,7 @@ const ENCOUNTERS = [
 	["lancer","bomber","guard","lancer","bomber","guard"],
 	["guard","lancer","bomber","guard","lancer","bomber"]
 ]
+var arrival = preload("res://world/flagship_art.gd").new()
 var counter = preload("res://world/flagships.gd").new()
 var ending = false
 var wreck
@@ -23,6 +24,7 @@ var approach = 0.0
 var lane = 0.0
 
 func reset():
+	arrival.reset()
 	counter.reset()
 	ending = false
 	wreck = null
@@ -39,7 +41,7 @@ func flagship(game,boss):
 		pod.pos = boss.pos+Vector2(pod.side*132,22)
 		pod.cd = 3.0+i*1.25
 		stations.append(pod)
-	game.message("Destroy the side weapons to weaken the flagship")
+	game.message("Each side weapon blocks 18% of damage to the core")
 
 func encounter(game):
 	var wave = game.wave-1
@@ -115,7 +117,9 @@ func move(game,e,dt):
 			if boss.hp<=0:
 				return
 			var offset = 32 if boss.hp<boss.max*.5 else 0
-			e.pos = boss.pos+Vector2(e.side*(140+offset+12*sin(e.age*2)),22+16*sin(e.age*1.6+e.side))
+			var open = arrival.arm(boss.age)
+			var gap = lerpf(92,140+offset+12*sin(e.age*2),open)
+			e.pos = boss.pos+Vector2(e.side*gap,22+16*sin(e.age*1.6+e.side)-46*(1-open))
 			e.tilt = clampf(aim,-.46,.46)
 			if e.cd<=0 and p.y>122 and counter.kind<0:
 				match e.design:
@@ -168,22 +172,20 @@ func finale(game,dt):
 		if explosions%3==0:
 			game.sfx("blast",wreck.pos.x)
 		explosions += 1
-	if time>=1.6 and wreck.hp<=0 and not wreck.get("split",false):
+	if time>=arrival.BREAK and wreck.hp<=0 and not wreck.get("split",false):
 		game.explode(wreck.pos,265)
-		game.sfx("rupture")
+		game.sfx("sunder",wreck.pos.x)
 		wreck.split = true
+		arrival.split(game,wreck)
 	game.update_effects(dt)
-	if time>2.22:
+	if time>arrival.END:
 		ending = false
 		game.finish(true)
 
 func links(game):
 	for pod in stations:
 		if pod.hp>0 and pod.host.hp>0:
-			var p = pod.host.pos
-			game.draw_line(p,pod.pos,game.INK,21,true)
-			game.draw_line(p,pod.pos,game.STEEL,13,true)
-			game.draw_line(p,pod.pos,TINT[pod.design],2,true)
+			arrival.cable(game,pod)
 
 func paint(game,e):
 	var design = e.design if e.kind in ["pod","deck"] else TYPES.find(e.kind)+2
@@ -217,5 +219,12 @@ func alerts(game):
 				var y = 823-j*31
 				game.line(x-15,y,x,y-15,game.ORANGE,4)
 				game.line(x+15,y,x,y-15,game.ORANGE,4)
-	if ending and wreck and time<1.60:
+	arrival.telemetry(game)
+
+func wreckage(game):
+	if not ending or not wreck:
+		return
+	if time<arrival.BREAK:
 		game.enemy_art(wreck,game.sector)
+	else:
+		arrival.debris(game,time-arrival.BREAK)

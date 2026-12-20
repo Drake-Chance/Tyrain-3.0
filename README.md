@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 35
+# Tyrain 3.0 · Windows Playtest 36
 
 [Download the latest Windows x64 build](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip) · [Previous builds](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
@@ -15,6 +15,27 @@ Start in the Kestrel and unlock three more ships in a single-player scrolling sh
 | 1 · The Rift | Orbital stations, a jungle river delta and crossing squadrons | Warden fires sweeping fans |
 | 2 · Ember Fault | Volcanic canyons, a geothermal foundry and diving wings | Furnace splits its fire around you |
 | 3 · Neon Reach | Neon rooftops, flooded streets and rail batteries | Archon launches rotating rings |
+
+## Flagships under fire
+
+The Warden, Furnace, Archon and four Frontier flagships deploy their side weapons as they enter. The short labels show the weapon type and the exact chip you can recover. Watch the arc on each mount to see how close it is to breaking.
+
+Each surviving weapon absorbs 18% of incoming core damage. You can shoot off both for two chips and full damage, or race the core while dodging their attacks. Watch the armor and health percentages above the fight.
+
+The flagship horn quotes the opening of *Siege*. When the core gives way, the hull splits along twelve moving panels with a new impact sound. **Reduced motion** skips the tumbling panels and pressure wave. To hear the new cues separately, press **J**, then **Tab** from the title and choose samples 41 and 42.
+
+## Planet objectives weaken the flagship
+
+Press **N** at the title and take the Star Chart route. On Pilot and above, dodging a flagship’s marked attack opens a four-second window for 35% extra core damage. Clearing the bonus objective changes the attack for that flight.
+
+| Route | Evasion | Advantage |
+| --- | --- | --- |
+| Iona | Steer through the green gaps in Whitecap’s three ice waves. | Shatter 12 mines to widen all three openings. |
+| Red Mesa | Stay between the angled rails when Iron Marshal calls in the trains. | Destroy 8 freight cars to disable every other track. |
+| Nacre | Move inside the green center or stay beyond Orchid’s rotating petals. | Break 14 bloom pods to shrink the petals. |
+| The Boneyard | Follow Sundown’s moving shelter between the red walls. | Disable 7 coils to widen the shelter and reduce beam lanes. |
+
+The four fights keep their regular attacks on Cadet.
 
 ## Break the formation
 
@@ -72,7 +93,7 @@ Use the arrows or D-pad for the mount, **1–3** or the bumpers for the rule and
 
 ## Flagship counterattacks
 
-Three sector flagships gain a new attack in sector and campaign flights. Watch for it at 50% core health on Pilot or 72% on Veteran, Ace and any Overrun rank. Standard Cadet and the four Frontier planets keep their existing boss fights.
+All three sector flagships and the four Frontier flagships can counterattack. Watch for it at 50% core health on Pilot or 72% on Veteran, Ace and any Overrun rank. Standard Cadet keeps the regular attacks. See [Planet objectives](#planet-objectives-weaken-the-flagship) for the four planetary patterns.
 
 * **Warden** sends an expanding ring across the screen. Move into the green opening before the ring reaches you, or dash through it.
 * **Furnace** marks your current position. Move clear of the first circle. Watch the orange edges fill on the other six and double back after the center cools.
@@ -571,7 +592,7 @@ Run `godot --headless --script tests/balance.gd -- 1` with sector 1, 2 or 3 to c
 
 To regenerate the four 13-pose airframe sheets from the 3D models, run `godot --script tools/poses.gd` with a display, then `godot --headless --import`. The checked-in sheets let players fly without rendering the 3D models at startup. `godot --script tests/controls.gd` captures customized controls and training prompts. `godot --audio-driver Dummy --script tests/performance.gd` measures the time from script startup to first draw and 180 gameplay frames. Use the same display size, graphics driver and machine load for comparisons.
 
-The included art and music are ready to use. The title illustration, sector paintings, landscapes, character portraits, spacecraft, explosion frames and structure sprites are original AI-generated art. For the procedural backdrops, tools/sky.py and tools/worlds.py use Python, NumPy, Pillow and SciPy. The 16 music cues and 40 effects are already rendered. To reproduce them with NumPy, SciPy and FFmpeg, run `python3 tools/score.py`, `python3 tools/frontier.py`, `python3 tools/raids.py`, `python3 tools/hive.py` and `python3 tools/effects.py`. Use `python3 tests/audio.py` to decode and check levels and loop boundaries. The earlier single-loop composition remains in tools/soundtrack.py.
+The included art and music are ready to use. The title illustration, sector paintings, landscapes, character portraits, spacecraft, explosion frames and structure sprites are original AI-generated art. For the procedural backdrops, tools/sky.py and tools/worlds.py use Python, NumPy, Pillow and SciPy. The 16 music cues and 42 effects are already rendered. To reproduce them with NumPy, SciPy and FFmpeg, run `python3 tools/score.py`, `python3 tools/frontier.py`, `python3 tools/raids.py`, `python3 tools/hive.py` and `python3 tools/effects.py`. Use `python3 tests/audio.py` to decode and check levels and loop boundaries. The earlier single-loop composition remains in tools/soundtrack.py.
 
 Install matching Godot export templates before building releases.
 

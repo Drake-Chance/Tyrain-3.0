@@ -21,7 +21,7 @@ if __name__ == "__main__":
     assets = Path(__file__).resolve().parents[1] / "assets"
     tracks = sorted((assets / "score").glob("*.ogg"))
     sounds = sorted((assets / "effects").glob("*.wav"))
-    assert len(tracks) >= 16 and len(sounds) >= 40
+    assert len(tracks) >= 16 and len(sounds) >= 42
     for item in tracks + sounds:
         measure(item)
     print(f"{len(tracks)} pieces and {len(sounds)} effects verified")

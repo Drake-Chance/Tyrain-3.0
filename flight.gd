@@ -259,7 +259,7 @@ func volume(key):
 		trim = -21
 	elif key in ["scatter","arc","rail","rocket","blast","reform","turret","lock","detonate","plasma","hail","fork","swarm"]:
 		trim = -17
-	elif key in ["secret","rupture","nova"]:
+	elif key in ["secret","rupture","nova","sunder"]:
 		trim = -8
 	return -80 if level<=0 else trim+linear_to_db(level)
 
@@ -531,7 +531,7 @@ func start_wave(number):
 		if frontier.active==3:
 			field.radio("Coils disabled    /    Main battery weakened" if frontier.earned else "Battery charged    /    Watch for beam lanes")
 		set_music()
-		sfx("alarm")
+		sfx("arrival")
 	else:
 		message("0%d   /   %s"%[wave,leg_name()])
 	if wave>1:
@@ -1301,6 +1301,7 @@ func battlefield():
 		if story.active:
 			story.draw(self)
 	flight_fx.draw_trails(self)
+	fleet.wreckage(self)
 	impacts.draw(self)
 	for d in drops:
 		var c
@@ -1331,7 +1332,8 @@ func battlefield():
 		vault.portal(self)
 	for beam in beams:
 		beam_art(beam)
-	fleet.counter.draw(self)
+	if fleet.counter.kind<3:
+		fleet.counter.draw(self)
 	fleet.links(self)
 	squadrons.signals(self)
 	for e in enemies:
@@ -1351,6 +1353,8 @@ func battlefield():
 			story.hazard_art(self,e)
 		else:
 			enemy_art(e,sector)
+	if fleet.counter.kind>=3:
+		fleet.counter.draw(self)
 	squadrons.marker(self)
 	if command.enabled:
 		command.draw(self)

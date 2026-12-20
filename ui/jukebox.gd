@@ -97,7 +97,8 @@ func update(game,dt):
 
 func region(i):
 	var width = 262 if fx else 654
-	return Rect2(74+i%columns()*width,332+floori(float(i)/columns())*54,width-12,48)
+	var height = 48 if fx else 54
+	return Rect2(74+i%columns()*width,332+floori(float(i)/columns())*height,width-12,height-6)
 
 func columns():
 	return 5 if fx else 2
@@ -180,7 +181,7 @@ func draw(c):
 		var active = i==(effect if fx else track)
 		var hover = r.has_point(pointer)
 		var x = r.position.x
-		var y = r.position.y+33
+		var y = r.get_center().y+8
 		c.frame(r,Color("17344e") if active or hover else c.PANEL,c.AQUA if active else c.STEEL if hover else c.LINE)
 		c.caption(x+17,y,"%02d"%(i+1),18,c.AQUA if active else c.DIM)
 		c.label(x+52,y,Score.EFFECTS[Score.EFFECTS.keys()[i]] if fx else Score.NAMES[i],17 if fx else 21,c.AQUA if active else c.ICE,true)

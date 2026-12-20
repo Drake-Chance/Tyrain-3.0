@@ -1,13 +1,16 @@
 extends RefCounted
 
-# All three attacks use the same coordinates for the colored guides and damage.
+# All seven attacks use the same coordinates for the colored guides and damage.
 # The boss keeps taking damage and can be killed at any point in the wind-up.
 const ORDERS = [
 	"Warden   /   Fly inside the green wedge or dash through the ring",
 	"Furnace   /   Leave the marked vents before they erupt",
 	"Archon   /   Follow the arrows to stay between the turning beams"
 ]
-const DURATION = [3.6,2.65,2.35]
+const Planets = preload("res://world/frontier_patterns.gd")
+const DURATION = [3.6,2.65,2.35,3.75,3.12,3.5,Planets.LENGTH]
+const DAMAGE = [38,42,34,36,44,31,29]
+var planets = Planets.new()
 const EMBER = Color("ff613e")
 const MINT = Color("4cffbf")
 const HEAT = Color("ffac38")
@@ -45,11 +48,11 @@ func reset():
 	clean = true
 
 func watch(game,boss):
-	if not boss.has("planet") and (game.difficulty>0 or game.command.rank>0):
+	if game.difficulty>0 or game.command.rank>0:
 		host = boss
 
 func begin(game):
-	kind = game.sector
+	kind = 3+host.planet if host.has("planet") else game.sector
 	attacks += 1
 	origin = host.pos
 	turn = 1 if origin.x<720 else -1
@@ -60,6 +63,11 @@ func begin(game):
 	clean = true
 	var aim = origin.direction_to(game.pilot)
 	heading = aim.angle()
+	if kind>=3:
+		planets.prepare(game)
+		game.field.radio(Planets.HELP[kind-3])
+		game.sfx("alarm")
+		return
 	if kind==0:
 		# Move the opening toward the center to keep both edges reachable.
 		var angle = atan2(720-origin.x,420)
@@ -92,6 +100,8 @@ func axis(i):
 func danger(p):
 	if kind<0 or t<0 or t>=DURATION[kind]:
 		return false
+	if kind>=3:
+		return planets.danger(kind-3,t,p)
 	var delta = p-origin
 	match kind:
 		0:
@@ -125,7 +135,7 @@ func tick(game,dt):
 	if danger(game.pilot) and game.immune<=0:
 		# A stray shot from an earlier volley cannot cancel this dodge.
 		clean = false
-		game.damage([38,42,34][kind],origin-game.pilot)
+		game.damage(DAMAGE[kind],origin-game.pilot)
 	if t>=DURATION[kind]:
 		if clean:
 			open = 4.0
@@ -223,5 +233,6 @@ func draw(c):
 		0: ring(c)
 		1: furnace(c)
 		2: sweep(c)
+		_: planets.draw(c,self)
 	if t<0 and kind!=1:
 		c.draw_arc(origin,113,-PI*.5,TAU*(1+t/warn)-PI*.5,77,HEAT,6,true)

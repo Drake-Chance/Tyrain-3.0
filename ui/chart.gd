@@ -114,7 +114,9 @@ func draw(c):
 	var chip = Mission.PAYOUT[selection]
 	game.gear.builds.icon(c,chip,Vector2(951,639),46)
 	c.label(987,646,game.gear.builds.NAMES[chip]+" chip  +  150 scrap",17,game.gear.builds.COLOR[chip],true)
-	c.line(927,674,1339,674,c.STEEL)
+	if game.difficulty>0:
+		c.label(987,670,"+ "+game.fleet.counter.Planets.BONUS[selection],16,c.GREEN,true)
+	c.line(927,682,1339,682,c.STEEL)
 	if lock:
 		var required = "Red Mesa or Nacre" if selection==3 else "Iona"
 		c.middle(1133,713,"Clear "+required+" to unlock",17,c.ORANGE,true)

@@ -91,3 +91,22 @@ write("plasma",.89,decay(tone(386,62,12,.5,2.45),5.7)+decay(tone(1198,153,17,2.3
 write("hail",.75,decay(hiss(80,840),10)*2.6+decay(hiss(500,7000),11)*.84+decay(tone(345,67,22,3,4),9)+snap*.68,.063)
 write("fork",.72,decay(tone(690,217,8,.504,2.8),6.5,.015)+decay(tone(552,1750,3,3.04,2.3),8.1)*.62+decay(hiss(770,3900),10)*.44,.091)
 write("swarm",.84,chime([50,57,62,74,77],.074)*.56+decay(tone(148,566,11,3.9,2.1),8.9)+decay(hiss(235,2650),4.8,.11)*1.1,.072)
+# Flagship horn matches the first notes of Siege. A pair of nearly
+# unison carriers open up on the downbeat with the two moving mounts.
+def timed(signal,seconds):
+    n = int(seconds*RATE)
+    return np.pad(signal[:len(t)-n],(n,0))
+
+beat = 60/152
+horn = np.zeros_like(t)
+for i,key in enumerate([50,45,53,52,50]):
+    f = 440*2**((key-69)/12)
+    brass = tone(f*.89,f,32,2,2.7,6)+tone(f*1.08,f*1.008,28,1,2.2,9)
+    horn += timed(decay(brass,6 if i<4 else 3,.033),i*beat/2)
+hydraulics = decay(hiss(240,5200),5,.15)*.4+decay(tone(90,199,3,5,.54),5,.18)*.35
+write("arrival",1.79,horn*.38+timed(hydraulics,beat)+timed(punch,beat*3),.118)
+# Snap, tearing metal, then a delayed low-frequency pressure front.
+rip = decay(hiss(860,7400),22)*1.5+decay(tone(910,160,10,2.84,3,8),10)*.61
+shock = decay(hiss(36,370),3.98,.025)*3.1+decay(tone(147,34,15,.5,.64),4.6,.019)
+echo = decay(hiss(180,3600),5.1,.034)
+write("sunder",1.58,rip+timed(shock,.048)+timed(echo,.115)+timed(echo*.6,.262),.151)

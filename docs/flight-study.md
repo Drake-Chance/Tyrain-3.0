@@ -203,3 +203,20 @@ Run `godot --headless --script tests/steering.gd -- 1 1 185` and replace the fin
 | 475 | 53 hits, 117 minimum hull | 34 hits, 174 minimum hull |
 
 All six cleared The Rift. The results cover fixed steering strategies and a small number of rolls. They are useful for comparisons across builds. To isolate the first coordinated attack in each sector use `godot --headless --script tests/squads.gd -- 1`. The second pilot targets the marked leader with a charged attack. In the first 16 seconds on Pilot the fresh ship interrupted one of three attacks with normal steering and all three by aiming for the leader.
+
+## The four planetary engagements
+
+The same attack timer and the same functions calculate the shape you see and the region that can hurt you. The geometry tests use a fresh ship with no dash. They approach each pattern from three horizontal positions at three difficulties, once using full keyboard presses and once using mouse steering. The 72 paths check just the marked attacks. All four planetary objectives remove a tested point from a danger zone. Clearing a bonus changes the route you can fly, even if a well-aimed pilot takes no damage either way.
+
+Run `godot --headless --script tests/planet_flights.gd -- 2 1` for the full boss fights on Veteran. The first pilot steers under the core. The second follows the new guides during the counterattack. The third follows the same path after earning the bonus. The fixed level 10 loadout, support commands, starting seed and fire rules are the same in all three cases.
+
+| Flagship | Damage chasing the core | Damage following the guides |
+| --- | --- | --- |
+| Whitecap | 82 | 34 |
+| Iron Marshal | 13 | 32 |
+| Orchid | 156 | 27 |
+| Sundown | 150 | 32 |
+
+The guides are useful against three bosses in this test. Against Iron Marshal the pilot could finish the fight before the first pattern ended. Change the last argument to `0` to use starter parts raised to level 10. That pilot had to face two volleys of trains and avoided both by steering between the rails. These are deterministic tests of specific builds and starting positions. Timing and equipment choices matter.
+
+Against Sundown with the same level 10 starting equipment, the chase ended in defeat after 36.7 seconds. Following the opening won after 52.9 seconds, with 365 incoming damage before mitigation and a minimum of 172 hull. With all seven coils disabled, the same strategy won after 52.7 seconds with 218 incoming damage and a minimum of 208 hull. The coil objective changes both the moving shelter and the number of ordinary beam lanes.

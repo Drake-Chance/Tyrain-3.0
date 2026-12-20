@@ -281,6 +281,8 @@ func test_all():
 	test_dread(path)
 	test_compare(path)
 	test_squads(path)
+	test_arrival(path)
+	test_planets(path)
 	DirAccess.remove_absolute(game.options.path)
 	DirAccess.remove_absolute(path)
 	print(checks-failures," of ",checks," checks passed")
@@ -482,7 +484,7 @@ func test_flight_feel():
 	game.launch()
 	check(game.music.current==2 and game.music.gain>0,"Flight music follows sector")
 	check(game.music.TRACKS.all(func(track): return track.loop and track.get_length()>39),"Looping music loaded")
-	check(game.sounds.size()==40 and game.sounds.values().all(func(s): return s.stream and s.stream.get_length()>0),"Playable effects bank")
+	check(game.sounds.size()==42 and game.sounds.values().all(func(s): return s.stream and s.stream.get_length()>0),"Playable effects bank")
 	check(game.volume("twin")<game.volume("blast") and game.volume("blast")<game.volume("alarm"),"Combat mix priorities")
 	game.set_option("music",false)
 	check(game.music.gain==0 and not game.muted,"Music can be silenced separately")
@@ -1518,6 +1520,7 @@ func test_music_and_impacts():
 	mouse(j.SWITCH.get_center(),true)
 	check(j.fx and music.preview==-2 and music.current==-1,"Isolate effects")
 	for i in music.EFFECTS.size():
+		check(j.region(i).end.y<j.TRANSPORT.position.y,"All effect buttons clear transport controls")
 		mouse(j.region(i).get_center(),true)
 		check(j.effect==i and game.sounds.has(music.EFFECTS.keys()[i]),"Audition effect %d"%i)
 	press(KEY_RIGHT)
@@ -3924,7 +3927,7 @@ func test_flagships(path):
 	game.options.values.difficulty = 3
 	game.launch()
 	game.fleet.flagship(game,game.spawn_enemy("boss"))
-	check(not a.host,"Planet bosses keep their own attacks")
+	check(a.host and a.host.planet==0,"Planet bosses also watch for a phase change")
 	game.finish(false)
 
 func test_orders(path):
@@ -4359,3 +4362,151 @@ func test_squads(path):
 	game.beat = 1
 	check(not squads.scheduled(game),"No interference with raids")
 	game.finish(false)
+
+func test_arrival(path):
+	seed(185)
+	game.front.hide()
+	var fx = game.fleet.arrival
+	for z in 7:
+		game.gear = Gear.new()
+		game.gear.initial()
+		if z>=3:
+			for i in 4:
+				game.gear.records[game.Frontier.record(i)] = {"score":200,"wins":1}
+			game.frontier.pending = z-3
+		else:
+			game.sector = z
+		game.options.values.difficulty = 1
+		game.options.values.reduced_motion = false
+		game.launch()
+		check(not fx.texture and fx.plates.is_empty(),"No previous hull debris")
+		game.start_wave(7)
+		var flagship = game.enemies.front()
+		check(flagship.get("planet",-1)==maxi(z-3,-1),"Uses intended flagship")
+		var parts = game.fleet.stations
+		var last = 0.0
+		for i in 90:
+			for ship in game.enemies:
+				game.move_enemy(ship,1.0/60)
+			var arm = fx.arm(flagship.age)
+			check(arm>=last and arm<=1 and is_equal_approx(parts[0].pos.x+parts[1].pos.x,flagship.pos.x*2),"Stations deploy evenly without moving off center")
+			last = arm
+		check(last==1 and flagship.pos.distance_to(parts[0].pos)>136,"Both weapons extend fully")
+		var chip = game.gear.builds.stock[game.sector]
+		game.strike(parts[0],99999)
+		check(game.gear.builds.stock[game.sector]==chip+1 and flagship.stations==1,"Announced chip and defense reduction")
+		game.strike(flagship,999999)
+		check(game.fleet.ending and game.fleet.wreck==flagship and fx.plates.is_empty(),"Initial blast keeps the hull intact")
+		for i in 97:
+			game.step(1.0/60)
+		var design = game.Frontier.ARMADA[z-3] if z>=3 else game.CARRIERS[z]
+		var k = design[2]/design[0].size.x
+		check(fx.plates.size()==fx.COLS*fx.ROWS and fx.texture==(game.Frontier.FLEET if z>=3 else game.FLEET),"The correct atlas breaks into twelve pieces")
+		var area = 0
+		for piece in fx.plates:
+			var aligned = true
+			for edge in 4:
+				var pixel = (piece.uv[edge]-design[1])*k
+				var pos = piece.offset.rotated(-fx.tilt)+piece.shape[edge]
+				aligned = aligned and pos.distance_to(pixel)<.001
+				var next = (edge+1)%4
+				area += piece.shape[edge].cross(piece.shape[next])*.5
+			check(aligned and piece.v.dot(piece.offset)>0,"Fracture vertices match intact pixels and move outward")
+		check(absf(area-design[0].get_area()*k*k)<.5,"No missing plate area")
+		game.options.values.reduced_motion = true
+		fx.split(game,flagship)
+		check(not fx.texture and fx.plates.is_empty(),"Reduced motion skips split")
+		for i in 41:
+			if game.flying:
+				game.step(1.0/60)
+		check(game.victory and not game.flying and not game.fleet.ending,"Exactly one victory after the split")
+	game.options.values.reduced_motion = false
+
+func test_planets(path):
+	seed(566)
+	game.gear = Gear.new()
+	game.gear.initial()
+	for n in 4:
+		game.gear.records[game.Frontier.record(n)] = {"score":100,"wins":1}
+	game.front.hide()
+	game.options.values.mouse = true
+	var attack = game.fleet.counter
+	var pattern = attack.planets
+	for world in 4:
+		for difficulty in 4:
+			game.options.values.difficulty = difficulty
+			game.frontier.pending = world
+			game.launch()
+			game.start_wave(7)
+			var boss = game.enemies[0]
+			boss.age = 4.0
+			boss.pos = Vector2(722,190)
+			boss.hp = boss.max*.44
+			game.pilot = Vector2(652,605)
+			attack.tick(game,.001)
+			if difficulty==0:
+				check(not attack.host and attack.kind<0,"Keep Cadet planet attacks unchanged")
+				game.finish(false)
+				continue
+			check(attack.host==boss and attack.kind==world+3 and attack.t< -1.5,"Each planet gets its own warning")
+			check(not attack.danger(game.pilot),"Warnings are harmless")
+			attack.t = .81
+			var point
+			var edge
+			match world:
+				0:
+					point = Vector2(pattern.gap(0)-193,pattern.crest(0,attack.t))
+					edge = Vector2(pattern.gap(0)+pattern.opening()+16,point.y)
+				1:
+					point = Vector2(pattern.rail_x(0,pattern.engine(0,attack.t)),pattern.engine(0,attack.t))
+					attack.t += pattern.track_start(1)
+					point.x = pattern.rail_x(1,point.y)
+					edge = point
+				2:
+					point = pattern.bud(0,attack.t)
+					edge = point+point.direction_to(pattern.focus)*(pattern.pollen()-22)
+				3:
+					point = Vector2(pattern.center(attack.t)+317,611)
+					edge = Vector2(pattern.center(attack.t)+pattern.shelter(attack.t)+29,point.y)
+			check(attack.danger(point) and attack.danger(edge),"Active target and outer danger zone")
+			game.frontier.earned = true
+			pattern.prepare(game)
+			check(not attack.danger(edge),"Ground targets weaken every planetary superweapon")
+			game.frontier.earned = false
+			pattern.prepare(game)
+			game.pilot = point
+			game.immune = 0
+			attack.tick(game,.001)
+			check(not attack.clean and game.immune>0,"Taking damage costs the opening")
+			for keyboard in [false,true]:
+				for x in [89,652,1355]:
+					game.release_controls()
+					game.pilot = Vector2(x,604)
+					game.immune = 0
+					attack.begin(game)
+					var start = game.pilot
+					for frame in 420:
+						if attack.kind<0:
+							break
+						var goal = start
+						match world:
+							0:
+								var gap = 0
+								while gap<2 and pattern.crest(gap,attack.t)>start.y+36:
+									gap += 1
+								goal.x = pattern.gap(gap)
+							1: goal.x += 109 if x<720 else -109
+							2: goal = pattern.focus
+							3: goal.x = pattern.center(attack.t)
+						var motion = Vector2.ZERO
+						if keyboard:
+							for axis in 2:
+								if absf(game.pilot[axis]-goal[axis])>12:
+									motion[axis] = signf(goal[axis]-game.pilot[axis])
+						else:
+							game.point_ship(goal)
+						game.steer(1.0/60,motion,false)
+						attack.tick(game,1.0/60)
+					check(attack.kind==-1 and attack.open==4 and attack.clean,"Starter ship safe path on %s, difficulty %d, x=%d, keyboard=%s"%[game.Frontier.NAMES[world],difficulty,x,keyboard])
+					attack.open = 0
+			game.finish(false)
