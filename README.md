@@ -1,8 +1,16 @@
-# Tyrain 3.0 · Windows Playtest 67
+# Tyrain 3.0 · Windows Playtest 68
 
 **[Download for Windows x64](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip)** · [Watch the opening run](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/feedback-flight.mp4) · [Download the music kit](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/Tyrain-Music-Kit.zip) · [Listen to five flight themes](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/flight-score.mp3) · [Equipment and combat video](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/living-flight.mp4) · [First flight video](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/first-flight.mp4) · [Previous releases](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
-Fly a Kestrel through a jungle river delta, a volcanic foundry and the flooded streets of Neon Reach. Hunt the ships above you and destroy installations below to uncover secret missions. Your eleven pieces of equipment gain experience as you fly. Swap one in midair or grow an entire ship of living parts.
+**New in 68** · [Arcade guide](#arcade) · [Watch the boarding run](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/arcade-flight.mp4)
+
+Press **F3** on the title screen to fly freely from Breakwater. Take a mercenary into the wrecks, steal back the two flight logs and prove the Ministry framed you.
+
+| Breakwater · Safe port | Cinder Maru · Cargo deck |
+| --- | --- |
+| ![Breakwater station with six berths](docs/gallery/breakwater.png) | ![Major Locke guards the bridge key](docs/gallery/cinder-maru.png) |
+
+In **Fly mission**, fly a Kestrel through a jungle river delta, a volcanic foundry and the flooded streets of Neon Reach. Hunt the ships above you and destroy installations below to uncover secret missions. Your eleven pieces of equipment gain experience as you fly. Swap one in midair or grow an entire ship of living parts.
 
 | The Rift · Cutter patrol | Ship outfitting · Brood |
 | --- | --- |
@@ -24,7 +32,38 @@ Single-player scrolling shooter built in Godot 4.7.2. The three main sectors tak
 | 2 · Ember Fault | Volcanic canyons, a geothermal foundry and diving wings | Furnace splits its fire around you |
 | 3 · Neon Reach | Neon rooftops, flooded streets and rail batteries | Archon launches rotating rings |
 
-### A first build to try
+## Arcade
+
+Select **Arcade** or press **F3** on the title screen. The Ministry used your call sign to attack a civilian convoy while you flew rescue. You deserted when they ordered you to confess. Recover the records aboard two wrecks, then put the original order on the air. All hostile ships and their commanders belong to the Ministry.
+
+### Your first trip
+
+1. Accept the case for a one-time **160 scrap** advance. In Breakwater, click a service, press its number, or fly close and press **E**. Try **1 → Enter** on a fresh pilot to fit the Twin lance. Press **Esc** to close a panel.
+2. Open **4** for [Mercenaries](docs/gallery/mercenaries.png). Rook fires a fast twin cannon, Kit repairs your hull in battle and Nox fires heavy volleys. **Each has one life per pilot profile.** Hire one at a time. Select your wingmate again to leave them safely in port or call them back for free. If killed, they stay dead through reloads and new warrants. You can hire a surviving pilot or finish solo.
+3. Press **5 → Enter** to reach Picket Drift. Open **Tab** and click either freighter on the chart to plot a course. Fly close and press **E** to board. On the playfield, clicking an entrance label flies you there and enters automatically.
+4. Hunt the named officer for the bridge key. Fly through the east bulkhead and defeat the boss. Check the side holds for lockers and green detention pods. Defeat the jailer, then open the pod to rescue a witness. The three witnesses aboard Cinder Maru, Blue Mercy and High Court award a living part for your priority slot, or a Fang bloom if none is set.
+5. Take the west exit or return to port. After both freighters, take Picket Drift’s north gate to Crown Reach, defeat Marshal Pell and board High Court. Defeat Voss to broadcast the evidence. You can keep exploring or start a tougher replay from **Case file → New warrant** in town. New warrants change patrol composition and hatch routes, reopen lockers and reset waypoints. They preserve gear, earnings, wins and crew deaths.
+
+| Flight input | Action |
+| --- | --- |
+| WASD, arrows or left-click | Fly in any direction or plot a route around walls. Manual movement cancels a route. |
+| Right mouse held | Aim and fire at the pointer while flying independently. Automatic fire tracks nearby enemies by default. Hold Space for target tracking with auto-fire off. |
+| Shift, Q | Dash through danger or clear nearby rounds with a pulse. Kills shorten the pulse cooldown. |
+| E, Enter | Board a ship, take a gate or open nearby cargo. |
+| Tab | Pause for the area map and case file. Click an accessible point to fly there. |
+| I | Open both bays, compare and equip gear. Select a sidekick and use Q to switch wings. |
+| T | Return to port. Taking damage interrupts the jump. Use the marked waypoint to return to that spot during the session. |
+| Esc | Pause, resume or save and exit. **H** while paused in port changes difficulty. |
+
+### Breakwater services
+
+* **1 · Stash** uses your pilot’s reserve. **T** transfers the selected part, **Enter** equips it and **X** twice sells it in town. Saved, pinned and socketed parts are protected.
+* **2 · [Outfitter](docs/gallery/arcade-shop.png)** sells exact parts. **3 · Gamble** lets you choose a slot and roll a random model and stats for scrap. Odds are 45% common, 35% rare, 16% epic and 4% legendary. Both shops show the current price and require free storage.
+* **4 · Mercenaries** manages the roster. **5 · Waypoints** jumps to previously visited areas. **6 · Case file** shows objectives, witnesses and progress.
+
+Arcade uses the same pilot, airframe, gear, part XP, scrap and stash as the scrolling game. Arcade has its own firing patterns and cooldowns. Some campaign abilities, including manual wing commands and six-chip specials, are specific to scrolling flight. Arcade controls are fixed. Returning to port restores surviving ships. Leaving the mode or losing your ship starts you back in port with defeated patrols, discoveries, evidence and loot saved. Surviving enemies return at full health on area entry.
+
+## A first build to try
 
 1. Open **Ship outfitting → Set planner** with **Q**. Press **2** to see the six Kiln parts already in a new pilot’s cargo. Use **R** to test the proposal. Return with **Esc**, then press **Enter** twice to install it.
 2. To try a living ship, open **Shipyard** with **O** and choose **4** for Brood. Press **I** for the 3D viewer and **Space** to separate the parts. Leave the viewer and use **R** for a free trial. A full charge lets you drain enemies to repair the hull.
@@ -891,6 +930,7 @@ Import project.godot in Godot 4.7.2 and press F5, or run these commands from the
 ```sh
 godot --headless --import
 godot --headless --script tests/run.gd
+godot --headless --script tests/arcade.gd
 godot
 ```
 

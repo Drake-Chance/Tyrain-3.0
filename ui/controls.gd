@@ -227,6 +227,8 @@ func button_press(index,down):
 		send({JOY_BUTTON_A:KEY_ENTER,JOY_BUTTON_B:KEY_ESCAPE}.get(index,0))
 	elif game.front.visible and game.front.page==game.Frontend.Page.TITLE and index==RT:
 		send(KEY_F2)
+	elif game.front.visible and game.front.page==game.Frontend.Page.TITLE and index==JOY_BUTTON_LEFT_SHOULDER:
+		send(KEY_F3)
 	elif game.front.visible and game.front.page==game.Frontend.Page.TITLE and index==JOY_BUTTON_LEFT_STICK:
 		send(KEY_V)
 	elif game.front.visible and game.front.page==game.Frontend.Page.TITLE and index==JOY_BUTTON_RIGHT_STICK:

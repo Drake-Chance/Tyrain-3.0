@@ -40,6 +40,7 @@ const SECRET_MENU = Rect2(363,650,231,58)
 const SECRET_SHIP = Rect2(796,650,281,58)
 const RETURN_SHIP = Rect2(666,650,312,58)
 var front = Frontend.new()
+var arcade = preload("res://ui/arcade.gd").new()
 const GRID = Vector2(850,166)
 const CELL = 68
 var picker = preload("res://ui/mount_picker.gd").new()
@@ -69,6 +70,8 @@ func _ready():
 	choose_bay(0)
 	refit.begin(self)
 	add_child(front)
+	arcade.hide()
+	add_child(arcade)
 	add_child(workshop)
 	workshop.hide()
 	add_child(loadout)
@@ -117,17 +120,23 @@ func load_profile(legacy,backup_on_open):
 	persist()
 
 func browsing_gear():
-	return dock and not (front.visible or loadout.visible or yard.visible or comparison.visible or tuning.visible or master_panel.visible or storage.visible or workshop.visible or flight_log.visible)
+	return dock and not (arcade.visible or front.visible or loadout.visible or yard.visible or comparison.visible or tuning.visible or master_panel.visible or storage.visible or workshop.visible or flight_log.visible)
 
 func _process(dt):
 	Textures.update()
 	clock += dt
 	toast_time -= dt
+	if arcade.visible:
+		arcade.sync()
 	if browsing_gear():
 		refit.tick(self,dt)
 	queue_redraw()
 
 func _physics_process(dt):
+	if arcade.visible and not closing:
+		arcade.advance(dt)
+		save_tick(dt)
+		return
 	if front.practicing():
 		front.exercise.advance(dt)
 		return
@@ -280,6 +289,9 @@ func check_focus():
 
 func pause_on_blur():
 	controls.reset()
+	if arcade.visible:
+		arcade.pause()
+		return
 	yard.end_fire()
 	held = -1
 	if front.practicing():
@@ -342,6 +354,9 @@ func open_secrets():
 	set_music()
 
 func _input(event):
+	if arcade.visible and not closing:
+		arcade.handle(event)
+		return
 	if event is InputEventKey and not closing and front.visible and keys.active and keys.capturing and not controls.guide:
 		controls.pad = false
 		front.menu_input(event)
@@ -355,6 +370,9 @@ func _input(event):
 	dispatch_input(event)
 
 func dispatch_input(event):
+	if arcade.visible:
+		arcade.handle(event)
+		return
 	if front.practicing():
 		front.exercise.handle(event)
 		return
@@ -1419,6 +1437,8 @@ func results():
 	button(SECRET_SHIP if gear.maps[sector] else RETURN_SHIP,action.replace("[Enter]","[A]") if controls.pad else action,true)
 
 func _draw():
+	if arcade.visible:
+		return
 	if school.active:
 		battlefield()
 		school.hud(self)

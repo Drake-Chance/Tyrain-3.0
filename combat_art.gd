@@ -131,7 +131,7 @@ const CARRIERS = [
 	[Rect2(835,705,419,524),Vector2(1048,909),244,Color("eb33ff")]
 ]
 
-func enemy_art(e,zone):
+func enemy_art(e,zone,flight_details=true):
 	var texture = Textures.fetch(Frontier.FLEET if e.has("planet") else FLEET)
 	var design = Frontier.ARMADA[e.planet] if e.has("planet") else CARRIERS[zone] if e.boss else FIGHTERS[e.kind]
 	var region = design[0]
@@ -176,6 +176,8 @@ func enemy_art(e,zone):
 	if damaged:
 		halo(Vector2.ZERO,radius*.95,Color(ICE,.68))
 	draw_set_transform(Vector2.ZERO)
+	if not flight_details:
+		return
 	if e.elite:
 		wear.hostile(self,e,angle)
 	if e.kind=="dive" and not e.locked and p.y>=192:

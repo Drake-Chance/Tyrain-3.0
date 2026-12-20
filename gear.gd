@@ -5,6 +5,8 @@ const Affix = preload("res://world/affixes.gd")
 const Signature = preload("res://world/trophies.gd")
 const Tune = preload("res://world/tuning.gd")
 const Core = preload("res://world/cores.gd")
+const Rogue = preload("res://world/rogue.gd")
+var arcade = Rogue.new()
 var core = -1
 var cores = [false,false,false,false,false,false]
 const Bio = preload("res://world/biology.gd")
@@ -415,7 +417,7 @@ func save_game(path):
 	var file = FileAccess.open(path + ".new", FileAccess.WRITE)
 	if not file:
 		return false
-	file.store_string(JSON.stringify({"version":7, "priority":priority_slot,"salvage":auto_salvage, "cores":cores, "core":core, "airframe":airframe, "loadouts":builds.encode(self), "gear":equipped, "supports":supports, "reserve":reserve, "cargo":cargo, "scrap":scrap, "spores":spores, "record":record,"records":records,"maps":maps,"vaults":vaults,"badges":badges,"pending":pending_rewards}))
+	file.store_string(JSON.stringify({"version":7, "arcade":arcade.encode(), "priority":priority_slot,"salvage":auto_salvage, "cores":cores, "core":core, "airframe":airframe, "loadouts":builds.encode(self), "gear":equipped, "supports":supports, "reserve":reserve, "cargo":cargo, "scrap":scrap, "spores":spores, "record":record,"records":records,"maps":maps,"vaults":vaults,"badges":badges,"pending":pending_rewards}))
 	file.flush()
 	if file.get_error() != OK:
 		return false
@@ -498,6 +500,10 @@ func restore(path):
 	var decoded = Loadouts.new()
 	if data.version>=5 and not decoded.decode(self,data.cargo+data.gear+stored+extras,data.get("loadouts"),unlocked):
 		return false
+	var case_file = Rogue.decode(data.get("arcade",{}))
+	if case_file==null:
+		return false
+	arcade = case_file
 	cores = unlocked
 	core = int(computer)
 	builds = decoded

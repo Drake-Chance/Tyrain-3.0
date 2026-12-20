@@ -407,6 +407,8 @@ func menu_input(ev):
 			choose(ev.keycode-KEY_1)
 		elif page==Page.TITLE and ev.keycode==KEY_F2:
 			exercises()
+		elif page==Page.TITLE and ev.keycode==KEY_F3:
+			pilot.arcade.start()
 		elif page==Page.TITLE and ev.keycode==KEY_P:
 			open(Page.JOURNAL)
 		elif page==Page.TITLE and ev.keycode==KEY_V:
@@ -470,6 +472,9 @@ func menu_input(ev):
 		return
 	match page:
 		Page.TITLE:
+			if click and pilot.arcade.ENTRY.has_point(p):
+				pilot.arcade.start()
+				return
 			if click and TRAIN.has_point(p):
 				exercises()
 				return
@@ -586,6 +591,7 @@ func title_screen():
 	wordmark(Vector2(103,164),.99)
 	pilot.school.card(self)
 	hive_menu.card(self)
+	pilot.arcade.title_card(self)
 	for i in MENU.size():
 		var r = title_rect(i)
 		var active = i==selection
