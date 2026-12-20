@@ -6,4 +6,4 @@ Extract the entire ZIP and launch **Tyrain.exe**. Keep **Tyrain.pck** in the sam
 
 [Source and controls](https://github.com/Drake-Chance/Tyrain-3.0/tree/90d053b516288cda4cb2977ee4da2ce5664a73cf) · [All playtests](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
-SHA-256 of the ZIP  
+SHA-256 of the ZIP  99f871e242b6af7b3a70ebbab815983121bf373b5fe11a69535c91ec0c2ca26b
