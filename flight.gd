@@ -112,6 +112,7 @@ var toast_time = 0.0
 var auto_fire:
 	get: return options.values.auto_fire
 var loot_count = 0
+var random_drops = 0
 const SAVE = "user://hangar-v7.json"
 const AIRFRAME_SAVE = "user://hangar-v6.json"
 const BUILDS_SAVE = "user://hangar-v5.json"
@@ -358,6 +359,7 @@ func launch():
 	unlocked_ship = -1
 	victory = false
 	loot_count = 0
+	random_drops = 0
 	elapsed = 0
 	immune = 0
 	reload = 0
@@ -661,6 +663,11 @@ func damage(amount,normal=Vector2.UP):
 	burst(pilot,AQUA if shield>0 else RED)
 	sfx(key)
 
+func field_part(tier=-1):
+	random_drops += 1
+	var slot = gear.priority_slot if random_drops%3==0 else -1
+	return Gear.Affix.mark(gear.roll(slot,tier))
+
 func take_drop(drop):
 	if drop.has("power"):
 		if drop.power=="repair":
@@ -679,6 +686,12 @@ func take_drop(drop):
 	traits.collect(self)
 	mastery.pickup(self)
 	loot_count += 1
+	if gear.filtered(item):
+		gear.scrap += gear.price(item)
+		recorder.collect(gear,item,false,true)
+		message("Auto-salvage    /    %s    +%d scrap"%[gear.title(item),gear.price(item)])
+		sfx("loot")
+		return
 	var waiting = gear.pending_rewards.size()
 	var kept = gear.collect(item)
 	recorder.collect(gear,item,kept)
@@ -771,8 +784,8 @@ func destroy(e):
 		sfx("blast")
 	if e.kind!="specialist" and (e.elite or e.kind=="officer" or kills == 1 or randf()<.052):
 		var chance = [0.025,0.06,0.13,0.21][difficulty]
-		var item = gear.graft(randi_range(0,9)) if e.elite and randf()<chance else gear.roll(-1,3 if e.boss else 2 if e.elite or e.kind=="officer" else -1)
-		drops.append({"pos":e.pos,"item":Gear.Affix.mark(item)})
+		var item = gear.graft(randi_range(0,9)) if e.elite and randf()<chance else field_part(3 if e.boss else 2 if e.elite or e.kind=="officer" else -1)
+		drops.append({"pos":e.pos,"item":item})
 	if kills%10==0 and not e.boss and (difficulty==0 or kills%40!=0):
 		drops.append({"pos":e.pos+Vector2(37,0),"power":"repair" if kills%20==0 else "boost"})
 	if e.elite or e.kind in ["pod","officer"] or leveled>0:
@@ -949,7 +962,12 @@ func move_enemy(e,dt):
 			e.pos.x = 720+sin(age*(.68+sector*.13))*395*minf(1,age*.6)
 			if enraged:
 				e.pos.x += sin(age*2.5)*73
-			if e.cd<=0 and p.y>130:
+			if is_same(fleet.counter.host,e) and fleet.counter.kind>=0:
+				e.pos = fleet.counter.origin
+				e.cd = maxf(.95,e.cd)
+			elif is_same(fleet.counter.host,e) and fleet.counter.drifting>0:
+				e.pos = fleet.counter.origin.lerp(e.pos,smoothstep(.85,0.0,fleet.counter.drifting))
+			elif e.cd<=0 and p.y>130:
 				command_attack(e)
 	if e.kind not in ["dive","mine","node","rival"] and e.kind not in fleet.TYPES and e.kind not in frontier.TYPES:
 		e.tilt = lerpf(e.tilt,clampf((p.x-e.pos.x)/dt*.0005,-.48,.48),1-exp(-dt*10))
@@ -988,6 +1006,8 @@ func strike(e,amount,channel=Logbook.GUN,socket=-2):
 			return
 	elif e.boss:
 		amount *= [1.0,.82,.64][e.get("stations",0)]
+		if fleet.counter.open>0 and is_same(fleet.counter.host,e):
+			amount *= 1.35
 	elif not drill.active:
 		var guard = fleet.protected_by(self,e)
 		if guard:
@@ -1262,6 +1282,13 @@ func battlefield():
 		ring(d.pos.x,d.pos.y,21,c,2)
 		if d.has("item"):
 			icon(d.item,d.pos,30,c)
+			if gear.priority(d.item):
+				for side in [-1,1]:
+					chevron(d.pos+Vector2(side*32,0),GREEN,1.2,-side)
+				ring(d.pos.x,d.pos.y,25,GREEN,2)
+			elif gear.filtered(d.item):
+				box(d.pos.x-14,d.pos.y+17,28,13,INK)
+				middle(d.pos.x,d.pos.y+29,"+"+str(gear.price(d.item)),13,ORANGE,true)
 		elif d.power=="repair":
 			box(d.pos.x-4,d.pos.y-12,8,24,c)
 			box(d.pos.x-12,d.pos.y-4,24,8,c)
@@ -1273,6 +1300,7 @@ func battlefield():
 		vault.portal(self)
 	for beam in beams:
 		beam_art(beam)
+	fleet.counter.draw(self)
 	fleet.links(self)
 	for e in enemies:
 		if e.has("deck") or e.has("vault") or e.kind in ["officer","auxiliary"]:

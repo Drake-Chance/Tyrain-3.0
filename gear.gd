@@ -70,6 +70,8 @@ var maps = [false,false,false]
 var vaults = [false,false,false]
 var badges = [0,0,0]
 var pending_rewards = []
+var priority_slot = -1
+var auto_salvage = 0
 
 func roll(slot = -1, quality = -1, model = -1):
 	if slot == -1:
@@ -301,10 +303,16 @@ func deliver_rewards():
 			return
 		put(index,pending_rewards.pop_front())
 
+func priority(item):
+	return item.slot==priority_slot
+
+func filtered(item):
+	return auto_salvage>item.tier and item.level==1 and item.xp==0 and not priority(item) and can_recycle(item) and not item.has("affix") and not Bio.alien(item)
+
 func collect(item):
 	var index = free_slot()
 	if index<0:
-		if item.tier==3 or item.has("chip"):
+		if item.tier==3 or item.has("chip") or (item.tier==2 and priority(item)):
 			pending_rewards.append(item)
 			return true
 		scrap += price(item)
@@ -394,7 +402,7 @@ func save_game(path):
 	var file = FileAccess.open(path + ".new", FileAccess.WRITE)
 	if not file:
 		return false
-	file.store_string(JSON.stringify({"version":7, "cores":cores, "core":core, "airframe":airframe, "loadouts":builds.encode(self), "gear":equipped, "supports":supports, "reserve":reserve, "cargo":cargo, "scrap":scrap, "spores":spores, "record":record,"records":records,"maps":maps,"vaults":vaults,"badges":badges,"pending":pending_rewards}))
+	file.store_string(JSON.stringify({"version":7, "priority":priority_slot,"salvage":auto_salvage, "cores":cores, "core":core, "airframe":airframe, "loadouts":builds.encode(self), "gear":equipped, "supports":supports, "reserve":reserve, "cargo":cargo, "scrap":scrap, "spores":spores, "record":record,"records":records,"maps":maps,"vaults":vaults,"badges":badges,"pending":pending_rewards}))
 	file.flush()
 	if file.get_error() != OK:
 		return false
@@ -481,6 +489,10 @@ func restore(path):
 	core = int(computer)
 	builds = decoded
 	airframe = int(data.airframe) if data.version>=6 else 0
+	var requested = data.get("priority",-1)
+	var salvage_rule = data.get("salvage",0)
+	priority_slot = int(requested) if typeof(requested) in [TYPE_FLOAT,TYPE_INT] and requested==int(requested) and requested>=0 and requested<SLOTS.size() else -1
+	auto_salvage = int(salvage_rule) if typeof(salvage_rule) in [TYPE_FLOAT,TYPE_INT] and salvage_rule==int(salvage_rule) and salvage_rule in [1,2,1.0,2.0] else 0
 	pending_rewards = pending
 	equipped = data.gear
 	supports = extras

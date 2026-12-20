@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 31
+# Tyrain 3.0 · Windows Playtest 32
 
 [Download the latest Windows x64 build](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip) · [Previous builds](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
@@ -15,6 +15,35 @@ Start in the Kestrel and unlock three more ships in a single-player scrolling sh
 | 1 · The Rift | Orbital stations, a jungle river delta and crossing squadrons | Warden fires sweeping fans |
 | 2 · Ember Fault | Volcanic canyons, a geothermal foundry and diving wings | Furnace splits its fire around you |
 | 3 · Neon Reach | Neon rooftops, flooded streets and rail batteries | Archon launches rotating rings |
+
+## Loot rules
+
+In **Ship outfitting**, press **R** for Manage storage, then **L** for Loot rules. On a controller open storage through the Foundry and click the left stick. Both settings are optional.
+
+* **Priority mount** directs every third random enemy or crate drop to the type of part you want. This keeps the usual rarity roll. The count resets at launch. Fixed rewards, living drops and specialist parts are separate.
+* **Green arrows** highlight matching pickups in flight. They skip auto-salvage. If both bays fill up, matching epic pickups wait for space alongside legendary and socketed items. Full bays still convert unprotected common and rare pickups to scrap.
+* **Auto-salvage** converts new level 1 commons to 12 scrap. You can include rares for 24 scrap. Orange numbers under the pickup show its value. The flight log reports these conversions separately from overflow. Pins, fitted chips, living parts, traits, leveled gear, stored items and mission prizes are protected from this rule.
+
+Use the arrows or D-pad for the mount, **1–3** or the bumpers for the rule and **Enter** or **A** to apply. Enabling or expanding auto-salvage asks for confirmation. Cancel to leave the settings unchanged. Existing profiles start with both options off.
+
+## Flagship counterattacks
+
+Three sector flagships gain a new attack in sector and campaign flights. Watch for it at 50% core health on Pilot or 72% on Veteran, Ace and any Overrun rank. Standard Cadet and the four Frontier planets keep their existing boss fights.
+
+* **Warden** sends an expanding ring across the screen. Move into the green opening before the ring reaches you, or dash through it.
+* **Furnace** marks your current position. Move clear of the first circle. Watch the orange edges fill on the other six and double back after the center cools.
+* **Archon** marks six beam paths in violet. The chevrons show which way the beams will rotate. Stay between two lines and follow the turn. A tighter orbit needs less speed.
+
+Avoid damage from the marked attack to expose the flagship core for four seconds. A green ring shows the window for **35% extra core damage**. Use it for a charged shot or a wing command. The core still takes damage throughout the attack. Hits from other weapons do not cancel your bonus.
+
+## Pilot journal
+
+Press **P** at the title or click the right stick. The journal suggests your first uncleared route and shows 35 records across sectors, chapters, planets, secrets, vaults, carrier hunts, the Hive and the five Overrun ranks in each sector. Your previous wins count. Each route counts once toward completion, with scores and clears listed separately for Cadet, Pilot, Veteran and Ace.
+
+* **Left / Right** changes tabs, **Up / Down** selects a route and **H** changes difficulty. You can also use a mouse or the D-pad and **Y**.
+* Check the equipment icon, bonus objective or unlock hint. **Enter** or **A** takes you to the briefing. You can refit before taking off.
+* For a locked route, **Next step** opens the mission you need first. Try **Hidden → Undertemple** to follow the route to a living Tideglass targeting unit. **Endgame** lists the three hybrid carrier rewards and the Hive.
+* Select **Rift I–V**, **Ember I–V** or **Neon I–V** to pick an Overrun rank directly. A level 10 Stormglass requires two commander kills and a clear in Neon Reach V.
 
 ## Equipment mastery
 

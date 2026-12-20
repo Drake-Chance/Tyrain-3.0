@@ -251,6 +251,8 @@ func parts_panel(s):
 	var old = gear.at(dest)
 	if id<0:
 		var reason = "Waiting for a cargo or reserve slot." if status!="Salvaged" else "This item has already been salvaged." if entry.kept else "Full inventory. This part became %d scrap."%gear.price(part)
+		if entry.get("filtered",false):
+			reason = "Loot rules converted this part into %d scrap."%gear.price(part)
 		label(826,632,reason,17,ORANGE)
 	elif gear.mounted(id):
 		label(826,632,"Currently fitted    /    "+gear.SLOTS[part.slot],17,GREEN)
@@ -281,7 +283,12 @@ func _draw():
 	label(72,109,"Flight log",43,ICE,true)
 	label(332,106,s.name+"    /    "+s.outcome,24,SILVER,true)
 	right(1366,57,"%02d:%02d      •      %s      •      %s"%[int(s.duration+.00001)/60,int(s.duration+.00001)%60,count_label(s.kills,"kill"),count_label(s.ground,"ground target")],17,ICE,true)
-	right(1366,104,"%d overflow    /    +%d scrap"%[s.overflow,s.scrap] if s.overflow else "Collected parts    •    %d"%s.accepted if s.accepted else "",16,SILVER)
+	var summary = "Collected parts    •    %d"%s.accepted if s.accepted else ""
+	if s.overflow or s.get("filtered",0):
+		summary = "%d overflow    /    +%d scrap"%[s.overflow,s.scrap]
+		if s.get("filtered",0):
+			summary = "%d filtered    /    "%s.filtered+summary
+	right(1366,104,summary,16,SILVER)
 	line(74,136,1366,136,STEEL)
 	damage_panel(s)
 	parts_panel(s)

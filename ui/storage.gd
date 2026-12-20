@@ -12,6 +12,7 @@ const CLEAR = Rect2(550,792,198,54)
 const ACTION = Rect2(1043,784,323,68)
 const GRID = Vector2(96,219)
 const STEP = 70
+var orders = preload("res://ui/orders.gd").new()
 var game
 var mount = -1
 var tier = -1
@@ -25,6 +26,7 @@ func _ready():
 	game = get_parent()
 
 func open():
+	orders.active = false
 	mount = -1
 	tier = -1
 	marked.clear()
@@ -193,10 +195,15 @@ func recover():
 		game.sfx("equip")
 
 func handle(event):
+	if orders.active:
+		orders.handle(self,event)
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
 			KEY_ESCAPE,KEY_R:
 				leave()
+			KEY_L:
+				orders.open(self)
 			KEY_U:
 				recover()
 			KEY_E:
@@ -237,7 +244,9 @@ func handle(event):
 				return
 		if secondary:
 			return
-		if BACK.has_point(p):
+		if orders.ENTRY.has_point(p):
+			orders.open(self)
+		elif BACK.has_point(p):
 			leave()
 		elif RECOVER.has_point(p):
 			recover()
@@ -255,6 +264,9 @@ func handle(event):
 func _draw():
 	var gear = game.gear
 	var pad = game.controls.pad
+	if orders.active:
+		orders.draw(self)
+		return
 	var pointer = get_local_mouse_position()
 	draw_texture_rect(Textures.fetch(game.SKY),Rect2(0,0,1440,900),false,Color(.31,.44,.62))
 	box(0,0,1440,900,Color("020b19ae"))
@@ -262,6 +274,7 @@ func _draw():
 	label(73,110,"Manage storage",44,ICE,true)
 	right(1366,77,"%d   SCRAP"%gear.scrap,23,ORANGE,true)
 	right(1366,110,"%d / 64 stored     •     %d awaiting delivery"%[64-gear.cargo.count(null)-gear.reserve.count(null),gear.pending_rewards.size()],17,SILVER)
+	button(orders.ENTRY,"Loot rules"+("    [LS]" if pad else "    [L]"),gear.priority_slot>=0 or gear.auto_salvage>0)
 	button(MOUNT,("All mounts" if mount<0 else gear.SLOTS[mount])+("    [LB]" if pad else "    [Tab]"))
 	button(RARITY,("All rarities" if tier<0 else gear.RARITY[tier])+("    [RB]" if pad else "    [C]"))
 	for i in 64:

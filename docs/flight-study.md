@@ -163,3 +163,15 @@ Run `godot --headless --script tests/depth.gd -- 3 1` for a scripted Ace run wit
 Use `godot --headless --script tests/depth.gd -- 3 1 solid` and repeat with `breach`. Both ships have the same eleven items, six Ember chips, five Bastion chips, stats and special. The first carries Ember on all five weapons. The second carries Ember on the main gun and Bastion on its other four weapons. To remove the chips entirely, use `empty`.
 
 In one script run, the solid setup defeated the crab in 40.8 seconds and the drake in 46.4. The mixed setup activated Breach 19 and 22 times and won in 31.1 and 37.2 seconds. Both lost to the Oracle. The test ship without chips lost all three. This controlled steering pattern helps check balance. A human pilot can use different lines and earlier charged attacks.
+
+## Does the flagship telegraph help?
+
+Run `godot --headless --script tests/flagships.gd -- 3 5 1` to compare two scripted pilots on Ace at Overrun V with the same level 10 legendary equipment. Each starts directly at the flagship. One tracks the core at all times. The other follows the escape wedge, doubles back through the first vent and orbits with the turning beams. Both use the repair wing and charged shots. The figures describe one repeatable seed.
+
+| Flagship | Tracking the core | Reading the attack |
+| --- | --- | --- |
+| Warden | 24.4 seconds, 183 incoming damage | 27.9 seconds, 189 damage |
+| Furnace | Defeated at 22.2 seconds | 28.6 seconds, 201 damage |
+| Archon | 36.9 seconds, 407 damage | 36.4 seconds, 329 damage |
+
+Following the warning paid off most against Furnace. Tracking the Warden directly kept more shots on target and happened to clear one of the two rings. The evasion bonus counts contact with the marked attack itself. In the first implementation a stray round 1.7 seconds before the ring appeared could withhold the bonus from a pilot who flew through the opening.

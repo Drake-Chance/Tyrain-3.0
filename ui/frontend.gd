@@ -80,7 +80,8 @@ const LOADOUT = Rect2(837,777,248,65)
 const DECLINE = Rect2(456,514,250,56)
 const ACCEPT = Rect2(732,514,250,56)
 
-enum Page { TITLE, ROUTES, GUIDEBOOK, OPTIONS, QUIT, ABORT, STORY, CHART, JUKEBOX, HIVE }
+enum Page { TITLE, ROUTES, GUIDEBOOK, OPTIONS, QUIT, ABORT, STORY, CHART, JUKEBOX, HIVE, JOURNAL }
+var journal = preload('res://ui/journal.gd').new()
 var hive_menu = preload('res://ui/hive_menu.gd').new()
 var jukebox = preload("res://ui/jukebox.gd").new()
 var chart = preload("res://ui/chart.gd").new()
@@ -131,6 +132,8 @@ func open(view, via_hangar=false):
 	match page:
 		Page.TITLE:
 			selection = menu_memory
+		Page.JOURNAL:
+			journal.open(self)
 		Page.HIVE:
 			selection = pilot.hive.sample
 			Textures.request([pilot.Hive.Terrain,pilot.Hive.Swarm,pilot.Hive.Crown])
@@ -323,6 +326,9 @@ func slide(x):
 		pilot.set_option(key,value)
 
 func menu_input(ev):
+	if page==Page.JOURNAL:
+		journal.input(self,ev)
+		return
 	if page==Page.HIVE:
 		hive_menu.input(self,ev)
 		return
@@ -343,6 +349,8 @@ func menu_input(ev):
 			confirm_choice()
 		elif page==Page.CHART and ev.keycode in [KEY_1,KEY_2,KEY_3,KEY_4]:
 			choose(ev.keycode-KEY_1)
+		elif page==Page.TITLE and ev.keycode==KEY_P:
+			open(Page.JOURNAL)
 		elif page==Page.TITLE and ev.keycode==KEY_V:
 			open(Page.HIVE)
 		elif page==Page.TITLE and ev.keycode==KEY_T:
@@ -392,6 +400,9 @@ func menu_input(ev):
 		return
 	match page:
 		Page.TITLE:
+			if click and journal.ENTRY.has_point(p):
+				open(Page.JOURNAL)
+				return
 			if click and hive_menu.ENTRY.has_point(p):
 				open(Page.HIVE)
 				return
@@ -499,8 +510,9 @@ func title_screen():
 	caption(275,y,"%d SCRAP"%pilot.gear.scrap,16,SILVER)
 	caption(94,868,"VIEW    /    CONTROLLER GUIDE" if pilot.controls.pad else "F1    /    CONTROLS",16,ICE)
 	button(jukebox.ENTRY,"Jukebox    [X]" if pilot.controls.pad else "Jukebox    [J]")
-	box(855,811,145,44,Color("06101ccb"))
-	right(986,839,"PLAYTEST  %02d"%int(ProjectSettings.get_setting("application/config/version").get_slice(".",3)),14,ICE,true)
+	button(journal.ENTRY,"Pilot journal    [RS]" if pilot.controls.pad else "Pilot journal    [P]")
+	box(503,811,149,44,Color("06101cda"))
+	right(640,840,"PLAYTEST  %02d"%int(ProjectSettings.get_setting("application/config/version").get_slice(".",3)),14,ICE,true)
 
 func pilot_light(x,y):
 	var r = 66+sin(time*13)*10
@@ -714,6 +726,7 @@ func _draw():
 		Page.CHART: chart.draw(self)
 		Page.JUKEBOX: jukebox.draw(self)
 		Page.HIVE: hive_menu.draw(self)
+		Page.JOURNAL: journal.draw(self)
 		Page.GUIDEBOOK: manual()
 		Page.OPTIONS: options()
 		Page.ABORT,Page.QUIT: confirm_dialog()

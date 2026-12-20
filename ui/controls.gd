@@ -201,6 +201,8 @@ func button_press(index,down):
 		send({JOY_BUTTON_A:KEY_ENTER,JOY_BUTTON_B:KEY_ESCAPE}.get(index,0))
 	elif game.front.visible and game.front.page==game.Frontend.Page.TITLE and index==JOY_BUTTON_LEFT_STICK:
 		send(KEY_V)
+	elif game.front.visible and game.front.page==game.Frontend.Page.TITLE and index==JOY_BUTTON_RIGHT_STICK:
+		send(KEY_P)
 	elif game.school.active or game.school.report:
 		send({JOY_BUTTON_A:KEY_ENTER,JOY_BUTTON_START:KEY_ENTER,JOY_BUTTON_B:KEY_ESCAPE}.get(index,0))
 	elif game.flight_log.visible:
@@ -223,7 +225,7 @@ func button_press(index,down):
 	elif game.loadout.visible and index==JOY_BUTTON_LEFT_SHOULDER:
 		game.yard.open()
 	elif game.storage.visible:
-		send({JOY_BUTTON_A:KEY_ENTER,JOY_BUTTON_B:KEY_ESCAPE,JOY_BUTTON_X:KEY_E,
+		send({JOY_BUTTON_LEFT_STICK:KEY_L,JOY_BUTTON_A:KEY_ENTER,JOY_BUTTON_B:KEY_ESCAPE,JOY_BUTTON_X:KEY_E,
 			JOY_BUTTON_Y:KEY_G,JOY_BUTTON_START:KEY_DELETE,JOY_BUTTON_LEFT_SHOULDER:KEY_TAB,
 			JOY_BUTTON_RIGHT_SHOULDER:KEY_C,JOY_BUTTON_RIGHT_STICK:KEY_U,LT:KEY_X}.get(index,0))
 	elif game.workshop.visible and index==JOY_BUTTON_RIGHT_SHOULDER:

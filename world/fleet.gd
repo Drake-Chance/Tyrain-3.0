@@ -13,6 +13,7 @@ const ENCOUNTERS = [
 	["lancer","bomber","guard","lancer","bomber","guard"],
 	["guard","lancer","bomber","guard","lancer","bomber"]
 ]
+var counter = preload("res://world/flagships.gd").new()
 var ending = false
 var wreck
 var time = 0.0
@@ -22,12 +23,14 @@ var approach = 0.0
 var lane = 0.0
 
 func reset():
+	counter.reset()
 	ending = false
 	wreck = null
 	stations.clear()
 	approach = 0
 
 func flagship(game,boss):
+	counter.watch(game,boss)
 	boss.stations = 2
 	for i in 2:
 		var pod = game.spawn_enemy("pod",boss.pos.x,0,2*i-1)
@@ -59,6 +62,7 @@ func encounter(game):
 		game.spawn_enemy("bomber",x)
 
 func tick(game,dt):
+	counter.tick(game,dt)
 	if approach>0:
 		approach -= dt
 		if approach<=0:
@@ -113,7 +117,7 @@ func move(game,e,dt):
 			var offset = 32 if boss.hp<boss.max*.5 else 0
 			e.pos = boss.pos+Vector2(e.side*(140+offset+12*sin(e.age*2)),22+16*sin(e.age*1.6+e.side))
 			e.tilt = clampf(aim,-.46,.46)
-			if e.cd<=0 and p.y>122:
+			if e.cd<=0 and p.y>122 and counter.kind<0:
 				match e.design:
 					0:
 						game.fan(e,5,aim,297,.135,11)

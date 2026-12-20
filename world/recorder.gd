@@ -39,7 +39,7 @@ func begin(game):
 	session = {"route":route,"name":title,"difficulty":game.Challenge.NAMES[game.difficulty],
 		"ship":game.Hull.NAMES[game.gear.airframe],"duration":0.0,"damage":values,
 		"total":0.0,"hull":0.0,"shield":0.0,"hits":0,"wrecks":0,"ground":0,
-		"refits":0,"kills":0,"outcome":"In flight","scrap":0,"overflow":0,
+		"refits":0,"kills":0,"outcome":"In flight","scrap":0,"overflow":0,"filtered":0,
 		"accepted":0,"source":names(game)}
 
 func names(game):
@@ -84,15 +84,18 @@ func incoming(game,amount):
 	if amount>=game.shield and game.shield>0:
 		session.wrecks += 1
 
-func collect(gear,part,kept):
+func collect(gear,part,kept,filtered=false):
 	if not recording:
 		return
 	if kept:
 		session.accepted += 1
 	else:
-		session.overflow += 1
+		if filtered:
+			session.filtered += 1
+		else:
+			session.overflow += 1
 		session.scrap += gear.price(part)
-	parts.append({"item":part,"kept":kept,"order":parts.size()})
+	parts.append({"item":part,"kept":kept,"filtered":filtered,"order":parts.size()})
 
 func finish(game):
 	if not recording:

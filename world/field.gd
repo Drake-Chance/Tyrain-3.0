@@ -176,7 +176,7 @@ func strike(game,target,damage,channel=0):
 		if progress==6 and not game.gear.vaults[sector]:
 			game.vault.reveal(game,target.pos)
 	if target.kind=="cache":
-		game.drops.append({"pos":target.pos,"item":game.gear.Affix.mark(game.gear.roll(-1,2 if covert else 1))})
+		game.drops.append({"pos":target.pos,"item":game.field_part(2 if covert else 1)})
 	elif target.kind=="relay" and not covert:
 		if not game.gear.maps[sector]:
 			game.gear.maps[sector] = true

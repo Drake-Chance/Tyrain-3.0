@@ -274,6 +274,9 @@ func test_all():
 	test_links(path)
 	test_specialists(path)
 	test_mastery(path)
+	test_journal(path)
+	test_flagships(path)
+	test_orders(path)
 	DirAccess.remove_absolute(game.options.path)
 	DirAccess.remove_absolute(path)
 	print(checks-failures," of ",checks," checks passed")
@@ -3735,3 +3738,269 @@ func test_mastery(path):
 		check((skills.guard>0)==bool(choice),"Refit cannot reset guard cooldown")
 		game.finish(false)
 	check(copy.restore(path) and (copy.equipped+copy.supports).all(func(item): return item.mastery==1),"Complete mastered ship restored")
+
+func test_journal(path):
+	game.gear = Gear.new()
+	var gear = game.gear
+	gear.initial()
+	game.refresh()
+	var c = game.front
+	var j = c.journal
+	c.open(c.Page.TITLE)
+	game.persist()
+	var raw = FileAccess.get_file_as_string(path)
+	tap(JOY_BUTTON_RIGHT_STICK)
+	check(c.page==c.Page.JOURNAL and j.total==35 and j.cleared==0 and j.picked().id=="0","New pilot index via right stick")
+	tap(JOY_BUTTON_DPAD_LEFT)
+	check(j.page==6 and j.row==0,"Browse to final Overrun page")
+	tap(JOY_BUTTON_DPAD_UP)
+	check(j.picked().rank==5,"Wrap by rank")
+	tap(JOY_BUTTON_A)
+	check(c.page==c.Page.ROUTES and c.rank==5 and c.selection==2 and not game.flying,"Open Neon V briefing with pad")
+	c.open(c.Page.TITLE)
+	mouse(j.ENTRY.get_center(),true)
+	mouse(j.tab(2).get_center(),true)
+	mouse(j.tile(4).get_center(),true)
+	var vault = j.picked()
+	check(vault.id=="vault-1" and j.destination(gear,vault).id=="1","First find the Ember dish")
+	mouse(c.ACTION.get_center(),true)
+	check(c.page==c.Page.ROUTES and c.selection==1 and not c.vault_page and not c.secret_page and not c.hunts and c.rank==0,"Locked vault leads to sector without launching")
+	check(FileAccess.get_file_as_string(path)==raw,"Browse without changing the save")
+	gear.maps[1] = true
+	c.open(c.Page.JOURNAL)
+	j.select(c,2,4)
+	press(KEY_ENTER)
+	check(c.secret_page and not c.vault_page and c.selection==1,"Unsealed map leads to correct secret")
+	gear.vaults[1] = true
+	c.open(c.Page.JOURNAL)
+	j.select(c,2,4)
+	press(KEY_ENTER)
+	check(c.vault_page and c.selection==1,"Discovered vault can be selected")
+	c.open(c.Page.JOURNAL)
+	check(j.destination(gear,j.groups[0][5]).id=="story-0","First available campaign chapter")
+	check(j.destination(gear,j.groups[1][3]).id=="frontier-0","Iona before branches")
+	gear.records["ace-frontier-0"] = {"wins":2,"score":72230}
+	check(j.destination(gear,j.groups[1][3]).id=="frontier-1","Lead to Red Mesa after Iona")
+	gear.records["cadet-frontier-2"] = {"wins":1,"score":189562}
+	check(j.destination(gear,j.groups[1][3]).id=="frontier-3","Nacre also unlocks the Boneyard")
+	gear.records["0"] = {"wins":3,"score":187015}
+	gear.records["ace-0"] = {"wins":1,"score":282815}
+	gear.records["story-0"] = {"wins":0,"score":7210}
+	c.open(c.Page.JOURNAL)
+	check(j.cleared==3 and j.groups[0][0].wins==4 and j.groups[0][0].stats[3].score==282815,"All levels counted with separate scores, failed runs excluded")
+	check(j.picked().id=="1","Suggest the next unplayed sector")
+	var ids = {}
+	gear.maps.fill(true)
+	gear.vaults.fill(true)
+	for group in j.groups:
+		for item in group:
+			ids[item.id] = true
+			gear.records[item.id] = {"wins":2,"score":58791}
+	check(ids.size()==j.total,"Unique mission and rank record keys")
+	c.open(c.Page.JOURNAL)
+	check(j.cleared==35 and j.picked().id=="0","All routes cleared still opens")
+	var level = game.difficulty
+	for g in j.groups.size():
+		for i in j.groups[g].size():
+			c.open(c.Page.JOURNAL)
+			j.select(c,g,i)
+			var item = j.picked()
+			var part = j.prize(c,item)
+			check(not gear.title(part).is_empty() and j.tip(c,item).length()>10 and j.instruction(c,item,item).length()>10,"Preview reward "+item.id)
+			j.go(c)
+			check(not game.flying and level==game.difficulty and c.page!=c.Page.JOURNAL,"Briefing keeps level and requires launch "+item.id)
+			c.open_hangar()
+			check(not c.visible,"Unlocked briefing opens hangar "+item.id)
+			game.launch()
+			check(game.record_id()==game.Challenge.record(item.id,level),"Journal matches record on launch "+item.id)
+			game.finish(false)
+	c.open(c.Page.TITLE)
+	press(KEY_P)
+	press(KEY_ESCAPE)
+	check(c.page==c.Page.TITLE,"Journal closes")
+
+func test_flagships(path):
+	game.front.hide()
+	game.gear = Gear.new()
+	game.gear.initial()
+	game.refresh()
+	var a = game.fleet.counter
+	for i in 3:
+		for level in 4:
+			game.options.values.difficulty = level
+			game.sector = i
+			game.launch()
+			game.enemies.clear()
+			game.wave = 7
+			var boss = game.spawn_enemy("boss",720)
+			game.fleet.flagship(game,boss)
+			boss.age = 3.2
+			boss.pos = Vector2(720,212)
+			boss.hp = boss.max*.66
+			game.pilot = Vector2(586,660)
+			a.tick(game,.1)
+			check((a.kind>=0)==(level>=2),"Early counterattack confined to Veteran and Ace")
+			boss.hp = boss.max*.49
+			a.tick(game,.1)
+			if level==0:
+				check(a.kind<0 and not a.host,"Cadet sector boss on original patterns")
+				game.finish(false)
+				continue
+			check(a.kind==i and a.t<0 and not a.danger(game.pilot),"Wind-up cannot harm pilot")
+			check(a.warn>=1,"At least a second of notice")
+			game.move_enemy(boss,.1)
+			check(boss.pos==a.origin,"Boss holds position during pattern")
+			var safe = game.pilot
+			var danger = game.pilot
+			a.t = .52
+			if i==0:
+				safe = a.origin+Vector2.from_angle(a.heading)*a.radius()
+				danger = a.origin+Vector2.from_angle(a.heading+a.width+.05)*a.radius()
+				check(not a.danger(danger+Vector2.DOWN*85),"Ring interior and exterior safe")
+			elif i==1:
+				safe = game.pilot+Vector2(0,-180)
+				var center = game.pilot
+				for j in 7:
+					a.t = a.vent_start(j)-.017
+					check(not a.danger(a.vents[j]),"Vent outside its own time window")
+					a.t += .02
+					check(a.danger(a.vents[j]),"Vent live during eruption")
+				a.t = .52
+			else:
+				var dir = a.axis(0)
+				danger = a.origin+dir*400
+				safe = a.origin+dir.rotated(PI/6)*400
+				a.t += .42
+				check(not a.danger(danger),"Beam vacates old lane")
+				a.t = .52
+			check(a.danger(danger) and not a.danger(safe),"Marked attack and safe lane "+str(i))
+			game.immune = .24
+			game.pilot = danger
+			a.tick(game,.001)
+			check(a.clean,"Dash protection counts as evasion")
+			game.pilot = safe
+			a.t = a.DURATION[i]-.01
+			a.tick(game,.02)
+			check(a.kind<0 and a.open==4.0 and a.dodged==1,"Reward one full evasion")
+			var hp = boss.hp
+			game.strike(boss,100)
+			check(is_equal_approx(hp-boss.hp,86.4),"Evasion bonus multiplied by intact pod armor")
+			a.tick(game,4.1)
+			check(a.open==0 and a.kind<0,"Evasion window expires before next attack")
+			a.begin(game)
+			game.immune = 0
+			game.damage(1)
+			check(a.clean,"Earlier shots do not cancel an evasion")
+			game.immune = 0
+			a.t = .21
+			if i==0:
+				game.pilot = a.origin+Vector2.from_angle(a.heading+1.25)*a.radius()
+			elif i==2:
+				game.pilot = a.origin+a.axis(0)*200
+			a.tick(game,.001)
+			check(not a.clean and game.immune>0,"The marked hazard cancels evasion and deals damage")
+			a.t = a.DURATION[i]-.01
+			a.tick(game,.02)
+			check(a.dodged==1 and a.open==0,"Taking damage forfeits window")
+			a.begin(game)
+			game.strike(boss,100000)
+			check(game.fleet.ending and boss.hp<=0,"Charge does not grant invulnerability")
+			game.finish(false)
+	game.command.pending = 3
+	game.options.values.difficulty = 0
+	game.launch()
+	game.fleet.flagship(game,game.spawn_enemy("boss"))
+	check(a.host and a.attacks==0,"Cadet can opt into the counterattacks in Overrun")
+	game.finish(false)
+	game.frontier.pending = 0
+	game.options.values.difficulty = 3
+	game.launch()
+	game.fleet.flagship(game,game.spawn_enemy("boss"))
+	check(not a.host,"Planet bosses keep their own attacks")
+	game.finish(false)
+
+func test_orders(path):
+	game.gear = Gear.new()
+	var gear = game.gear
+	gear.initial()
+	game.refresh()
+	game.front.hide()
+	game.dock = true
+	game.selected = 32
+	var stored = gear.cargo.duplicate(true)
+	var store = game.storage
+	var rules = store.orders
+	check(gear.auto_salvage==0 and gear.priority_slot==-1,"Loot filters default to off")
+	game.persist()
+	var raw = FileAccess.get_file_as_string(path)
+	press(KEY_R)
+	press(KEY_L)
+	check(store.visible and rules.active,"Open loot settings")
+	tap(JOY_BUTTON_DPAD_RIGHT)
+	tap(JOY_BUTTON_LEFT_SHOULDER)
+	check(rules.choice==0 and rules.rule==2,"Controller can set mount and salvage rule")
+	tap(JOY_BUTTON_A)
+	check(rules.armed and gear.auto_salvage==0,"Confirm enabling or raising salvage threshold")
+	tap(JOY_BUTTON_B)
+	press(KEY_ESCAPE)
+	check(not rules.active and FileAccess.get_file_as_string(path)==raw,"Cancel does not change preferences")
+	mouse(rules.ENTRY.get_center(),true)
+	mouse(rules.tile(9).get_center(),true)
+	mouse(rules.mode(2).get_center(),true)
+	mouse(rules.APPLY.get_center(),true)
+	press(KEY_UP)
+	check(not rules.armed and rules.choice==7,"Editing clears pending confirmation")
+	press(KEY_DOWN)
+	press(KEY_ENTER)
+	press(KEY_ENTER)
+	check(gear.priority_slot==9 and gear.auto_salvage==2 and gear.cargo==stored,"Apply rule only to future finds")
+	var old = Gear.new()
+	check(old.restore(path) and old.auto_salvage==2 and old.priority_slot==9,"Persist both loot settings")
+	press(KEY_ESCAPE)
+	game.options.values.difficulty = 1
+	game.launch()
+	var expected = gear.scrap
+	var a = gear.roll(0,0)
+	var b = gear.roll(6,1)
+	var wanted = gear.roll(9,0)
+	for item in [a,b]:
+		expected += gear.price(item)
+		game.take_drop({"item":item})
+		check(gear.locate(item)<0 and gear.scrap==expected,"Salvage rule pays the normal amount")
+	check(game.recorder.session.filtered==2 and game.recorder.session.overflow==0 and game.recorder.parts[0].filtered,"Report filtered pickups apart from overflow")
+	var chipped = gear.roll(4,1)
+	chipped.chip = 2
+	var pinned = gear.roll(0,1)
+	pinned.locked = true
+	var upgraded = gear.roll(2,0)
+	upgraded.level = 2
+	for item in [wanted,gear.roll(1,2),gear.relic(2),gear.graft(1),chipped,pinned,upgraded]:
+		game.take_drop({"item":item})
+		check(gear.locate(item)>=0 and gear.scrap==expected,"Filter respects higher rarity, levels and protections")
+	gear.auto_salvage = 1
+	check(gear.filtered(a) and not gear.filtered(b),"Common-only mode leaves rares")
+	for i in 10:
+		gear.priority_slot = i
+		for n in 12:
+			var item = game.field_part(n%4)
+			check((n%3!=2 or item.slot==i) and item.tier==n%4,"Every third random drop uses the selected mount without changing rarity")
+	var full = Gear.new()
+	full.initial()
+	full.priority_slot = 3
+	for bay in [full.cargo,full.reserve]:
+		bay.fill(gear.roll(5,0))
+	var target = gear.roll(3,2)
+	check(full.collect(target) and full.pending_rewards==[target],"Matching epic waits when full")
+	check(not full.collect(gear.roll(6,2)) and full.pending_rewards.size()==1,"Other epic overflow retains usual behavior")
+	game.finish(false)
+	game.launch()
+	check(game.random_drops==0,"Fresh count on next sortie")
+	game.finish(false)
+	var data = JSON.parse_string(raw)
+	for entry in [[null,null],[123,5],["0","1"],[2.1,1.5],[false,true]]:
+		data.priority = entry[0]
+		data.salvage = entry[1]
+		var file = FileAccess.open(path,FileAccess.WRITE)
+		file.store_string(JSON.stringify(data))
+		file.close()
+		check(old.restore(path) and old.auto_salvage==0 and old.priority_slot==-1,"Invalid preferences disable filtering")
