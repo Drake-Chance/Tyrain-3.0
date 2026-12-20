@@ -249,6 +249,7 @@ func test_all():
 	test_frontier(path)
 	test_controls()
 	test_school(path)
+	test_ships(path)
 	DirAccess.remove_absolute(game.options.path)
 	DirAccess.remove_absolute(path)
 	print(checks-failures," of ",checks," checks passed")
@@ -618,13 +619,13 @@ func test_profile(path):
 	var file = FileAccess.open(legacy,FileAccess.WRITE)
 	file.store_string(JSON.stringify(data))
 	file.close()
-	game.save_path = path+".v5"
+	game.save_path = path+".v6"
 	var pilot = game.save_path
 	game.gear = Gear.new()
 	game.load_profile([legacy,path],true)
 	check(game.gear.scrap==7739 and game.gear.badges==[0,0,0],"V2 pilot preferred and badges initialized")
 	check(original==FileAccess.get_file_as_bytes(path) and JSON.parse_string(FileAccess.get_file_as_string(legacy)).version==2,"Legacy saves untouched")
-	check(FileAccess.get_file_as_bytes(pilot)==FileAccess.get_file_as_bytes(pilot+".bak"),"First v5 session protected")
+	check(FileAccess.get_file_as_bytes(pilot)==FileAccess.get_file_as_bytes(pilot+".bak"),"First v6 session protected")
 	game.gear.scrap = 8501
 	game.gear.badges[1] = 3
 	game.persist()
@@ -665,9 +666,9 @@ func test_support(path):
 	inventory.reward(68)
 	inventory.at(left).locked = true
 	check(inventory.scrap==0 and inventory.craft(14,3)==-1,"Six legendary builds consume exactly six recipe costs")
-	check(inventory.save_game(path),"V5 profile written")
+	check(inventory.save_game(path),"V6 profile written")
 	var copy = Gear.new()
-	check(copy.restore(path) and copy.supports==inventory.supports and copy.at(left).level==2 and copy.at(left).locked,"V5 mounts, XP and pins round trip")
+	check(copy.restore(path) and copy.supports==inventory.supports and copy.at(left).level==2 and copy.at(left).locked,"V6 mounts, XP and pins round trip")
 	var data = JSON.parse_string(FileAccess.get_file_as_string(path))
 	data.supports[0] = data.supports[2]
 	var broken = FileAccess.open(path,FileAccess.WRITE)
@@ -1350,3 +1351,109 @@ func test_school(path):
 		if school.active:
 			school.stop(game,false)
 			return
+
+func test_ships(path):
+	var frames = game.Hull
+	var menu = game.loadout
+	game.gear = Gear.new()
+	game.gear.initial()
+	game.front.hide()
+	game.dock = true
+	game.sector = 0
+	game.options.values = game.options.DEFAULTS.duplicate()
+	var gear = game.gear
+	var base = gear.stats()
+	var equipment = gear.equipped.duplicate(true)
+	game.refresh()
+	game.persist()
+	var before = FileAccess.get_file_as_string(path)
+	press(KEY_P)
+	check(menu.visible and menu.page==2 and menu.hull==0,"Open airframes directly")
+	for i in 4:
+		mouse(menu.model_rect(i).get_center(),true)
+		press(KEY_ENTER)
+		check(gear.airframe==0 and menu.hull==i,"No locked model access %d"%i)
+		press(KEY_R)
+		check(game.drill.active and game.gear!=gear and game.gear.airframe==i and game.gear.equipped==equipment,"Test flight uses a copy of mounted parts")
+		for j in 160:
+			game.step(1.0/60)
+		check(game.drill.damage>0 and game.following==false,"Firing range hits with model %d"%i)
+		press(KEY_ESCAPE)
+		check(menu.visible and menu.page==2 and menu.hull==i and game.gear==gear and FileAccess.get_file_as_string(path)==before,"Return from preview %d"%i)
+	press(KEY_ESCAPE)
+	press(KEY_ENTER)
+	game.finish(true)
+	check(game.unlocked_ship==1 and frames.unlocked(gear,1) and not frames.unlocked(gear,2),"Rift victory unlocks Shrike")
+	press(KEY_ENTER)
+	mouse(game.SHIP_SELECT.get_center(),true)
+	press(KEY_2)
+	mouse(menu.ACTION.get_center(),true)
+	check(gear.airframe==1 and game.stats[5]==base[5]-28 and game.stats[6]==base[6]+78 and game.dash_seconds==1.5,"Shrike stats and quick dash")
+	check(frames.hit(0,Vector2(16,0),17) and not frames.hit(1,Vector2(16,0),17) and frames.hit(2,Vector2(19,0),17),"Airframe width changes collision")
+	press(KEY_TAB)
+	press(KEY_TAB)
+	press(KEY_1)
+	press(KEY_ENTER)
+	check(gear.builds.frames[0]==1 and gear.builds.current(gear,0),"Loadout saves ship")
+	gear.records["ace-secret-0"] = {"score":8765,"wins":1}
+	gear.records["cadet-frontier-3"] = {"score":1234,"wins":1}
+	press(KEY_TAB)
+	press(KEY_3)
+	press(KEY_ENTER)
+	check(gear.airframe==2 and game.stats[5]==base[5]+62 and not gear.builds.current(gear,0),"Secret unlocks Bastille at any difficulty")
+	press(KEY_ESCAPE)
+	press(KEY_ENTER)
+	for i in 3:
+		game.shots.clear()
+		game.arsenal.missiles(game,0)
+		check(game.shots.size()==(3 if i==2 else 1),"Bastille missile salvo %d"%i)
+	press(KEY_I)
+	press(KEY_K)
+	press(KEY_TAB)
+	press(KEY_ENTER)
+	check(gear.airframe==2 and menu.note.contains("Land"),"A saved loadout cannot change ships in flight")
+	press(KEY_TAB)
+	press(KEY_4)
+	press(KEY_ENTER)
+	press(KEY_R)
+	check(gear.airframe==2 and not game.drill.active,"No preview or ship switch during flight")
+	press(KEY_ESCAPE)
+	press(KEY_I)
+	game.finish(false)
+	press(KEY_ENTER)
+	press(KEY_P)
+	press(KEY_4)
+	press(KEY_ENTER)
+	check(gear.airframe==3 and game.stats[7]==base[7]+70 and game.pulse_cost==8,"Boneyard unlocks Oriel")
+	press(KEY_ESCAPE)
+	press(KEY_ENTER)
+	game.pulse()
+	for i in 8:
+		game.destroy(game.spawn_enemy("dart"))
+	check(game.pulse_charge==8,"Oriel fills its pulse after eight kills")
+	game.finish(false)
+	press(KEY_ENTER)
+	var saved = Gear.new()
+	check(saved.restore(path) and saved.airframe==3 and saved.builds.frames[0]==1,"Ship and loadout round trip")
+	check(saved.builds.recall(saved,0) and saved.airframe==1,"Recall saved ship")
+	var old = JSON.parse_string(FileAccess.get_file_as_string(path))
+	old.version = 5
+	old.erase("airframe")
+	old.loadouts.erase("frames")
+	var file = FileAccess.open(path,FileAccess.WRITE)
+	file.store_string(JSON.stringify(old))
+	file.close()
+	check(saved.restore(path) and saved.airframe==0 and saved.builds.frames==[0,0,0] and saved.builds.current(saved,0),"V5 builds default to Kestrel")
+	old.version = 6
+	old.airframe = 9
+	file = FileAccess.open(path,FileAccess.WRITE)
+	file.store_string(JSON.stringify(old))
+	file.close()
+	check(not saved.restore(path) and saved.airframe==0,"Reject malformed airframe before changing inventory")
+	old.airframe = 1
+	old.loadouts.frames = [0.1,2,3]
+	file = FileAccess.open(path,FileAccess.WRITE)
+	file.store_string(JSON.stringify(old))
+	file.close()
+	check(not saved.restore(path) and saved.airframe==0,"Reject malformed loadout frame")
+	game.persist()

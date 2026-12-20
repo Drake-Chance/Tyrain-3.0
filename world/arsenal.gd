@@ -6,6 +6,7 @@ const DRONE = Color("97ff89")
 const RATE = [.155,.18,.265,.295,.48,.235]
 var traces = []
 var volley = 0
+var salvos = 0
 
 func shoot(game,mode):
 	var origin = game.pilot
@@ -70,6 +71,10 @@ func missiles(game,model):
 		game.shoot(p,ray*620,power,false,true,"bomb" if model==2 else "rocket")
 		if model==2:
 			game.shots.back().radius = 155+stage*40
+	salvos += 1
+	if game.gear.airframe==2 and salvos%3==0:
+		for side in [-1,1]:
+			game.shoot(game.muzzle(side*24,-22,3),Vector2.UP.rotated(side*.35)*728,game.stats[1]*.7,false,true,"rocket")
 	game.missile_timer = [.86,1.05,1.42][model]
 
 func apply_hit(game,target,damage):

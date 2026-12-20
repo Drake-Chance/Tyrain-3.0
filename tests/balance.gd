@@ -38,6 +38,7 @@ func aim(game,tick,sector):
 func run():
 	var args = OS.get_cmdline_user_args()
 	var sector = clampi(int(args[0])-1,0,2) if args.size()>0 else 0
+	var compare_ships = args.size()>1 and args[1]=="ships"
 	var game = Pilot.new()
 	game.save_path = "user://balance-%d.json"%Time.get_ticks_usec()
 	root.add_child(game)
@@ -46,12 +47,16 @@ func run():
 	game.muted = true
 	game.sector = sector
 	var complete = true
-	print("Sector ",sector+1," / starter ship / auto-fire / seed 185")
-	for moving in [false,true]:
+	print("Sector ",sector+1," / starter equipment / auto-fire / seed 185")
+	for scenario in (4 if compare_ships else 2):
+		var moving = compare_ships or scenario==1
+		var airframe = scenario if compare_ships else 0
+		print(game.Hull.NAMES[airframe])
 		for mode in 4:
 			seed(185)
 			game.gear = game.Gear.new()
 			game.gear.initial()
+			game.gear.airframe = airframe
 			game.options.values.difficulty = mode
 			game.hits = 0
 			game.incoming = 0.0

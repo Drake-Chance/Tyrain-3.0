@@ -115,7 +115,7 @@ func begin_operation(game):
 	ferry = Vector2(720,990)
 	game.shots.clear()
 	game.beams.clear()
-	game.pulse_charge = game.PULSE_COST
+	game.pulse_charge = game.pulse_cost
 	game.shield = game.stats[4]
 	var hint = {"rescue":"Fly through the green rings","escort":"Blast incoming mines before impact",
 		"sweep":"Follow the red beacons","sabotage":"Target the violet generators"}

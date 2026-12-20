@@ -116,7 +116,7 @@ func handle(event):
 func _draw():
 	draw_texture_rect(pilot.SKY,Rect2(0,0,1440,900),false,Color(.41,.52,.64))
 	box(0,0,1440,900,Color("020b19a7"))
-	caption(74,58,"KESTREL    /    OUTFITTING",19,ORANGE)
+	caption(74,58,pilot.Hull.NAMES[pilot.gear.airframe].to_upper()+"    /    OUTFITTING",19,ORANGE)
 	label(72,117,"Foundry",46,ICE,true)
 	right(1367,109,"%d   SCRAP"%pilot.gear.scrap,22,ORANGE,true)
 	line(75,140,1367,140,STEEL)

@@ -1,7 +1,9 @@
 extends RefCounted
 
 const Loadouts = preload("res://world/loadouts.gd")
+const Hull = preload("res://world/airframes.gd")
 var builds = Loadouts.new()
+var airframe = 0
 
 const SLOTS = ["Main gun", "Missiles", "Targeting", "Reactor", "Shield", "Hull", "Thrusters", "Collector", "Sidekick", "Rear gun"]
 const NAMES = [
@@ -26,7 +28,7 @@ const RECIPES = [
 	[0,2,"Crowd control","Five shells sweep a broad cone.","Close the distance to land all five.","5 × 45%","0.265 s"],
 	[0,3,"Conduction","A spark jumps to two nearby targets.","Arc through a squadron or a fuel depot.","160% + jumps","0.295 s"],
 	[0,4,"Penetration","A burst of light cuts through a column.","Pierces aircraft and ground installations.","1 × 325%","0.480 s"],
-	[0,5,"Escort","Two drones flank the Kestrel.","The center cannon still hits ground sites.","3 × 56%","0.235 s"],
+	[0,5,"Escort","Two drones flank your ship.","The center cannon still hits ground sites.","3 × 56%","0.235 s"],
 	[1,0,"Homing","A single missile tracks the nearest foe.","The light rack reloads quickly.","1 × 100%","0.860 s"],
 	[1,1,"Swarm","A pair of fast seeking darts.","Both can lock on to the same ship.","2 × 68%","1.050 s"],
 	[1,2,"Demolition","Heavy warhead with a blast radius.","Nearby air targets take splash damage.","1 × 150%","1.420 s"],
@@ -136,8 +138,11 @@ func legendary(slot):
 func stats():
 	return stats_for(equipped+supports)
 
-func stats_for(parts):
+func stats_for(parts,frame=-1):
 	var result = BASE.duplicate()
+	var offset = Hull.OFFSETS[airframe if frame<0 else frame]
+	for i in result.size():
+		result[i] += offset[i]
 	var chips = builds.counts(parts)
 	for i in 4:
 		result[builds.BASIC[i]] += chips[i]*builds.AMOUNT[i]
@@ -326,7 +331,7 @@ func save_game(path):
 	var file = FileAccess.open(path + ".new", FileAccess.WRITE)
 	if not file:
 		return false
-	file.store_string(JSON.stringify({"version":5, "loadouts":builds.encode(self), "gear":equipped, "supports":supports, "reserve":reserve, "cargo":cargo, "scrap":scrap, "record":record,"records":records,"maps":maps,"badges":badges,"pending":pending_rewards}))
+	file.store_string(JSON.stringify({"version":6, "airframe":airframe, "loadouts":builds.encode(self), "gear":equipped, "supports":supports, "reserve":reserve, "cargo":cargo, "scrap":scrap, "record":record,"records":records,"maps":maps,"badges":badges,"pending":pending_rewards}))
 	file.flush()
 	if file.get_error() != OK:
 		return false
@@ -343,7 +348,9 @@ func restore(path):
 	if not data is Dictionary or typeof(data.get("version")) not in [TYPE_FLOAT,TYPE_INT]:
 		return false
 	# JSON parses version numbers as floats. Avoid strict integer array membership.
-	if data.version!=1 and data.version!=2 and data.version!=3 and data.version!=4 and data.version!=5:
+	if data.version!=int(data.version) or data.version<1 or data.version>6:
+		return false
+	if data.version==6 and not Hull.valid(data.get("airframe")):
 		return false
 	for field in ["scrap","record"]:
 		if typeof(data.get(field,0)) not in [TYPE_INT,TYPE_FLOAT] or data.get(field,0)<0:
@@ -393,13 +400,14 @@ func restore(path):
 				return false
 			item.mods[key] = int(item.mods[key])
 	var decoded = Loadouts.new()
-	if data.version==5 and not decoded.decode(self,data.cargo+data.gear+stored+extras,data.get("loadouts")):
+	if data.version>=5 and not decoded.decode(self,data.cargo+data.gear+stored+extras,data.get("loadouts")):
 		return false
 	builds = decoded
+	airframe = int(data.airframe) if data.version==6 else 0
 	pending_rewards = pending
 	equipped = data.gear
 	supports = extras
-	if data.version!=4 and data.version!=5:
+	if data.version<4:
 		support_kit()
 	cargo = data.cargo
 	reserve = stored

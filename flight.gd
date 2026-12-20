@@ -24,7 +24,10 @@ var fragments = []
 const SKY = preload("res://sky.png")
 const MIN_POS = Vector2(45,124)
 const MAX_POS = Vector2(1395,810)
-const PULSE_COST = 12
+var pulse_cost:
+	get: return Hull.PULSE[gear.airframe]
+var dash_seconds:
+	get: return Hull.DASH[gear.airframe]*(.5 if gear.legendary(6) else 1.0)
 var sector = 0
 var wave = 0
 var leg_time = 0.0
@@ -48,6 +51,7 @@ var chain = 0
 var longest_chain = 0
 var chain_window = 0.0
 var new_record = false
+var unlocked_ship = -1
 var victory = false
 var earned_xp = 0
 var base_xp = 0
@@ -82,7 +86,8 @@ var toast_time = 0.0
 var auto_fire:
 	get: return options.values.auto_fire
 var loot_count = 0
-const SAVE = "user://hangar-v5.json"
+const SAVE = "user://hangar-v6.json"
+const BUILDS_SAVE = "user://hangar-v5.json"
 const WING_SAVE = "user://hangar-v4.json"
 const CAMPAIGN_SAVE = "user://hangar-v3.json"
 const RESERVE_SAVE = "user://hangar-v2.json"
@@ -224,7 +229,7 @@ func steer(dt, keys, boost):
 	var offset = destination-pilot
 	var direction = offset.normalized() if following else keys.normalized()
 	if boost and dash<=0 and direction!=Vector2.ZERO:
-		dash = 1.2 if gear.legendary(6) else 2.4
+		dash = dash_seconds
 		burst_time = .12
 		immune = maxf(.35,immune)
 		velocity = direction*1740
@@ -275,6 +280,7 @@ func launch():
 	levels_gained = 0
 	chips_earned.clear()
 	new_record = false
+	unlocked_ship = -1
 	victory = false
 	loot_count = 0
 	elapsed = 0
@@ -284,13 +290,14 @@ func launch():
 	missile_timer = 1
 	regen_delay = 0
 	pulse_time = 0
-	pulse_charge = PULSE_COST
+	pulse_charge = pulse_cost
 	overdrive = 0
 	damage_flash = 0
 	pilot = Vector2(720,735)
 	fleet.reset()
 	special.reset()
 	arsenal.volley = 0
+	arsenal.salvos = 0
 	support.begin(self)
 	for group in [enemies,shots,sparks,drops,blasts,beams,banners,fragments,arsenal.traces]:
 		group.clear()
@@ -336,10 +343,14 @@ func finish(success):
 		debrief = "%s   %d / %d"%[frontier.ORDERS[n],mini(frontier.score,frontier.GOAL[n]),frontier.GOAL[n]]
 		if frontier.earned:
 			debrief += "    +150 scrap    /    "+gear.builds.NAMES[frontier.PAYOUT[n]]+" chip"
+	var locked = [1,2,3].filter(func(i): return not Hull.unlocked(gear,i))
 	var previous = gear.records.get(record_id(),{"score":0,"wins":0})
 	new_record = score>previous.score
 	gear.records[record_id()] = {"score":maxi(score,previous.score),"wins":previous.wins+int(success)}
-	sfx("up" if success else "alarm")
+	for ship_id in locked:
+		if Hull.unlocked(gear,ship_id):
+			unlocked_ship = ship_id
+	sfx("secret" if unlocked_ship>=0 else "up" if success else "alarm")
 	release_controls()
 	for drop in drops:
 		if drop.has("item"):
@@ -378,7 +389,7 @@ func start_wave(number):
 		shield = minf(stats[4],shield+(stats[4] if repair else 20))
 		if repair:
 			hull = minf(stats[5], hull+40)
-			pulse_charge = PULSE_COST
+			pulse_charge = pulse_cost
 			popup(pilot,"+ REPAIRS   /   PULSE READY",GREEN)
 
 func leg_name():
@@ -430,7 +441,7 @@ func spawn_enemy(kind="dart", x=720, offset=0, side=1):
 	return e
 
 func pulse():
-	if (school.active and school.stage<3) or fleet.ending or drill.active or not flying or dock or pulse_charge < PULSE_COST:
+	if (school.active and school.stage<3) or fleet.ending or drill.active or not flying or dock or pulse_charge < pulse_cost:
 		return
 	pulse_charge = 0
 	pulse_time = .55
@@ -459,7 +470,11 @@ func shoot(p,v,damage,hostile=false,missile=false,effect=""):
 
 func muzzle(x,y,z=0.0):
 	var frame = Airframe.frame_index(0.0 if options.values.reduced_motion else bank)
-	return pilot+Vector2(Airframe.project(x,z,frame),y)
+	var id = gear.airframe
+	if id==2 and absf(x)==12:
+		x *= 2.0
+		y = -22
+	return pilot+Vector2(Airframe.project(x,z,frame),y)*Hull.SPAN[id]
 
 func fire():
 	var gun = gear.equipped[0]
@@ -539,7 +554,7 @@ func destroy(e):
 	score += points.get(e.kind,325)*multiplier()
 	if chain in [5,10,15,20]:
 		popup(e.pos,"×%d  CHAIN"%multiplier(),ORANGE)
-	pulse_charge = mini(PULSE_COST,pulse_charge+1)
+	pulse_charge = mini(pulse_cost,pulse_charge+1)
 	explode(e.pos,e.radius*2.3)
 	if e.elite:
 		sfx("rupture")
@@ -785,7 +800,7 @@ func update_shots(dt):
 			if special.reflect(self,b):
 				continue
 			var radius = 19 if b.fx in ["torpedo","seeker"] else 17
-			if b.pos.distance_to(pilot)<radius:
+			if Hull.hit(gear.airframe,b.pos-pilot,radius):
 				if b.fx in ["torpedo","seeker","flak"]:
 					explode(b.pos,58)
 				else:
@@ -887,7 +902,7 @@ func step(dt):
 	var trigger = auto_fire or controls.firing() or Input.is_key_pressed(KEY_SPACE) or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 	if school.active and (school.stage<2 or school.stage==3 or school.delay>0):
 		trigger = false
-	var preview_rack = drill.active and drill.part.slot!=0
+	var preview_rack = drill.active and drill.part!=null and drill.part.slot!=0
 	if reload <= 0 and trigger and not preview_rack:
 		fire()
 	support.tick(self,dt,trigger)
@@ -995,7 +1010,7 @@ func battlefield():
 		ring(pilot.x,pilot.y,r*.92,Color(AQUA,pulse_time*.5),28)
 	if overdrive>0:
 		halo(pilot,83,Color(ORANGE,.62))
-	ship(pilot,.252,0 if options.values.reduced_motion else bank,2.8 if burst_time>0 else 1.2)
+	ship(pilot,.252,0 if options.values.reduced_motion else bank,2.8 if burst_time>0 else 1.2,gear.airframe)
 	support.draw_turret(self)
 	if shield>0 or immune>0:
 		ring(pilot.x,pilot.y,45,AQUA if immune>0 else Color("58caff66"),2)

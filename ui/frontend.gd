@@ -21,7 +21,7 @@ const GUIDE = [
 	["Steer","MOUSE","Move the pointer anywhere over the playfield. No click needed."],
 	["Manual flight","WASD","Use movement keys or arrows to take over from the mouse."],
 	["Dash","SHIFT","Boost while moving to slip through a volley. Watch the blue bar."],
-	["Pulse","RMB  /  Q","Clear shots and lasers. Destroy 12 ships to recharge."],
+	["Pulse","RMB  /  Q","Clear shots and lasers. Destroy 12 ships to recharge, 8 with Oriel."],
 	["Fire","LMB  /  SPACE","Hold to fire manually. Press F to switch auto-fire on or off."],
 	["Sidekicks","Z   /   X","Use the charged ability on the left or right wing. Watch the bars below."],
 	["Rear gun","V   /   MMB","Switch the turret between tracking enemies and firing behind you."],
@@ -37,7 +37,7 @@ const GEAR_HELP = [
 	["Sockets","K","Level 4 opens one chip socket. Fit chips on mounted parts."],
 	["Chips","1–4","Pick a chip. Enter installs it. R returns it to storage."],
 	["Special","E IN FLIGHT","Match six chips to unlock a special. It recharges in 28 seconds."],
-	["Saved ships","K THEN TAB","Save or recall all eleven mounts. Choose one of three slots."]
+	["Saved ships","K THEN TAB","Save a ship in one of three slots. P in outfitting opens airframes."]
 ]
 const TACTICS = [
 	["Difficulty","H","Switch before launch. Records are separate for each setting."],
@@ -475,7 +475,7 @@ func manual_tab(i):
 	return Rect2(456+i*270,784,252,54)
 
 func manual():
-	subpage("Flight manual",MANUAL_TABS[selection]+"    /    Kestrel MK I")
+	subpage("Flight manual",MANUAL_TABS[selection]+"    /    "+pilot.Hull.NAMES[pilot.gear.airframe])
 	var rows = MANUAL_PAGES[selection]
 	for i in rows.size():
 		var y = 181+66*i

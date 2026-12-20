@@ -78,7 +78,7 @@ func start_lesson(game,index):
 	game.hull = game.stats[5]
 	game.shield = game.stats[4]
 	game.dash = 0.0
-	game.pulse_charge = game.PULSE_COST
+	game.pulse_charge = game.pulse_cost
 	game.support.charge.fill(1.0)
 	if stage==2:
 		for p in [Vector2(329,1612),Vector2(1084,1272)]:
@@ -263,7 +263,7 @@ func hud(game):
 	game.meter(284,871,111,game.shield/maxf(1,game.stats[4]),game.AQUA,9)
 	game.support.hud(game)
 	game.caption(1042,882,"PULSE",16,game.ICE)
-	game.meter(1106,871,90,game.pulse_charge/float(game.PULSE_COST),TINT,9)
+	game.meter(1106,871,90,game.pulse_charge/float(game.pulse_cost),TINT,9)
 	game.caption(1222,882,"DASH",16,game.ICE)
 	game.meter(1284,871,107,1-game.dash/2.4,game.AQUA,9)
 	if game.dock:
@@ -279,7 +279,7 @@ func panel(game,complete):
 	game.label(430,402,"Pilot certified" if complete else "Training paused",41,game.ICE,true)
 	if complete:
 		game.label(432,453,"Course complete    /    %d kills     •     %02d:%02d"%[game.kills-kills,int(elapsed)/60,int(elapsed)%60],19,game.SILVER)
-		game.label(432,487,"First clear    +90 scrap    /    Upgrade a part in outfitting." if issued else "Time to take your own ship for a spin.",18,TINT,true)
+		game.label(432,487,"First clear   +90 scrap    /    Shrike ready in Airframes." if issued else "Time to take your own ship for a spin.",18,TINT,true)
 	else:
 		game.label(432,453,"Your own equipment is safe in the hangar.",19,game.SILVER)
 		game.label(432,487,"Leaving resets this run. Resume to keep practicing.",18,game.SILVER)

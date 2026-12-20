@@ -20,6 +20,7 @@ const COLOR = [Color("ff864f"),Color("46bcff"),Color("ce82ff"),Color("67ef9d")]
 const IMAGE = preload("res://assets/chips.png")
 var stock = [1,1,1,1]
 var slots = [[],[],[]]
+var frames = [0,0,0]
 
 static func icon(canvas,kind,p,diameter):
 	var size = IMAGE.get_width()/2
@@ -68,7 +69,7 @@ func holds(part):
 	return false
 
 func current(gear,index):
-	if slots[index].is_empty():
+	if slots[index].is_empty() or frames[index]!=gear.airframe:
 		return false
 	for i in MOUNTS.size():
 		if not is_same(gear.at(MOUNTS[i]),slots[index][i]):
@@ -77,6 +78,7 @@ func current(gear,index):
 
 func assign(gear,index):
 	slots[index] = gear.equipped+gear.supports
+	frames[index] = gear.airframe
 
 func addresses(gear,parts):
 	var result = []
@@ -88,7 +90,7 @@ func encode(gear):
 	var saved = []
 	for row in slots:
 		saved.append(addresses(gear,row))
-	return {"stock":stock,"slots":saved}
+	return {"stock":stock,"slots":saved,"frames":frames}
 
 func recall(gear,index):
 	var row = slots[index]
@@ -113,6 +115,7 @@ func recall(gear,index):
 		gear.put(MOUNTS[i],row[i])
 	for i in displaced.size():
 		gear.put(space[i],displaced[i])
+	gear.airframe = frames[index]
 	gear.deliver_rewards()
 	return true
 
@@ -121,6 +124,13 @@ func decode(gear,inventory,data):
 		return false
 	if data.stock.size()!=4 or data.slots.size()!=3:
 		return false
+	var saved_frames = data.get("frames",[0,0,0])
+	if not saved_frames is Array or saved_frames.size()!=3:
+		return false
+	for i in 3:
+		if not gear.Hull.valid(saved_frames[i]):
+			return false
+		frames[i] = int(saved_frames[i])
 	for i in 4:
 		var amount = data.stock[i]
 		if typeof(amount) not in [TYPE_INT,TYPE_FLOAT] or amount<0 or amount!=int(amount):

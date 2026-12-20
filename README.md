@@ -1,8 +1,8 @@
-# Tyrain 3.0 · Windows Playtest 12
+# Tyrain 3.0 · Windows Playtest 13
 
 [Download the latest Windows x64 build](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip) · [Previous builds](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
-Pilot the Kestrel in a single-player scrolling shooter built in Godot 4.7.2. Choose a sector, collect parts, and change your equipment during flight. Each of the three sectors has six stretches of formations, a midsector interceptor and a two-phase flagship. Allow about 3–5 minutes per successful flight.
+Start in the Kestrel and unlock three more ships in a single-player scrolling shooter built in Godot 4.7.2. Choose a sector, collect parts, and change your equipment during flight. Each of the three sectors has six stretches of formations, a midsector interceptor and a two-phase flagship. Allow about 3–5 minutes per successful flight.
 
 ## Start playing
 
@@ -66,6 +66,19 @@ The passenger ferry is under attack from the city’s own defense grid. Captain 
 
 Every successful operation pays 90 scrap and 3,500 points immediately. If you miss one, keep flying. Defeating the flagship adds 200 scrap and 5,500 story points to the usual clear rewards, saves medals for completed objectives and opens the next chapter. Replay chapters to earn missed medals. Chapter scores are separate from free flight and secret missions.
 
+## Airframes
+
+In outfitting, click your ship’s name or press **P** to see all four airframes. In **Builds** press **Tab** twice. With a controller use **RB** and then **Y** twice. The preview shows your current equipment fitted to each ship. The colored numbers compare it with your active ship.
+
+| Ship | How to unlock | Tradeoffs with the same gear |
+| --- | --- | --- |
+| Kestrel | Available immediately | Balanced patrol fighter. Standard dash recharges in 2.4 seconds. |
+| Shrike | Finish flight school or clear The Rift | +78 speed, +8% critical chance, −28 hull, narrow core and a 1.5-second dash recharge |
+| Bastille | Win any secret mission or clear Lifeboats | +62 hull, +15 missile power, −62 speed and a wider core. Every third missile volley adds two rockets. |
+| Oriel | Clear the story campaign or defeat Sundown on the star chart | +37 shield, +70 pickup range, −18 hull and a wider, shallower core. Pulse recharges after eight kills. |
+
+Use **1–4** or the arrows to preview. Press **R** for a free test flight, even with a locked ship. **Esc** returns to the preview. On a controller use **X** to test and **Start** to return. Press **Enter** or **A** to take an unlocked ship into service. Wins on any difficulty count, including earlier playtests. Each ship keeps your eleven equipment mounts. Only the area around the blue center dot takes hits from projectiles.
+
 ## Flight and weapons
 
 Move sideways to roll. The nose stays pointed up the screen. The Kestrel levels its wings at the cursor or edge of the field. The blue center dot marks the center of your hit area. **Reduced motion** locks the wings level and disables projectile wakes.
@@ -115,7 +128,8 @@ In The Rift, look left of the first bridge around 20 seconds into the flight. Li
 | Home | Sort the current bay |
 | Delete twice | Confirm salvage of one unprotected stored part |
 | End while paused | Open the end-flight confirmation |
-| K in the hangar | Open chip sockets. Tab switches to saved ships. |
+| K in the hangar | Open chip sockets. Tab cycles through saved ships and airframes. |
+| P in the hangar | Choose an airframe or take a free test flight |
 | Tab in the flight manual | Cycle through flight, equipment and tactics |
 | G in the hangar | Open the foundry |
 | Tab in the foundry | Switch between weapons and support gear |
@@ -128,7 +142,7 @@ In The Rift, look left of the first bridge around 20 seconds into the flight. Li
 | Right click, double click or E in inventory | Equip or unequip |
 | Enter | Launch, resume or return after a sortie |
 
-A pulse starts charged and refills after 12 kills. Red arrows mark a laser lane shortly before it fires. Fly over green crosses to repair the ship or orange lightning bolts for eight seconds of faster fire. Shields recharge between hits. After the interceptor and before the flagship, the ship gets up to 40 hull points, full shields and a fresh pulse.
+A pulse starts charged and refills after 12 kills, or eight on the Oriel. Red arrows mark a laser lane shortly before it fires. Fly over green crosses to repair the ship or orange lightning bolts for eight seconds of faster fire. Shields recharge between hits. After the interceptor and before the flagship, the ship gets up to 40 hull points, full shields and a fresh pulse.
 
 Each kill extends a five-second chain. Every fifth kill raises the multiplier up to ×5. Taking damage breaks the chain. A clear earns 5,000 extra points plus up to 2,000 for remaining hull. The mission cards track the best score and clear count for each sector. **End flight** on the pause screen returns you to the results with your earned gear.
 
@@ -158,7 +172,7 @@ Each part rolls a primary stat. Rare parts add a random bonus, epic parts get tw
 
 Spend scrap to buy the next level or select Salvage twice to recycle unwanted cargo. Use **Pin** to protect your favorites. Parts in saved loadouts and parts with fitted chips also have salvage protection. **Sort** puts pins first and groups by mount, rarity and level. **Salvage common** previews the total, then recycles unprotected common parts in the current bay on confirmation. When both bays are full, new legendary pickups wait for the next free slot. Other overflow converts to scrap. Parts that drift off screen are lost. Drops still on screen at the end of a flight are recovered.
 
-Equipment, XP, scrap and pending legendary rewards persist through defeat. Closing the game ends the sortie. When no current profile exists the game checks for earlier profiles, starting with the save shared by Playtests 8 and 9. This build writes to `user://hangar-v5.json` and keeps a backup from the start of the last session. The old files stay unchanged. Playtests 1–9 continue to use their own saves. On Windows, the files are in `%APPDATA%\Godot\app_userdata\Tyrain 3.0`.
+Equipment, XP, scrap and pending legendary rewards persist through defeat. Closing the game ends the sortie. When no current profile exists the game checks for earlier profiles, starting with the save shared by Playtests 10–12. This build writes to `user://hangar-v6.json` and keeps a backup from the start of the last session. The old files stay unchanged. Playtests 1–12 continue to use their own saves. On Windows, the files are in `%APPDATA%\Godot\app_userdata\Tyrain 3.0`.
 
 ## Chip sockets and saved ships
 
@@ -175,7 +189,7 @@ Use **↑ ↓** to choose a mount and **1–4** to pick a chip. **Enter** fits i
 
 Click the chip on the flight display or press **E** to use the special. All four share a 28-second cooldown that survives mid-flight refits. A new sortie starts with the ability ready. Mirror cannot turn away a laser.
 
-From **Builds**, press **Tab** for **Saved ships**. Choose a slot with **1–3**, then press **Enter** to save an empty slot or equip an existing loadout. **R** overwrites a saved loadout and **Delete** clears it. Confirm either action a second time. A saved loadout shares the actual parts with other ships, including any later upgrades. In storage, an **S** marks a saved part. To salvage it, clear or overwrite every loadout using it, remove its chip and unpin it. If an empty mount would leave no storage for the displaced part, the whole swap is canceled.
+From **Builds**, press **Tab** for **Saved ships**. Choose a slot with **1–3**, then press **Enter** to save an empty slot or equip an existing loadout. **R** overwrites a saved loadout and **Delete** clears it. Confirm either action a second time. Each loadout saves the current airframe. In flight you can only switch to builds with the same airframe. Older loadouts use the Kestrel. A saved loadout shares the actual parts with other ships, including any later upgrades. In storage, an **S** marks a saved part. To salvage it, clear or overwrite every loadout using it, remove its chip and unpin it. If an empty mount would leave no storage for the displaced part, the whole swap is canceled.
 
 Regular kill rewards are saved within four seconds during combat. Level changes, part pickups, map discoveries, chips, pauses, inventory changes and flight reports save immediately. A normal window close also saves the pilot.
 
@@ -223,7 +237,7 @@ godot --headless --script tests/run.gd
 godot
 ```
 
-Run `godot --headless --script tests/balance.gd -- 1` with sector 1, 2 or 3 to compare parked and steered flights at each difficulty with the same seed and starter gear. The tests use isolated saves and fly through all three sectors, three secret missions, three story chapters and four planets using mouse targets. With a display, `godot --script tests/screens.gd` captures menu, hangar, flight, boss and result images under user://. Use `godot --script tests/chart.gd` to capture the planets, armored train and four flagships. Use `godot --script tests/school.gd` to capture the training lessons. The suite injects Godot controller events. Check the controller mapping on physical hardware as part of a platform playtest.
+Run `godot --headless --script tests/balance.gd -- 1` with sector 1, 2 or 3 to compare parked and steered flights at each difficulty with the same seed and starter gear. Append `ships` to compare all four airframes on steered flights instead. The tests use isolated saves and fly through all three sectors, three secret missions, three story chapters and four planets using mouse targets. With a display, `godot --script tests/screens.gd` captures menu, hangar, flight, boss and result images under user://. Use `godot --script tests/chart.gd` to capture the planets, armored train and four flagships. Use `godot --script tests/school.gd` to capture the training lessons and `godot --script tests/ships.gd` for all four ship previews, hangars and flight poses. The suite injects Godot controller events. Check the controller mapping on physical hardware as part of a platform playtest.
 
 The included art and music are ready to use. The title illustration, sector paintings, landscapes, character portraits, spacecraft and structure sprites are original AI-generated art. For the procedural backdrops, tools/sky.py and tools/worlds.py use Python, NumPy, Pillow and SciPy. The eleven music cues and 27 effects are already rendered. To reproduce them with NumPy, SciPy and FFmpeg, run `python3 tools/score.py`, `python3 tools/frontier.py` and `python3 tools/effects.py`. Use `python3 tests/audio.py` to decode and check levels and loop boundaries. The earlier single-loop composition remains in tools/soundtrack.py.
 

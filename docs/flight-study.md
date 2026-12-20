@@ -81,6 +81,12 @@ OpenTyrian [subtracts a threshold from each axis and scales what remains](https:
 
 For Tyrain the dead zone is a circle. The stick angle stays constant through it and diagonal movement has the same maximum speed as horizontal movement. At a 20% dead zone, moving 60% to the right requests half speed. Menu navigation takes a larger deflection and waits for a partial return to center before accepting another flick. A held direction repeats. A held command like salvage must be released and pressed again to confirm it. Disconnecting the active device pauses play and clears held inputs.
 
+## Ship selection in Playtest 13
+
+The [ship data reader](https://github.com/KScl/opentyrian2000/blob/aad5aca01af139c0b089237c38ef765f7a84355d/src/episodes.c#L143-L154) reads the small and large ship graphics, armor, animation, speed and cost as separate fields. [JE_getShipInfo](https://github.com/KScl/opentyrian2000/blob/aad5aca01af139c0b089237c38ef765f7a84355d/src/varz.c#L330-L384) loads the ship artwork and armor. It also chooses a wider or taller area for incoming shots. A large wing can extend beyond the vulnerable center. The speed field alone does not establish the movement behavior in the original game.
+
+In Tyrain each airframe has a separate mesh, cockpit profile, engine spacing and projected nozzle positions. Shrike has swept wings and light armor. Bastille has two large engine pods and separate cannon barrels. Oriel’s crescent follows a curved spar. All use the same heading and camera. Projectile tests use an ellipse around the blue dot, independent of the projected wing tips. This keeps the vulnerable area consistent through a bank. Ship selection also affects dash recharge, firing patterns or pulse charge. The four-way balance run holds components and random seed fixed while measuring hits taken, health and flight times.
+
 ## Playtest protocol
 
 1. Sweep left, stop, then dash right. Compare the nose to a vertical line through the blue center dot. Observe the canopy and exhausts. Hold against the edge and check that the ship levels.

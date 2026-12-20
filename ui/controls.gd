@@ -263,7 +263,7 @@ const GUIDE = [
 		["Change difficulty","H","Y"],
 		["Secret routes or manual tabs","Tab","LB or RB"],
 		["Change foundry or builds tab","Tab","Y"],
-		["Test a foundry weapon","R","X"],
+		["Test a weapon or airframe","R","X"],
 		["Range power levels","1  /  2  /  3  /  4","D-pad up, down, left, right"],
 		["Remove chip or save over slot","R","X"],
 		["Clear saved ship","Delete twice","Press right stick twice"]

@@ -1,6 +1,7 @@
 extends "res://flight.gd"
 
 const Frontend = preload("res://ui/frontend.gd")
+const SHIP_SELECT = Rect2(46,109,219,44)
 const DIFFICULTY = Rect2(279,109,249,44)
 const SETTINGS = Rect2(591,23,119,43)
 const BUILDS = Rect2(305,23,114,43)
@@ -37,7 +38,7 @@ func _ready():
 	options.apply_display()
 	init_art()
 	sound_bank()
-	load_profile([WING_SAVE,CAMPAIGN_SAVE,RESERVE_SAVE,PREVIOUS] if default_profile else [],default_profile)
+	load_profile([BUILDS_SAVE,WING_SAVE,CAMPAIGN_SAVE,RESERVE_SAVE,PREVIOUS] if default_profile else [],default_profile)
 	refresh()
 	choose_bay(0)
 	add_child(front)
@@ -182,12 +183,12 @@ func transfer(index):
 		return
 	swap(index,(1-bay)*Gear.RESERVE+next)
 
-func open_builds():
+func open_builds(tab=0):
 	held = -1
 	confirm = false
 	bulk = false
 	toast_time = 0
-	loadout.open()
+	loadout.open(tab)
 	sfx("equip")
 
 func toggle_foundry():
@@ -346,6 +347,9 @@ func dispatch_input(event):
 			KEY_C:
 				if dock:
 					choose_bay(1-bay)
+			KEY_P:
+				if dock:
+					open_builds(2)
 			KEY_K:
 				if dock:
 					open_builds()
@@ -457,6 +461,8 @@ func dispatch_input(event):
 		mark_item()
 	elif STORE.has_point(p):
 		transfer(selected)
+	elif SHIP_SELECT.has_point(p):
+		open_builds(2)
 	elif BUILDS.has_point(p):
 		open_builds()
 	elif FOUNDRY.has_point(p):
@@ -670,8 +676,11 @@ func hangar():
 		draw_texture_rect(WORLDS[sector],Rect2(0,-435,1440,2160),false)
 	box(0,0,1440,900,Color("04091562"))
 	draw_brand()
-	label(46,146,"Kestrel",30,ICE,true)
-	label(164,145,"/   MK I",19,DIM,true)
+	var hue = Hull.COLORS[gear.airframe]
+	frame(SHIP_SELECT,Color("14253a"),hue if SHIP_SELECT.has_point(get_local_mouse_position()) else STEEL)
+	label(59,140,Hull.NAMES[gear.airframe],24,ICE,true)
+	right(235,138,"[P]" if not controls.pad else "RB",16,hue,true)
+	chevron(Vector2(249,131),hue,.76)
 	button(DIFFICULTY,Challenge.NAMES[difficulty]+("    [H]" if not flying and not controls.pad else ""),false,flying)
 	if gear.pending_rewards.is_empty():
 		right(808,143,"EQUIPMENT   %d / 11"%(11-gear.equipped.count(null)-gear.supports.count(null)),14,DIM,true)
@@ -693,7 +702,7 @@ func hangar():
 		line(start,p.y,end+side*24,p.y,c)
 		line(end+side*24,p.y,end,y,c)
 		draw_circle(Vector2(end,y),3,c)
-	ship(center+Vector2(0,0 if options.values.reduced_motion else 4*sin(clock*1.8)),.86)
+	ship(center+Vector2(0,0 if options.values.reduced_motion else 4*sin(clock*1.8)),.86,0.0,1.0,gear.airframe)
 	var hover = slot_at(get_local_mouse_position())
 	for i in 8:
 		draw_mount(32+i,hover)
@@ -822,10 +831,10 @@ func hud():
 			middle(684,31,"%s     /     %02d   %s"%[Routes.NAMES[sector].to_upper(),wave,leg_name()],17,ICE,true)
 		for i in 6:
 			meter(460+i*76,45,68,1 if i+1<wave else leg_time/duration() if i+1==wave else 0,c,6)
-	label(987,33,"PULSE",14,GREEN if pulse_charge==PULSE_COST else DIM,true)
-	meter(1057,24,132,float(pulse_charge)/PULSE_COST,GREEN,7)
+	label(987,33,"PULSE",14,GREEN if pulse_charge==pulse_cost else DIM,true)
+	meter(1057,24,132,float(pulse_charge)/pulse_cost,GREEN,7)
 	label(987,58,"DASH",14,AQUA if dash<=0 else DIM,true)
-	meter(1057,49,132,1-dash/(1.2 if gear.legendary(6) else 2.4),AQUA,7)
+	meter(1057,49,132,1-dash/dash_seconds,AQUA,7)
 	if special.kind>=0:
 		special.hud(self)
 	else:
@@ -863,6 +872,12 @@ func hud():
 
 func results():
 	box(0,0,1440,900,Color("010813ca"))
+	if unlocked_ship>=0:
+		var tone = Hull.COLORS[unlocked_ship]
+		frame(Rect2(406,762,628,76),INK,tone)
+		draw_texture_rect(Hull.LIVERY[unlocked_ship],Rect2(426,768,65,65),false)
+		caption(513,795,"NEW AIRFRAME    /    "+Hull.NAMES[unlocked_ship].to_upper(),21,tone)
+		label(513,820,"Choose Airframes in Builds to take it for a spin.",17,ICE)
 	var c = GREEN if victory else ORANGE
 	frame(Rect2(338,142,764,605),PANEL,STEEL)
 	if frontier.active>=0:

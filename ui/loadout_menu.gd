@@ -1,7 +1,9 @@
 extends "res://ui/canvas.gd"
 
 const Fits = preload("res://world/loadouts.gd")
-const PAGES = [Rect2(489,65,209,54),Rect2(709,65,225,54)]
+const Hull = preload("res://world/airframes.gd")
+const PAGES = [Rect2(389,65,181,54),Rect2(581,65,183,54),Rect2(775,65,168,54)]
+var hull = 0
 const BACK = Rect2(72,788,245,55)
 const ACTION = Rect2(1039,781,329,68)
 const SECOND = Rect2(808,781,216,68)
@@ -23,8 +25,9 @@ func _process(dt):
 		time = maxf(0,time-dt)
 		queue_redraw()
 
-func open():
-	page = 0
+func open(tab=0):
+	page = tab
+	hull = game.gear.airframe
 	var pos = Fits.MOUNTS.find(game.selected)
 	mount = pos if pos>=0 else 0
 	var part = game.gear.at(Fits.MOUNTS[mount])
@@ -45,8 +48,10 @@ func select(mode,index):
 		mount = posmod(index,11)
 	elif mode==2:
 		chip = posmod(index,4)
-	else:
+	elif mode==3:
 		preset = posmod(index,3)
+	else:
+		hull = posmod(index,4)
 	game.sfx("tick")
 
 func leave():
@@ -108,6 +113,8 @@ func manage(action):
 		"load":
 			if empty:
 				report("Save a loadout here first",false)
+			elif game.flying and gear.airframe!=builds.frames[preset]:
+				report("Land first to change ships",false)
 			elif builds.recall(gear,preset):
 				report("Loadout %d equipped"%(preset+1),true)
 			else:
@@ -115,16 +122,30 @@ func manage(action):
 		"clear":
 			if not empty and twice("clear"):
 				builds.slots[preset] = []
+				builds.frames[preset] = 0
 				report("Loadout cleared. All parts kept.",true)
 
 func action():
-	if page==0:
+	if page==2:
+		if game.flying:
+			report("Land first to switch ships",false)
+		elif not Hull.unlocked(game.gear,hull):
+			report("Complete the listed flight first",false)
+		elif game.gear.airframe!=hull:
+			game.gear.airframe = hull
+			report(Hull.NAMES[hull]+" ready to fly",true)
+	elif page==0:
 		socket(chip)
 	else:
 		manage("save" if game.gear.builds.slots[preset].is_empty() else "load")
 
 func secondary():
-	if page==0:
+	if page==2:
+		if game.flying:
+			report("Land first to take a test flight",false)
+		else:
+			game.drill.begin(game,0,1,hull)
+	elif page==0:
 		socket(-1)
 	else:
 		manage("save")
@@ -141,20 +162,20 @@ func profile(i):
 func handle(event):
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
-			KEY_ESCAPE,KEY_K:
+			KEY_ESCAPE,KEY_K,KEY_P:
 				leave()
 			KEY_TAB:
-				select(0,1-page)
+				select(0,(page+1)%3)
 			KEY_UP,KEY_W:
-				select(1 if page==0 else 3,(mount if page==0 else preset)-1)
+				select([1,3,4][page],[mount,preset,hull][page]-1)
 			KEY_DOWN,KEY_S:
-				select(1 if page==0 else 3,(mount if page==0 else preset)+1)
+				select([1,3,4][page],[mount,preset,hull][page]+1)
 			KEY_LEFT,KEY_A,KEY_RIGHT,KEY_D:
 				var direction = -1 if event.keycode in [KEY_A,KEY_LEFT] else 1
-				select(2 if page==0 else 3,(chip if page==0 else preset)+direction)
+				select([2,3,4][page],[chip,preset,hull][page]+direction)
 			KEY_1,KEY_2,KEY_3,KEY_4:
-				if page==0 or event.keycode!=KEY_4:
-					select(2 if page==0 else 3,event.keycode-KEY_1)
+				if page!=1 or event.keycode!=KEY_4:
+					select([2,3,4][page],event.keycode-KEY_1)
 			KEY_R:
 				secondary()
 			KEY_DELETE:
@@ -172,17 +193,22 @@ func handle(event):
 	if ACTION.has_point(p):
 		action()
 		return
-	if SECOND.has_point(p) and (page==0 or not game.gear.builds.slots[preset].is_empty()):
+	if SECOND.has_point(p) and (page!=1 or not game.gear.builds.slots[preset].is_empty()):
 		secondary()
 		return
 	if page==1 and CLEAR.has_point(p):
 		manage("clear")
 		return
-	for i in 2:
+	for i in 3:
 		if PAGES[i].has_point(p):
 			select(0,i)
 			return
-	if page==0:
+	if page==2:
+		for i in 4:
+			if model_rect(i).has_point(p):
+				select(4,i)
+				return
+	elif page==0:
 		for i in 11:
 			if part_row(i).has_point(p):
 				select(1,i)
@@ -200,14 +226,16 @@ func handle(event):
 func _draw():
 	var gear = game.gear
 	box(0,0,1440,900,INK)
-	caption(73,48,"KESTREL     /     SHIP OUTFITTING",17,ORANGE)
+	caption(73,48,Hull.NAMES[gear.airframe].to_upper()+"     /     SHIP OUTFITTING",17,ORANGE)
 	label(70,108,"Loadouts",45,ICE,true)
 	right(1368,101,"%d   SCRAP"%gear.scrap,22,ORANGE,true)
-	for i in 2:
-		button(PAGES[i],["Chip sockets","Saved ships"][i],page==i)
+	for i in 3:
+		button(PAGES[i],["Chip sockets","Saved ships","Airframes"][i],page==i)
 	label(957,99,"Y to switch" if game.controls.pad else "Tab to switch",15,SILVER)
 	line(72,139,1368,139,STEEL)
-	if page==0:
+	if page==2:
+		airframes(gear)
+	elif page==0:
 		sockets(gear)
 	else:
 		presets(gear)
@@ -297,7 +325,8 @@ func presets(gear):
 			continue
 		label(102,y+90,gear.title(row[0]) if row[0] else "Backup gun",24,ICE,true)
 		var active = gear.builds.current(gear,i)
-		caption(104,y+130,"EQUIPPED" if active else "IN STORAGE",16,GREEN if active else SILVER)
+		var model = gear.builds.frames[i]
+		caption(104,y+130,Hull.NAMES[model].to_upper()+("    /    EQUIPPED" if active else "    /    IN STORAGE"),16,GREEN if active else SILVER)
 		for j in 11:
 			var part = row[j]
 			var x = 360+j*74
@@ -308,7 +337,7 @@ func presets(gear):
 				if part.has("chip"):
 					Fits.icon(self,part.chip,Vector2(x+55,y+83),27)
 				box(x+15,y+91,34,2,tint)
-		var stats = gear.stats_for(row)
+		var stats = gear.stats_for(row,model)
 		for j in 4:
 			var k = [0,4,5,2][j]
 			label(361+j*194,y+131,gear.STATS[k]+"   "+str(stats[k])+gear.UNITS[k],16,PEARL,true)
@@ -316,11 +345,84 @@ func presets(gear):
 		if spec>=0:
 			Fits.icon(self,spec,Vector2(1261,y+57),74)
 			middle(1261,y+128,Fits.SPECIALS[spec],16,Fits.COLOR[spec],true)
-	label(73,734,"Saved ships use your actual parts. Level gains and chip changes follow the part. Saved parts are protected from salvage.",17,SILVER)
+	label(73,734,"A saved ship includes its airframe and all eleven mounts. In flight you can only recall builds that use the current airframe.",17,SILVER)
 	var empty = gear.builds.slots[preset].is_empty()
+	var blocked = game.flying and not empty and gear.airframe!=gear.builds.frames[preset]
 	if time<=0:
 		middle(470,823,"1–3   Select loadout",16,DIM)
 	if not empty:
 		button(CLEAR,"Confirm?" if armed=="clear" else "Clear   [Del]")
 		button(SECOND,"Confirm?" if armed=="save" else "Overwrite    [X]" if game.controls.pad else "Overwrite    [R]")
-	button(ACTION,("Save ship" if empty else "Equip ship")+("    [A]" if game.controls.pad else "    [Enter]"),true)
+	button(ACTION,"Land to switch ships" if blocked else ("Save ship" if empty else "Equip ship")+("    [A]" if game.controls.pad else "    [Enter]"),true,blocked)
+
+func model_rect(i):
+	return Rect2(72,163+i*147,312,135)
+
+func airframes(gear):
+	var tick = 0 if game.options.values.reduced_motion else game.clock
+	for i in 4:
+		var rect = model_rect(i)
+		var y = rect.position.y
+		var mounted = i==gear.airframe
+		var open = Hull.unlocked(gear,i)
+		var tint = Hull.COLORS[i]
+		var over = rect.has_point(get_local_mouse_position())
+		frame(rect,Color(tint,.16) if i==hull else PANEL,tint if i==hull else SILVER if over else STEEL)
+		if i==hull:
+			box(72,y,4,135,tint)
+		draw_texture_rect(Hull.LIVERY[i],Rect2(86,y+18,99,99),false,Color.WHITE if open else Color(.54,.58,.69))
+		caption(202,y+37,"0%d    /    %s"%[i+1,"IN USE" if mounted else "READY" if open else "LOCKED"],16,GREEN if mounted else tint if open else SILVER)
+		label(201,y+75,Hull.NAMES[i],26,ICE,true)
+		label(201,y+103,Hull.TYPES[i],16,SILVER)
+	var c = Hull.COLORS[hull]
+	frame(Rect2(404,163,964,575),Color("0a1525"),STEEL)
+	var center = Vector2(659,413)
+	for i in 11:
+		var a = i*42
+		line(448+a,206,448+a,623,Color("112339"))
+		line(448,206+a,868,206+a,Color("112339"))
+	draw_texture_rect(game.glow,Rect2(429,183,460,460),false,Color(c,.31))
+	ring(659,413,195,Color(c,.38),1)
+	ring(659,413,147,Color(c,.3),1)
+	for i in 72:
+		var v = Vector2.from_angle(i*PI/36+tick*.025)
+		draw_line(center+v*208,center+v*(196 if i%6==0 else 202),Color(c,.66),1.5,true)
+	for i in 3:
+		var a = tick*.39+i*TAU/3
+		draw_arc(center,218,a,a+.52,21,c,2,true)
+	var point = center+Vector2(0,4*sin(tick*1.5))
+	var size = 358.0*Hull.SPAN[hull]
+	draw_texture_rect(Hull.LIVERY[hull],Rect2(point-Vector2.ONE*size*.5,Vector2.ONE*size),false)
+	var mount_point = Hull.OUTLET[hull]
+	for side in [-1,1]:
+		var nozzle = point+Vector2(side*mount_point.x,mount_point.y)*(size/336)
+		var bounds = Rect2(nozzle-Vector2(37,24),Vector2(74,88))
+		draw_texture_rect(game.glow,bounds,false,Color(Hull.PLUME[hull],.76+.11*sin(tick*7)))
+	line(910,194,910,648,STEEL)
+	caption(944,214,"0%d    /    %s"%[hull+1,Hull.TYPES[hull].to_upper()],20,c)
+	label(942,265,Hull.NAMES[hull],41,ICE,true)
+	label(944,301,Hull.FEATS[hull][0],20,c,true)
+	label(944,334,Hull.FEATS[hull][1],16,PEARL)
+	label(944,357,Hull.FEATS[hull][2],16,PEARL)
+	line(943,382,1334,382,STEEL)
+	caption(944,412,"WITH CURRENT EQUIPMENT",18,SILVER)
+	var stats = gear.stats_for(gear.equipped+gear.supports,hull)
+	for j in 6:
+		var id = [5,4,6,7,1,2][j]
+		var margin = stats[id]-game.stats[id]
+		var y = 448+j*37
+		label(944,y,gear.STATS[id],18,SILVER)
+		right(1244,y,str(stats[id])+gear.UNITS[id],19,ICE,true)
+		if margin:
+			right(1334,y,"%+d%s"%[margin,gear.UNITS[id]],17,GREEN if margin>0 else RED,true)
+	line(433,667,1334,667,STEEL)
+	var locked = not Hull.unlocked(gear,hull)
+	var message = Hull.LOCK[hull] if locked else "Equipped    /    Ready to launch" if hull==gear.airframe else "Available    /    Keep all eleven mounts"
+	if game.flying:
+		message = "Land to switch airframes or take a test flight"
+	middle(887,711,message,20,ORANGE if locked else c,true)
+	if time<=0:
+		middle(548,823,"Use the D-pad to preview" if game.controls.pad else "1–4   /   Preview airframe",17,SILVER)
+	button(SECOND,"Test flight    [X]" if game.controls.pad else "Test flight    [R]",false,game.flying)
+	var action_text = "Select   [A]" if game.controls.pad else "Select    [Enter]"
+	button(ACTION,"Locked" if locked else "In use" if hull==gear.airframe else action_text,true,locked or hull==gear.airframe or game.flying)
