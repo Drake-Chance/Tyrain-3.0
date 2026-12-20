@@ -133,6 +133,8 @@ func hit(game,shot):
 		if target.hp>0 and shot.pos.distance_squared_to(target.pos)<pow(target.radius+5,2):
 			game.shots.erase(shot)
 			game.burst(shot.pos,AMBER,5)
+			if shot.get("crit",false):
+				game.relics.critical(game)
 			strike(game,target,shot.damage)
 			game.arsenal.impact(game,shot,target)
 			return

@@ -97,6 +97,12 @@ The port's [jukebox](https://github.com/KScl/opentyrian2000/blob/aad5aca01af139c
 
 The three secret missions use original tracker arrangements. Listen for the plucked bass and flute in **Undertow**, the clipped double-time riff in **Magnetite** and the rapid chord figures behind the reed line in **Lights Out**. Each version runs for a full extraction. The instruments use separately decaying modulators, short glides and delayed vibrato. Their pitch updates on the sequencer clock while the oscillators keep continuous phase. The drum hits use synthesized noise and pitched envelopes.
 
+## Comparing equipment in Playtest 15
+
+The port [checks the merchant’s list for the current items and sorts the stock](https://github.com/KScl/opentyrian2000/blob/aad5aca01af139c0b089237c38ef765f7a84355d/src/game_menu.c#L192-L247). In the [upgrade menu](https://github.com/KScl/opentyrian2000/blob/aad5aca01af139c0b089237c38ef765f7a84355d/src/game_menu.c#L477-L528), moving the selection changes which item is displayed. Moving back to Done restores the previous weapon. Power and affordability are separate checks. The pilot can consider a gun in the context of the current ship.
+
+Tyrain has distinct copies of a weapon with their own XP, random bonuses and chips. The storage screen sorts references to both bays, keeping each physical part in its existing location. Its filters never write inventory. Opening the Foundry shows a relic’s four ability levels and lets the pilot find the fitted or highest-level copy. A new roll arrives separately so it cannot overwrite a leveled part. Each relic ability has a different trigger, giving a use for movement, command timing and pickup routes in a damage build.
+
 ## Playtest protocol
 
 1. Sweep left, stop, then dash right. Compare the nose to a vertical line through the blue center dot. Observe the canopy and exhausts. Hold against the edge and check that the ship levels.

@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 14
+# Tyrain 3.0 · Windows Playtest 15
 
 [Download the latest Windows x64 build](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip) · [Previous builds](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
@@ -71,6 +71,41 @@ The passenger ferry is under attack from the city’s own defense grid. Captain 
 | Silent city | Shoot down 12 mines | Protect the ferry through the city |
 
 Every successful operation pays 90 scrap and 3,500 points immediately. If you miss one, keep flying. Defeating the flagship adds 200 scrap and 5,500 story points to the usual clear rewards, saves medals for completed objectives and opens the next chapter. Replay chapters to earn missed medals. Chapter scores are separate from free flight and secret missions.
+
+## Relics
+
+Every sector, chapter, frontier or secret mission victory awards a named legendary part. Secret missions issue theirs at level 4. A story chapter awards the same relic as its sector. You retain the legendary mount perk, two random bonuses and the normal socket progression. The new ability grows at levels 4, 7 and 10. Your first copy is pinned. Extra copies can roll different bonuses.
+
+| Relic | Recover from | Ability from level 1 to 10 |
+| --- | --- | --- |
+| Crosswind | Warden | Dashing launches 3–6 rockets. |
+| Caldera | Furnace | A Hornet impact throws 6–12 fragments. |
+| Crown Glass | Archon | Five critical hits restore 8–17% charge to each wing. |
+| White Keel | Whitecap | Once per flight, survive a fatal hit with 15–30% hull and two seconds of immunity. |
+| Switchback | Iron Marshal | Switching aim fires 5–11 shells astern. Three-second cooldown. |
+| Firefly | Orchid | Command the wing to repair 12–30 shield as it fires. |
+| Far Field | Sundown | Picking up a part gives 2–5 pulse charge. |
+| Undertow | Ghost Current | Every fourth volley adds a bolt with 2–5 lightning jumps. |
+| Mantle | Magma Siphon | Every ten consecutive kills give 2–5 seconds of overdrive. |
+| Night Veil | Blackout | A broken shield clears shots within 122–224 pixels. |
+
+Open **Foundry → Relics** or press **J** in outfitting. On a controller press **LB** and then **Y** twice from Weapons. Choose a blueprint to see its source and all four power levels. **Locate** selects a fitted copy first, otherwise your highest-level stored copy. Previous wins on any difficulty unlock the matching blueprint. **Rebuild** creates another level 1 copy for 660 scrap after confirmation. You can also replay the mission for another drop.
+
+## Managing storage
+
+Press **R** or click **Manage storage** in outfitting. The grid groups both bays by mount and model. C marks cargo, R marks reserve. The upper right shows the part’s level. Click to review, then choose **Inspect** to find the part in its bay. Filters and marks do not move your gear.
+
+| Action | Keyboard or mouse | Controller |
+| --- | --- | --- |
+| Open storage | R | LB twice |
+| Cycle mount or rarity | Tab or C. Hold Shift or right-click a filter to go back. | LB or RB |
+| Mark or unmark a part | Enter, right-click or double-click | A |
+| Mark visible level 1 common and rare parts | G | Y |
+| Clear all marks | X | LT |
+| Review and confirm salvage | Delete twice | Start twice |
+| Inspect or return | E or Esc | X or B |
+
+The total includes parts marked under other filters. **Esc** cancels confirmation. Bulk actions here protect legendary parts, pins, socketed parts and saved loadouts. You can still salvage an unprotected legendary individually in outfitting. When both bays are full, pending legendary items arrive as room opens.
 
 ## Airframes
 
@@ -243,7 +278,7 @@ godot --headless --script tests/run.gd
 godot
 ```
 
-Run `godot --headless --script tests/balance.gd -- 1` with sector 1, 2 or 3 to compare parked and steered flights at each difficulty with the same seed and starter gear. Append `ships` to compare all four airframes on steered flights instead. The tests use isolated saves and fly through all three sectors, three secret missions, three story chapters and four planets using mouse targets. With a display, `godot --script tests/screens.gd` captures menu, hangar, flight, boss and result images under user://. Use `godot --script tests/chart.gd` to capture the planets, armored train and four flagships. Use `godot --script tests/school.gd` to capture the training lessons and `godot --script tests/ships.gd` for all four ship previews, hangars and flight poses. With a display, `godot --audio-driver Dummy --script tests/jukebox.gd` checks live playback, transport, automatic advance and spectrum data. The suite injects Godot controller events. Check the controller mapping on physical hardware as part of a platform playtest.
+Run `godot --headless --script tests/balance.gd -- 1` with sector 1, 2 or 3 to compare parked and steered flights at each difficulty with the same seed and starter gear. Append `ships` to compare all four airframes on steered flights instead. The tests use isolated saves and fly through all three sectors, three secret missions, three story chapters and four planets using mouse targets. With a display, `godot --script tests/screens.gd` captures menu, hangar, flight, boss and result images under user://. Use `godot --script tests/chart.gd` to capture the planets, armored train and four flagships. Use `godot --script tests/school.gd` to capture the training lessons and `godot --script tests/ships.gd` for all four ship previews, hangars and flight poses. With a display, `godot --audio-driver Dummy --script tests/jukebox.gd` checks live playback, transport, automatic advance and spectrum data. Use `godot --script tests/relics.gd` to inspect storage, relics and reward screens. The suite injects Godot controller events. Check the controller mapping on physical hardware as part of a platform playtest.
 
 The included art and music are ready to use. The title illustration, sector paintings, landscapes, character portraits, spacecraft, explosion frames and structure sprites are original AI-generated art. For the procedural backdrops, tools/sky.py and tools/worlds.py use Python, NumPy, Pillow and SciPy. The 14 music cues and 35 effects are already rendered. To reproduce them with NumPy, SciPy and FFmpeg, run `python3 tools/score.py`, `python3 tools/frontier.py`, `python3 tools/raids.py` and `python3 tools/effects.py`. Use `python3 tests/audio.py` to decode and check levels and loop boundaries. The earlier single-loop composition remains in tools/soundtrack.py.
 

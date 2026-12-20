@@ -251,6 +251,8 @@ func test_all():
 	test_school(path)
 	test_ships(path)
 	test_music_and_impacts()
+	test_relics(path)
+	test_storage(path)
 	DirAccess.remove_absolute(game.options.path)
 	DirAccess.remove_absolute(path)
 	print(checks-failures," of ",checks," checks passed")
@@ -1534,3 +1536,227 @@ func test_music_and_impacts():
 	vfx.tick(game,1.4)
 	check(vfx.burns.is_empty() and vfx.marks.is_empty() and game.kills==kills,"Cosmetic events expire without extra damage")
 	game.finish(false)
+
+func test_relics(path):
+	var library = Gear.Relics
+	game.gear = Gear.new()
+	var inv = game.gear
+	inv.initial()
+	game.refresh()
+	game.front.hide()
+	game.dock = true
+	game.sector = 0
+	game.options.values = game.options.DEFAULTS.duplicate()
+	game.persist()
+	inv.scrap = 2*library.PRICE
+	check(inv.reproduce(0)==-1 and inv.reproduce(12)==-1,"No purchases before the win")
+	press(KEY_G)
+	mouse(game.workshop.trophies.GROUP.get_center(),true)
+	var page = game.workshop.trophies
+	check(page.active and page.selection==0,"Relics tab")
+	press(KEY_UP)
+	press(KEY_ENTER)
+	check(page.selection==9 and not game.workshop.armed,"Wrap to locked shield recipe")
+	press(KEY_TAB)
+	check(game.workshop.recipe==0 and not page.active,"Foundry tabs cycle")
+	press(KEY_ESCAPE)
+	for i in 10:
+		game.sector = i if i<3 else i-7 if i>=7 else 0
+		if i in range(3,7):
+			game.frontier.pending = i-3
+		elif i>=7:
+			inv.maps[game.sector] = true
+			game.pending_secret = true
+		game.launch()
+		game.finish(true)
+		var address = library.best(inv,i)
+		var part = inv.at(address)
+		check(address>=0 and is_same(part,game.prize) and part.relic==i and part.slot==library.SLOTS[i] and part.model==library.MODELS[i],"Route %d rewards exact named item"%i)
+		check(library.access(inv,i) and inv.protected_item(part) and not inv.salvage(address),"First copy protected %d"%i)
+		check(part.level==(4 if i>=7 else 1) and part.mods.size()==2 and part.tier==3,"Legendary power and bonuses %d"%i)
+		for stage in 3:
+			check(library.value(i,stage)<library.value(i,stage+1),"Relic %d milestone %d raises power"%[i,stage+1])
+	var saved = Gear.new()
+	check(saved.restore(path) and saved.cargo==inv.cargo,"Every relic round trips")
+	check(not library.valid({"relic":2.5}) and not library.valid({"relic":25}),"No fractional or invalid relic IDs")
+	var bad = game.prize.duplicate(true)
+	bad.relic = 3
+	check(not library.valid(bad),"Cannot attach White Keel to a shield")
+	var early = Gear.new()
+	early.initial()
+	early.records = {"ace-story-1":{"wins":2}}
+	check(library.access(early,1) and not library.access(early,2),"Earlier story achievements count on all difficulties")
+	game.dock = true
+	game.selected = library.best(inv,2)
+	press(KEY_J)
+	check(page.active and page.selection==2 and page.earned.count(true)==10,"J inspects the selected relic and its unlocks")
+	var scrap = inv.scrap
+	press(KEY_ENTER)
+	press(KEY_ESCAPE)
+	check(inv.scrap==scrap and not game.workshop.armed and game.workshop.visible,"Rebuild cancellation")
+	press(KEY_ENTER)
+	press(KEY_ENTER)
+	var copy = inv.at(game.selected)
+	check(inv.scrap==scrap-library.PRICE and copy.relic==2 and not inv.protected_item(copy) and copy.level==1,"Purchase duplicate without altering original")
+	press(KEY_J)
+	press(KEY_R)
+	check(not game.workshop.visible and inv.at(game.selected).relic==2 and inv.protected_item(inv.at(game.selected)),"Locate original item by name")
+	for i in 10:
+		var item = inv.at(library.best(inv,i))
+		inv.add_xp(item,99999)
+		check(inv.move_item(inv.locate(item),inv.destination(item)),"Equip relic %d"%i)
+	game.sector = 0
+	game.launch()
+	game.steer(1.0/60,Vector2.LEFT,true)
+	check(game.shots.size()==6 and game.shots.all(func(s):return s.guided),"Crosswind releases six rockets")
+	game.shots.clear()
+	game.arsenal.missiles(game,2)
+	var bomb = game.shots.front()
+	game.shots.clear()
+	var e = game.spawn_enemy("heavy",700,433)
+	game.arsenal.impact(game,bomb,e)
+	check(game.shots.size()==12 and game.shots.all(func(s): return s.fx=="buck"),"Caldera fragments")
+	game.shots.clear()
+	game.support.charge.fill(0.0)
+	game.stats[2] = 100
+	e.hp = 9999
+	for i in 5:
+		game.shoot(e.pos,Vector2.UP*14,1.0)
+		game.update_shots(.016)
+	check(is_equal_approx(game.support.charge[1],.17) and is_equal_approx(game.support.charge[0],.17),"Crown Glass critical counter")
+	game.immune = 0
+	game.shield = 0
+	game.damage(9999)
+	check(game.hull==ceilf(game.stats[5]*.30) and game.immune==2.0 and game.relics.rescued,"White Keel catches first lethal blow")
+	var duplicate = inv.relic(3)
+	inv.equipped[5] = duplicate
+	game.refresh()
+	game.immune = 0
+	game.damage(9999)
+	check(game.hull<=0,"Swapping to a second Keel cannot grant another rescue")
+	game.launch()
+	game.support.command(game,2)
+	game.support.command(game,2)
+	check(game.shots.size()==11,"Switchback shares switch cooldown")
+	game.relics.tick(3.2)
+	game.support.command(game,2)
+	check(game.shots.size()==22,"Switchback rear volley recharges")
+	game.shield = 0
+	game.support.command(game,0)
+	check(game.shield==30,"Firefly volley restores shield")
+	game.pulse_charge = 0
+	game.take_drop({"item":inv.roll(2,0)})
+	check(game.pulse_charge==5,"Far Field pickup recharges pulse")
+	game.shots.clear()
+	for i in 4:
+		game.fire()
+	var arcs = game.shots.filter(func(s):return s.fx=="arc")
+	check(arcs.size()==1 and arcs[0].jumps==5,"Undertow fourth volley arc")
+	for i in 10:
+		game.destroy(game.spawn_enemy("dart"))
+	check(game.chain==10 and game.overdrive==5,"Mantle grants overdrive")
+	game.shots.clear()
+	game.shoot(game.pilot+Vector2(100,0),Vector2.UP,1,true)
+	game.shoot(game.pilot+Vector2(360,0),Vector2.UP,1,true)
+	game.shoot(game.pilot+Vector2(60,0),Vector2.UP,1,false)
+	game.shield = 1
+	game.damage(12)
+	check(game.shots.size()==2 and game.relics.veil==224 and game.relics.discharge>0,"Night Veil removes only nearby hostile rounds")
+	game.finish(false)
+	check(not game.prize,"Defeat gives no relic")
+	while inv.free_slot()>=0:
+		inv.collect(inv.roll())
+	scrap = inv.scrap
+	check(inv.reproduce(1)==-1 and inv.scrap==scrap,"Full hold blocks purchases")
+	game.launch()
+	game.finish(true)
+	check(library.awaiting(inv,0) and saved.restore(path) and library.awaiting(saved,0),"Overflow relic held until a slot opens")
+	game.persist()
+
+func test_storage(path):
+	var gear = Gear.new()
+	gear.initial()
+	game.gear = gear
+	game.refresh()
+	game.front.hide()
+	game.dock = true
+	game.choose_bay(0)
+	var modal = game.storage
+	gear.cargo.fill(null)
+	gear.reserve.fill(null)
+	var saved = gear.equipped[0]
+	gear.builds.assign(gear,0)
+	gear.move_item(32,0)
+	gear.cargo[1] = gear.relic(2)
+	gear.cargo[2] = gear.roll(1,1)
+	gear.cargo[3] = gear.roll(1,2)
+	gear.cargo[4] = gear.roll(2,1)
+	gear.cargo[4].locked = true
+	gear.cargo[5] = gear.roll(2,0)
+	gear.add_xp(gear.cargo[5],80)
+	gear.reserve[0] = gear.roll(1,0)
+	gear.reserve[1] = gear.roll(2,2)
+	gear.add_xp(gear.reserve[1],300)
+	gear.reserve[1].chip = 1
+	game.persist()
+	var before = FileAccess.get_file_as_string(path)
+	mouse(game.STORAGE.get_center(),true)
+	check(modal.visible and modal.display.size()==8,"Manage both bays")
+	press(KEY_G)
+	check(modal.marked.size()==2 and modal.total()==36 and modal.marked.has(2) and modal.marked.has(40),"Quick selection excludes pins, leveled, legendary, chip and saved parts")
+	press(KEY_DELETE)
+	press(KEY_ESCAPE)
+	check(modal.visible and not modal.confirm and before==FileAccess.get_file_as_string(path),"Cancel without writing")
+	press(KEY_X)
+	press(KEY_TAB)
+	press(KEY_TAB)
+	check(modal.mount==1 and modal.display.size()==3 and modal.marked.is_empty(),"Mount filter")
+	mouse(modal.cell(modal.display.find(3)).get_center(),true,MOUSE_BUTTON_RIGHT)
+	check(modal.marked.has(3),"Mark epic manually")
+	press(KEY_C)
+	press(KEY_G)
+	check(modal.display==[40] and modal.marked.size()==2 and modal.total()==48,"Filter preserves exact selection")
+	press(KEY_DELETE)
+	press(KEY_RIGHT)
+	check(not modal.confirm,"Changing focus cancels confirmation")
+	press(KEY_DELETE)
+	press(KEY_DELETE)
+	check(gear.scrap==48 and not gear.at(3) and not gear.at(40) and is_same(gear.at(0),saved) and modal.display.is_empty(),"Salvage just the two marked parts")
+	var replay = Gear.new()
+	check(replay.restore(path) and replay.scrap==48 and replay.builds.holds(replay.at(0)),"Preserve saved references across cleanup and load")
+	press(KEY_ESCAPE)
+	tap(JOY_BUTTON_LEFT_SHOULDER)
+	tap(JOY_BUTTON_LEFT_SHOULDER)
+	check(modal.visible and not game.workshop.visible,"Controller shortcut from Foundry")
+	tap(JOY_BUTTON_Y)
+	tap(JOY_BUTTON_START)
+	tap(JOY_BUTTON_B)
+	check(modal.marked.size()==1 and not modal.confirm,"Controller previews and cancels")
+	gear.cargo[2].locked = true
+	press(KEY_DELETE)
+	press(KEY_DELETE)
+	check(gear.scrap==48 and gear.at(2) and modal.marked.is_empty(),"Recheck protections before spending")
+	mouse(modal.cell(modal.display.find(41)).get_center(),true)
+	tap(JOY_BUTTON_X)
+	check(not modal.visible and game.bay==1 and game.selected==41,"Inspect across bays")
+	game.choose_bay(0)
+	game.selected = 1
+	mouse(game.RELIC_TAB.get_center(),true)
+	check(game.workshop.visible and game.workshop.trophies.selection==2,"Relic card opens description")
+	press(KEY_ESCAPE)
+	press(KEY_R)
+	for id in [0,1,2,41]:
+		mouse(modal.cell(modal.display.find(id)).get_center(),true,MOUSE_BUTTON_RIGHT)
+	check(modal.marked.is_empty(),"Manual marks respect protections")
+	press(KEY_R)
+	while gear.free_slot()>=0:
+		gear.collect(gear.roll(6,0))
+	var pending = gear.relic(0)
+	gear.collect(pending)
+	press(KEY_R)
+	check(modal.display.size()==64,"All 64 cells reachable")
+	press(KEY_G)
+	press(KEY_DELETE)
+	press(KEY_DELETE)
+	check(gear.locate(pending)>=0 and gear.pending_rewards.is_empty() and gear.at(5).level==2,"Deliver pending relic after full batch")
+	press(KEY_ESCAPE)

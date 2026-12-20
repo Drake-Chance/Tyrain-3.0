@@ -1,6 +1,9 @@
 extends "res://flight.gd"
 
 const Frontend = preload("res://ui/frontend.gd")
+const STORAGE = Rect2(545,109,263,44)
+const RELIC_TAB = Rect2(1242,675,127,26)
+var storage = preload("res://ui/storage.gd").new()
 const SHIP_SELECT = Rect2(46,109,219,44)
 const DIFFICULTY = Rect2(279,109,249,44)
 const SETTINGS = Rect2(591,23,119,43)
@@ -46,6 +49,8 @@ func _ready():
 	workshop.hide()
 	add_child(loadout)
 	loadout.hide()
+	add_child(storage)
+	storage.hide()
 	add_child(controls)
 
 func load_profile(legacy,backup_on_open):
@@ -209,8 +214,7 @@ func bay_tabs():
 			box(r.position.x,r.end.y-3,r.size.x,3,AQUA)
 	button(SORT_BAY,"Sort")
 	button(BULK,"Confirm?" if bulk else "Salvage common",bulk)
-	if not gear.pending_rewards.is_empty():
-		right(808,143,"%d legendary waiting"%gear.pending_rewards.size(),14,ORANGE,true)
+
 
 func check_focus():
 	# A mouse grab can send a focus-out/focus-in pair in the same frame on X11.
@@ -303,6 +307,9 @@ func dispatch_input(event):
 		elif event is InputEventMouseMotion and event.relative!=Vector2.ZERO:
 			point_ship(event.position)
 		return
+	if storage.visible:
+		storage.handle(event)
+		return
 	if loadout.visible:
 		loadout.handle(event)
 		return
@@ -356,6 +363,14 @@ func dispatch_input(event):
 			KEY_L:
 				if dock:
 					mark_item()
+			KEY_R:
+				if dock:
+					storage.open()
+			KEY_J:
+				if dock:
+					toggle_foundry()
+					var item = gear.at(selected)
+					workshop.trophies.enter(workshop,item.get("relic",0) if item else 0)
 			KEY_G:
 				if dock:
 					toggle_foundry()
@@ -457,6 +472,11 @@ func dispatch_input(event):
 		sort_parts()
 	elif BULK.has_point(p):
 		recycle_common()
+	elif STORAGE.has_point(p):
+		storage.open()
+	elif RELIC_TAB.has_point(p) and part and part.has("relic"):
+		toggle_foundry()
+		workshop.trophies.enter(workshop,part.relic)
 	elif MARK.has_point(p):
 		mark_item()
 	elif STORE.has_point(p):
@@ -612,7 +632,10 @@ func draw_details():
 		category = gear.PATTERNS[item.model]
 	elif item.slot==1:
 		category = gear.PAYLOADS[item.model]
-	label(956,537,gear.RARITY[item.tier]+"   /   "+category,16,DIM)
+	if item.has("relic"):
+		label(956,537,"Relic   /   "+gear.NAMES[item.slot][item.model],16,Gear.Relics.HUE)
+	else:
+		label(956,537,gear.RARITY[item.tier]+"   /   "+category,16,DIM)
 	button(MARK,"Pin" if not gear.protected_item(item) else "Unpin",gear.protected_item(item))
 	button(STORE,"Move",false,gear.mounted(selected))
 	right(1366,504,"LEVEL %d"%item.level,15,ICE,true)
@@ -636,8 +659,13 @@ func draw_details():
 		row += 1
 	if item.tier==3:
 		label(872,679,gear.PERKS[item.slot],15,ORANGE,true)
-	if item.slot in [0,1]:
-		right(1363,692,gear.pattern(item),15,AQUA,true)
+	if item.has("relic"):
+		var relic = item.relic
+		label(872,696,Gear.Relics.HOOKS[relic]+"   /   "+Gear.Relics.detail(relic,gear.rank(item)),14,Gear.Relics.HUE,true)
+		frame(RELIC_TAB,Color("213954") if RELIC_TAB.has_point(get_local_mouse_position()) else INK,LINE)
+		middle(1306,694,"Relics    [J]" if not controls.pad else "Foundry / Relics",13,AQUA,true)
+	elif item.slot in [0,1]:
+		right(1363,698,gear.pattern(item),15,AQUA,true)
 	if gear.mounted(selected):
 		if item.slot==8:
 			label(1121,607,"Wing command    ["+("Z" if selected==Gear.SUPPORT else "X")+"]",16,GREEN)
@@ -682,8 +710,9 @@ func hangar():
 	right(235,138,"[P]" if not controls.pad else "RB",16,hue,true)
 	chevron(Vector2(249,131),hue,.76)
 	button(DIFFICULTY,Challenge.NAMES[difficulty]+("    [H]" if not flying and not controls.pad else ""),false,flying)
-	if gear.pending_rewards.is_empty():
-		right(808,143,"EQUIPMENT   %d / 11"%(11-gear.equipped.count(null)-gear.supports.count(null)),14,DIM,true)
+	var count = gear.pending_rewards.size()
+	var title = "Manage storage" if count==0 else "Storage   /   %d waiting"%count
+	button(STORAGE,title+("    [LB×2]" if controls.pad else "    [R]"))
 	bay_tabs()
 	var center = Vector2(427,327)
 	halo(center,237,Color("1f7cbe38"))
@@ -872,6 +901,13 @@ func hud():
 
 func results():
 	box(0,0,1440,900,Color("010813ca"))
+	if prize:
+		var tint = Gear.Relics.HUE
+		frame(Rect2(414,39,612,82),INK,tint)
+		icon(prize,Vector2(474,80),76)
+		caption(535,72,"RELIC RECOVERED     /     "+gear.SLOTS[prize.slot].to_upper(),17,tint)
+		label(534,104,gear.title(prize),25,ICE,true)
+		right(1002,96,"Foundry    /    Relics",17,SILVER)
 	if unlocked_ship>=0:
 		var tone = Hull.COLORS[unlocked_ship]
 		frame(Rect2(406,762,628,76),INK,tone)
@@ -936,7 +972,7 @@ func _draw():
 	if school.report:
 		school.panel(self,true)
 		return
-	if loadout.visible or workshop.visible or (front.visible and front.page!=Frontend.Page.ABORT):
+	if storage.visible or loadout.visible or workshop.visible or (front.visible and front.page!=Frontend.Page.ABORT):
 		return
 	if dock:
 		hangar()

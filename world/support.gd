@@ -97,6 +97,7 @@ func command(game,i):
 		return
 	if i==2:
 		backward = not backward
+		game.relics.switch_mode(game)
 		game.sfx("tick")
 		return
 	if charge[i]<1:
@@ -122,6 +123,7 @@ func command(game,i):
 		2:
 			for n in range(-1,2):
 				game.shoot(origin,ray.rotated(n*.38)*950,power*3.25,false,false,"arc")
+	game.relics.command(game,i)
 	game.sfx("charge")
 	game.burst(origin,COLOR[gear.model],16)
 

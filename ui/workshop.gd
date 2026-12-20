@@ -6,6 +6,7 @@ const BACK = Rect2(74,789,229,54)
 const TEST = Rect2(664,775,244,68)
 const BUILD = Rect2(926,775,441,68)
 const QUALITY = Rect2(679,616,208,70)
+var trophies = preload("res://ui/trophies.gd").new()
 var pilot
 var recipe = 3
 var quality = 2
@@ -15,6 +16,7 @@ func _ready():
 	pilot = get_parent()
 
 func open():
+	trophies.active = false
 	armed = false
 	show()
 	queue_redraw()
@@ -40,6 +42,7 @@ func cancel():
 	pilot.sfx("equip")
 
 func select(i):
+	trophies.active = false
 	armed = false
 	if recipe!=i:
 		pilot.sfx("tick")
@@ -74,12 +77,21 @@ func build():
 		hide()
 
 func handle(event):
+	if trophies.active:
+		trophies.handle(self,event)
+		return
+	if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and event.pressed and trophies.GROUP.has_point(event.position):
+		trophies.enter(self,0)
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
 			KEY_ESCAPE,KEY_G:
 				cancel()
 			KEY_TAB:
-				select(9 if recipe<9 else 0)
+				if recipe<9:
+					select(9)
+				else:
+					trophies.enter(self,0)
 			KEY_UP,KEY_W:
 				select(posmod(recipe-1,Gear.RECIPES.size()))
 			KEY_DOWN,KEY_S:
@@ -121,7 +133,11 @@ func _draw():
 	right(1367,109,"%d   SCRAP"%pilot.gear.scrap,22,ORANGE,true)
 	line(75,140,1367,140,STEEL)
 	for page in 2:
-		button(GROUPS[page],["Weapons","Support gear"][page],(recipe>=9)==(page==1))
+		button(GROUPS[page],["Weapons","Support gear"][page],not trophies.active and (recipe>=9)==(page==1))
+	button(trophies.GROUP,"Relics",trophies.active)
+	if trophies.active:
+		trophies.draw(self)
+		return
 	if recipe>=9:
 		caption(76,606,"FLIGHT COMMANDS",18,ORANGE)
 		label(75,649,"Z  /  X     Discharge left or right wing",18,ICE,true)

@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Loadouts = preload("res://world/loadouts.gd")
+const Relics = preload("res://world/relics.gd")
 const Hull = preload("res://world/airframes.gd")
 var builds = Loadouts.new()
 var airframe = 0
@@ -96,7 +97,26 @@ func initial():
 	for i in kinds.size():
 		cargo[i] = roll(kinds[i], [2,1,0,3,1,2,0,1,0,1,2,0,1,1][i], 1 if i < 8 else 2)
 
+func relic(i):
+	var part = roll(Relics.SLOTS[i],3,Relics.MODELS[i])
+	part.relic = i
+	# Protect the first copy even if it ends up in the delivery queue.
+	if Relics.best(self,i)<0 and not Relics.awaiting(self,i):
+		part.locked = true
+	return part
+
+func reproduce(i):
+	var address = free_slot()
+	if address<0 or scrap<Relics.PRICE or not Relics.access(self,i):
+		return -1
+	var item = relic(i)
+	put(address,item)
+	scrap -= Relics.PRICE
+	return address
+
 func title(item):
+	if item.has("relic"):
+		return Relics.NAMES[item.relic]
 	return NAMES[item.slot][item.model]
 
 func need(item):
@@ -391,6 +411,10 @@ func restore(path):
 			return false
 		if item.base<1 or item.xp<0 or item.get("locked",false) is not bool:
 			return false
+		if not Relics.valid(item):
+			return false
+		if item.has("relic"):
+			item.relic = int(item.relic)
 		if item.has("chip"):
 			if typeof(item.chip) not in [TYPE_INT,TYPE_FLOAT] or item.chip!=int(item.chip) or int(item.chip) not in range(4) or item.level<4:
 				return false

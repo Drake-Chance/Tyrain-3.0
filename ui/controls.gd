@@ -60,7 +60,7 @@ func firing():
 func toggle_guide():
 	guide = not guide
 	if guide:
-		section = 2 if game.workshop.visible or game.loadout.visible else 1 if game.dock and not game.front.visible and not game.school.active else 0
+		section = 2 if game.storage.visible or game.workshop.visible or game.loadout.visible else 1 if game.dock and not game.front.visible and not game.school.active else 0
 	game.release_controls()
 	game.sfx("equip")
 	queue_redraw()
@@ -196,6 +196,12 @@ func button_press(index,down):
 			JOY_BUTTON_RIGHT_STICK:KEY_V,JOY_BUTTON_LEFT_SHOULDER:KEY_Z,JOY_BUTTON_RIGHT_SHOULDER:KEY_X}.get(index,0))
 	elif game.school.active or game.school.report:
 		send({JOY_BUTTON_A:KEY_ENTER,JOY_BUTTON_START:KEY_ENTER,JOY_BUTTON_B:KEY_ESCAPE}.get(index,0))
+	elif game.storage.visible:
+		send({JOY_BUTTON_A:KEY_ENTER,JOY_BUTTON_B:KEY_ESCAPE,JOY_BUTTON_X:KEY_E,
+			JOY_BUTTON_Y:KEY_G,JOY_BUTTON_START:KEY_DELETE,JOY_BUTTON_LEFT_SHOULDER:KEY_TAB,
+			JOY_BUTTON_RIGHT_SHOULDER:KEY_C,LT:KEY_X}.get(index,0))
+	elif game.workshop.visible and index==JOY_BUTTON_LEFT_SHOULDER:
+		game.storage.open()
 	elif game.workshop.visible or game.loadout.visible:
 		send({JOY_BUTTON_A:KEY_ENTER,JOY_BUTTON_B:KEY_ESCAPE,JOY_BUTTON_X:KEY_R,
 			JOY_BUTTON_Y:KEY_TAB,JOY_BUTTON_RIGHT_STICK:KEY_DELETE}.get(index,0))

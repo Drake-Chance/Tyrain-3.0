@@ -98,6 +98,7 @@ func meter(x,y,w,f,c,h=5):
 
 const PARTS = preload("res://assets/parts.png")
 const SUPPORT_ART = preload("res://assets/auxiliary.png")
+const TROPHIES = [preload("res://assets/relics.png"),preload("res://assets/rare.png")]
 const WEAPONS = preload("res://assets/weapons.png")
 
 func icon(item,center,size,_tint=Color.WHITE):
@@ -105,6 +106,11 @@ func icon(item,center,size,_tint=Color.WHITE):
 	var atlas = SUPPORT_ART if item.slot>=8 else WEAPONS if guns else PARTS
 	var columns = 3 if guns or item.slot>=8 else 4
 	var index = (item.slot-8)*3+item.model if item.slot>=8 else item.model if guns else item.slot
+	if item.has("relic"):
+		var group = int(item.relic>=6)
+		atlas = TROPHIES[group]
+		columns = 3-group
+		index = item.relic-6*group
 	var unit = Vector2(atlas.get_size())/Vector2(columns,2)
 	var origin = Vector2(index%columns,floori(float(index)/columns))*unit
 	var dest = Rect2(center-Vector2.ONE*size*.5,Vector2.ONE*size)

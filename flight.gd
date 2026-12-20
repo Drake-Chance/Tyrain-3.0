@@ -9,6 +9,8 @@ const Challenge = preload("res://world/difficulty.gd")
 var fleet = preload("res://world/fleet.gd").new()
 var difficulty:
 	get: return clampi(options.values.difficulty,0,3)
+var relics = preload("res://world/relics.gd").new()
+var prize = null
 var special = preload("res://world/special.gd").new()
 var support = preload("res://world/support.gd").new()
 var arsenal = preload("res://world/arsenal.gd").new()
@@ -246,6 +248,7 @@ func steer(dt, keys, boost):
 		burst_time = .12
 		immune = maxf(.35,immune)
 		velocity = direction*1740
+		relics.dash(self)
 		burst(pilot,AQUA)
 		sfx("dash")
 	if following:
@@ -309,6 +312,8 @@ func launch():
 	pilot = Vector2(720,735)
 	fleet.reset()
 	impacts.reset()
+	relics.reset()
+	prize = null
 	special.reset()
 	arsenal.volley = 0
 	arsenal.salvos = 0
@@ -336,14 +341,17 @@ func finish(success):
 	victory = success
 	if victory:
 		score += 5000 + roundi(2000.0*hull/stats[5])
+		if not drill.active and not school.active:
+			var source = 7+sector if secret else 3+frontier.active if frontier.active>=0 else sector
+			prize = gear.relic(source)
+			if secret:
+				gear.add_xp(prize,260)
+			gear.collect(prize)
+			loot_count += 1
 	if secret and victory:
-		var reward = gear.roll(Field.PAYOUT[sector],3,sector)
-		gear.add_xp(reward,260)
-		gear.collect(reward)
-		loot_count += 1
 		gear.scrap += 120
 		bank_chip((sector+2)%4)
-		debrief = "Legendary %s  +  120 scrap"%gear.title(reward)
+		debrief = "Legendary %s  +  120 scrap"%gear.title(prize)
 	elif secret:
 		debrief = "Targets destroyed    %d / %d"%[mini(field.progress,Field.QUOTA[sector]),Field.QUOTA[sector]]
 	elif field.discovered:
@@ -515,6 +523,9 @@ func damage(amount,normal=Vector2.UP):
 	shield = maxf(0,shield-amount)
 	var key = "shield" if shield>0 else "fracture" if absorbed else "hit"
 	impacts.react(normal,key)
+	if key=="fracture":
+		relics.fracture(self)
+	relics.rescue(self)
 	burst(pilot,AQUA if shield>0 else RED)
 	sfx(key)
 
@@ -530,6 +541,7 @@ func take_drop(drop):
 		sfx("up")
 		return
 	var item = drop.item
+	relics.pickup(self)
 	loot_count += 1
 	var waiting = gear.pending_rewards.size()
 	if not gear.collect(item):
@@ -560,6 +572,7 @@ func destroy(e):
 		sfx("blast")
 		return
 	chain += 1
+	relics.chain(self)
 	chain_window = 5.0
 	longest_chain = maxi(longest_chain,chain)
 	if story.active:
@@ -843,6 +856,8 @@ func update_shots(dt):
 					burst(b.pos,AQUA,4)
 					impacts.impact(b.pos,b.v,b.crit)
 					sfx("ping" if b.crit else "impact")
+					if b.crit:
+						relics.critical(self)
 					if b.crit and options.values.damage_numbers:
 						popup(b.pos,"%d!"%roundi(b.damage),GREEN)
 					shots.erase(b)
@@ -882,6 +897,7 @@ func step(dt):
 		fleet.finale(self,dt)
 		return
 	elapsed += dt
+	relics.tick(dt)
 	leg_time += dt
 	dash -= dt
 	burst_time -= dt
@@ -1016,6 +1032,7 @@ func battlefield():
 	arsenal.draw(self)
 	support.draw(self)
 	special.draw(self)
+	relics.draw(self)
 	for b in shots:
 		round_art(b,options.values.reduced_motion,options.values.low_flash)
 	for s in sparks:
