@@ -66,6 +66,7 @@ var spores = 0
 var record = 0
 var records = {}
 var maps = [false,false,false]
+var vaults = [false,false,false]
 var badges = [0,0,0]
 var pending_rewards = []
 
@@ -135,7 +136,16 @@ func hybrid(index):
 	add_xp(part,260)
 	return part
 
+func specimen(index,difficulty):
+	var part = graft(Affix.SLOTS[index])
+	part.vault = index
+	part.affix = Affix.TRAITS[index]
+	part.level = 5+difficulty
+	return part
+
 func title(item):
+	if item.has("vault"):
+		return Affix.SPECIMENS[item.vault]
 	if item.has("signature"):
 		return Signature.NAMES[item.signature]
 	if Bio.alien(item) and item.has("relic"):
@@ -383,7 +393,7 @@ func save_game(path):
 	var file = FileAccess.open(path + ".new", FileAccess.WRITE)
 	if not file:
 		return false
-	file.store_string(JSON.stringify({"version":7, "cores":cores, "core":core, "airframe":airframe, "loadouts":builds.encode(self), "gear":equipped, "supports":supports, "reserve":reserve, "cargo":cargo, "scrap":scrap, "spores":spores, "record":record,"records":records,"maps":maps,"badges":badges,"pending":pending_rewards}))
+	file.store_string(JSON.stringify({"version":7, "cores":cores, "core":core, "airframe":airframe, "loadouts":builds.encode(self), "gear":equipped, "supports":supports, "reserve":reserve, "cargo":cargo, "scrap":scrap, "spores":spores, "record":record,"records":records,"maps":maps,"vaults":vaults,"badges":badges,"pending":pending_rewards}))
 	file.flush()
 	if file.get_error() != OK:
 		return false
@@ -482,8 +492,10 @@ func restore(path):
 	spores = int(data.get("spores",0))
 	record = int(data.get("record",0))
 	var discoveries = data.get("maps",[])
+	var gates = data.get("vaults",[])
 	for i in 3:
 		maps[i] = discoveries is Array and discoveries.size()>i and discoveries[i] is bool and discoveries[i]
+		vaults[i] = maps[i] and gates is Array and gates.size()>i and gates[i] is bool and gates[i]
 	var medals = data.get("badges",[])
 	for i in 3:
 		badges[i] = 0

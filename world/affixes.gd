@@ -1,8 +1,11 @@
 extends RefCounted
 
-# Only epic field drops carry these traits. Keep per-flight counters here so
+# Epic field drops and three fixed vault specimens carry these traits. Keep counters here so
 # switching to a second copy cannot renew the single-use rescue.
 enum { LUNGE, ANCHOR, SLIPSTREAM, WILDFIRE, SALVO, SCAVENGER, REPRIEVE, CULL }
+const SPECIMENS = ["Tideglass","Caldera","Afterimage"]
+const SLOTS = [2,1,6]
+const TRAITS = [SLIPSTREAM,SALVO,REPRIEVE]
 const NAMES = ["Lunge","Anchor","Slipstream","Wildfire","Salvo","Scavenger","Reprieve","Cull"]
 const COLORS = [Color("ff715c"),Color("62e5ff"),Color("88efad"),Color("ffae49"),Color("f585e8"),Color("7cffdf"),Color("ffdc88"),Color("b294ff")]
 const PATHS = [
@@ -25,6 +28,15 @@ var color = Color.WHITE
 var near = false
 
 static func valid(item):
+	if item.has("vault"):
+		var index = item.vault
+		if typeof(index) not in [TYPE_INT,TYPE_FLOAT] or index!=int(index) or int(index) not in range(3):
+			return false
+		item.vault = int(index)
+		if not item.get("living",false) or item.has("relic") or item.has("signature") or item.slot!=SLOTS[item.vault] or typeof(item.get("affix")) not in [TYPE_INT,TYPE_FLOAT] or item.affix!=TRAITS[item.vault]:
+			return false
+		item.affix = int(item.affix)
+		return true
 	if not item.has("affix"):
 		return true
 	var value = item.affix
@@ -134,6 +146,11 @@ func hit(game):
 	if active[REPRIEVE] and not spent and game.hull<=game.stats[5]*.30:
 		spent = true
 		game.hull = minf(game.stats[5],game.hull+28+12*active[REPRIEVE])
+		var jets = game.gear.equipped[6]
+		if jets and jets.has("vault"):
+			for i in 8:
+				var ray = Vector2.from_angle(TAU*i/8)
+				game.biology.mine(game,game.pilot+ray*43,ray,grade(jets))
 		spark(game,REPRIEVE)
 
 func down(game,e):
@@ -149,9 +166,12 @@ func down(game,e):
 func dash(game):
 	if active[SALVO] and game.gear.equipped[1] and game.nearest(game.pilot):
 		var count = active[SALVO]+1
+		var caldera = game.gear.equipped[1].has("vault")
 		for i in count:
 			var angle = (i-(count-1)*.5)*.42
-			game.shoot(game.pilot,Vector2.UP.rotated(angle)*780,game.stats[1]*.76,false,true,"rocket",game.Logbook.MISSILES)
+			game.shoot(game.pilot,Vector2.UP.rotated(angle)*780,game.stats[1]*.76,false,true,"bomb" if caldera else "rocket",game.Logbook.MISSILES)
+			if caldera:
+				game.shots.back().brood = true
 		spark(game,SALVO)
 
 func collect(game):

@@ -270,6 +270,7 @@ func test_all():
 	test_inspection(path)
 	test_affixes(path)
 	test_charged()
+	test_vault(path)
 	DirAccess.remove_absolute(game.options.path)
 	DirAccess.remove_absolute(path)
 	print(checks-failures," of ",checks," checks passed")
@@ -3249,3 +3250,122 @@ func test_charged():
 	check(charge.paid==3 and game.drill.damage>0,"Full discharge in the range")
 	game.drill.stop(game)
 	game.workshop.hide()
+
+func test_vault(path):
+	game.gear = Gear.new()
+	var inv = game.gear
+	inv.initial()
+	game.refresh()
+	game.set_option("difficulty",1)
+	var vault = game.vault
+	var f = game.front
+	var saved = Gear.new()
+	var field = game.field
+	game.dock = true
+	f.open(game.Frontend.Page.ROUTES)
+	press(KEY_TAB)
+	mouse(f.VAULTS.get_center(),true)
+	press(KEY_ENTER)
+	press(KEY_I)
+	check(f.visible and f.vault_page and not game.flying,"Closed vault rejects refit and launch")
+	tap(JOY_BUTTON_RIGHT_STICK)
+	check(f.secret_page and not f.vault_page,"Controller returns to secret missions")
+	for n in 3:
+		inv.maps[n] = true
+		press(KEY_1+n)
+		press(KEY_ENTER)
+		check(game.flying and game.secret and vault.active<0,"Start secret search")
+		for plane in field.planes:
+			for site in plane.sites:
+				if site.objective:
+					field.strike(game,site,1800)
+					if field.progress<6:
+						check(vault.life==0.0,"No ring before all six")
+		check(field.progress==6 and field.cleared and vault.life>0,"Final marked site exposes ring")
+		var point = vault.gate
+		game.pilot = Vector2(712,790)
+		vault.claim(game,10.1)
+		check(not inv.vaults[n],"Uncollected key can expire")
+		vault.reveal(game,point)
+		game.pilot = vault.gate
+		vault.claim(game,.01)
+		check(vault.found and vault.life==0 and saved.restore(path) and saved.vaults[n],"Key saved on contact")
+		game.finish(false)
+		check("Vault unlocked" in game.debrief and inv.vaults[n],"Discovery survives failure")
+		press(KEY_TAB)
+		if n==1:
+			tap(JOY_BUTTON_RIGHT_STICK)
+		else:
+			press(KEY_V)
+		check(f.vault_page and f.selection==n,"Vault page selects this sector")
+		press(KEY_I)
+		check(vault.pending==n and game.dock,"Refit for guardian")
+		if n==0:
+			game.drill.begin(game,0,1)
+			check(vault.active<0 and vault.pending==0,"Trial preserves pending vault")
+			game.drill.stop(game)
+			game.workshop.hide()
+			mouse(Vector2(640,846),true)
+			check(f.vault_page,"Click vault bar")
+		press(KEY_ENTER)
+		check(game.flying and vault.active==n and game.enemies.size()==3,"Start guardian")
+		check(field.planes.is_empty() and not game.command.enabled and not game.secret,"Arena has no sector spawns")
+		check(game.record_id()=="vault-"+str(n) and game.recorder.session.name==vault.NAMES[n],"Vault has own record")
+		var core = vault.core
+		for tick in 150:
+			game.step(1.0/60)
+		check(vault.seals.size()==2 and core.hp==core.max and not is_same(game.nearest(core.pos),core),"Guided weapons prefer exposed seals")
+		game.shots.clear()
+		vault.pattern(game)
+		check([game.shots,vault.vents,game.beams][n].size()>=2,"Guardian patterns")
+		for stage in 2:
+			var hp = core.hp
+			for part in vault.seals.duplicate():
+				game.strike(core,999999)
+				check(core.hp==hp,"One seal is enough to stop lethal damage")
+				game.strike(part,999999)
+			game.strike(core,999999)
+			game.step(1.0/60)
+			if stage==0:
+				check(vault.phase==1 and core.hp==core.max*.5 and vault.seals.size()==2,"Phase cannot be skipped with a critical")
+		for tick in 90:
+			if game.flying:
+				game.step(1.0/60)
+		check(game.victory and vault.broken==4 and game.outcome=="Guardian defeated","Vault victory")
+		var part = game.prize
+		check(part.vault==n and inv.title(part)==inv.Affix.SPECIMENS[n] and part.locked and part.level==6,"Pinned named specimen")
+		check(saved.restore(path) and saved.records[game.record_id()].wins==1 and saved.cargo.any(func(item): return item and item.get("vault",-1)==n and item.affix==inv.Affix.TRAITS[n]),"Save and restore fixed trait")
+		var wrong = part.duplicate(true)
+		wrong.affix = (part.affix+1)%8
+		check(not inv.Affix.valid(wrong),"Specimen rejects forged trait")
+		press(KEY_ENTER)
+		check(f.visible and f.vault_page and f.selection==n,"Debrief returns to the vault")
+		press(KEY_TAB)
+	press(KEY_V)
+	press(KEY_ENTER)
+	game.elapsed = vault.LIMIT
+	game.step(.01)
+	check(game.outcome=="Vault sealed" and game.prize==null,"No reward on timeout")
+	press(KEY_ENTER)
+	press(KEY_TAB)
+	press(KEY_TAB)
+	press(KEY_ENTER)
+	check(vault.active<0 and vault.seals.is_empty() and vault.vents.is_empty() and not game.secret and not vault.found,"Clean next sector")
+	for i in 3:
+		inv.equipped[inv.Affix.SLOTS[i]] = inv.specimen(i,3)
+	game.refresh()
+	game.hull = 13
+	game.overdrive = 1
+	for i in 3:
+		game.biology.critical(game)
+	check(game.hull==17,"Tideglass repairs after three overdrive criticals")
+	var target = game.spawn_enemy("heavy")
+	target.pos = Vector2(720,330)
+	game.traits.dash(game)
+	check(game.shots.size()==4 and game.shots.all(func(b): return b.fx=="bomb" and b.brood),"Caldera fires four living bombs at grade three")
+	game.arsenal.impact(game,game.shots[0],target)
+	check(game.shots.filter(func(b): return b.fx=="spine").size()==6,"Six spines per impact")
+	game.traits.hit(game)
+	game.traits.hit(game)
+	check(game.traits.spent and game.shots.filter(func(b): return b.fx=="spore").size()==8,"Afterimage rescue casts one ring")
+	game.finish(false)

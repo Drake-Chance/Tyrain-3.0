@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 27
+# Tyrain 3.0 · Windows Playtest 28
 
 [Download the latest Windows x64 build](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip) · [Previous builds](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
@@ -15,6 +15,20 @@ Start in the Kestrel and unlock three more ships in a single-player scrolling sh
 | 1 · The Rift | Orbital stations, a jungle river delta and crossing squadrons | Warden fires sweeping fans |
 | 2 · Ember Fault | Volcanic canyons, a geothermal foundry and diving wings | Furnace splits its fire around you |
 | 3 · Neon Reach | Neon rooftops, flooded streets and rail batteries | Archon launches rotating rings |
+
+## Three vaults hidden in secret missions
+
+Destroy **all six marked targets** in a single secret mission. Fly through the gold ring before it fades. It stays open for up to ten seconds. The discovery saves as soon as you touch it, even if the ship goes down.
+
+Return to **Fly mission**, then **Tab** for Secret missions and **V** for Vaults. On a controller, use the right shoulder and then press the right stick. Break both seals, hit the guardian, and break its new seals at half health. You have 90 seconds.
+
+| Vault | Threat | Guaranteed living gear |
+| --- | --- | --- |
+| Undertemple | Slip through gaps in the tide of shards. | **Tideglass** combines Hunt eye and Slipstream. Grazing four rounds triggers overdrive, doubling the rate of critical-hit repairs. |
+| Iron Hollow | Leave the orange circles before the rings close. | **Caldera** combines Egg sac and Salvo. Dash to launch missiles that scatter spines on impact. |
+| Amethyst Choir | Move clear of the Oracle’s laser sights. | **Afterimage** combines Molt jets and Reprieve. The once-per-flight emergency repair also casts a ring of eight explosive spores. |
+
+A clear earns 250 scrap across the four seals and the guardian. Every specimen comes pinned at level 5, 6, 7 or 8 depending on difficulty. Find the matching lights on the fitted part. The ordinary secret mission quota and reward still apply if you skip the ring.
 
 ## A charged attack for each gun
 
@@ -34,7 +48,7 @@ New **purple parts dropped in combat** each roll a trait. Clear a commander squa
 * **Salvo** adds guided rockets when you dash with a launcher fitted. **Cull** boosts missile damage against enemies at 35% health or less.
 * **Scavenger** recharges the wings when you collect equipment. **Reprieve** repairs the hull once per flight when it falls to 30% or below. Refitting cannot reset it.
 
-Existing equipment keeps its original attributes. New traits come from drops, including caches in secret missions. Legendary perks, named weapons and living technology keep their own effects.
+Existing equipment keeps its original attributes. Find epic traits on combat drops, in secret mission caches and on the three living vault specimens. Legendary perks, named weapons and living technology keep their own effects.
 
 ## Inspect your ship in 3D
 

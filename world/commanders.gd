@@ -36,13 +36,13 @@ static func payout(level):
 	return level*150
 
 func enabled_for(game):
-	return game.difficulty>0 and not game.school.active and not game.drill.active and not game.hive.active and not game.secret and game.siege.active<0 and game.frontier.active<0
+	return game.difficulty>0 and not game.school.active and not game.drill.active and not game.hive.active and not game.secret and game.vault.active<0 and game.siege.active<0 and game.frontier.active<0
 
 func begin(game):
 	if game.drill.active:
 		rank = 0
 	else:
-		rank = pending if not game.school.active and not game.secret and not game.hive.active and not game.story.active and game.siege.active<0 and game.frontier.active<0 else 0
+		rank = pending if not game.school.active and not game.secret and not game.hive.active and not game.story.active and game.vault.active<0 and game.siege.active<0 and game.frontier.active<0 else 0
 		pending = 0
 	enabled = enabled_for(game) or rank>0
 	defeated = 0

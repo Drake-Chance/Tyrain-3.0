@@ -31,7 +31,7 @@ func reset():
 	secured = 0
 
 func deploy(game):
-	if game.secret or game.story.active or game.siege.active>=0 or game.hive.active or game.frontier.active>=0 or game.school.active or game.drill.active:
+	if game.vault.active>=0 or game.secret or game.story.active or game.siege.active>=0 or game.hive.active or game.frontier.active>=0 or game.school.active or game.drill.active:
 		return
 	zone = game.sector
 	Textures.request([ART])

@@ -173,6 +173,8 @@ func strike(game,target,damage,channel=0):
 			cleared = true
 			radio("Targets down    /    Survive to extraction")
 			game.sfx("up")
+		if progress==6 and not game.gear.vaults[sector]:
+			game.vault.reveal(game,target.pos)
 	if target.kind=="cache":
 		game.drops.append({"pos":target.pos,"item":game.gear.Affix.mark(game.gear.roll(-1,2 if covert else 1))})
 	elif target.kind=="relay" and not covert:

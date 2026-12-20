@@ -99,6 +99,8 @@ static func apply(result,parts,core=-1):
 	result[2] = mini(100,result[2])
 
 static func describe(item):
+	if item.has("vault"):
+		return ["Overdrive doubles Hunt eye repair rate.","Dash missiles burst into six spines each.","Reprieve sheds eight explosive spores."][item.vault]
 	if alien(item):
 		return EFFECT[item.slot]
 	var series = family(item)
@@ -139,7 +141,8 @@ func critical(game):
 	var rank = grade(game.gear.equipped[2])
 	if rank:
 		critical_hits += 1
-		if critical_hits%6==0 and game.hive.corrosion<=0:
+		var interval = 3 if game.gear.equipped[2].has("vault") and game.overdrive>0 else 6
+		if critical_hits%interval==0 and game.hive.corrosion<=0:
 			game.hull = minf(game.stats[5],game.hull+rank+1)
 
 func fracture(game):

@@ -12,6 +12,8 @@ var frontier = preload("res://world/frontier.gd").new()
 const Challenge = preload("res://world/difficulty.gd")
 const Siege = preload("res://world/siege.gd")
 var siege = Siege.new()
+const Vault = preload("res://world/vault.gd")
+var vault = Vault.new()
 const Hive = preload("res://world/hive.gd")
 var hive = Hive.new()
 const Commanders = preload("res://world/commanders.gd")
@@ -219,6 +221,8 @@ func set_music():
 			track = music.FRONTIER+frontier.active
 		if hive.active:
 			track = music.HIVE+int(hive.chamber==4)
+		if vault.active>=0:
+			track = [music.HIVE,4,music.HIVE+1][vault.active]
 		if secret:
 			track = music.RAIDS+sector
 		if story.operation!="":
@@ -296,6 +300,8 @@ func steer(dt, movement, boost):
 	bank = move_toward(bank,target,dt*(9.8 if target*bank<0 else 6.9))
 
 func record_id():
+	if vault.active>=0:
+		return Challenge.record("vault-"+str(vault.active),difficulty)
 	if command.rank:
 		return Challenge.record(Commanders.record(sector,command.rank),difficulty)
 	if hive.active:
@@ -307,6 +313,7 @@ func record_id():
 	return Challenge.record(("story-" if story.active else "secret-" if secret else "")+str(sector),difficulty)
 
 func launch():
+	vault.begin(self)
 	hive.begin(self)
 	siege.begin(self)
 	frontier.begin(self)
@@ -365,7 +372,9 @@ func launch():
 	support.begin(self)
 	for group in [enemies,shots,sparks,drops,beams,banners,fragments,arsenal.traces]:
 		group.clear()
-	if hive.active:
+	if vault.active>=0:
+		vault.setup(self)
+	elif hive.active:
 		hive.enter(self,0)
 	elif siege.active>=0:
 		siege.setup(self)
@@ -408,7 +417,10 @@ func finish(success):
 			if not hive.active:
 				recover_spores([1,1,2,3][difficulty]+int(secret))
 			var source = 7+sector if secret else 3+frontier.active if frontier.active>=0 else sector
-			prize = hive.prize(self) if hive.active else gear.hybrid(siege.active) if siege.active>=0 else gear.relic(source)
+			if vault.active>=0:
+				prize = gear.specimen(vault.active,difficulty)
+			else:
+				prize = hive.prize(self) if hive.active else gear.hybrid(siege.active) if siege.active>=0 else gear.relic(source)
 			if secret:
 				gear.add_xp(prize,260)
 			recorder.collect(gear,prize,gear.collect(prize))
@@ -426,6 +438,10 @@ func finish(success):
 		debrief = "Cores    /    "+"   +   ".join(names)+"     •     Builds"
 	elif field.broken>0:
 		debrief = "%d ground targets destroyed    /    +%d scrap"%[field.broken,field.broken*10]
+	if vault.found:
+		debrief = "Vault unlocked    /    "+Vault.NAMES[sector]+"    /    Open Secret missions"
+	if vault.active>=0:
+		debrief = vault.summary(self,success)
 	if story.active and victory:
 		story.on_victory(self)
 	if frontier.active>=0:
@@ -471,6 +487,8 @@ func finish(success):
 		outcome = "Chapter cleared" if sector<2 else "Campaign complete"
 	if secret:
 		outcome = "Mission complete" if success else "Objective missed" if hull>0 else "Ship disabled"
+	if vault.active>=0:
+		outcome = "Guardian defeated" if success else "Vault sealed" if hull>0 else "Ship disabled"
 	if hive.active:
 		hive.settle(self)
 	recorder.finish(self)
@@ -673,6 +691,9 @@ func explode(pos,radius,site=null,chain_blast=false):
 func destroy(e):
 	enemies.erase(e)
 	kills += 1
+	if e.has("vault"):
+		vault.defeated(self,e)
+		return
 	if e.has("deck"):
 		siege.defeated(self,e)
 		return
@@ -746,7 +767,7 @@ func nearest(p):
 	var target = null
 	var best = INF
 	for e in enemies:
-		if e.pos.y<76 or e.pos.y>854 or e.hp<=0 or (hive.eyes and is_same(e,hive.heart)):
+		if e.pos.y<76 or e.pos.y>854 or e.hp<=0 or (hive.eyes and is_same(e,hive.heart)) or (vault.seals and is_same(e,vault.core)):
 			continue
 		var d = e.pos.distance_squared_to(p)
 		if d < best:
@@ -844,7 +865,7 @@ func pursuit(e,aim,speed):
 			shoot(e.pos,Vector2.DOWN.rotated(aim+.42*e.side)*234,12,true,false,"seeker")
 
 func move_enemy(e,dt):
-	if e.has("deck") or e.kind in ["officer","auxiliary"]:
+	if e.has("deck") or e.has("vault") or e.kind in ["officer","auxiliary"]:
 		return
 	e.age += dt
 	e.cd -= dt*Challenge.RATE[difficulty]
@@ -934,7 +955,11 @@ func strike(e,amount,channel=Logbook.GUN):
 	if e.hp<=0 or fleet.ending:
 		return
 	amount = traits.damage(self,e,amount,channel)
-	if e.kind=="officer":
+	if e.has("vault"):
+		amount = vault.adjust(e,amount)
+		if amount<=0:
+			return
+	elif e.kind=="officer":
 		amount = command.guard(amount)
 	elif e.kind=="hive":
 		amount = hive.outgoing(amount,channel,e.species)
@@ -1013,8 +1038,8 @@ func update_shots(dt):
 				var pad = 45 if b.fx=="spore" and b.drifting else 6
 				var hit = frontier.hit_train(e,b.pos,pad) if frontier.trains(e) else b.pos.distance_to(e.pos)<e.radius+pad
 				if hit:
-					if frontier.blocked(e,b):
-						burst(b.pos,AQUA,7)
+					if frontier.blocked(e,b) or (vault.seals and is_same(e,vault.core)):
+						burst(b.pos,Vault.TINT[vault.active] if e.has("vault") else AQUA,7)
 						shots.erase(b)
 						contacted = true
 						break
@@ -1106,7 +1131,9 @@ func step(dt):
 	elif drill.active:
 		drill.tick(self,dt)
 	else:
-		if hive.active:
+		if vault.active>=0:
+			vault.tick(self,dt)
+		elif hive.active:
 			hive.tick(self,dt)
 		elif siege.active>=0:
 			siege.tick(self,dt)
@@ -1117,6 +1144,8 @@ func step(dt):
 		story.tick(self,dt)
 		fleet.tick(self,dt)
 		field.tick(self,dt)
+		if secret:
+			vault.claim(self,dt)
 		special.tick(self,dt)
 		if fleet.ending:
 			return
@@ -1151,6 +1180,8 @@ func step(dt):
 		return
 	if hull <= 0:
 		finish(false)
+	elif vault.active>=0:
+		vault.end_step(self)
 	elif hive.active:
 		hive.end_step(self)
 	elif siege.active>=0:
@@ -1169,10 +1200,12 @@ func step(dt):
 				start_wave(wave+1)
 
 func battlefield():
-	if not school.active and not hive.active:
+	if not school.active and not hive.active and vault.active<0:
 		draw_world(sector,elapsed,Vector2(720,450) if options.values.reduced_motion else pilot)
 	if school.active:
 		school.draw(self)
+	elif vault.active>=0:
+		vault.surface(self)
 	elif hive.active:
 		hive.surface(self)
 	elif drill.active:
@@ -1204,11 +1237,13 @@ func battlefield():
 			draw_set_transform(d.pos)
 			poly([7,-16,-10,3,-2,3,-6,16,11,-4,2,-4],c)
 			draw_set_transform(Vector2.ZERO)
+	if secret and vault.life>0:
+		vault.portal(self)
 	for beam in beams:
 		beam_art(beam)
 	fleet.links(self)
 	for e in enemies:
-		if e.has("deck") or e.kind in ["officer","auxiliary"]:
+		if e.has("deck") or e.has("vault") or e.kind in ["officer","auxiliary"]:
 			continue
 		if e.kind=="hive":
 			hive.paint(self,e)

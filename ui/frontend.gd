@@ -56,6 +56,8 @@ const Field = preload("res://world/field.gd")
 const LEVEL = Rect2(589,784,228,54)
 const SWITCH = Rect2(270,784,300,54)
 var secret_page = false
+var vault_page = false
+const VAULTS = Rect2(940,71,233,53)
 const Hunt = preload("res://world/siege.gd")
 const HUNTS = Rect2(479,71,235,53)
 const RANK = Rect2(728,71,197,53)
@@ -128,6 +130,7 @@ func open(view, via_hangar=false):
 		Page.ROUTES:
 			selection = pilot.sector
 			secret_page = false
+			vault_page = false
 			hunts = false
 			rank = 0
 		_:
@@ -159,6 +162,7 @@ func difficulty_button():
 	button(LEVEL,pilot.Challenge.NAMES[pilot.difficulty]+("    [Y]" if pilot.controls.pad else "    [H]"))
 
 func overrun():
+	vault_page = false
 	secret_page = false
 	hunts = false
 	rank = (rank+1)%pilot.Commanders.LEVELS.size()
@@ -167,6 +171,7 @@ func overrun():
 	pilot.sfx("equip")
 
 func toggle_hunts():
+	vault_page = false
 	rank = 0
 	hunts = not hunts
 	secret_page = false
@@ -174,7 +179,21 @@ func toggle_hunts():
 		Textures.request([Hunt.ART])
 	pilot.sfx("equip")
 
+func toggle_vaults():
+	if vault_page:
+		toggle_chart()
+		return
+	secret_page = false
+	rank = 0
+	hunts = false
+	vault_page = true
+	if not pilot.gear.vaults[selection] and pilot.gear.vaults.has(true):
+		selection = pilot.gear.vaults.find(true)
+	Textures.request([pilot.Vault.ART,pilot.Vault.DEPTHS])
+	pilot.sfx("equip")
+
 func toggle_chart():
+	vault_page = false
 	rank = 0
 	hunts = false
 	secret_page = not secret_page
@@ -189,6 +208,10 @@ func open_hangar():
 	if page==Page.CHART and not pilot.frontier.unlocked(pilot.gear,selection):
 		pilot.sfx("alarm")
 		return
+	if page==Page.ROUTES and vault_page and not pilot.gear.vaults[selection]:
+		pilot.sfx("alarm")
+		return
+	pilot.vault.pending = selection if page==Page.ROUTES and vault_page else -1
 	pilot.command.pending = rank if page==Page.ROUTES else 0
 	pilot.hive.pending = page==Page.HIVE
 	if pilot.hive.pending:
@@ -235,6 +258,7 @@ func confirm_choice():
 			pilot.hive.pending = false
 			pilot.frontier.pending = -1
 			pilot.siege.pending = -1
+			pilot.vault.pending = -1
 			pilot.command.pending = 0
 			pilot.pending_story = true
 			pilot.pending_secret = false
@@ -242,7 +266,7 @@ func confirm_choice():
 			hide()
 			pilot.launch()
 		Page.ROUTES:
-			if secret_page and not pilot.gear.maps[selection]:
+			if (secret_page and not pilot.gear.maps[selection]) or (vault_page and not pilot.gear.vaults[selection]):
 				pilot.sfx("alarm")
 				return
 			pilot.hive.pending = false
@@ -250,6 +274,7 @@ func confirm_choice():
 			pilot.pending_story = false
 			pilot.command.pending = rank
 			pilot.pending_secret = secret_page
+			pilot.vault.pending = selection if vault_page else -1
 			pilot.siege.pending = selection if hunts else -1
 			pilot.sector = selection
 			hide()
@@ -321,6 +346,8 @@ func menu_input(ev):
 			change_level()
 		elif page==Page.GUIDEBOOK and ev.keycode==KEY_TAB:
 			choose((selection+1)%MANUAL_PAGES.size())
+		elif page==Page.ROUTES and ev.keycode==KEY_V:
+			toggle_vaults()
 		elif page==Page.ROUTES and ev.keycode==KEY_G:
 			overrun()
 		elif page==Page.ROUTES and ev.keycode==KEY_C:
@@ -379,6 +406,8 @@ func menu_input(ev):
 					return
 			if click and LEVEL.has_point(p):
 				change_level()
+			elif page==Page.ROUTES and click and (secret_page or vault_page) and VAULTS.has_point(p):
+				toggle_vaults()
 			elif page==Page.ROUTES and click and RANK.has_point(p):
 				overrun()
 			elif page==Page.ROUTES and click and HUNTS.has_point(p):
@@ -476,8 +505,8 @@ func subpage(title, subtitle):
 	button(BACK,"‹    Back    B" if pilot.controls.pad else "‹    Back    Esc")
 
 func routes():
-	var heading = "Carrier hunts" if hunts else "Secret missions" if secret_page else "Mission select"
-	var subtitle = "Endgame    /    Disable engines, turrets and bridge in 3:30" if hunts else pilot.Challenge.HINT[pilot.difficulty]
+	var heading = "Deep vaults" if vault_page else "Carrier hunts" if hunts else "Secret missions" if secret_page else "Mission select"
+	var subtitle = "Break both seals twice and kill the guardian within 90 seconds" if vault_page else "Endgame    /    Disable engines, turrets and bridge in 3:30" if hunts else pilot.Challenge.HINT[pilot.difficulty]
 	if rank:
 		subtitle = "Rank %d of 5    /    +%d%% fighter hull    /    +%d%% incoming damage    /    Clear bonus   +%d scrap, +%d spores"%[rank,28*rank,roundi(rank*11.5),pilot.command.payout(rank),rank]
 	subpage(heading,"")
@@ -487,7 +516,10 @@ func routes():
 	if rank:
 		right(1366,92,"Down 2 commanders and win for the bonus weapon",16,ORANGE,true)
 		right(1366,117,("Flank fire     /     " if rank>=3 else "")+"+%d%% flagship hull"%(46*rank),15,SILVER)
-	elif not hunts and not secret_page:
+	elif secret_page or vault_page:
+		var vault_label = "Secret missions" if vault_page else "Vaults    %d / 3"%pilot.gear.vaults.count(true)
+		button(VAULTS,vault_label+("   [RS]" if pilot.controls.pad else "   [V]"),vault_page)
+	elif not hunts:
 		right(1366,105,["No commanders","One commander in wave 4","Commanders in waves 4 and 6","Commanders in waves 1, 4 and 6"][pilot.difficulty],16,ICE,true)
 	var hotkey = "    [LB]" if pilot.controls.pad else "    [C]"
 	button(HUNTS,("Main sectors" if hunts else "Carrier hunts")+hotkey,hunts)
@@ -500,7 +532,11 @@ func routes():
 		var hover = r.has_point(get_local_mouse_position())
 		var found = pilot.gear.maps[i]
 		var best = pilot.gear.records.get(pilot.Challenge.record(("hunt-" if hunts else "secret-" if secret_page else "")+str(i),pilot.difficulty),{})
-		if rank:
+		if vault_page:
+			found = pilot.gear.vaults[i]
+			best = pilot.gear.records.get(pilot.Challenge.record("vault-"+str(i),pilot.difficulty),{})
+			c = pilot.Vault.TINT[i] if found else DIM
+		elif rank:
 			best = pilot.gear.records.get(pilot.Challenge.record(pilot.command.record(i,rank),pilot.difficulty),{})
 			c = pilot.Commanders.COLORS[i]
 		elif hunts:
@@ -510,7 +546,12 @@ func routes():
 		frame(r,Color("0e1c2d"),STEEL)
 		var art = Rect2(x+1,173,414,316)
 		var tint = Color.WHITE if chosen or hover else Color(.66,.72,.8)
-		if hunts:
+		if vault_page:
+			pilot.Vault.backdrop(self,i,art,280,390,tint if found else Color(.22,.29,.39))
+			pilot.Vault.sprite(self,i,art.get_center(),235,false,tint if found else Color(.025,.04,.076))
+			if not found:
+				middle(x+207,354,"?",64,SILVER,true)
+		elif hunts:
 			var surface = Textures.fetch(pilot.TERRAIN[i])
 			draw_texture_rect_region(surface,art,Rect2(0,455,941,718),Color(.34,.42,.52))
 			var position = art.get_center()
@@ -521,6 +562,10 @@ func routes():
 		elif secret_page:
 			var terrain = Textures.fetch(pilot.TERRAIN[i])
 			draw_texture_rect_region(terrain,art,Rect2(0,455,941,718),tint if found else Color(.2,.25,.32))
+			if found:
+				var complete = pilot.gear.vaults[i]
+				cut_panel(Rect2(x+17,429,382,40),INK,7)
+				middle(x+208,455,"Vault open    /    "+pilot.Vault.NAMES[i] if complete else "Vault    /    Destroy all 6 and fly through the ring",16,GREEN if complete else c,true)
 			if not found:
 				middle(x+207,355,"?",72,SILVER,true)
 		else:
@@ -539,7 +584,17 @@ func routes():
 			caption(x+288,218,"CLEARED",18,GREEN)
 			caption(x+369,218,str(best.wins),18,GREEN)
 		box(x,488,416,3,c)
-		if rank:
+		if vault_page:
+			label(x+25,539,pilot.Vault.NAMES[i] if found else "Sealed",32,ICE,true)
+			caption(x+26,572,pilot.Vault.WARDENS[i].to_upper() if found else Field.NAMES[i].to_upper(),19,c)
+			if found:
+				var affix = pilot.Gear.Affix
+				label(x+26,608,pilot.Vault.HINTS[i],17,SILVER)
+				label(x+26,636,"Lv %d   %s   /   %s + %s"%[5+pilot.difficulty,affix.SPECIMENS[i],pilot.Gear.Bio.NAMES[affix.SLOTS[i]],affix.NAMES[affix.TRAITS[i]]],16,c,true)
+			else:
+				label(x+26,608,"Destroy all six marked targets in one flight.",17,SILVER)
+				label(x+26,636,"Fly through the ring before it fades.",17,SILVER)
+		elif rank:
 			label(x+25,539,Routes.NAMES[i],32,ICE,true)
 			caption(x+26,572,"FIRST CONTACT    /    "+pilot.Commanders.NAMES[i].to_upper(),19,c)
 			label(x+26,607,"Lv. %d   %s    /    %s"%[rank+5,pilot.gear.Signature.NAMES[i],pilot.gear.SLOTS[pilot.gear.Signature.SLOTS[i]]],17,c,true)
@@ -571,8 +626,8 @@ func routes():
 			poly([x+197,729,x+219,729,x+208,740],c)
 		if not chosen:
 			draw_rect(r,Color("020a1526"))
-	var locked = secret_page and not pilot.gear.maps[selection]
-	var switch_text = "Main sectors" if secret_page else "Secret missions    %d / 3"%pilot.gear.maps.count(true)
+	var locked = (secret_page and not pilot.gear.maps[selection]) or (vault_page and not pilot.gear.vaults[selection])
+	var switch_text = "Secret missions" if vault_page else "Main sectors" if secret_page else "Secret missions    %d / 3"%pilot.gear.maps.count(true)
 	button(SWITCH,switch_text+("   [RB]" if pilot.controls.pad else "   [Tab]"))
 	button(LOADOUT,"Ship outfitting   [X]" if pilot.controls.pad else "Ship outfitting   [I]")
 	button(ACTION,"Signal locked" if locked else "Launch   [A]   ›" if pilot.controls.pad else "Launch    [Enter]    ›",true,locked)

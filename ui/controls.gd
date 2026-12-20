@@ -232,6 +232,8 @@ func button_press(index,down):
 			JOY_BUTTON_Y:KEY_TAB,JOY_BUTTON_RIGHT_STICK:KEY_DELETE}.get(index,0))
 	elif game.front.visible and game.front.page==game.Frontend.Page.ROUTES and index==JOY_BUTTON_LEFT_STICK:
 		send(KEY_G)
+	elif game.front.visible and game.front.page==game.Frontend.Page.ROUTES and index==JOY_BUTTON_RIGHT_STICK:
+		send(KEY_V)
 	elif game.front.visible and game.front.page==game.Frontend.Page.ROUTES and index==JOY_BUTTON_LEFT_SHOULDER:
 		send(KEY_C)
 	elif not game.front.visible and not game.dock and index==JOY_BUTTON_Y:

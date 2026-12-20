@@ -122,7 +122,7 @@ func cascade(game,origin,damage):
 		var reach = (480+100*paid) if hop==0 else 280+42*paid
 		var next = null
 		for target in available:
-			if target.hp<=0 or target.pos.y<80 or target.pos.y>848:
+			if target.hp<=0 or target.pos.y<80 or target.pos.y>848 or (game.vault.seals and is_same(target,game.vault.core)):
 				continue
 			var distance = target.pos.distance_to(point)
 			if distance<reach:

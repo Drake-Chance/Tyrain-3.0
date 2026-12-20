@@ -93,7 +93,9 @@ func draw_surface(field):
 				var top = boundary-edge if dir==1 else boundary
 				var source = Rect2(size.x*.462,top*size.y/field.HEIGHT,size.x*.076,cut)
 				draw_texture_rect_region(texture,Rect2(665.28,top,109.44,edge),source,tint)
-			if not outside and dir==1:
+			# The next plane paints over the first half of the seam. Draw the
+			# mist on its lower edge so both halves share a single cloud layer.
+			if not outside and dir==0:
 				continue
 			for i in 42:
 				var p = Vector2(i*37-32+sin(field.clock*.45+i)*47,boundary+sin(i*2.3)*86)

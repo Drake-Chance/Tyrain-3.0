@@ -107,6 +107,14 @@ static func paint(c,parts,id,center,scale_factor,frame,flight,selected=-1,t=0.0,
 						c.draw_line(root,barb,c.INK,width*2.25,true)
 						c.draw_line(root,barb,Color("ffd67c"),width,true)
 						c.draw_circle(barb,width,Bio.BIO)
+				if item.has("vault"):
+					var jewel = [Color("55ffe1"),Color("ff944a"),Color("fd92ff")][item.vault]
+					var radius = maxf(1.2,d.x*.095)
+					for s in [-1,1]:
+						var gem = p+Vector2(s*d.x*.43,d.y*.06)
+						c.draw_circle(gem,radius*1.65,c.INK)
+						c.draw_circle(gem,radius,jewel)
+						c.draw_circle(gem,radius*.40,c.ICE)
 				if item.has("affix") and not flight:
 					Affix.emblem(c,item,p+Vector2(-.29*d.x,-.11*d.y),maxf(4.2,6*scale_factor))
 				if item.has("signature"):

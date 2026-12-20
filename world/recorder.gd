@@ -22,6 +22,8 @@ func begin(game):
 		title = game.command.LEVELS[game.command.rank]+" / "+title
 	elif game.hive.active:
 		title = "The Hive"
+	elif game.vault.active>=0:
+		title = game.vault.NAMES[game.vault.active]
 	elif game.siege.active>=0:
 		title = game.siege.NAMES[game.siege.active]
 	elif game.frontier.active>=0:

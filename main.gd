@@ -262,6 +262,10 @@ func change_view():
 			front.rank = command.rank
 		elif hive.active:
 			front.open(Frontend.Page.HIVE)
+		elif vault.active>=0:
+			front.open(Frontend.Page.ROUTES)
+			front.toggle_vaults()
+			front.selection = vault.active
 		elif siege.active>=0:
 			front.open(Frontend.Page.ROUTES)
 			front.toggle_hunts()
@@ -479,6 +483,7 @@ func dispatch_input(event):
 					pending_story = false
 					command.pending = 0
 					hive.pending = false
+					vault.pending = -1
 					siege.pending = -1
 					sector = event.keycode-KEY_1
 					sfx("equip")
@@ -515,6 +520,11 @@ func dispatch_input(event):
 		if hive.pending and Rect2(46,808,1036,80).has_point(p):
 			front.open(Frontend.Page.HIVE)
 			return
+		if vault.pending>=0 and Rect2(46,808,1036,80).has_point(p):
+			front.open(Frontend.Page.ROUTES)
+			front.toggle_vaults()
+			front.selection = vault.pending
+			return
 		if siege.pending>=0 and Rect2(46,808,1036,80).has_point(p):
 			front.open(Frontend.Page.ROUTES)
 			front.toggle_hunts()
@@ -531,6 +541,7 @@ func dispatch_input(event):
 				pending_story = false
 				command.pending = 0
 				hive.pending = false
+				vault.pending = -1
 				siege.pending = -1
 				sector = j
 				sfx("equip")
@@ -937,6 +948,13 @@ func route_bar():
 		right(1055,854,"Down %d/2 and win   /   "%[mini(2,command.defeated) if flying else 0]+Gear.Signature.NAMES[sector],17,ORANGE,true)
 	elif hive.active if flying else hive.pending:
 		front.hive_menu.bar(self)
+	elif (vault.active if flying else vault.pending)>=0:
+		var n = vault.active if flying else vault.pending
+		frame(Rect2(235,815,846,64),Color(Vault.TINT[n],.12),Vault.TINT[n])
+		label(46,839,"Flight paused" if flying else "Deep vault",19,ICE,true)
+		label(46,864,"Refit your ship" if flying else "1–3   Free flight",15,DIM)
+		label(255,854,Vault.NAMES[n],22,Vault.TINT[n],true)
+		right(1050,854,Vault.HINTS[n],18,ICE,true)
 	elif (siege.active if flying else siege.pending)>=0:
 		var n = siege.active if flying else siege.pending
 		frame(Rect2(235,815,846,64),Color(Siege.TINT[n],.12),Siege.TINT[n])
@@ -997,7 +1015,9 @@ func hud():
 	charged.meter(self)
 	var commander = enemies.find_custom(func(e): return e.elite)
 	var c = Routes.COLORS[sector]
-	if hive.active:
+	if vault.active>=0:
+		vault.hud(self)
+	elif hive.active:
 		hive.hud(self)
 	elif siege.active>=0:
 		siege.hud(self)
@@ -1006,7 +1026,10 @@ func hud():
 	elif story.active and (story.hold>0 or story.operation!=""):
 		story.hud(self)
 	elif secret:
-		middle(684,31,"%s   /   %d of %d     •     %ds"%[Field.ORDERS[sector],mini(field.progress,Field.QUOTA[sector]),Field.QUOTA[sector],maxi(0,ceili(Field.RAID_TIME-elapsed))],17,Field.AMBER,true)
+		var hunt_key = field.cleared and not gear.vaults[sector] and field.progress<6
+		var target = "Vault • all marked targets" if hunt_key else Field.ORDERS[sector]
+		var goal = 6 if hunt_key else Field.QUOTA[sector]
+		middle(684,31,"%s   /   %d of %d     •     %ds"%[target,mini(field.progress,goal),goal,maxi(0,ceili(Field.RAID_TIME-elapsed))],17,Field.AMBER,true)
 		meter(460,46,448,elapsed/Field.RAID_TIME,GREEN if field.cleared else Field.AMBER,7)
 	elif rivals.active:
 		rivals.hud(self)
@@ -1082,12 +1105,12 @@ func hud():
 func results():
 	box(0,0,1440,900,Color("010813ca"))
 	if prize:
-		var tint = Gear.Bio.BIO if hive.active or siege.active>=0 else Gear.Relics.HUE
+		var tint = Gear.Bio.BIO if hive.active or vault.active>=0 or siege.active>=0 else Gear.Relics.HUE
 		frame(Rect2(414,39,612,82),INK,tint)
 		icon(prize,Vector2(474,80),76)
-		caption(535,72,("BROOD RECOVERED    /    " if hive.active else "HYBRID RECOVERED     /     " if siege.active>=0 else "RELIC RECOVERED     /     ")+gear.SLOTS[prize.slot].to_upper(),17,tint)
+		caption(535,72,("SPECIMEN    /    " if vault.active>=0 else "BROOD RECOVERED    /    " if hive.active else "HYBRID RECOVERED     /     " if siege.active>=0 else "RELIC RECOVERED     /     ")+gear.SLOTS[prize.slot].to_upper(),17,tint)
 		label(534,104,gear.title(prize),25,ICE,true)
-		right(1002,75,"Level %d"%prize.level if hive.active else "Living relic" if siege.active>=0 else "Foundry    /    Relics",16,SILVER)
+		right(1002,75,"Level %d"%prize.level if hive.active or vault.active>=0 else "Living relic" if siege.active>=0 else "Foundry    /    Relics",16,SILVER)
 		right(1002,103,("+1 spore" if spores_earned==1 else "+%d spores"%spores_earned)+"    /    Shipyard",16,Gear.Bio.BIO,true)
 	if unlocked_ship>=0:
 		var tone = Hull.COLORS[unlocked_ship]
@@ -1097,7 +1120,9 @@ func results():
 		label(513,820,"Choose Airframes in Builds to take it for a spin.",17,ICE)
 	var c = GREEN if victory else ORANGE
 	frame(Rect2(338,142,764,605),PANEL,STEEL)
-	if hive.active:
+	if vault.active>=0:
+		Vault.backdrop(self,vault.active,Rect2(339,143,762,164),366,111)
+	elif hive.active:
 		draw_texture_rect_region(Textures.fetch(Hive.Terrain),Rect2(339,143,762,164),Rect2(0,580,1024,220))
 	elif frontier.active>=0:
 		draw_texture_rect_region(Textures.fetch(frontier.MAPS[frontier.active]),Rect2(339,143,762,164),Rect2(0,649,941,202),Color(.65,.69,.77))
@@ -1110,6 +1135,8 @@ func results():
 		heading = Commanders.LEVELS[command.rank].to_upper()+"   /   "+Routes.NAMES[sector].to_upper()
 	elif hive.active:
 		heading = "THE HIVE    /    "+Hive.NAMES[hive.chamber].to_upper()
+	elif vault.active>=0:
+		heading = "DEEP VAULT    /    "+Vault.NAMES[vault.active].to_upper()
 	elif siege.active>=0:
 		heading = "CARRIER HUNT    /    "+Siege.NAMES[siege.active].to_upper()
 	elif frontier.active>=0:
@@ -1133,6 +1160,9 @@ func results():
 	var rows = [["Ships down",kills],["Best chain",longest_chain],["Parts found",loot_count],["Item XP",earned_xp],["Levels gained",levels_gained],["Wins",gear.records[record_id()].wins]]
 	if hive.active:
 		rows[1] = ["Chambers",hive.cleared]
+	elif vault.active>=0:
+		rows[0] = ["Seals broken",vault.broken]
+		rows[1] = ["Phase",vault.phase+1]
 	elif siege.active>=0:
 		rows[1] = ["Gaps cleared",siege.sweep.passes]
 	for i in rows.size():
@@ -1156,7 +1186,7 @@ func results():
 		button(flight_log.report_button(),"Flight log    [Y]" if controls.pad else "Flight log    [D]")
 	if gear.maps[sector]:
 		button(SECRET_MENU,"Secret missions   [RB]" if controls.pad else "Secret missions   [Tab]")
-	var action = "Overrun   [Enter]" if command.rank else "Hive    [Enter]" if hive.active else "Hunts    [Enter]" if siege.active>=0 else "Star chart    [Enter]" if frontier.active>=0 else "Chapters   [Enter]" if story.active else "Return to ship   [Enter]"
+	var action = "Vaults   [Enter]" if vault.active>=0 else "Overrun   [Enter]" if command.rank else "Hive    [Enter]" if hive.active else "Hunts    [Enter]" if siege.active>=0 else "Star chart    [Enter]" if frontier.active>=0 else "Chapters   [Enter]" if story.active else "Return to ship   [Enter]"
 	button(SECRET_SHIP if gear.maps[sector] else RETURN_SHIP,action.replace("[Enter]","[A]") if controls.pad else action,true)
 
 func _draw():

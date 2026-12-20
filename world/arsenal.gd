@@ -100,7 +100,7 @@ func rail(game,origin,damage,channel=0):
 	for target in game.enemies+game.field.targets:
 		if target.hp<=0 or target.pos.y<76 or target.pos.y>origin.y:
 			continue
-		if absf(origin.x-target.pos.x)>target.radius+11:
+		if absf(origin.x-target.pos.x)>target.radius+11 or (game.vault.seals and is_same(target,game.vault.core)):
 			continue
 		var power = damage*3.25
 		if target.kind=="rival":
