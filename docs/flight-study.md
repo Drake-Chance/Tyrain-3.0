@@ -344,3 +344,44 @@ Each of the following cells reports the outcome and duration in seconds with the
 | Level 10 living | Win 188 | Win 194 | Win 202 | Win 210 |
 
 The same 24 configurations with an idle pilot and automatic fire all lost within 64 seconds. In the steered Rift comparison on Pilot, stock took 27 hits and Kiln took 16. For the Ember Veteran run, the Kiln ship had a low of 152 hull, while the version with Twin lance lost on wave five. Changing the gun changes firing cadence, decisions, critical hits and the subsequent sequence of combat rolls. This is evidence of different outcomes on these seeds, not a ranking of weapons or an estimate of player win rates.
+
+## Practice against the same target
+
+The Flight manual now runs seven combat exercises using a separate instance of the flight simulation. It shares the active controls and audio output with the main pilot. Its inventory is a deep copy of a loaner, equipped or saved ship. Its rewards, encounters and statistics live only in memory. On retry it loads the selected build again, so damage and temporary XP do not carry over. The same lesson always uses the same event schedule and keeps the last attempt for comparison. Critical rolls and player movement can still change the outcome.
+
+The result screen links a missed opportunity in the last flight to one exercise. For example, a cutter hit suggests lane practice. The test suite completes all seven lessons and checks that leaving them restores the original report. It checks for changes to the actual save file and for shared references in chips, weapon attributes and sidekicks. The original and next build use the same targets, time limit and difficulty within a lesson. A missed repair pass ends a drone attempt. A cutter pulse and a successful dodge each count as one lane cleared.
+
+With the default 1152 by 720 window, run `godot --script tests/guide_art.gd` to inspect the lesson picker, controls, seven exercises, comparison and results shortcut. `godot --script tests/exercise_cards.gd` renders the seven illustrations for the Flight manual into a single texture from the same flight code. Follow with `godot --headless --import`.
+
+## Capture the equipment and combat video
+
+Run `godot --disable-vsync --fixed-fps 30 --write-movie living-flight.avi --script tests/living_flight.gd` with a graphical display. The script uses test pilots, scripted steering and direct jumps between encounters. It shows the starter hangar and Twin lance, an eleven-part Brood build, an exploded 3D inspection, a cutter patrol, the meteor belt, a Glasswyrm hunt and the Empress. The music is the original track *Coronation*. The gallery MP4 preserves the 1,378 frames at 30 fps with stereo sound and fades at each end.
+
+## How much does a different build change practice?
+
+Run `godot --headless --script tests/practice_builds.gd` for the standard goals. Append `-- ace` for the Ace objectives. This runs each equipment choice on seeds 185, 929 and 1731 against the belt, the Glasswyrm and the Empress. It aims every five ticks, fires charged shots with full cells and tracks the first live target. On Ace the pilot also uses pulse under fire, its first available chip special after 1.8 seconds and its right wing below 20 shield. It does not dodge lunges in this comparison.
+
+These are individual scripted attempts. In particular, all four starter configurations below use only the parts in a new cargo bay. This table uses seed 185. The other two seeds give the Twin lance seven cores instead of two.
+
+| Build | Standard, hearts destroyed | Ace, cores mined | Ace, Glasswyrm hearts and head | Ace, claws severed |
+| --- | --- | --- | --- | --- |
+| Starter | 1 | 1 | 0 of 4 | 0 |
+| Twin lance | 1 | 2 | 0 of 4 | 0 |
+| Kiln | 2 | 7 | 0 of 4 | 0 |
+| Kiln and Twin lance | 2 | 7 | 1 of 4 | 0 |
+| Legendary, level 10 | 3 | 7 | 4 in 15.15 s | 2 in 16.93 s |
+| Living, level 10 | 3 | 7 | 4 in 10.60 s | 1 |
+
+The living ship finished the hunt faster but fell to the Empress after taking one claw. Standard and Ace attempts keep separate comparison records. Standard Glasswyrm practice needs only the three hearts. Ace adds the head and uses Overrun V. No rewards or record changes carry back from either setting.
+
+Use `-- ace loaner dodge` for an independent check of the free training ships. Against the Empress this pilot moves vertically, sidesteps an approaching claw, pulses into the lunge and saves Mirror until 8.9 seconds. The first loaner broke one claw on each seed. Giving that ship Rapid fire, First strike and Plating mastery resulted in two clears out of three, with 24 and 6 hull left. The Ace Glasswyrm loaner with six Ember chips finished all three hunts in 17.17 to 17.63 seconds. The standard loaner without those chips ran out of time after three hearts on all three Ace attempts.
+
+| The saved Bastille with all eleven living mounts | A second attempt at the cutter drill |
+| --- | --- |
+| ![The Bastille preview beside the Ace Glasswyrm objective](gallery/saved-ship.png) | ![An equipped ship dodged both beams after a failed loaner attempt](gallery/comparison.png) |
+
+The second picture uses different steering on the two attempts. It demonstrates the comparison interface. For the controlled equipment comparisons, use the scripts and seeds above.
+
+### Practice reentry
+
+Run `godot --script tests/practice_reentry.gd` on a graphical display. It opens the seven exercises eight times each, switching saved gear, changing objectives and simulating focus loss. It checks the pilot file after every exit. The 56 attempts used the same three 3D renderers and 154 child nodes in every pass on the Linux test machine. This check can detect a growing scene tree. It does not measure graphics driver memory.

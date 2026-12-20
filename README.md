@@ -1,14 +1,20 @@
-# Tyrain 3.0 · Windows Playtest 52
+# Tyrain 3.0 · Windows Playtest 53
 
-[Download the latest Windows x64 build](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip) · [Previous builds](https://github.com/Drake-Chance/Tyrain-3.0/releases)
+**[Download for Windows x64](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip)** · [Equipment and combat video](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/living-flight.mp4) · [First flight video](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/first-flight.mp4) · [Previous releases](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
-Start in the Kestrel and unlock three more ships in a single-player scrolling shooter built in Godot 4.7.2. Choose a sector, collect parts, and change your equipment during flight. Each of the three sectors has six stretches of formations, a midsector interceptor and a two-phase flagship. Allow about 3–5 minutes per successful flight.
+Fly a Kestrel through a jungle river delta, a volcanic foundry and the flooded streets of Neon Reach. Hunt the ships above you and destroy installations below to uncover secret missions. Your eleven pieces of equipment gain experience as you fly. Swap one in midair or grow an entire ship of living parts.
 
-[Gameplay video](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/first-flight.mp4) · [Controls](#controls) · [Controller](#controller) · [Equipment](#equipment-and-progression) · [Shipyard](#shipyard-and-living-tech) · [Secret missions](#ground-attack-and-secret-missions) · [Pilot journal](#pilot-journal) · [Build from source](#develop)
+| The Rift · Cutter patrol | Ship outfitting · Brood |
+| --- | --- |
+| ![Two cutters aim across the river delta](docs/gallery/river.png) | ![Eleven living parts fitted to a Kestrel](docs/gallery/brood.png) |
+
+[First launch](#start-playing) · [Practice](#practice-a-difficult-encounter) · [Controls](#controls) · [Controller](#controller) · [Equipment](#build-your-ship) · [Living gear](#living-technology) · [Combat](#in-combat) · [Missions](#missions) · [Development](#develop)
+
+Single-player scrolling shooter built in Godot 4.7.2. The three main sectors take about 3–5 minutes each to clear. Collect parts across missions and unlock three more airframes. The Windows build includes the engine and all game data.
 
 ## Start playing
 
-1. Extract the entire ZIP into a fresh folder. Keep **Tyrain.exe** and **Tyrain.pck** together. Start **Tyrain.exe** on Windows x64. On Linux x86-64, run `./Tyrain.x86_64` (use `chmod +x Tyrain.x86_64` if needed).
+1. Use **Download for Windows x64** above or the Windows link at the top of a release. The **Source code** archives contain the Godot project. Extract the entire Windows ZIP into a fresh folder. Keep **Tyrain.exe** and **Tyrain.pck** together, then start **Tyrain.exe**.
 2. Select **Fly mission**, pick a sector and click **Launch**. For a quick start, press **Enter** twice from the title. On a new profile, try **Ship outfitting** and press **E** to fit the purple Twin lance before launching.
 3. Move your mouse over the playfield. The ship follows without a click. A white reticle shows the destination on longer moves. Weapons fire automatically. Use **right-click** when surrounded.
 
@@ -18,18 +24,46 @@ Start in the Kestrel and unlock three more ships in a single-player scrolling sh
 | 2 · Ember Fault | Volcanic canyons, a geothermal foundry and diving wings | Furnace splits its fire around you |
 | 3 · Neon Reach | Neon rooftops, flooded streets and rail batteries | Archon launches rotating rings |
 
-## Evade the cutters
+### A first build to try
 
-Two drones can lock a diagonal strip across the sky during the first six waves of a standard sector.
+1. Open **Ship outfitting → Set planner** with **Q**. Press **2** to see the six Kiln parts already in a new pilot’s cargo. Use **R** to test the proposal. Return with **Esc**, then press **Enter** twice to install it.
+2. To try a living ship, open **Shipyard** with **O** and choose **4** for Brood. Press **I** for the 3D viewer and **Space** to separate the parts. Leave the viewer and use **R** for a free trial. A full charge lets you drain enemies to repair the hull.
+3. Try **The Rift** on Pilot. For a tougher fight, press **H** before launch for Veteran or Ace. **G** on the sector screen adds up to five ranks of Overrun. When you get back, press **D** for the Flight log and **V** for Defense. Compare runs on the same route and difficulty.
 
-* Watch for **amber stripes**. Follow either arrow out of the lane before it turns red. The marked line stays fixed. Dash across a live beam or spend a **pulse** to cancel the attack.
-* The beam also strikes aircraft and ground targets. Draw the lane through an enemy, move aside and let the cutters do the work.
-* After a hit, a fresh lock on the same spot is stronger. Look for the three bars under the warning. Move about two ship lengths away or use a pulse to break the sequence.
-* On **Pilot**, they hunt you for holding position. **Veteran**, **Ace** and **Overrun** also send patrols against moving pilots. Regular Cadet, story, Frontier and special missions stay clear.
+Defeat leaves your gear, levels and scrap intact. Windows profiles are in `%APPDATA%\Godot\app_userdata\Tyrain 3.0`. Extract an update into a fresh folder.
 
-For a hard test with your own gear, select **Fly mission**, press **H** to select Ace, then **G** five times for Overrun V. Each sector has its own rewards.
+### Practice a difficult encounter
 
-## Watch your equipment take its place
+Press **F2** on the title screen, click **Practice** or pull **RT**. The Flight manual includes seven short playable lessons. Choose one with **1–7**, the arrow keys, the D-pad or the mouse. Press **Enter** or **A** to launch.
+
+* Press **R** or **Y** to cycle through a loaner, your equipped ship and up to three saved builds. The Razor drill requires a Razor part and the shield drill needs at least 32 shield capacity. A suitable loaner is always available.
+* Choose **H** or **LT** for an optional **Ace** challenge in lessons **3, 5, 6 and 7**. Dodge three cutter locks, mine all seven cores, kill the Glasswyrm after its hearts on Overrun V or sever both Empress claws. The Ace boss loaners include Firestorm for the Glasswyrm and Mirror for the Empress. Use **E** or **Y** in combat to activate them.
+* Results compare time, progress and remaining hull with your previous attempt in that lesson and mode. Press **R** or **Y** there to immediately try the next eligible ship. Practice uses copies of your equipment. Check the illustrated preview for the mounted parts, set wings and core of a personal ship.
+* Learn to catch shield fragments, dash through a repair drone and escape a cutter beam. Try reflecting incoming rounds with a Razor graft.
+* Mine the meteor belt, hunt three Glasswyrm hearts or sever an Empress claw. The loaner ships and targets use the same combat systems as the campaign.
+* At the end of each lesson, press **Enter** or **A** to retry, **Tab** or **RB** for the next one. Leave with **Esc** or **Start**. Practice records your clears for the current session only. It costs nothing and leaves your equipment, rewards and flight log alone.
+
+After a mission, look below your score for an exercise based on that flight. Press **F2** or **X** to open it. Back out of the exercise and the manual to return to your results.
+
+### Flight school · Breakwater
+
+Choose **Flight school** on the title screen, press **T** or use **Y** on a controller. Captain Jade walks you through steering, dashing, strafing two supply crates, clearing an incoming volley, commanding a sidekick and intercepting a formation above the harbor. A self-repairing loaner lets you practice each maneuver at your own pace. Pause with **Esc** or **Start**. From there, use **Enter** or **A** to resume, or **Esc** or **B** to leave.
+
+Your first graduation earns 90 scrap. The course keeps your own equipment, inventory and XP separate. Use **F1** or the **View** button for the controls guide, including during practice or combat. Opening the guide freezes the flight. Cycle the three pages with the arrow keys or bumpers.
+
+## Build your ship
+
+### Equipment and progression
+
+Eleven mounts control main fire, homing missiles, targeting, reactor output, shields, hull, thrust, collection, two sidekicks and a rear turret. The cargo bay starts with 14 spare parts. When its 32 slots fill up, another 32 slots open in reserve. You can switch between bays at any time while outfitting. Damage is the base value before the weapon's shot multiplier. A backup gun works if the main mount is empty. Missiles require a launcher.
+
+Each part rolls a primary stat. Rare parts add a random bonus, epic parts get two, and legendary parts also have a perk specific to their mount. Defeating the flagship guarantees a legendary. Each equipped part gains 3 XP for a light ship, 8 for a heavy, rail ship, guard or bomber, 12 for a flagship weapon, 30 for an interceptor and 60 for a flagship. A part keeps its level and XP when moved. Levels improve its primary stat up to level 10.
+
+Spend scrap to buy the next level or select Salvage twice to recycle unwanted cargo. Use **Pin** to protect your favorites. Parts in saved loadouts and parts with fitted chips also have salvage protection. **Sort** puts pins first and groups by mount, rarity and level. **Salvage common** previews the total, then recycles unprotected common parts in the current bay on confirmation. When both bays are full, new legendary and socketed pickups wait for the next free slot. Other overflow converts to scrap. Parts that drift off screen are lost. Drops still on screen at the end of a flight are recovered.
+
+Equipment, XP, scrap and pending rewards persist through defeat. Closing the game ends the sortie. When no current profile exists the game checks for earlier profiles, starting with the save shared by Playtests 13–17. This build writes to `user://hangar-v7.json` and keeps a backup from the start of the last session. The old files stay unchanged. Playtests 1–17 continue to use their own saves. On Windows, the files are in `%APPDATA%\Godot\app_userdata\Tyrain 3.0`.
+
+### Watch your equipment take its place
 
 Open **Ship outfitting**, select a part and press **E**. The outgoing part pulls away and the new one moves into place. Paired guns travel to both wings. Living parts grow veins toward the hull and pulse as they attach. Both types have new sounds in the Jukebox.
 
@@ -37,65 +71,25 @@ Open **Ship outfitting**, select a part and press **E**. The outgoing part pulls
 * Try the **Set planner** with **Q**. Fit a proposal and return to outfitting to see multiple parts attach in sequence.
 * **Reduced motion** keeps the mount highlights and skips the movement. **Low flash** removes the fitting sparks. You can launch, refit or resume immediately.
 
-## Battle damage and emergency repairs
+### Compare gear
 
-Watch the wings and see the damage up close in **Ship outfitting** during a flight. Heavy hits scorch the side that took the impact. Mechanical armor burns amber and living carapaces glow green. Restoring hull seals the burns. Your equipment keeps its stats, levels and upgrades.
+In **Ship outfitting**, click **Compare** or press **X**. On a gamepad, open Builds with **RB** and click the left stick on the sockets page.
 
-* At **24% hull** or less, listen for the warning and watch for a green cross. Steer toward the drone and dash through its ring with **Shift** or **LT**. Crossing it in normal flight leaves the repair available. The green arc shows how much time remains.
-* The drone can make one pass per regular sector or Frontier flight. It delivers 46 hull on Cadet, 39 on Pilot, 32 on Veteran or 25 on Ace. Check its contribution under **Flight log → Defense**. Overrun and standalone challenges receive no drone.
-* A destroyed flagship gun now leaves a burning socket. Interceptors and flagships show more damage at 48% and 21% health.
-* **Reduced motion** disables smoke and flying sparks. **Low flash** keeps the burn marks steady. The Jukebox includes the new hull warning and repair sounds.
+* The left ship shows your fitted part. The right ship shows the selected copy from cargo or reserve. Compare the hardware, rolls, traits, upgrades and ship totals. Look below the totals for gains and losses from sets, chip bonuses, special attacks and weapon links.
+* Use **Up / Down** to select any of the eleven mounts, including either wing. Use **Left / Right**, the mouse wheel or the icons to browse every compatible spare. **Tab** or **Y** pages through bonus changes if needed.
+* Between missions, **R** or gamepad **X** takes both ships to the range. Switch between the fitted and proposed ships with **1 / 2** or **D-pad Up / Down**. Each switch resets the targets and records the previous damage per second. **Esc** or **Start** returns to the same comparison. Trials leave the pilot and inventory untouched.
+* **E** or gamepad **A** installs the chosen copy. You can also compare and swap while paused. Use **Esc** or gamepad **B** to leave without making a change.
 
-## See what kept your ship alive
+### Compare a pickup in flight
 
-In the **Flight log**, press **V** or click **Defense**. Open the log with **D** after a flight, or pause with **I** first. On a controller use **LT** in the log.
+A new part appears in the bottom left for 4½ seconds. The colored number shows the change to its main stat if fitted, including set bonuses. If that stat stays the same, the card shows another stat that would change. Compare to see all changes and special effects.
 
-* See how much hull and shield each part, perk and supply pickup actually restored. A repair that exceeds your capacity only gets credit for the points you gained. Repairs can fill the extra capacity from leveling equipment.
-* Check rounds cleared by Pulse and Ice Wall, reflected by Mirror, converted by Razor or caught by other gear. Hull damage prevented by Plating has its own counter.
-* Press **Tab** or **Y** to switch to rates per minute. Fly the same route again on the same difficulty to compare with the last flight lasting at least ten seconds. Trials leave this report alone. Flight logs last until you quit.
-* **Night Veil** now clears nearby fire immediately, including shots already queued to move this frame. The shot that broke your shield counts as a hit.
+* Click the card, press **Tab** in combat or click the **left stick** to pause and compare the newest unreviewed part. The shortcuts work after the card fades. Compare uses the exact copy, even if you sorted the reserve or have two identical rolls.
+* Use **E** or **A** on a controller to fit the part. Use **Esc** or **B** to leave it in storage. Both return to outfitting. Press **I** or **Start** to resume flight.
+* Look for **NEW** on other pickups from this flight. Comparing a copy or fitting it removes its marker. The card skips automatically salvaged items and parts still waiting for a free slot.
+* After a swap, watch the corresponding sockets on your ship and the numbers beside your ship totals. Green shows gains and red shows losses. Moving the pointer over another part previews it. **Reduced motion** keeps the socket markers still.
 
-## Hunt the Glasswyrm
-
-A sixteen-segment creature crosses your path after wave five in standard **Veteran** and **Ace** sectors, and in **Overrun** at any difficulty. You have 25 seconds. If it escapes, your flight continues into the meteor belt.
-
-* The amber eye is the head. Each green heart blocks 21% of damage to the head and fires its own torpedo.
-* Move away from the red target and the line leading to it. The beam leaves a second blast at the marked spot. Wait for the ring to clear before returning. A pulse can interrupt the attack.
-* Kill the head for one spore. Break all three hearts first and finish the head in time to earn a pinned living relic as well.
-
-The Rift awards **Tidal Borealis**, Ember Fault awards **Feral Sunspore** and Neon Reach awards **Tidal Duskthorn**. Relics start at level 7, gain one level on Ace and one for every two Overrun ranks, up to level 10. A full inventory sends the relic to storage for later delivery.
-
-## See where your bonuses come from
-
-Choose **Synergies** at the top right of **Ship outfitting**, or press **S**. On a controller open Builds with **RB**, then use **RT**.
-
-* **Equipment sets** highlights the parts earning each bonus. See what is active, what needs more training and which pieces to keep. Press **Enter** to open that family in the Set planner.
-* **Chip powers** shows the six-chip specials and three-chip bonuses. **Enter** selects an available socket and the chip color when possible.
-* **Weapon links** shows which weapons contribute to each reaction. **Enter** suggests the missing color or opens the linked weapons. No chip is bought or moved until you install it.
-
-Try any of the fourteen bonuses with **R** or **X** while docked. The range lends you the right gear. Fire a fully charged shot for a set power, click the lower button for a chip special, or hit one enemy with both weapon colors. Use **Esc** or **Start** to return to your ship.
-
-## Take both claws from the Empress
-
-The Hive has a new optional objective. Break both green eyes and the heart to win as usual. Sever **both claws** before destroying the heart to add **Razor** to your chosen living reward.
-
-* Watch the amber line and circle. Dodge the lunge or interrupt it with a pulse. An uninterrupted strike throws a ring of spines.
-* Aim at the round gland inside the claw. Fire during the green **×2** window. Automatic targeting stays on the main enemies. Each claw you sever adds a spore to your run.
-* Fit a Razor part to catch up to **three** enemy rounds on each dash and send them back as guided thorns. Additional Razor parts raise the limit by one each, up to eight. Look for pink hooks on the equipment.
-
-To practice without risking a run, press **V** on the title screen, choose a reward and press **R** or **RB** to try it. Dash through the pink rounds. **Esc** or **Start** returns you to the Hive menu. The trial leaves your gear and currency untouched.
-
-## Low flights over the river, foundry and city
-
-* **The Rift** has falling water, ripples in the pools, mist and flocks of birds that lift from the jungle.
-* In **Ember Fault**, watch sparks rise over lava, smoke trail from chimneys and molten metal bubble in the foundry.
-* **Neon Reach** has rain on the canal and commuter trains on the curved elevated lines. The red and gold vehicles with targeting brackets are the armed convoy.
-
-Water, furnace and train sounds pan across the playfield with the landmarks. They are also available in the Jukebox. **Reduced motion** switches off the new ambient animation. Use the effects slider for sound.
-
-These details follow the actual terrain in regular flights, secret raids and story chapters. The new scenery is decorative and does not absorb weapons or deal damage.
-
-## Plan a set from the equipment you own
+### Plan a set from the equipment you own
 
 In **Ship outfitting**, press **Q**, or open **Builds** and click **Set planner**. On a controller open Builds, then pull the left trigger.
 
@@ -106,172 +100,53 @@ In **Ship outfitting**, press **Q**, or open **Builds** and click **Set planner*
 
 A fresh pilot can try this immediately. Press **Q**, then **2** to see the Kiln build made from six spare parts. Keep a favorite mount and see how the set bonuses and handling change.
 
-## Mine the meteor belt
+### See where your bonuses come from
 
-In wave six of a regular sector or Overrun, look for seven tumbling rocks with glowing veins. Use them for cover, mine them with direct fire or dash through them. A normal collision destroys the rock and damages your ship. Guided weapons stay on enemy aircraft.
+Choose **Synergies** at the top right of **Ship outfitting**, or press **S**. On a controller open Builds with **RB**, then use **RT**.
 
-* Every glowing core mined adds one charge cell, up to three.
-* Mine **four cores** to earn a pinned **level 7** part. The Rift gives Glacier equipment, Ember Fault gives Kiln and Neon Reach gives Raptor.
-* To choose the part, mark a mechanical set slot in **Loot rules** before the belt. Otherwise the game looks for a missing or undertrained part, starting with targeting.
-* Ace and Overrun III–V give legendary equipment. The other ranks give epic equipment.
+* **Equipment sets** highlights the parts earning each bonus. See what is active, what needs more training and which pieces to keep. Press **Enter** to open that family in the Set planner.
+* **Chip powers** shows the six-chip specials and three-chip bonuses. **Enter** selects an available socket and the chip color when possible.
+* **Weapon links** shows which weapons contribute to each reaction. **Enter** suggests the missing color or opens the linked weapons. No chip is bought or moved until you install it.
 
-Use the pickup shortcut, **Tab**, to compare your reward during flight.
+Try any of the fourteen bonuses with **R** or **X** while docked. The range lends you the right gear. Fire a fully charged shot for a set power, click the lower button for a chip special, or hit one enemy with both weapon colors. Use **Esc** or **Start** to return to your ship.
 
-## Turn ground fire against the enemy
+### Chip sockets and saved ships
 
-On Pilot and above in the standard sectors and Frontier, and at every Overrun rank, ground batteries fire timed flak shells.
+Press **K** in outfitting to open **Builds**. Each equipped part has a socket at level 4. Pilots start with one of each chip. Destroy a flagship weapon or clear a secret mission for another. You can also spend 110 scrap to make a chip when you run out. The game asks before spending scrap.
 
-* The **amber circle** marks the impact area. The dashed line leads to the gun. Strafe the gun before launch for **750 bonus points** and a cancelled salvo.
-* When the circle turns **red**, the shell is airborne. Move clear, dash through the blast or use a pulse before impact. Destroying the gun after it fires leaves its shells in flight.
-* You can draw a shot onto another battery, a fuel depot or passing fighters. A direct blast deals 180 damage to ordinary aircraft and static ground targets. Watch for flying debris after the explosion.
-* Veteran gunners lead your movement. Ace and Overrun add a second impact area. Overrun IV and V can cover three lanes at once.
+Use **↑ ↓** to choose a mount and **1–4** to pick a chip. **Enter** fits it. Press **R** to remove a fitted chip for free. Replacing a chip returns the original to storage. A part keeps its chip when unequipped. Only chips on installed parts count toward bonuses.
 
-Ordinary Cadet patrols and story and secret missions keep their original ground fire.
+| Chip | Per chip | Three fitted | Six fitted, press E |
+| --- | --- | --- | --- |
+| Ember | +1 damage | +8 missile power | Firestorm fires five guided barrages |
+| Bastion | +6 shield | +24 hull | Mirror reflects nearby rounds for 5 seconds |
+| Storm | +2% critical chance | +12% fire rate | Thunderhead sends three waves of lightning through enemy ships |
+| Vortex | +12 pickup range | +45 speed | Recovery restores 40 hull and pulls in drops for 8 seconds |
 
-## Recover your shield
+Click the chip on the flight display or press **E** to use the special. All four share a 28-second cooldown that survives mid-flight refits. A new sortie starts with the ability ready. Mirror cannot turn away a laser.
 
-On Pilot, Veteran and Ace, hits in standard sectors, Overrun and Frontier can knock **blue fragments** off your shield. A striped orange section of the shield bar shows the missing capacity. Recharge, kill bonuses and repair items can only fill the remaining space.
+From **Builds**, press **Tab** for **Saved ships**. Choose a slot with **1–3**, then press **Enter** to save an empty slot or equip an existing loadout. **R** overwrites a saved loadout and **Delete** clears it. Confirm either action a second time. Each loadout saves the current airframe and core. In flight you can only switch to builds with the same airframe and core. Older loadouts use the Kestrel. A saved loadout shares the actual parts with other ships, including any later upgrades. In storage, an **S** marks a saved part. To salvage it, clear or overwrite every loadout using it, remove its chip and unpin it. If an empty mount would leave no storage for the displaced part, the whole swap is canceled.
 
-* Catch a fragment before its ring closes to unlock its capacity and get half the charge back immediately. A fragment lasts just over five seconds. Missed capacity returns at the next wave.
-* A collector with more pickup range can catch fragments from farther away. The **Recovery** special from six Vortex chips draws in every loose fragment once it separates from your ship.
-* When you’re under heavy fire, consider dashing past a fragment or leaving it behind. Press **D** after the flight to see how much capacity you recovered.
+Regular kill rewards are saved within four seconds during combat. Level changes, part pickups, map discoveries, chips, pauses, inventory changes and flight reports save immediately. A normal window close also saves the pilot.
 
-The hit itself deals the same damage. At least 28% of your shield capacity remains available on Pilot, 15% on Veteran and 8% on Ace. Cadet, story chapters, training and standalone challenges keep their previous rules.
+### Weapon links
 
-## Compare a pickup in flight
+In **Ship outfitting**, press **K** for chip sockets and **L** for Weapon links. Use **RB** from the controller’s socket screen. Click any of the five weapons or press **1–5** to edit its socket. Level 4 opens the socket. Removing a chip returns it to storage.
 
-A new part appears in the bottom left for 4½ seconds. The colored number shows the change to its main stat if fitted, including set bonuses. If that stat stays the same, the card shows another stat that would change. Compare to see all changes and special effects.
+Hit one enemy with two different weapons carrying different chip colors within 1.65 seconds. A small colored mark shows the first hit. The second weapon triggers the pair in either order. All pairs share a 1.4-second cooldown.
 
-* Click the card, press **Tab** in combat or click the **left stick** to pause and compare the newest unreviewed part. The shortcuts work after the card fades. Compare uses the exact copy, even if you sorted the reserve or have two identical rolls.
-* Use **E** or **A** on a controller to fit the part. Use **Esc** or **B** to leave it in storage. Both return to outfitting. Press **I** or **Start** to resume flight.
-* Look for **NEW** on other pickups from this flight. Comparing a copy or fitting it removes its marker. The card skips automatically salvaged items and parts still waiting for a free slot.
-* After a swap, watch the corresponding sockets on your ship and the numbers beside your ship totals. Green shows gains and red shows losses. Moving the pointer over another part previews it. **Reduced motion** keeps the socket markers still.
-
-## Flagship gauntlet
-
-Open **Fly mission → Gauntlet** with **Q** or a right stick click. Choose one of ten living parts with the arrows or **1–0**. Check its combat trait and chip before launching. Bring high-level gear, especially on Veteran and Ace.
-
-Defeat seven flagships in sequence. You have **75 seconds per fight**. Shoot the weapon pods to strip armor, dodge the telegraphed attack and hit the exposed core. Your cooldowns, shield and hull carry over. After each of the first six fights, choose with left or right and confirm with **Enter** or **A**.
-
-* **Repair and rearm** restores 35% of maximum hull, refills shield and pulse, and keeps the prize level.
-* **Raise the stakes** adds 16% of base damage and 18% of base hull to every remaining flagship. Each risk adds one prize level, one spore and 125 scrap on victory.
-
-Win all seven to earn your chosen **Crowned** part with a fixed combat trait. It starts at level 4 and comes with a fitted chip at three or more risks. Take all six risks for a level-10 part ready for mastery. Look for gold prongs on the inventory icon, the 3D model and the ship in flight. You can still evolve it to Feral or Tidal.
-
-The gauntlet has separate records for each difficulty. A timeout or hull loss ends the run. You keep collected drops and XP. To unlock the campaign rewards, play their original missions.
-
-## Two ways to evolve living equipment
-
-Open **Ship outfitting → Shipyard** with **O**, then press **Tab → G**. Try Native, Feral or Tidal across all eleven mounts. **I** opens the 3D inspection view. **Space** separates the parts and **R** takes the preview to the firing range. On a gamepad use **Y**, **left stick click**, **LB**, **RB** and **X** respectively.
-
-| Strain | Tradeoff | Bonus for three fitted parts |
-| --- | --- | --- |
-| Feral | Red barbs favor offense or speed at the cost of protection, speed or pickup range. | Dash releases seven guided larvae. |
-| Tidal | Blue fins favor survival or pickup range at the cost of offense or speed. | Charged shots create one shield per spent cell. Each stops one projectile and lasts up to six seconds. |
-
-You can run both bonuses together. Try Feral on your main gun, missile rack and targeting unit, then Tidal on your shield, hull and left wing. Tidal holds up to three shields at once. Beams and contact damage bypass them.
-
-To change one part, leave the full simulation, select a living part you own and press **G**. Compare the real stat changes. Press **E** twice to confirm. Each change to Feral or Tidal costs one spore. Returning to Native is free. The copy stays in its original slot and keeps its level, chip, bonuses, mastery and Brood membership. Saved loadouts that use it reflect the change.
-
-| Feral simulation | Tidal simulation |
+| Weapon chips | Result |
 | --- | --- |
-| ![Feral barbs on a Kestrel](docs/gallery/feral.png) | ![Tidal fins on a Kestrel](docs/gallery/tidal.png) |
+| Ember + Bastion | **Breach** increases weapon damage to this enemy by 30% for three seconds. |
+| Ember + Storm | **Arc flash** chains lightning to up to three nearby enemies. |
+| Ember + Vortex | **Flare** fires ten fragments outward from the target. |
+| Bastion + Storm | **Induction** restores 10 shield unless jammed or corroded. |
+| Bastion + Vortex | **Stasis** slows hostile rounds in the field by 65% for two seconds. |
+| Storm + Vortex | **Surge** banks half a cell for a charged shot. |
 
-## Flagships under fire
+All eleven sockets still contribute to set bonuses. For a focused build, use **Ember** on the main gun and **Bastion** on the other four weapons, then put five Embers and one Bastion on the remaining parts. You get Breach, Firestorm and the Bastion hull bonus. Check the flight log to see which links fired.
 
-The Warden, Furnace, Archon and four Frontier flagships deploy their side weapons as they enter. The short labels show the weapon type and the exact chip you can recover. Watch the arc on each mount to see how close it is to breaking.
-
-Each surviving weapon absorbs 18% of incoming core damage. You can shoot off both for two chips and full damage, or race the core while dodging their attacks. Watch the armor and health percentages above the fight.
-
-The flagship horn quotes the opening of *Siege*. When the core gives way, the hull splits along twelve moving panels with a new impact sound. **Reduced motion** skips the tumbling panels and pressure wave. To hear the new cues separately, press **J**, then **Tab** from the title and choose samples 41 and 42.
-
-## Planet objectives weaken the flagship
-
-Press **N** at the title and take the Star Chart route. On Pilot and above, dodging a flagship’s marked attack opens a four-second window for 35% extra core damage. Clearing the bonus objective changes the attack for that flight.
-
-| Route | Evasion | Advantage |
-| --- | --- | --- |
-| Iona | Steer through the green gaps in Whitecap’s three ice waves. | Shatter 12 mines to widen all three openings. |
-| Red Mesa | Stay between the angled rails when Iron Marshal calls in the trains. | Destroy 8 freight cars to disable every other track. |
-| Nacre | Move inside the green center or stay beyond Orchid’s rotating petals. | Break 14 bloom pods to shrink the petals. |
-| The Boneyard | Follow Sundown’s moving shelter between the red walls. | Disable 7 coils to widen the shelter and reduce beam lanes. |
-
-The four fights keep their regular attacks on Cadet.
-
-## Break the formation
-
-Five coordinated attacks now appear in each standard sector on Pilot, Veteran and Ace. Overrun has them at every difficulty. Look for them in waves 1, 2, 4, 5 and 6. Regular Cadet, story chapters and special missions keep their previous encounters.
-
-* Follow the gold links and destroy the marked leader before its ring runs out. This detonates the remaining escorts, cancels their volley, adds **1,500 points** and restores **one charge cell** if you have room. A charged main gun shot helps.
-* **Scissors** crosses the firing lines twice. **Spearhead** sends three quick volleys in a widening fan. **Bulwark** spreads across the screen and launches torpedoes between flak rounds. When the red sights appear the aim is fixed. Move clear or use pulse once the shots leave the guns.
-* In **The Rift** on Pilot, more enemies cover a second lane from wave 2 onward. This gives you a reason to vary your route as the sector progresses. The higher difficulties retain their lead shots and pursuit fire.
-
-Press **D** after the mission to see formations broken and chain reaction damage in the flight log. The **Flight manual** has new Intercepts and Refitting pages with diagrams, target order, comparison controls and gear progression tips.
-
-## Compare gear
-
-In **Ship outfitting**, click **Compare** or press **X**. On a gamepad, open Builds with **RB** and click the left stick on the sockets page.
-
-* The left ship shows your fitted part. The right ship shows the selected copy from cargo or reserve. Compare the hardware, rolls, traits, upgrades and ship totals. Look below the totals for gains and losses from sets, chip bonuses, special attacks and weapon links.
-* Use **Up / Down** to select any of the eleven mounts, including either wing. Use **Left / Right**, the mouse wheel or the icons to browse every compatible spare. **Tab** or **Y** pages through bonus changes if needed.
-* Between missions, **R** or gamepad **X** takes both ships to the range. Switch between the fitted and proposed ships with **1 / 2** or **D-pad Up / Down**. Each switch resets the targets and records the previous damage per second. **Esc** or **Start** returns to the same comparison. Trials leave the pilot and inventory untouched.
-* **E** or gamepad **A** installs the chosen copy. You can also compare and swap while paused. Use **Esc** or gamepad **B** to leave without making a change.
-
-## Freighter interceptions
-
-Watch for a freighter just after **01:00** in any standard or Overrun sector. The part names, icons and time left appear in flight. Hold the ship under one bay for a third of a second. When the second border and arrow light up, keep firing. The first bay you break seals the other.
-
-* **Purple bay** awards a loose chip. Hit the reactor for a pinned epic part with a trait and a matching chip already installed.
-* **Green bay** awards a spore. Destroy the two red turrets, then the armored reactor, to capture the pictured living part. The turrets fire at your last position above Cadet. Move when their barrels light up.
-* The reactor is worth 7,500 extra points. Both prizes start at level 4 on Cadet, 5 on Pilot, 6 on Veteran or 7 on Ace. Each Overrun rank adds a level up to 10. If the reactor gets away you still keep the first reward. Full storage queues the equipment for later.
-
-Choose a **priority mount** with **R** then **L** in outfitting to target a specific type of part before takeoff. For example, select Thrusters in Neon Reach and choose between Helix drive and Molt jets. Without a priority the sectors offer main guns, missiles and rear guns respectively.
-
-| Route | Ship | Chip | Default epic | Default living part |
-| --- | --- | --- | --- | --- |
-| The Rift | Iron courier | Storm | Pulse cannon | Fang bloom |
-| Ember Fault | Ash runner | Ember | Talon pod | Egg sac |
-| Neon Reach | Silk barge | Bastion | Spore pod | Stinger |
-
-For a gun on Overrun, choose Main gun as your priority. The Rift offers an Arc emitter, Ember Fault offers a Sunrail and Neon Reach offers Wing drones.
-
-## Flight hardware and stereo combat
-
-* Twin lances, paired side shots and the rear turret now fire from their visible mounts. The ports roll with the airframe. Single missiles alternate between left and right racks, including on the wider Bastille.
-* Engine trails follow your actual path through a turn or dash. Living thrusters leave green trails. Reduced motion suppresses the trails and keeps the neutral bank. Low flash dims weapon ignition.
-* Listen for cannon fire, homing launches, beam locks and explosions on the side they come from. A maxed mechanical gun sounds higher than a fresh one. Living guns have a lower note. Menus, music and critical status cues stay centered.
-* The Windows executable uses the Tyrain emblem and includes the playtest number in its file properties.
-
-## Loot rules
-
-In **Ship outfitting**, press **R** for Manage storage, then **L** for Loot rules. On a controller open storage through the Foundry and click the left stick. Both settings are optional.
-
-* **Priority mount** directs every third random enemy or crate drop to the type of part you want. This keeps the usual rarity roll. The count resets at launch. Fixed rewards, living drops and specialist parts are separate.
-* **Green arrows** highlight matching pickups in flight. They skip auto-salvage. If both bays fill up, matching epic pickups wait for space alongside legendary and socketed items. Full bays still convert unprotected common and rare pickups to scrap.
-* **Auto-salvage** converts new level 1 commons to 12 scrap. You can include rares for 24 scrap. Orange numbers under the pickup show its value. The flight log reports these conversions separately from overflow. Pins, fitted chips, living parts, traits, leveled gear, stored items and mission prizes are protected from this rule.
-
-Use the arrows or D-pad for the mount, **1–3** or the bumpers for the rule and **Enter** or **A** to apply. Enabling or expanding auto-salvage asks for confirmation. Cancel to leave the settings unchanged. Existing profiles start with both options off.
-
-## Flagship counterattacks
-
-All three sector flagships and the four Frontier flagships can counterattack. Watch for it at 50% core health on Pilot or 72% on Veteran, Ace and any Overrun rank. Standard Cadet keeps the regular attacks. See [Planet objectives](#planet-objectives-weaken-the-flagship) for the four planetary patterns.
-
-* **Warden** sends an expanding ring across the screen. Move into the green opening before the ring reaches you, or dash through it.
-* **Furnace** marks your current position. Move clear of the first circle. Watch the orange edges fill on the other six and double back after the center cools.
-* **Archon** marks six beam paths in violet. The chevrons show which way the beams will rotate. Stay between two lines and follow the turn. A tighter orbit needs less speed.
-
-Avoid damage from the marked attack to expose the flagship core for four seconds. A green ring shows the window for **35% extra core damage**. Use it for a charged shot or a wing command. The core still takes damage throughout the attack. Hits from other weapons do not cancel your bonus.
-
-## Pilot journal
-
-Press **P** at the title or click the right stick. The journal suggests your first uncleared route and shows 36 records across sectors, chapters, planets, secrets, vaults, carrier hunts, the Hive, the gauntlet and the five Overrun ranks in each sector. Your previous wins count. Each route counts once toward completion, with scores and clears listed separately for Cadet, Pilot, Veteran and Ace.
-
-* **Left / Right** changes tabs, **Up / Down** selects a route and **H** changes difficulty. You can also use a mouse or the D-pad and **Y**.
-* Check the equipment icon, bonus objective or unlock hint. **Enter** or **A** takes you to the briefing. You can refit before taking off.
-* For a locked route, **Next step** opens the mission you need first. Try **Hidden → Undertemple** to follow the route to a living Tideglass targeting unit. **Endgame** lists the three hybrid carrier rewards, the Hive and the gauntlet.
-* Select **Rift I–V**, **Ember I–V** or **Neon I–V** to pick an Overrun rank directly. A level 10 Stormglass requires two commander kills and a clear in Neon Reach V.
-
-## Equipment mastery
+### Equipment mastery
 
 At level 10 every part gets a choice of two specializations. Select a part in **Ship outfitting** and press **U** or click **Mastery**. Press **R** before launch to test both in the firing range. Swap with **1** and **2** while watching damage per second. Leaving the range keeps your original equipment and scrap.
 
@@ -292,107 +167,7 @@ The first choice is free and pins the part. Each change costs 120 scrap and asks
 
 Try Heavy charge, Fast charge and Rebound together. Watch the cell meter and fire a burst to repair a failing shield. A level 10 gun also fills a cell reliably at the exact charge interval.
 
-## Six enemy specialists
-
-Specialists make two attack runs before retreating. Watch for a gold countdown around their ship. Fill the gold bar to interrupt the attack and stun the specialist. Any weapon can interrupt. The weapon shown above the target fills the bar three times faster.
-
-Open **Flight manual → Specialists** for the six silhouettes, evasive maneuvers and rewards. The flight log records kills and interrupts. Standard sector and story flights have two specialists on Pilot, four on Veteran and six on Ace. Overrun sends all six. Cadet skips specialists.
-
-| Specialist | Threat | Best counter | Epic drop on interrupt and kill |
-| --- | --- | --- | --- |
-| Kite | Four seeking rockets | Main gun | Salvo missiles with Ember |
-| Siphon | Steals shield energy in a circle | Missiles | Reprieve shield with Bastion |
-| Prism | Three angled beams | Wings or rear gun | Cull sidekick with Storm |
-| Razorbill | Dives down a marked lane | Missiles | Lunge main gun with Ember |
-| Locust | Two offset rings of spines | Main gun | Wildfire reactor with Vortex |
-| Pulsar | Rotating barrage | Wings or rear gun | Slipstream rear gun with Storm |
-
-Interrupt and then destroy a specialist to make it drop the listed epic. Fly over the part to collect it. The part starts at level four with a fitted chip. Overrun adds one level per rank.
-
-Socketed drops now wait for a free slot if both bays are full. In **Manage storage**, select a stored part and click **Recover chip**, press **U** or click the right stick to return its chip to stock. This keeps the item and its trait. Pins and saved loadouts protect their chips.
-
-## Weapon links
-
-In **Ship outfitting**, press **K** for chip sockets and **L** for Weapon links. Use **RB** from the controller’s socket screen. Click any of the five weapons or press **1–5** to edit its socket. Level 4 opens the socket. Removing a chip returns it to storage.
-
-Hit one enemy with two different weapons carrying different chip colors within 1.65 seconds. A small colored mark shows the first hit. The second weapon triggers the pair in either order. All pairs share a 1.4-second cooldown.
-
-| Weapon chips | Result |
-| --- | --- |
-| Ember + Bastion | **Breach** increases weapon damage to this enemy by 30% for three seconds. |
-| Ember + Storm | **Arc flash** chains lightning to up to three nearby enemies. |
-| Ember + Vortex | **Flare** fires ten fragments outward from the target. |
-| Bastion + Storm | **Induction** restores 10 shield unless jammed or corroded. |
-| Bastion + Vortex | **Stasis** slows hostile rounds in the field by 65% for two seconds. |
-| Storm + Vortex | **Surge** banks half a cell for a charged shot. |
-
-All eleven sockets still contribute to set bonuses. For a focused build, use **Ember** on the main gun and **Bastion** on the other four weapons, then put five Embers and one Bastion on the remaining parts. You get Breach, Firestorm and the Bastion hull bonus. Check the flight log to see which links fired.
-
-## Three vaults hidden in secret missions
-
-Destroy **all six marked targets** in a single secret mission. Fly through the gold ring before it fades. It stays open for up to ten seconds. The discovery saves as soon as you touch it, even if the ship goes down.
-
-Return to **Fly mission**, then **Tab** for Secret missions and **V** for Vaults. On a controller, use the right shoulder and then press the right stick. Break both seals, hit the guardian, and break its new seals at half health. You have 90 seconds.
-
-| Vault | Threat | Guaranteed living gear |
-| --- | --- | --- |
-| Undertemple | Slip through gaps in the tide of shards. | **Tideglass** combines Hunt eye and Slipstream. Grazing four rounds triggers overdrive, doubling the rate of critical-hit repairs. |
-| Iron Hollow | Leave the orange circles before the rings close. | **Caldera** combines Egg sac and Salvo. Dash to launch missiles that scatter spines on impact. |
-| Amethyst Choir | Move clear of the Oracle’s laser sights. | **Afterimage** combines Molt jets and Reprieve. The once-per-flight emergency repair also casts a ring of eight explosive spores. |
-
-A clear earns 250 scrap across the four seals and the guardian. Every specimen comes pinned at level 5, 6, 7 or 8 depending on difficulty. Find the matching lights on the fitted part. The ordinary secret mission quota and reward still apply if you skip the ring.
-
-## A charged attack for each gun
-
-Watch the three cells under **Shield**. Tap **left mouse**, **Space** or the remapped Fire key to spend every full cell. On a controller tap **A** or **RT**. Automatic fire keeps working while you save up. With auto-fire off, hold for normal volleys and press again to discharge.
-
-* A direct hit costs one full cell. Fractional progress carries over when you fire, take damage or refit. Main guns recharge faster at levels 4, 7 and 10.
-* **Pulse cannon** fires a wide penetrating spear. **Twin lance** crosses two beams. **Scattergun** throws a fan of up to 17 flechettes.
-* **Arc emitter** jumps between up to seven targets. **Sunrail** fires up to seven parallel rails. **Wing drones** launch a guided swarm.
-* Try all six attacks in the firing range. The jukebox has five new effects, including the soft rising cue for three full cells.
-
-## Eight traits for epic drops
-
-New **purple parts dropped in combat** each roll a trait. Clear a commander squadron for a guaranteed epic drop, then look for the colored emblem in cargo or the flight log. The effect applies to the whole ship. It grows at levels 4, 7 and 10. Different traits work together. Duplicate traits use the highest grade.
-
-* **Lunge** boosts main gun damage near an enemy. **Anchor** boosts it after holding still for 0.7 seconds. You can combine them if you can survive close to the target.
-* **Slipstream** rewards four narrowly dodged rounds with overdrive. Taking a hit resets the four lights. **Wildfire** sends shards out of every fifth kill.
-* **Salvo** adds guided rockets when you dash with a launcher fitted. **Cull** boosts missile damage against enemies at 35% health or less.
-* **Scavenger** recharges the wings when you collect equipment. **Reprieve** repairs the hull once per flight when it falls to 30% or below. Refitting cannot reset it.
-
-Existing equipment keeps its original attributes. Find epic traits on combat drops, in secret mission caches and on the three living vault specimens. Legendary perks, named weapons and living technology keep their own effects.
-
-## Inspect your ship in 3D
-
-Open **Ship outfitting → Shipyard → Inspect 3D** or press **O**, then **I** from outfitting. The inspection view uses the same four airframes and eleven mounting positions as the game.
-
-* Drag to orbit, click a part to select it, and scroll to zoom in up to 250%. Tap **Space** to separate the parts from the hull. The dotted guides show where they fit. Use **Home** to reset the view.
-* Use **↑ ↓** to select a mount and **← →** to compare designs. Watch the ship totals change. **Tab** previews a fully organic build and **R** takes the preview into a test flight. Browsing and trial flights cost nothing.
-* On a controller, press **LB** in the Shipyard, orbit with the right stick, zoom with the triggers and separate parts with **RB**. The D-pad selects mounts and variants. **B** returns to the plan view.
-* Fitted chips, upgrades, flight cores, tuned bonuses, Overrun weapons and living conduits have physical details in the inspection view.
-
-## Ambush the supply lines
-
-Standard and Overrun sectors now have four moving convoys per flight. Follow river patrols through The Rift, hit fuel trucks on the foundry bridge in Ember Fault, or chase express freight along the highways above Neon Reach.
-
-* Shoot both red escorts, then the gold freighter. Two lights on the freighter turn green as its guards go down. Finish the job for **one spore and 2,750 bonus points**. Use direct fire to pick targets. Seeking missiles stay on aircraft.
-* Need a quick escape? Shoot the freighter first to set off its cargo. The blast catches nearby aircraft and escorts at the cost of the sample.
-* Recover all four shipments in one flight for a pinned living part. The Rift carries **Molt jets**, Ember Fault carries **Second heart**, and Neon Reach carries **Hunt eye**. You'll keep recovered spores and parts even if you lose the ship.
-
-## New squadrons and five Overrun ranks
-
-Open **Fly mission** and press **G** or click the left stick to cycle through five Overrun ranks and back to standard. Each rank keeps separate scores by sector and difficulty.
-
-* Commanders also patrol standard sectors and campaign chapters. Pilot has one on wave four. Veteran adds another on wave six. Ace and Overrun also get one in wave one. Standard Cadet has none.
-* Blast Bastion’s shield drones, shoot Howitzer’s mines before their rings close and destroy either of Lattice’s prisms to break the moving beam. Each commander retreats after 21 seconds.
-* Overrun increases enemy hull and incoming damage. At rank three and above, flank batteries mark horizontal lanes. Move once the chevrons appear or intercept the rounds with a pulse.
-* Take down at least two commanders and finish an Overrun sector to claim a pinned weapon alongside the regular relic. **Sentry** in The Rift creates a wing shield. **Backdraft** in Ember Fault fires explosive missiles every second volley. **Stormglass** in Neon Reach branches into three lightning arcs every third volley.
-
-Each rank adds 28% to standard fighter hull, 46% to flagship hull, 11.5% to incoming damage, 150 scrap and one spore to the clear bonus. Weapons arrive at levels 6 through 10. Sentry’s active shield follows its wing for three seconds and intercepts rounds within 122 pixels. Beams and contact damage still get through.
-
-For the automated flight, run `godot --headless --script tests/overrun.gd -- 3 1 5 2`. The arguments select difficulty (0–3), loadout (0–5), rank (0–5), and sector (0–2). Use loadout 2 for all living gear and 5 for a missile build with Sentry and Backdraft. Append `ignore` to ignore flanking warnings or `park` to use only automatic fire.
-
-## Tune the equipment you actually fly
+### Tune the equipment you actually fly
 
 Select any owned part in Ship outfitting and press **V** or click **Tune part**. On a controller use **LB**, then **RB**.
 
@@ -405,20 +180,119 @@ Grade selection uses **1–4**. On a controller, use **Y** to change the bonus s
 
 The workbench compares the same part before and after the change. A stored part is shown as if installed on the ship. The item keeps its location, level, XP, chip and special effects. One bonus may be tuned at a time. Restore first to work on a different bonus. Each tune costs 60 scrap plus 15 per item level and 30 per rarity step above common.
 
-## The Hive
+### Eight traits for epic drops
 
-Press **V** on the title screen or click the left stick. Pick one of ten living parts and enter with your own ship. Level 7 or better is a good starting point.
+New **purple parts dropped in combat** each roll a trait. Clear a commander squadron for a guaranteed epic drop, then look for the colored emblem in cargo or the flight log. The effect applies to the whole ship. It grows at levels 4, 7 and 10. Different traits work together. Duplicate traits use the highest grade.
 
-* Survive four chambers over a living chasm. Open gold cocoons for spores. Green eggs hatch moths and pink thorns fire a ring of spines. Acid pools block passive repairs for five seconds.
-* At each exit, take one of two mutations and risk your spores, or extract and bank them. Mutations last one run. Losing the ship or aborting costs the unbanked spores. Your other loot, item XP and scrap stay with you.
-* Defeat the Empress in two minutes. Break both green eyes before firing into the central heart. The living part you chose arrives pinned at level 7, 8, 9 or 10 according to difficulty. A full inventory queues delivery.
-* Two original FM tracks, **Chitin** and **Coronation**, are also available in the jukebox.
+* **Lunge** boosts main gun damage near an enemy. **Anchor** boosts it after holding still for 0.7 seconds. You can combine them if you can survive close to the target.
+* **Slipstream** rewards four narrowly dodged rounds with overdrive. Taking a hit resets the four lights. **Wildfire** sends shards out of every fifth kill.
+* **Salvo** adds guided rockets when you dash with a launcher fitted. **Cull** boosts missile damage against enemies at 35% health or less.
+* **Scavenger** recharges the wings when you collect equipment. **Reprieve** repairs the hull once per flight when it falls to 30% or below. Refitting cannot reset it.
 
-Choose a reward with **1–0**, the arrows or the D-pad. **I** or **X** opens outfitting. **H** or **Y** changes difficulty. Confirm with **Enter** or **A**. At a checkpoint, select a card, then confirm again. **Esc** or **B** backs out of a pending choice. Each descent restores shields and pulse charge.
+Existing equipment keeps its original attributes. Find epic traits on combat drops, in secret mission caches and on the three living vault specimens. Legendary perks, named weapons and living technology keep their own effects.
 
-For the scripted encounter test, run `godot --headless --script tests/survival.gd -- 3 1`. The two arguments select the difficulty from 0 to 3 and a level-10 configuration from 0 to 4. Add `park` to leave the pilot stationary with automatic weapons.
+### Airframes
 
-## Flight log
+In outfitting, click your ship’s name or press **P** to see all four airframes. In **Builds** press **Tab** twice. With a controller use **RB** and then **Y** twice. The preview shows your current equipment fitted to each ship. The colored numbers compare it with your active ship.
+
+| Ship | How to unlock | Tradeoffs with the same gear |
+| --- | --- | --- |
+| Kestrel | Available immediately | Balanced patrol fighter. Standard dash recharges in 2.4 seconds. |
+| Shrike | Finish flight school or clear The Rift | +78 speed, +8% critical chance, −28 hull, narrow core and a 1.5-second dash recharge |
+| Bastille | Win any secret mission or clear Lifeboats | +62 hull, +15 missile power, −62 speed and a wider core. Every third missile volley adds two rockets. |
+| Oriel | Clear the story campaign or defeat Sundown on the star chart | +37 shield, +70 pickup range, −18 hull and a wider, shallower core. Pulse recharges after eight kills. |
+
+Use **1–4** or the arrows to preview. Press **R** for a free test flight, even with a locked ship. **Esc** returns to the preview. On a controller use **X** to test and **Start** to return. Press **Enter** or **A** to take an unlocked ship into service. Wins on any difficulty count, including earlier playtests. Each ship keeps your eleven equipment mounts. Only the area around the blue center dot takes hits from projectiles.
+
+### Inspect your ship in 3D
+
+Open **Ship outfitting → Shipyard → Inspect 3D** or press **O**, then **I** from outfitting. The inspection view uses the same four airframes and eleven mounting positions as the game.
+
+* Drag to orbit, click a part to select it, and scroll to zoom in up to 250%. Tap **Space** to separate the parts from the hull. The dotted guides show where they fit. Use **Home** to reset the view.
+* Use **↑ ↓** to select a mount and **← →** to compare designs. Watch the ship totals change. **Tab** previews a fully organic build and **R** takes the preview into a test flight. Browsing and trial flights cost nothing.
+* On a controller, press **LB** in the Shipyard, orbit with the right stick, zoom with the triggers and separate parts with **RB**. The D-pad selects mounts and variants. **B** returns to the plan view.
+* Fitted chips, upgrades, flight cores, tuned bonuses, Overrun weapons and living conduits have physical details in the inspection view.
+
+### Sidekicks and rear guns
+
+All pilots start with Comet on the left, Mender on the right and a Tail lance. The wings and turret fire with the main trigger. Click the three buttons at the bottom of the flight screen or use the shortcuts below.
+
+| Part | Standard fire | Special command |
+| --- | --- | --- |
+| Comet | Paired darts | Launch seven guided missiles |
+| Mender | Restore 1 shield point per hit, 2 on Cadet | Transfer shield energy and clear a carrier jam. Veteran restores 65% of the usual amount and Ace restores 42%. |
+| Prism | Chain lightning | Fire three arcs in a fan |
+| Tail lance | Track targets with twin barrels | Fire directly aft |
+| Buckshot | Fire a three-round spread | Cover a wide rear cone |
+| Spore pod | Fire an explosive charge | Leave proximity mines behind |
+
+**Z** uses the left wing and **X** the right. Each wing has its own charge meter. Swapping equipment keeps the remaining charge. Drag a sidekick onto either wing or swap the wings directly. **V** or middle mouse toggles the rear gun. The Wing drones primary works alongside both sidekicks.
+
+### Foundry and firing range
+
+Press **G** from outfitting. Pick a weapon and rarity, then confirm the scrap cost. Press **E** after building to equip it. Rare parts cost 95 scrap, epic parts 240, and legendary parts 980. You can also find every model in flight.
+
+| Primary | Firing pattern |
+| --- | --- |
+| Pulse cannon | Single precise stream |
+| Twin lance | Two parallel bolts |
+| Scattergun | Five shells in a fan |
+| Arc emitter | Lightning jumps to two nearby targets |
+| Sunrail | Pierces a column of ships and ground targets |
+| Wing drones | A forward cannon plus two escorts with assisted aim |
+
+The Wasp rack launches single homing missiles. Talon fires a pair. Hornet spreads damage to aircraft near the impact.
+
+At levels **4, 7 and 10**, primary guns and missile racks gain new firing patterns. Watch the pulse fan or quad salvo become more frequent, gain extra shells, jump lightning farther through a formation, fire secondary rails, or widen missile coverage. The Hornet gains blast radius.
+
+While docked, try any recipe for free with **R**. The range uses your non-weapon equipment and one test weapon without random bonuses. Use **1–4** to preview levels 1, 4, 7 and 10. Each change resets the targets and damage meter. Its damage readout counts actual target damage, capped at remaining target health. Press **Esc** to return. No purchases, loot or XP carry out of the range.
+
+### Relics
+
+Every sector, chapter, frontier or secret mission victory awards a named legendary part. Secret missions issue theirs at level 4. A story chapter awards the same relic as its sector. You retain the legendary mount perk, two random bonuses and the normal socket progression. The new ability grows at levels 4, 7 and 10. Your first copy is pinned. Extra copies can roll different bonuses.
+
+| Relic | Recover from | Ability from level 1 to 10 |
+| --- | --- | --- |
+| Crosswind | Warden | Dashing launches 3–6 rockets. |
+| Caldera | Furnace | A Hornet impact throws 6–12 fragments. |
+| Crown Glass | Archon | Five critical hits restore 8–17% charge to each wing. |
+| White Keel | Whitecap | Once per flight, survive a fatal hit with 15–30% hull and two seconds of immunity. |
+| Switchback | Iron Marshal | Switching aim fires 5–11 shells astern. Three-second cooldown. |
+| Firefly | Orchid | Command the wing to repair 12–30 shield as it fires. |
+| Far Field | Sundown | Picking up a part gives 2–5 pulse charge. |
+| Undertow | Ghost Current | Every fourth volley adds a bolt with 2–5 lightning jumps. |
+| Mantle | Magma Siphon | Every ten consecutive kills give 2–5 seconds of overdrive. |
+| Night Veil | Blackout | A broken shield clears shots within 122–224 pixels. |
+
+Open **Foundry → Relics** or press **J** in outfitting. On a controller press **LB** and then **Y** twice from Weapons. Choose a blueprint to see its source and all four power levels. **Locate** selects a fitted copy first, otherwise your highest-level stored copy. Previous wins on any difficulty unlock the matching blueprint. **Rebuild** creates another level 1 copy for 660 scrap after confirmation. You can also replay the mission for another drop.
+
+### Loot rules
+
+In **Ship outfitting**, press **R** for Manage storage, then **L** for Loot rules. On a controller open storage through the Foundry and click the left stick. Both settings are optional.
+
+* **Priority mount** directs every third random enemy or crate drop to the type of part you want. This keeps the usual rarity roll. The count resets at launch. Fixed rewards, living drops and specialist parts are separate.
+* **Green arrows** highlight matching pickups in flight. They skip auto-salvage. If both bays fill up, matching epic pickups wait for space alongside legendary and socketed items. Full bays still convert unprotected common and rare pickups to scrap.
+* **Auto-salvage** converts new level 1 commons to 12 scrap. You can include rares for 24 scrap. Orange numbers under the pickup show its value. The flight log reports these conversions separately from overflow. Pins, fitted chips, living parts, traits, leveled gear, stored items and mission prizes are protected from this rule.
+
+Use the arrows or D-pad for the mount, **1–3** or the bumpers for the rule and **Enter** or **A** to apply. Enabling or expanding auto-salvage asks for confirmation. Cancel to leave the settings unchanged. Existing profiles start with both options off.
+
+### Managing storage
+
+Press **R** or click **Manage storage** in outfitting. The grid groups both bays by mount and model. C marks cargo, R marks reserve. The upper right shows the part’s level. Click to review, then choose **Inspect** to find the part in its bay. Filters and marks do not move your gear.
+
+| Action | Keyboard or mouse | Controller |
+| --- | --- | --- |
+| Open storage | R | LB twice |
+| Cycle mount or rarity | Tab or C. Hold Shift or right-click a filter to go back. | LB or RB |
+| Mark or unmark a part | Enter, right-click or double-click | A |
+| Mark visible level 1 common and rare parts | G | Y |
+| Clear all marks | X | LT |
+| Review and confirm salvage | Delete twice | Start twice |
+| Inspect or return | E or Esc | X or B |
+
+The total includes parts marked under other filters. **Esc** cancels confirmation. Bulk actions here protect legendary parts, pins, socketed parts and saved loadouts. You can still salvage an unprotected legendary individually in outfitting. When both bays are full, pending legendary or socketed items arrive as room opens.
+
+### Flight log
 
 Press **D** in outfitting or on the result screen. During flight pause with **I** first. Select a recovered part to compare stats with the fitted part. **L** toggles the pin. **Enter** or a double click locates the actual part even after sorting or moving it to reserve. Use **Page Up** and **Page Down** or the mouse wheel for hauls over 24 items. A legendary or socketed part marked **Queued** will be delivered when space opens up. **Sold** indicates salvage.
 
@@ -426,38 +300,22 @@ Press **Tab** to compare damage per second with your last flight of at least ten
 
 Training and the firing range leave your flight history intact. The log lasts until you close the game. Inventory, records and pins stay saved.
 
-## Rival pilots and flight cores
+### See what kept your ship alive
 
-Two rivals join each normal sector or story chapter, one in wave 2 and one in wave 5. Their gold ports take 2.25× direct damage. They retreat after 23 seconds. Defeat them before they escape to keep their flight cores, even if your ship goes down later. Repeat victories pay an extra 120 scrap. A rival that gets away can be challenged on another run.
+In the **Flight log**, press **V** or click **Defense**. Open the log with **D** after a flight, or pause with **I** first. On a controller use **LT** in the log.
 
-Open **Ship outfitting → Rivals** or press **Y** in outfitting. On a controller press **RB**, then **Y** three times. Choose a pilot with the arrows, **1–6** or the D-pad. Press **R** or **X** on a controller to train with that pilot's core on a copy of your ship. The duel restarts automatically after each win, loss or escape. Use **Esc** or **Start** to return. Training works for locked cores and leaves your profile unchanged.
+* See how much hull and shield each part, perk and supply pickup actually restored. A repair that exceeds your capacity only gets credit for the points you gained. Repairs can fill the extra capacity from leveling equipment.
+* Check rounds cleared by Pulse and Ice Wall, reflected by Mirror, converted by Razor or caught by other gear. Hull damage prevented by Plating has its own counter.
+* Press **Tab** or **Y** to switch to rates per minute. Fly the same route again on the same difficulty to compare with the last flight lasting at least ten seconds. Trials leave this report alone. Flight logs last until you quit.
+* **Night Veil** now clears nearby fire immediately, including shots already queued to move this frame. The shot that broke your shield counts as a hit.
 
-Fit one unlocked core with **Enter** or **A** on a controller. Press again to remove it. Lights next to the cockpit show which one is active. You can switch between flights. Loadouts remember your choice.
+## Living technology
 
-| Route | Pilot | Core benefit | Cost |
-| --- | --- | --- | --- |
-| The Rift · 2 | Locke | Rebound restores 40 shield on pulse and fires eight arc bolts | −20 fire rate points |
-| The Rift · 5 | Cinder | Redline dashes fire two piercing rails and have a 25% shorter cooldown | −30 shield |
-| Ember Fault · 2 | Flint | Battery launches missile volleys 60% more often | −28 fire rate points |
-| Ember Fault · 5 | Finch | Tandem speeds up wing and rear fire by 55% and wing recharge by 30% | −8 gun damage |
-| Neon Reach · 2 | Morrow | Prism arc fires three lightning bolts every fourth volley | −35% missile power |
-| Neon Reach · 5 | Vesper | Chrysalis hatches two larvae every fifth volley. Each living part adds 12% to their damage. | −48 hull |
+| The Glasswyrm · Destroy the three hearts | The Empress · Aim for the claws |
+| --- | --- |
+| ![The Glasswyrm fires over Neon Reach](docs/gallery/wyrm.png) | ![Claw practice in the Hive](docs/gallery/empress.png) |
 
-## Carrier hunts
-
-Choose **Fly mission** and press **C** or **LB** to choose a carrier. These are endgame missions. Bring leveled equipment, fit chips and try Pilot before Ace. You have 3 minutes 30 seconds to stop the carrier from jumping. Destroy the three engines, both deck turrets and the command tower. The first two stages each award a chip and refill your pulse. Defeat or timeout preserves banked chips. Records are separate for each carrier and difficulty.
-
-Follow the cyan chevrons at your ship's height as the plasma wall approaches. A clean pass scores 450. A well-timed dash or pulse also lets you survive a crossing. A hit deals 56 damage before difficulty scaling and jams passive shield recovery for five seconds. A repair pickup or Mender command clears the jam early.
-
-| Hunt | Hazards | Level 4 reward |
-| --- | --- | --- |
-| Rook | Crossfire and two fixed openings per sweep | **Borealis** hatches Fang bloom larvae every third volley and fires Undertow lightning every fourth |
-| Crucible | Thermal lances and one crossing lane | **Sunspore** scatters Egg sac spines and Caldera fragments on a Hornet impact |
-| Silkworm | Swarm missiles and two drifting openings | **Duskthorn** clears nearby rounds with Night Veil and hatches Spore veil larvae on shield break |
-
-These living relics count toward Brood and keep their legendary perk. They start pinned with an open socket and can reach level 10. Only the carrier drops the hybrid. The Foundry rebuilds the ordinary relic once you unlock its blueprint on its own route.
-
-## Shipyard and living tech
+### Shipyard and living tech
 
 In **Ship outfitting**, hover over cargo to preview a swap. The brackets show which part will change and the stat panel shows the difference. Click the ship, choose **Shipyard** or press **O** for the enlarged view. On a controller press **RB** then **LB**. Click a mount on the ship or choose a row on the left. Use the arrows to change mounts and compare parts. Green under a model marks the fitted copy and blue marks a stored one. To compare a specific duplicate, select it in cargo before opening the Shipyard.
 
@@ -486,34 +344,83 @@ Click a set card or press **1–4** in the Shipyard to preview a trained set. Cl
 
 All eleven mounts count toward Brood. Fang bloom hatches larvae every third volley. Egg sac scatters spines on impact. Hunt eye heals on every sixth critical hit. Second heart accelerates fire with shields down. Spore veil strikes back when shields break. Carapace trades 30 shield capacity for hull repairs on kills. Molt jets leave mines when dashing, and Tendrils repair hull on part pickups. Command a Hatchling to release larvae or switch Stinger’s aim to lay a mine.
 
-## Jukebox and combat audio
+### Two ways to evolve living equipment
 
-Choose **Jukebox** on the title screen or press **J**. On a controller press **X**. Click any track or use the arrows to start it. The spectrum follows the live audio. **Space** pauses and resumes, **R** restarts, and **L** switches between the whole playlist and repeating a single track. **Tab** isolates the effects. On a controller use **A** to pause or replay a sample, **Y** to switch repeat modes and **RB** to change tabs. The player uses your existing audio settings.
+Open **Ship outfitting → Shipyard** with **O**, then press **Tab → G**. Try Native, Feral or Tidal across all eleven mounts. **I** opens the 3D inspection view. **Space** separates the parts and **R** takes the preview to the firing range. On a gamepad use **Y**, **left stick click**, **LB**, **RB** and **X** respectively.
 
-The three secret sorties have their own FM pieces. Listen for the descending warning when the shield breaks and the rising notes when regeneration starts. A blue arc shows which side absorbed the hit. Amber marks a broken shield and red signals hull damage. A two-tone lock warning precedes a beam. Leave the marked lane before the shot ignites.
+| Strain | Tradeoff | Bonus for three fitted parts |
+| --- | --- | --- |
+| Feral | Red barbs favor offense or speed at the cost of protection, speed or pickup range. | Dash releases seven guided larvae. |
+| Tidal | Blue fins favor survival or pickup range at the cost of offense or speed. | Charged shots create one shield per spent cell. Each stops one projectile and lasts up to six seconds. |
 
-## Flight school · Breakwater
+You can run both bonuses together. Try Feral on your main gun, missile rack and targeting unit, then Tidal on your shield, hull and left wing. Tidal holds up to three shields at once. Beams and contact damage bypass them.
 
-Choose **Flight school** on the title screen, press **T** or use **Y** on a controller. Captain Jade walks you through steering, dashing, strafing two supply crates, clearing an incoming volley, commanding a sidekick and intercepting a formation above the harbor. A self-repairing loaner lets you practice each maneuver at your own pace. Pause with **Esc** or **Start**. From there, use **Enter** or **A** to resume, or **Esc** or **B** to leave.
+To change one part, leave the full simulation, select a living part you own and press **G**. Compare the real stat changes. Press **E** twice to confirm. Each change to Feral or Tidal costs one spore. Returning to Native is free. The copy stays in its original slot and keeps its level, chip, bonuses, mastery and Brood membership. Saved loadouts that use it reflect the change.
 
-Your first graduation earns 90 scrap. The course keeps your own equipment, inventory and XP separate. Use **F1** or the **View** button for the controls guide, including during practice or combat. Opening the guide freezes the flight. Cycle the three pages with the arrow keys or bumpers.
+| Feral simulation | Tidal simulation |
+| --- | --- |
+| ![Feral barbs on a Kestrel](docs/gallery/feral.png) | ![Tidal fins on a Kestrel](docs/gallery/tidal.png) |
 
-## Star chart · Frontier
+### Hunt the Glasswyrm
 
-Press **N** on the title screen or in outfitting. Click a planet to read the briefing, or choose **1–4**. Use **Enter** or double-click to launch. **I** takes you to outfitting with the destination selected. **H** changes difficulty.
+A sixteen-segment creature crosses your path after wave five in standard **Veteran** and **Ace** sectors, and in **Overrun** at any difficulty. You have 25 seconds. If it escapes, your flight continues into the meteor belt.
 
-Iona opens two routes. Clear either Red Mesa or Nacre to reach the Boneyard. You can go back for the other route. Each planet has six legs, a flagship and a music track of its own. Allow 3–5 minutes per planet. Unlocks carry across all four difficulties. High scores are separate.
+* The amber eye is the head. Each green heart blocks 21% of damage to the head and fires its own torpedo.
+* Move away from the red target and the line leading to it. The beam leaves a second blast at the marked spot. Wait for the ring to clear before returning. A pulse can interrupt the attack.
+* Kill the head for one spore. Break all three hearts first and finish the head in time to earn a pinned living relic as well.
 
-| Planet | Bonus target | Chip | Flagship |
-| --- | --- | --- | --- |
-| Iona | Shatter 12 ice mines before the red rings close | Bastion | Whitecap fires paired shard volleys |
-| Red Mesa | Destroy 8 striped freight cars on the canyon railway | Ember | Iron Marshal fires volleys of torpedoes and seekers |
-| Nacre | Break 14 bloom pods before or after they cast spores | Vortex | Orchid grows new blooms during combat |
-| The Boneyard | Destroy 7 power coils in the lunar drydock | Storm | Sundown loses two beam lanes at 3 coils and another two at 7 |
+The Rift awards **Tidal Borealis**, Ember Fault awards **Feral Sunspore** and Neon Reach awards **Tidal Duskthorn**. Relics start at level 7, gain one level on Ace and one for every two Overrun ranks, up to level 10. A full inventory sends the relic to storage for later delivery.
 
-Each bonus pays one chip, 150 scrap and 6,500 points once per flight. You keep it after a defeat. On Red Mesa, you can fly over the train safely. Watch the blue arc at the locomotive’s nose. Fire across it from the side or wait for the shield to drop. Only the striped cars count for the bonus.
+### The Hive
 
-## Difficulty and flagships
+Press **V** on the title screen or click the left stick. Pick one of ten living parts and enter with your own ship. Level 7 or better is a good starting point.
+
+* Survive four chambers over a living chasm. Open gold cocoons for spores. Green eggs hatch moths and pink thorns fire a ring of spines. Acid pools block passive repairs for five seconds.
+* At each exit, take one of two mutations and risk your spores, or extract and bank them. Mutations last one run. Losing the ship or aborting costs the unbanked spores. Your other loot, item XP and scrap stay with you.
+* Defeat the Empress in two minutes. Break both green eyes before firing into the central heart. The living part you chose arrives pinned at level 7, 8, 9 or 10 according to difficulty. A full inventory queues delivery.
+* Two original FM tracks, **Chitin** and **Coronation**, are also available in the jukebox.
+
+Choose a reward with **1–0**, the arrows or the D-pad. **I** or **X** opens outfitting. **H** or **Y** changes difficulty. Confirm with **Enter** or **A**. At a checkpoint, select a card, then confirm again. **Esc** or **B** backs out of a pending choice. Each descent restores shields and pulse charge.
+
+For the scripted encounter test, run `godot --headless --script tests/survival.gd -- 3 1`. The two arguments select the difficulty from 0 to 3 and a level-10 configuration from 0 to 4. Add `park` to leave the pilot stationary with automatic weapons.
+
+### Take both claws from the Empress
+
+The Hive has a new optional objective. Break both green eyes and the heart to win as usual. Sever **both claws** before destroying the heart to add **Razor** to your chosen living reward.
+
+* Watch the amber line and circle. Dodge the lunge or interrupt it with a pulse. An uninterrupted strike throws a ring of spines.
+* Aim at the round gland inside the claw. Fire during the green **×2** window. Automatic targeting stays on the main enemies. Each claw you sever adds a spore to your run.
+* Fit a Razor part to catch up to **three** enemy rounds on each dash and send them back as guided thorns. Additional Razor parts raise the limit by one each, up to eight. Look for pink hooks on the equipment.
+
+To practice without risking a run, press **V** on the title screen, choose a reward and press **R** or **RB** to try it. Dash through the pink rounds. **Esc** or **Start** returns you to the Hive menu. The trial leaves your gear and currency untouched.
+
+## In combat
+
+### Flight and weapons
+
+Move sideways to roll. The nose stays pointed up the screen. The Kestrel levels its wings at the cursor or edge of the field. The blue center dot marks the center of your hit area. **Reduced motion** locks the wings level and disables projectile wakes.
+
+Watch the leading tip of each round. Darts fire narrow tracers, Weavers use magenta flechettes, and ground guns fire brass flak. Heavy ships launch a white torpedo that accelerates out of the spread. Red finned seekers steer for 0.8 seconds and then coast. The trailing smoke is safe to cross. Your blue-finned missiles accelerate and steer toward aircraft.
+
+The [flight study](https://github.com/Drake-Chance/Tyrain-3.0/blob/main/docs/flight-study.md) links the OpenTyrian 2000 source observations to these controls, weapons and the original FM music cues. The reference stays in its own repository. This project needs no original game files.
+
+### A charged attack for each gun
+
+Watch the three cells under **Shield**. Tap **left mouse**, **Space** or the remapped Fire key to spend every full cell. On a controller tap **A** or **RT**. Automatic fire keeps working while you save up. With auto-fire off, hold for normal volleys and press again to discharge.
+
+* A direct hit costs one full cell. Fractional progress carries over when you fire, take damage or refit. Main guns recharge faster at levels 4, 7 and 10.
+* **Pulse cannon** fires a wide penetrating spear. **Twin lance** crosses two beams. **Scattergun** throws a fan of up to 17 flechettes.
+* **Arc emitter** jumps between up to seven targets. **Sunrail** fires up to seven parallel rails. **Wing drones** launch a guided swarm.
+* Try all six attacks in the firing range. The jukebox has five new effects, including the soft rising cue for three full cells.
+
+### Flight hardware and stereo combat
+
+* Twin lances, paired side shots and the rear turret now fire from their visible mounts. The ports roll with the airframe. Single missiles alternate between left and right racks, including on the wider Bastille.
+* Engine trails follow your actual path through a turn or dash. Living thrusters leave green trails. Reduced motion suppresses the trails and keeps the neutral bank. Low flash dims weapon ignition.
+* Listen for cannon fire, homing launches, beam locks and explosions on the side they come from. A maxed mechanical gun sounds higher than a fresh one. Living guns have a lower note. Menus, music and critical status cues stay centered.
+* The Windows executable uses the Tyrain emblem and includes the playtest number in its file properties.
+
+### Difficulty and flagships
 
 Before launching, press **H** or click the difficulty button in mission select, the story campaign, the star chart or outfitting. The game saves the choice and locks it for that flight. Each setting tracks its own best scores and clears. Chapter unlocks, medals, gear and secret missions carry across settings.
 
@@ -528,7 +435,130 @@ Watch the bottom edge for orange arrows. Two fighters are about to sweep in from
 
 Each flagship carries two separate weapons. Guns fire a fan of shells, missiles track you briefly and the prism marks a beam lane. Each intact weapon blocks 18% of core damage. Destroy one to disable its attack and weaken the core. You can also go straight for the core. Below half health the flagship moves faster and spreads its weapons.
 
-## Story campaign · The last ferry
+### Recover your shield
+
+On Pilot, Veteran and Ace, hits in standard sectors, Overrun and Frontier can knock **blue fragments** off your shield. A striped orange section of the shield bar shows the missing capacity. Recharge, kill bonuses and repair items can only fill the remaining space.
+
+* Catch a fragment before its ring closes to unlock its capacity and get half the charge back immediately. A fragment lasts just over five seconds. Missed capacity returns at the next wave.
+* A collector with more pickup range can catch fragments from farther away. The **Recovery** special from six Vortex chips draws in every loose fragment once it separates from your ship.
+* When you’re under heavy fire, consider dashing past a fragment or leaving it behind. Press **D** after the flight to see how much capacity you recovered.
+
+The hit itself deals the same damage. At least 28% of your shield capacity remains available on Pilot, 15% on Veteran and 8% on Ace. Cadet, story chapters, training and standalone challenges keep their previous rules.
+
+### Battle damage and emergency repairs
+
+Watch the wings and see the damage up close in **Ship outfitting** during a flight. Heavy hits scorch the side that took the impact. Mechanical armor burns amber and living carapaces glow green. Restoring hull seals the burns. Your equipment keeps its stats, levels and upgrades.
+
+* At **24% hull** or less, listen for the warning and watch for a green cross. Steer toward the drone and dash through its ring with **Shift** or **LT**. Crossing it in normal flight leaves the repair available. The green arc shows how much time remains.
+* The drone can make one pass per regular sector or Frontier flight. It delivers 46 hull on Cadet, 39 on Pilot, 32 on Veteran or 25 on Ace. Check its contribution under **Flight log → Defense**. Overrun and standalone challenges receive no drone.
+* A destroyed flagship gun now leaves a burning socket. Interceptors and flagships show more damage at 48% and 21% health.
+* **Reduced motion** disables smoke and flying sparks. **Low flash** keeps the burn marks steady. The Jukebox includes the new hull warning and repair sounds.
+
+### Evade the cutters
+
+Two drones can lock a diagonal strip across the sky during the first six waves of a standard sector.
+
+* Watch for **amber stripes**. Follow either arrow out of the lane before it turns red. The marked line stays fixed. Dash across a live beam or spend a **pulse** to cancel the attack.
+* The beam also strikes aircraft and ground targets. Draw the lane through an enemy, move aside and let the cutters do the work.
+* After a hit, a fresh lock on the same spot is stronger. Look for the three bars under the warning. Move about two ship lengths away or use a pulse to break the sequence.
+* On **Pilot**, they hunt you for holding position. **Veteran**, **Ace** and **Overrun** also send patrols against moving pilots. Regular Cadet, story, Frontier and special missions stay clear.
+
+For a hard test with your own gear, select **Fly mission**, press **H** to select Ace, then **G** five times for Overrun V. Each sector has its own rewards.
+
+### Mine the meteor belt
+
+In wave six of a regular sector or Overrun, look for seven tumbling rocks with glowing veins. Use them for cover, mine them with direct fire or dash through them. A normal collision destroys the rock and damages your ship. Guided weapons stay on enemy aircraft.
+
+* Every glowing core mined adds one charge cell, up to three.
+* Mine **four cores** to earn a pinned **level 7** part. The Rift gives Glacier equipment, Ember Fault gives Kiln and Neon Reach gives Raptor.
+* To choose the part, mark a mechanical set slot in **Loot rules** before the belt. Otherwise the game looks for a missing or undertrained part, starting with targeting.
+* Ace and Overrun III–V give legendary equipment. The other ranks give epic equipment.
+
+Use the pickup shortcut, **Tab**, to compare your reward during flight.
+
+### Turn ground fire against the enemy
+
+On Pilot and above in the standard sectors and Frontier, and at every Overrun rank, ground batteries fire timed flak shells.
+
+* The **amber circle** marks the impact area. The dashed line leads to the gun. Strafe the gun before launch for **750 bonus points** and a cancelled salvo.
+* When the circle turns **red**, the shell is airborne. Move clear, dash through the blast or use a pulse before impact. Destroying the gun after it fires leaves its shells in flight.
+* You can draw a shot onto another battery, a fuel depot or passing fighters. A direct blast deals 180 damage to ordinary aircraft and static ground targets. Watch for flying debris after the explosion.
+* Veteran gunners lead your movement. Ace and Overrun add a second impact area. Overrun IV and V can cover three lanes at once.
+
+Ordinary Cadet patrols and story and secret missions keep their original ground fire.
+
+### Break the formation
+
+Five coordinated attacks now appear in each standard sector on Pilot, Veteran and Ace. Overrun has them at every difficulty. Look for them in waves 1, 2, 4, 5 and 6. Regular Cadet, story chapters and special missions keep their previous encounters.
+
+* Follow the gold links and destroy the marked leader before its ring runs out. This detonates the remaining escorts, cancels their volley, adds **1,500 points** and restores **one charge cell** if you have room. A charged main gun shot helps.
+* **Scissors** crosses the firing lines twice. **Spearhead** sends three quick volleys in a widening fan. **Bulwark** spreads across the screen and launches torpedoes between flak rounds. When the red sights appear the aim is fixed. Move clear or use pulse once the shots leave the guns.
+* In **The Rift** on Pilot, more enemies cover a second lane from wave 2 onward. This gives you a reason to vary your route as the sector progresses. The higher difficulties retain their lead shots and pursuit fire.
+
+Press **D** after the mission to see formations broken and chain reaction damage in the flight log. The **Flight manual** has new Intercepts and Refitting pages with diagrams, target order, comparison controls and gear progression tips.
+
+### Six enemy specialists
+
+Specialists make two attack runs before retreating. Watch for a gold countdown around their ship. Fill the gold bar to interrupt the attack and stun the specialist. Any weapon can interrupt. The weapon shown above the target fills the bar three times faster.
+
+Open **Flight manual → Specialists** for the six silhouettes, evasive maneuvers and rewards. The flight log records kills and interrupts. Standard sector and story flights have two specialists on Pilot, four on Veteran and six on Ace. Overrun sends all six. Cadet skips specialists.
+
+| Specialist | Threat | Best counter | Epic drop on interrupt and kill |
+| --- | --- | --- | --- |
+| Kite | Four seeking rockets | Main gun | Salvo missiles with Ember |
+| Siphon | Steals shield energy in a circle | Missiles | Reprieve shield with Bastion |
+| Prism | Three angled beams | Wings or rear gun | Cull sidekick with Storm |
+| Razorbill | Dives down a marked lane | Missiles | Lunge main gun with Ember |
+| Locust | Two offset rings of spines | Main gun | Wildfire reactor with Vortex |
+| Pulsar | Rotating barrage | Wings or rear gun | Slipstream rear gun with Storm |
+
+Interrupt and then destroy a specialist to make it drop the listed epic. Fly over the part to collect it. The part starts at level four with a fitted chip. Overrun adds one level per rank.
+
+Socketed drops now wait for a free slot if both bays are full. In **Manage storage**, select a stored part and click **Recover chip**, press **U** or click the right stick to return its chip to stock. This keeps the item and its trait. Pins and saved loadouts protect their chips.
+
+### Flagships under fire
+
+The Warden, Furnace, Archon and four Frontier flagships deploy their side weapons as they enter. The short labels show the weapon type and the exact chip you can recover. Watch the arc on each mount to see how close it is to breaking.
+
+Each surviving weapon absorbs 18% of incoming core damage. You can shoot off both for two chips and full damage, or race the core while dodging their attacks. Watch the armor and health percentages above the fight.
+
+The flagship horn quotes the opening of *Siege*. When the core gives way, the hull splits along twelve moving panels with a new impact sound. **Reduced motion** skips the tumbling panels and pressure wave. To hear the new cues separately, press **J**, then **Tab** from the title and choose samples 41 and 42.
+
+### Flagship counterattacks
+
+All three sector flagships and the four Frontier flagships can counterattack. Watch for it at 50% core health on Pilot or 72% on Veteran, Ace and any Overrun rank. Standard Cadet keeps the regular attacks. See [Planet objectives](#planet-objectives-weaken-the-flagship) for the four planetary patterns.
+
+* **Warden** sends an expanding ring across the screen. Move into the green opening before the ring reaches you, or dash through it.
+* **Furnace** marks your current position. Move clear of the first circle. Watch the orange edges fill on the other six and double back after the center cools.
+* **Archon** marks six beam paths in violet. The chevrons show which way the beams will rotate. Stay between two lines and follow the turn. A tighter orbit needs less speed.
+
+Avoid damage from the marked attack to expose the flagship core for four seconds. A green ring shows the window for **35% extra core damage**. Use it for a charged shot or a wing command. The core still takes damage throughout the attack. Hits from other weapons do not cancel your bonus.
+
+### Commanders and five Overrun ranks
+
+Open **Fly mission** and press **G** or click the left stick to cycle through five Overrun ranks and back to standard. Each rank keeps separate scores by sector and difficulty.
+
+* Commanders also patrol standard sectors and campaign chapters. Pilot has one on wave four. Veteran adds another on wave six. Ace and Overrun also get one in wave one. Standard Cadet has none.
+* Blast Bastion’s shield drones, shoot Howitzer’s mines before their rings close and destroy either of Lattice’s prisms to break the moving beam. Each commander retreats after 21 seconds.
+* Overrun increases enemy hull and incoming damage. At rank three and above, flank batteries mark horizontal lanes. Move once the chevrons appear or intercept the rounds with a pulse.
+* Take down at least two commanders and finish an Overrun sector to claim a pinned weapon alongside the regular relic. **Sentry** in The Rift creates a wing shield. **Backdraft** in Ember Fault fires explosive missiles every second volley. **Stormglass** in Neon Reach branches into three lightning arcs every third volley.
+
+Each rank adds 28% to standard fighter hull, 46% to flagship hull, 11.5% to incoming damage, 150 scrap and one spore to the clear bonus. Weapons arrive at levels 6 through 10. Sentry’s active shield follows its wing for three seconds and intercepts rounds within 122 pixels. Beams and contact damage still get through.
+
+For the automated flight, run `godot --headless --script tests/overrun.gd -- 3 1 5 2`. The arguments select difficulty (0–3), loadout (0–5), rank (0–5), and sector (0–2). Use loadout 2 for all living gear and 5 for a missile build with Sentry and Backdraft. Append `ignore` to ignore flanking warnings or `park` to use only automatic fire.
+
+## Missions
+
+### Pilot journal
+
+Press **P** at the title or click the right stick. The journal suggests your first uncleared route and shows 36 records across sectors, chapters, planets, secrets, vaults, carrier hunts, the Hive, the gauntlet and the five Overrun ranks in each sector. Your previous wins count. Each route counts once toward completion, with scores and clears listed separately for Cadet, Pilot, Veteran and Ace.
+
+* **Left / Right** changes tabs, **Up / Down** selects a route and **H** changes difficulty. You can also use a mouse or the D-pad and **Y**.
+* Check the equipment icon, bonus objective or unlock hint. **Enter** or **A** takes you to the briefing. You can refit before taking off.
+* For a locked route, **Next step** opens the mission you need first. Try **Hidden → Undertemple** to follow the route to a living Tideglass targeting unit. **Endgame** lists the three hybrid carrier rewards, the Hive and the gauntlet.
+* Select **Rift I–V**, **Ember I–V** or **Neon I–V** to pick an Overrun rank directly. A level 10 Stormglass requires two commander kills and a clear in Neon Reach V.
+
+### Story campaign · The last ferry
 
 From the title choose **Story campaign**, select a chapter, then **Begin chapter**. Press **I** on the chapter screen to refit first. In the hangar, keep the highlighted chapter selected and press **Enter**. Selecting a different sector with the numbered keys returns to free flight.
 
@@ -542,63 +572,45 @@ The passenger ferry is under attack from the city’s own defense grid. Captain 
 
 Every successful operation pays 90 scrap and 3,500 points immediately. If you miss one, keep flying. Defeating the flagship adds 200 scrap and 5,500 story points to the usual clear rewards, saves medals for completed objectives and opens the next chapter. Replay chapters to earn missed medals. Chapter scores are separate from free flight and secret missions.
 
-## Relics
+### Star chart · Frontier
 
-Every sector, chapter, frontier or secret mission victory awards a named legendary part. Secret missions issue theirs at level 4. A story chapter awards the same relic as its sector. You retain the legendary mount perk, two random bonuses and the normal socket progression. The new ability grows at levels 4, 7 and 10. Your first copy is pinned. Extra copies can roll different bonuses.
+Press **N** on the title screen or in outfitting. Click a planet to read the briefing, or choose **1–4**. Use **Enter** or double-click to launch. **I** takes you to outfitting with the destination selected. **H** changes difficulty.
 
-| Relic | Recover from | Ability from level 1 to 10 |
+Iona opens two routes. Clear either Red Mesa or Nacre to reach the Boneyard. You can go back for the other route. Each planet has six legs, a flagship and a music track of its own. Allow 3–5 minutes per planet. Unlocks carry across all four difficulties. High scores are separate.
+
+| Planet | Bonus target | Chip | Flagship |
+| --- | --- | --- | --- |
+| Iona | Shatter 12 ice mines before the red rings close | Bastion | Whitecap fires paired shard volleys |
+| Red Mesa | Destroy 8 striped freight cars on the canyon railway | Ember | Iron Marshal fires volleys of torpedoes and seekers |
+| Nacre | Break 14 bloom pods before or after they cast spores | Vortex | Orchid grows new blooms during combat |
+| The Boneyard | Destroy 7 power coils in the lunar drydock | Storm | Sundown loses two beam lanes at 3 coils and another two at 7 |
+
+Each bonus pays one chip, 150 scrap and 6,500 points once per flight. You keep it after a defeat. On Red Mesa, you can fly over the train safely. Watch the blue arc at the locomotive’s nose. Fire across it from the side or wait for the shield to drop. Only the striped cars count for the bonus.
+
+### Planet objectives weaken the flagship
+
+Press **N** at the title and take the Star Chart route. On Pilot and above, dodging a flagship’s marked attack opens a four-second window for 35% extra core damage. Clearing the bonus objective changes the attack for that flight.
+
+| Route | Evasion | Advantage |
 | --- | --- | --- |
-| Crosswind | Warden | Dashing launches 3–6 rockets. |
-| Caldera | Furnace | A Hornet impact throws 6–12 fragments. |
-| Crown Glass | Archon | Five critical hits restore 8–17% charge to each wing. |
-| White Keel | Whitecap | Once per flight, survive a fatal hit with 15–30% hull and two seconds of immunity. |
-| Switchback | Iron Marshal | Switching aim fires 5–11 shells astern. Three-second cooldown. |
-| Firefly | Orchid | Command the wing to repair 12–30 shield as it fires. |
-| Far Field | Sundown | Picking up a part gives 2–5 pulse charge. |
-| Undertow | Ghost Current | Every fourth volley adds a bolt with 2–5 lightning jumps. |
-| Mantle | Magma Siphon | Every ten consecutive kills give 2–5 seconds of overdrive. |
-| Night Veil | Blackout | A broken shield clears shots within 122–224 pixels. |
+| Iona | Steer through the green gaps in Whitecap’s three ice waves. | Shatter 12 mines to widen all three openings. |
+| Red Mesa | Stay between the angled rails when Iron Marshal calls in the trains. | Destroy 8 freight cars to disable every other track. |
+| Nacre | Move inside the green center or stay beyond Orchid’s rotating petals. | Break 14 bloom pods to shrink the petals. |
+| The Boneyard | Follow Sundown’s moving shelter between the red walls. | Disable 7 coils to widen the shelter and reduce beam lanes. |
 
-Open **Foundry → Relics** or press **J** in outfitting. On a controller press **LB** and then **Y** twice from Weapons. Choose a blueprint to see its source and all four power levels. **Locate** selects a fitted copy first, otherwise your highest-level stored copy. Previous wins on any difficulty unlock the matching blueprint. **Rebuild** creates another level 1 copy for 660 scrap after confirmation. You can also replay the mission for another drop.
+The four fights keep their regular attacks on Cadet.
 
-## Managing storage
+### Low flights over the river, foundry and city
 
-Press **R** or click **Manage storage** in outfitting. The grid groups both bays by mount and model. C marks cargo, R marks reserve. The upper right shows the part’s level. Click to review, then choose **Inspect** to find the part in its bay. Filters and marks do not move your gear.
+* **The Rift** has falling water, ripples in the pools, mist and flocks of birds that lift from the jungle.
+* In **Ember Fault**, watch sparks rise over lava, smoke trail from chimneys and molten metal bubble in the foundry.
+* **Neon Reach** has rain on the canal and commuter trains on the curved elevated lines. The red and gold vehicles with targeting brackets are the armed convoy.
 
-| Action | Keyboard or mouse | Controller |
-| --- | --- | --- |
-| Open storage | R | LB twice |
-| Cycle mount or rarity | Tab or C. Hold Shift or right-click a filter to go back. | LB or RB |
-| Mark or unmark a part | Enter, right-click or double-click | A |
-| Mark visible level 1 common and rare parts | G | Y |
-| Clear all marks | X | LT |
-| Review and confirm salvage | Delete twice | Start twice |
-| Inspect or return | E or Esc | X or B |
+Water, furnace and train sounds pan across the playfield with the landmarks. They are also available in the Jukebox. **Reduced motion** switches off the new ambient animation. Use the effects slider for sound.
 
-The total includes parts marked under other filters. **Esc** cancels confirmation. Bulk actions here protect legendary parts, pins, socketed parts and saved loadouts. You can still salvage an unprotected legendary individually in outfitting. When both bays are full, pending legendary or socketed items arrive as room opens.
+These details follow the actual terrain in regular flights, secret raids and story chapters. The new scenery is decorative and does not absorb weapons or deal damage.
 
-## Airframes
-
-In outfitting, click your ship’s name or press **P** to see all four airframes. In **Builds** press **Tab** twice. With a controller use **RB** and then **Y** twice. The preview shows your current equipment fitted to each ship. The colored numbers compare it with your active ship.
-
-| Ship | How to unlock | Tradeoffs with the same gear |
-| --- | --- | --- |
-| Kestrel | Available immediately | Balanced patrol fighter. Standard dash recharges in 2.4 seconds. |
-| Shrike | Finish flight school or clear The Rift | +78 speed, +8% critical chance, −28 hull, narrow core and a 1.5-second dash recharge |
-| Bastille | Win any secret mission or clear Lifeboats | +62 hull, +15 missile power, −62 speed and a wider core. Every third missile volley adds two rockets. |
-| Oriel | Clear the story campaign or defeat Sundown on the star chart | +37 shield, +70 pickup range, −18 hull and a wider, shallower core. Pulse recharges after eight kills. |
-
-Use **1–4** or the arrows to preview. Press **R** for a free test flight, even with a locked ship. **Esc** returns to the preview. On a controller use **X** to test and **Start** to return. Press **Enter** or **A** to take an unlocked ship into service. Wins on any difficulty count, including earlier playtests. Each ship keeps your eleven equipment mounts. Only the area around the blue center dot takes hits from projectiles.
-
-## Flight and weapons
-
-Move sideways to roll. The nose stays pointed up the screen. The Kestrel levels its wings at the cursor or edge of the field. The blue center dot marks the center of your hit area. **Reduced motion** locks the wings level and disables projectile wakes.
-
-Watch the leading tip of each round. Darts fire narrow tracers, Weavers use magenta flechettes, and ground guns fire brass flak. Heavy ships launch a white torpedo that accelerates out of the spread. Red finned seekers steer for 0.8 seconds and then coast. The trailing smoke is safe to cross. Your blue-finned missiles accelerate and steer toward aircraft.
-
-The [flight study](https://github.com/Drake-Chance/Tyrain-3.0/blob/main/docs/flight-study.md) links the OpenTyrian 2000 source observations to these controls, weapons and the original FM music cues. The reference stays in its own repository. This project needs no original game files.
-
-## Ground attack and secret missions
+### Ground attack and secret missions
 
 Your forward guns can hit structures on the ground. Guided missiles pursue aircraft. Destroy a turquoise crate for equipment, a twin cannon for repairs or a red tank for an explosion that can catch other tanks and aircraft. Each target yields 10 scrap and 500 points. You can fly safely over the structures.
 
@@ -611,7 +623,93 @@ In The Rift, look left of the first bridge around 20 seconds into the flight. Li
 
 </details>
 
-## Controls
+### Three vaults hidden in secret missions
+
+Destroy **all six marked targets** in a single secret mission. Fly through the gold ring before it fades. It stays open for up to ten seconds. The discovery saves as soon as you touch it, even if the ship goes down.
+
+Return to **Fly mission**, then **Tab** for Secret missions and **V** for Vaults. On a controller, use the right shoulder and then press the right stick. Break both seals, hit the guardian, and break its new seals at half health. You have 90 seconds.
+
+| Vault | Threat | Guaranteed living gear |
+| --- | --- | --- |
+| Undertemple | Slip through gaps in the tide of shards. | **Tideglass** combines Hunt eye and Slipstream. Grazing four rounds triggers overdrive, doubling the rate of critical-hit repairs. |
+| Iron Hollow | Leave the orange circles before the rings close. | **Caldera** combines Egg sac and Salvo. Dash to launch missiles that scatter spines on impact. |
+| Amethyst Choir | Move clear of the Oracle’s laser sights. | **Afterimage** combines Molt jets and Reprieve. The once-per-flight emergency repair also casts a ring of eight explosive spores. |
+
+A clear earns 250 scrap across the four seals and the guardian. Every specimen comes pinned at level 5, 6, 7 or 8 depending on difficulty. Find the matching lights on the fitted part. The ordinary secret mission quota and reward still apply if you skip the ring.
+
+### Carrier hunts
+
+Choose **Fly mission** and press **C** or **LB** to choose a carrier. These are endgame missions. Bring leveled equipment, fit chips and try Pilot before Ace. You have 3 minutes 30 seconds to stop the carrier from jumping. Destroy the three engines, both deck turrets and the command tower. The first two stages each award a chip and refill your pulse. Defeat or timeout preserves banked chips. Records are separate for each carrier and difficulty.
+
+Follow the cyan chevrons at your ship's height as the plasma wall approaches. A clean pass scores 450. A well-timed dash or pulse also lets you survive a crossing. A hit deals 56 damage before difficulty scaling and jams passive shield recovery for five seconds. A repair pickup or Mender command clears the jam early.
+
+| Hunt | Hazards | Level 4 reward |
+| --- | --- | --- |
+| Rook | Crossfire and two fixed openings per sweep | **Borealis** hatches Fang bloom larvae every third volley and fires Undertow lightning every fourth |
+| Crucible | Thermal lances and one crossing lane | **Sunspore** scatters Egg sac spines and Caldera fragments on a Hornet impact |
+| Silkworm | Swarm missiles and two drifting openings | **Duskthorn** clears nearby rounds with Night Veil and hatches Spore veil larvae on shield break |
+
+These living relics count toward Brood and keep their legendary perk. They start pinned with an open socket and can reach level 10. Only the carrier drops the hybrid. The Foundry rebuilds the ordinary relic once you unlock its blueprint on its own route.
+
+### Freighter interceptions
+
+Watch for a freighter just after **01:00** in any standard or Overrun sector. The part names, icons and time left appear in flight. Hold the ship under one bay for a third of a second. When the second border and arrow light up, keep firing. The first bay you break seals the other.
+
+* **Purple bay** awards a loose chip. Hit the reactor for a pinned epic part with a trait and a matching chip already installed.
+* **Green bay** awards a spore. Destroy the two red turrets, then the armored reactor, to capture the pictured living part. The turrets fire at your last position above Cadet. Move when their barrels light up.
+* The reactor is worth 7,500 extra points. Both prizes start at level 4 on Cadet, 5 on Pilot, 6 on Veteran or 7 on Ace. Each Overrun rank adds a level up to 10. If the reactor gets away you still keep the first reward. Full storage queues the equipment for later.
+
+Choose a **priority mount** with **R** then **L** in outfitting to target a specific type of part before takeoff. For example, select Thrusters in Neon Reach and choose between Helix drive and Molt jets. Without a priority the sectors offer main guns, missiles and rear guns respectively.
+
+| Route | Ship | Chip | Default epic | Default living part |
+| --- | --- | --- | --- | --- |
+| The Rift | Iron courier | Storm | Pulse cannon | Fang bloom |
+| Ember Fault | Ash runner | Ember | Talon pod | Egg sac |
+| Neon Reach | Silk barge | Bastion | Spore pod | Stinger |
+
+For a gun on Overrun, choose Main gun as your priority. The Rift offers an Arc emitter, Ember Fault offers a Sunrail and Neon Reach offers Wing drones.
+
+### Ambush the supply lines
+
+Standard and Overrun sectors now have four moving convoys per flight. Follow river patrols through The Rift, hit fuel trucks on the foundry bridge in Ember Fault, or chase express freight along the highways above Neon Reach.
+
+* Shoot both red escorts, then the gold freighter. Two lights on the freighter turn green as its guards go down. Finish the job for **one spore and 2,750 bonus points**. Use direct fire to pick targets. Seeking missiles stay on aircraft.
+* Need a quick escape? Shoot the freighter first to set off its cargo. The blast catches nearby aircraft and escorts at the cost of the sample.
+* Recover all four shipments in one flight for a pinned living part. The Rift carries **Molt jets**, Ember Fault carries **Second heart**, and Neon Reach carries **Hunt eye**. You'll keep recovered spores and parts even if you lose the ship.
+
+### Rival pilots and flight cores
+
+Two rivals join each normal sector or story chapter, one in wave 2 and one in wave 5. Their gold ports take 2.25× direct damage. They retreat after 23 seconds. Defeat them before they escape to keep their flight cores, even if your ship goes down later. Repeat victories pay an extra 120 scrap. A rival that gets away can be challenged on another run.
+
+Open **Ship outfitting → Rivals** or press **Y** in outfitting. On a controller press **RB**, then **Y** three times. Choose a pilot with the arrows, **1–6** or the D-pad. Press **R** or **X** on a controller to train with that pilot's core on a copy of your ship. The duel restarts automatically after each win, loss or escape. Use **Esc** or **Start** to return. Training works for locked cores and leaves your profile unchanged.
+
+Fit one unlocked core with **Enter** or **A** on a controller. Press again to remove it. Lights next to the cockpit show which one is active. You can switch between flights. Loadouts remember your choice.
+
+| Route | Pilot | Core benefit | Cost |
+| --- | --- | --- | --- |
+| The Rift · 2 | Locke | Rebound restores 40 shield on pulse and fires eight arc bolts | −20 fire rate points |
+| The Rift · 5 | Cinder | Redline dashes fire two piercing rails and have a 25% shorter cooldown | −30 shield |
+| Ember Fault · 2 | Flint | Battery launches missile volleys 60% more often | −28 fire rate points |
+| Ember Fault · 5 | Finch | Tandem speeds up wing and rear fire by 55% and wing recharge by 30% | −8 gun damage |
+| Neon Reach · 2 | Morrow | Prism arc fires three lightning bolts every fourth volley | −35% missile power |
+| Neon Reach · 5 | Vesper | Chrysalis hatches two larvae every fifth volley. Each living part adds 12% to their damage. | −48 hull |
+
+### Flagship gauntlet
+
+Open **Fly mission → Gauntlet** with **Q** or a right stick click. Choose one of ten living parts with the arrows or **1–0**. Check its combat trait and chip before launching. Bring high-level gear, especially on Veteran and Ace.
+
+Defeat seven flagships in sequence. You have **75 seconds per fight**. Shoot the weapon pods to strip armor, dodge the telegraphed attack and hit the exposed core. Your cooldowns, shield and hull carry over. After each of the first six fights, choose with left or right and confirm with **Enter** or **A**.
+
+* **Repair and rearm** restores 35% of maximum hull, refills shield and pulse, and keeps the prize level.
+* **Raise the stakes** adds 16% of base damage and 18% of base hull to every remaining flagship. Each risk adds one prize level, one spore and 125 scrap on victory.
+
+Win all seven to earn your chosen **Crowned** part with a fixed combat trait. It starts at level 4 and comes with a fitted chip at three or more risks. Take all six risks for a level-10 part ready for mastery. Look for gold prongs on the inventory icon, the 3D model and the ship in flight. You can still evolve it to Feral or Tidal.
+
+The gauntlet has separate records for each difficulty. A timeout or hull loss ends the run. You keep collected drops and XP. To unlock the campaign rewards, play their original missions.
+
+## Inputs and settings
+
+### Controls
 
 To customize flight keys, open **Settings → Flight keys** or press **K** in Settings. Click a command or select it with the arrows and press **Enter**, then press a key. Choosing an assigned key swaps the two commands. **Esc** cancels a change. Press **Delete** twice to restore the default flight keys. The arrows always steer, **I** and **Esc** still pause, and menu, mouse and controller commands stay the same. Press **F1** for your current controls. The table shows the defaults.
 
@@ -619,6 +717,11 @@ To customize flight keys, open **Settings → Flight keys** or press **K** in Se
 | --- | --- |
 | T at the title | Start flight school |
 | F1 | Pause to view controls |
+| F2 at the title or a suggested lesson | Select a practice encounter |
+| V at the title | Enter the Hive |
+| P at the title | Pilot journal and next objectives |
+| Q on the regular sector screen | Open the flagship gauntlet |
+| G on the regular sector screen | Choose an Overrun rank |
 | Mouse movement | Steer in flight |
 | WASD or arrows | Take over steering until you move the mouse again |
 | Shift while moving | Dash with brief invulnerability |
@@ -642,9 +745,14 @@ To customize flight keys, open **Settings → Flight keys** or press **K** in Se
 | Home | Sort the current bay |
 | Delete twice | Confirm salvage of one unprotected stored part |
 | End while paused | Open the end-flight confirmation |
+| Q / S in the hangar | Plan a set / inspect active and available bonuses |
+| O in the hangar | Shipyard, 3D inspection and living gear |
+| X in the hangar | Compare the selected equipment and try it in the range |
+| V in the hangar | Tune the selected part |
+| D from the hangar or results | Flight log. Choose Defense with V. |
 | K in the hangar | Open chip sockets. Tab cycles through saved ships and airframes. |
 | P in the hangar | Choose an airframe or take a free test flight |
-| Tab in the flight manual | Cycle through flight, equipment and tactics |
+| Tab in the flight manual | Cycle through all eight pages |
 | G in the hangar | Open the foundry |
 | Tab in the foundry | Switch between weapons and support gear |
 | R in the foundry | Try a weapon in the firing range while docked |
@@ -662,12 +770,13 @@ Each kill extends a five-second chain. Every fifth kill raises the multiplier up
 
 Use **Settings** in the main menu or hangar to adjust volume, mouse steering, automatic fire, fullscreen, critical hit numbers and reduced motion. These preferences live in `user://hangar-v1.cfg` beside the save.
 
-## Controller
+### Controller
 
 Use an Xbox-style controller recognized by Godot. The game follows the last active input device. Unplugging the active controller pauses the flight. **Settings** includes an adjustable stick dead zone from 10% to 35% and a separate **Reduced flashes** switch. This dims explosions, removes the broad pulse rings and turns off bright hit effects. The game still contains moving lights and gunfire.
 
 | Where | Controls |
 | --- | --- |
+| Practice | RT at the title or X at a suggested exercise. Y to change ships, A to start or retry, RB for the next lesson and Start to leave. |
 | Menus | D-pad or stick to move, A to confirm, B to go back, View for controls |
 | Mission selection | X to refit, Y for difficulty, LB for carrier hunts and RB for secret routes in free flight |
 | Flying | Left stick for proportional speed, D-pad for full speed, B or LT to dash |
@@ -680,70 +789,20 @@ Use an Xbox-style controller recognized by Godot. The game follows the last acti
 
 Open the **Flight log** with **Y** on the result screen or press the right stick on the **Chip sockets** page in Builds. Use the D-pad for parts, bumpers for pages, **X** to pin, **A** to inspect, **Y** for DPS and **B** to return.
 
-## Equipment and progression
+### Jukebox and combat audio
 
-Eleven mounts control main fire, homing missiles, targeting, reactor output, shields, hull, thrust, collection, two sidekicks and a rear turret. The cargo bay starts with 14 spare parts. When its 32 slots fill up, another 32 slots open in reserve. You can switch between bays at any time while outfitting. Damage is the base value before the weapon's shot multiplier. A backup gun works if the main mount is empty. Missiles require a launcher.
+Choose **Jukebox** on the title screen or press **J**. On a controller press **X**. Click any track or use the arrows to start it. The spectrum follows the live audio. **Space** pauses and resumes, **R** restarts, and **L** switches between the whole playlist and repeating a single track. **Tab** isolates the effects. On a controller use **A** to pause or replay a sample, **Y** to switch repeat modes and **RB** to change tabs. The player uses your existing audio settings.
 
-Each part rolls a primary stat. Rare parts add a random bonus, epic parts get two, and legendary parts also have a perk specific to their mount. Defeating the flagship guarantees a legendary. Each equipped part gains 3 XP for a light ship, 8 for a heavy, rail ship, guard or bomber, 12 for a flagship weapon, 30 for an interceptor and 60 for a flagship. A part keeps its level and XP when moved. Levels improve its primary stat up to level 10.
-
-Spend scrap to buy the next level or select Salvage twice to recycle unwanted cargo. Use **Pin** to protect your favorites. Parts in saved loadouts and parts with fitted chips also have salvage protection. **Sort** puts pins first and groups by mount, rarity and level. **Salvage common** previews the total, then recycles unprotected common parts in the current bay on confirmation. When both bays are full, new legendary and socketed pickups wait for the next free slot. Other overflow converts to scrap. Parts that drift off screen are lost. Drops still on screen at the end of a flight are recovered.
-
-Equipment, XP, scrap and pending rewards persist through defeat. Closing the game ends the sortie. When no current profile exists the game checks for earlier profiles, starting with the save shared by Playtests 13–17. This build writes to `user://hangar-v7.json` and keeps a backup from the start of the last session. The old files stay unchanged. Playtests 1–17 continue to use their own saves. On Windows, the files are in `%APPDATA%\Godot\app_userdata\Tyrain 3.0`.
-
-## Chip sockets and saved ships
-
-Press **K** in outfitting to open **Builds**. Each equipped part has a socket at level 4. Pilots start with one of each chip. Destroy a flagship weapon or clear a secret mission for another. You can also spend 110 scrap to make a chip when you run out. The game asks before spending scrap.
-
-Use **↑ ↓** to choose a mount and **1–4** to pick a chip. **Enter** fits it. Press **R** to remove a fitted chip for free. Replacing a chip returns the original to storage. A part keeps its chip when unequipped. Only chips on installed parts count toward bonuses.
-
-| Chip | Per chip | Three fitted | Six fitted, press E |
-| --- | --- | --- | --- |
-| Ember | +1 damage | +8 missile power | Firestorm fires five guided barrages |
-| Bastion | +6 shield | +24 hull | Mirror reflects nearby rounds for 5 seconds |
-| Storm | +2% critical chance | +12% fire rate | Thunderhead sends three waves of lightning through enemy ships |
-| Vortex | +12 pickup range | +45 speed | Recovery restores 40 hull and pulls in drops for 8 seconds |
-
-Click the chip on the flight display or press **E** to use the special. All four share a 28-second cooldown that survives mid-flight refits. A new sortie starts with the ability ready. Mirror cannot turn away a laser.
-
-From **Builds**, press **Tab** for **Saved ships**. Choose a slot with **1–3**, then press **Enter** to save an empty slot or equip an existing loadout. **R** overwrites a saved loadout and **Delete** clears it. Confirm either action a second time. Each loadout saves the current airframe and core. In flight you can only switch to builds with the same airframe and core. Older loadouts use the Kestrel. A saved loadout shares the actual parts with other ships, including any later upgrades. In storage, an **S** marks a saved part. To salvage it, clear or overwrite every loadout using it, remove its chip and unpin it. If an empty mount would leave no storage for the displaced part, the whole swap is canceled.
-
-Regular kill rewards are saved within four seconds during combat. Level changes, part pickups, map discoveries, chips, pauses, inventory changes and flight reports save immediately. A normal window close also saves the pilot.
-
-## Sidekicks and rear guns
-
-All pilots start with Comet on the left, Mender on the right and a Tail lance. The wings and turret fire with the main trigger. Click the three buttons at the bottom of the flight screen or use the shortcuts below.
-
-| Part | Standard fire | Special command |
-| --- | --- | --- |
-| Comet | Paired darts | Launch seven guided missiles |
-| Mender | Restore 1 shield point per hit, 2 on Cadet | Transfer shield energy and clear a carrier jam. Veteran restores 65% of the usual amount and Ace restores 42%. |
-| Prism | Chain lightning | Fire three arcs in a fan |
-| Tail lance | Track targets with twin barrels | Fire directly aft |
-| Buckshot | Fire a three-round spread | Cover a wide rear cone |
-| Spore pod | Fire an explosive charge | Leave proximity mines behind |
-
-**Z** uses the left wing and **X** the right. Each wing has its own charge meter. Swapping equipment keeps the remaining charge. Drag a sidekick onto either wing or swap the wings directly. **V** or middle mouse toggles the rear gun. The Wing drones primary works alongside both sidekicks.
-
-## Foundry and firing range
-
-Press **G** from outfitting. Pick a weapon and rarity, then confirm the scrap cost. Press **E** after building to equip it. Rare parts cost 95 scrap, epic parts 240, and legendary parts 980. You can also find every model in flight.
-
-| Primary | Firing pattern |
-| --- | --- |
-| Pulse cannon | Single precise stream |
-| Twin lance | Two parallel bolts |
-| Scattergun | Five shells in a fan |
-| Arc emitter | Lightning jumps to two nearby targets |
-| Sunrail | Pierces a column of ships and ground targets |
-| Wing drones | A forward cannon plus two escorts with assisted aim |
-
-The Wasp rack launches single homing missiles. Talon fires a pair. Hornet spreads damage to aircraft near the impact.
-
-At levels **4, 7 and 10**, primary guns and missile racks gain new firing patterns. Watch the pulse fan or quad salvo become more frequent, gain extra shells, jump lightning farther through a formation, fire secondary rails, or widen missile coverage. The Hornet gains blast radius.
-
-While docked, try any recipe for free with **R**. The range uses your non-weapon equipment and one test weapon without random bonuses. Use **1–4** to preview levels 1, 4, 7 and 10. Each change resets the targets and damage meter. Its damage readout counts actual target damage, capped at remaining target health. Press **Esc** to return. No purchases, loot or XP carry out of the range.
+The three secret sorties have their own FM pieces. Listen for the descending warning when the shield breaks and the rising notes when regeneration starts. A blue arc shows which side absorbed the hit. Amber marks a broken shield and red signals hull damage. A two-tone lock warning precedes a beam. Leave the marked lane before the shot ignites.
 
 ## Develop
+
+The source lives on `main`. Windows releases link to a ZIP on the separate `playtests/windows` branch. To download only the current source and the game assets, use a shallow checkout.
+
+```sh
+git clone --depth 1 --single-branch --branch main https://github.com/Drake-Chance/Tyrain-3.0.git
+cd Tyrain-3.0
+```
 
 Import project.godot in Godot 4.7.2 and press F5, or run these commands from the checkout. The prepared cloud machine uses `. /workspace/.tyrain-godot/activate` before Godot commands.
 
@@ -752,6 +811,8 @@ godot --headless --import
 godot --headless --script tests/run.gd
 godot
 ```
+
+See the [flight study](https://github.com/Drake-Chance/Tyrain-3.0/blob/main/docs/flight-study.md) for design notes, reproducible flight comparisons and the commands used to capture both videos. With a display, run `godot --script tests/guide_art.gd` to capture the manual and practice scenes. To regenerate the illustrations from the engine, use `godot --script tests/exercise_cards.gd` in the default window and repeat the import step.
 
 Use `godot --script tests/logbook.gd` with a display to check flight comparisons and paginated recovery. Use `godot --headless --script tests/duels.gd -- 3 4` to compare aiming at a rival’s center and aiming at the marked port on Ace with level 4 equipment. Use `godot --script tests/rivals.gd` with a display to capture the six pilots and their attacks.
 
@@ -774,4 +835,6 @@ godot --headless --export-release Windows
 python3 tools/package.py
 ```
 
-For a new playtest, match both Windows version fields in `export_presets.cfg` to the four version numbers in `project.godot`. For example, `0.1.0-prototype.33` uses `0.1.0.33`. The packaging script checks the embedded name, version and export headers and creates `exports/windows/Tyrain-Windows-x64.zip`. Include GODOT-NOTICES.txt when distributing the builds. It includes the SIL Open Font License notices for Rajdhani and Exo 2.
+For a local Linux x86-64 build, run `./exports/linux/Tyrain.x86_64` after export.
+
+For a new playtest, match both Windows version fields in `export_presets.cfg` to the four version numbers in `project.godot`. For example, `0.1.0-prototype.53` uses `0.1.0.53`. The packaging script checks the embedded name, version and export headers and creates `exports/windows/Tyrain-Windows-x64.zip`. Include GODOT-NOTICES.txt when distributing the builds. It includes the SIL Open Font License notices for Rajdhani and Exo 2.

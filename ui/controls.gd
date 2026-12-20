@@ -95,7 +95,7 @@ func send(code):
 		game.dispatch_input(key)
 
 func flight():
-	return game.flying and not game.dock and not game.hive.choice and not game.gauntlet.choice and not guide
+	return (game.front.practicing() or (game.flying and not game.dock and not game.hive.choice and not game.gauntlet.choice)) and not guide
 
 func navigate(code):
 	if repeat==code:
@@ -192,6 +192,12 @@ func button_press(index,down):
 		elif index in [JOY_BUTTON_LEFT_SHOULDER,JOY_BUTTON_RIGHT_SHOULDER]:
 			send(KEY_LEFT if index==JOY_BUTTON_LEFT_SHOULDER else KEY_RIGHT)
 		return
+	if game.front.practicing() and game.front.exercise.result:
+		send({JOY_BUTTON_A:KEY_ENTER,JOY_BUTTON_B:KEY_ESCAPE,JOY_BUTTON_RIGHT_SHOULDER:KEY_TAB,JOY_BUTTON_START:KEY_ESCAPE,JOY_BUTTON_Y:KEY_R}.get(index,0))
+		return
+	if game.front.visible and game.front.page==game.Frontend.Page.GUIDEBOOK and game.front.selection==7 and not game.front.practicing() and index in [JOY_BUTTON_Y,LT]:
+		send(KEY_R if index==JOY_BUTTON_Y else KEY_H)
+		return
 	if flight():
 		if index in [JOY_BUTTON_B,LT]:
 			dash_requested = true
@@ -199,6 +205,8 @@ func button_press(index,down):
 			JOY_BUTTON_LEFT_STICK:KEY_TAB,JOY_BUTTON_RIGHT_STICK:KEY_V,JOY_BUTTON_LEFT_SHOULDER:KEY_Z,JOY_BUTTON_RIGHT_SHOULDER:KEY_X}.get(index,0))
 	elif game.hive.choice or game.gauntlet.choice:
 		send({JOY_BUTTON_A:KEY_ENTER,JOY_BUTTON_B:KEY_ESCAPE}.get(index,0))
+	elif game.front.visible and game.front.page==game.Frontend.Page.TITLE and index==RT:
+		send(KEY_F2)
 	elif game.front.visible and game.front.page==game.Frontend.Page.TITLE and index==JOY_BUTTON_LEFT_STICK:
 		send(KEY_V)
 	elif game.front.visible and game.front.page==game.Frontend.Page.TITLE and index==JOY_BUTTON_RIGHT_STICK:
@@ -254,6 +262,8 @@ func button_press(index,down):
 		send(KEY_V if game.front.secret_page or game.front.vault_page else KEY_Q)
 	elif game.front.visible and game.front.page==game.Frontend.Page.ROUTES and index==JOY_BUTTON_LEFT_SHOULDER:
 		send(KEY_C)
+	elif not game.front.visible and not game.dock and index==JOY_BUTTON_X:
+		send(KEY_F2)
 	elif not game.front.visible and not game.dock and index==JOY_BUTTON_Y:
 		send(KEY_D)
 	elif game.front.visible or not game.dock:

@@ -73,8 +73,16 @@ const REFIT = [
 	["Pilot journal","P AT TITLE","Find the next mission, its unlock path and the rewards on offer."]
 ]
 const Intercepts = preload("res://ui/intercepts.gd")
-const MANUAL_PAGES = [GUIDE,GEAR_HELP,TACTICS,ADVANCED,[],[],REFIT]
-const MANUAL_TABS = ["Flight","Equipment","Tactics","Upgrades","Specialists","Intercepts","Refitting"]
+const MANUAL_PAGES = [GUIDE,GEAR_HELP,TACTICS,ADVANCED,[],[],REFIT,[]]
+const MANUAL_TABS = ["Flight","Equipment","Tactics","Upgrades","Specialists","Intercepts","Refitting","Practice"]
+const Exercise = preload("res://world/exercises.gd")
+const TRAIN = Rect2(286,845,151,37)
+const HELP = Rect2(92,845,177,37)
+const ACE_GOAL = Rect2(820,670,228,58)
+const CHANGE = Rect2(1032,372,298,51)
+const PRACTICE = Rect2(1067,670,263,58)
+var exercise_index = 0
+var exercise
 const Field = preload("res://world/field.gd")
 const LEVEL = Rect2(589,784,228,54)
 const SWITCH = Rect2(270,784,300,54)
@@ -132,7 +140,18 @@ func _process(dt):
 	entered += dt
 	queue_redraw()
 
+func practicing():
+	return exercise and exercise.running
+
+func exercises(review=-1):
+	if review>=0:
+		exercise_index = review
+	open(Page.GUIDEBOOK,review>=0)
+	choose(7)
+
 func open(view, via_hangar=false):
+	if practicing():
+		exercise.leave()
 	if page==Page.JUKEBOX:
 		jukebox.exit(pilot)
 	page = view
@@ -317,7 +336,10 @@ func confirm_choice():
 			hide()
 			pilot.launch()
 		Page.GUIDEBOOK:
-			back()
+			if selection==7:
+				exercise.begin(exercise_index)
+			else:
+				back()
 		Page.OPTIONS:
 			adjust(1)
 		Page.QUIT,Page.ABORT:
@@ -335,6 +357,9 @@ func choose(i):
 	if i==selection:
 		return
 	selection = i
+	if page==Page.GUIDEBOOK and i==7 and not exercise:
+		exercise = Exercise.new()
+		add_child(exercise)
 	pilot.sfx("tick")
 
 func adjust(direction):
@@ -375,6 +400,8 @@ func menu_input(ev):
 			confirm_choice()
 		elif page==Page.CHART and ev.keycode in [KEY_1,KEY_2,KEY_3,KEY_4]:
 			choose(ev.keycode-KEY_1)
+		elif page==Page.TITLE and ev.keycode==KEY_F2:
+			exercises()
 		elif page==Page.TITLE and ev.keycode==KEY_P:
 			open(Page.JOURNAL)
 		elif page==Page.TITLE and ev.keycode==KEY_V:
@@ -389,6 +416,16 @@ func menu_input(ev):
 			choose(ev.keycode-KEY_1)
 		elif page in [Page.ROUTES,Page.STORY,Page.CHART] and ev.keycode==KEY_H:
 			change_level()
+		elif page==Page.GUIDEBOOK and selection==7 and ev.keycode==KEY_H:
+			exercise.mode(exercise_index)
+		elif page==Page.GUIDEBOOK and selection==7 and ev.keycode==KEY_R:
+			exercise.cycle(exercise_index)
+		elif page==Page.GUIDEBOOK and selection==7 and ev.keycode in [KEY_UP,KEY_W,KEY_DOWN,KEY_S]:
+			exercise_index = posmod(exercise_index+(-1 if ev.keycode in [KEY_UP,KEY_W] else 1),Exercise.TOPICS.size())
+			pilot.sfx("tick")
+		elif page==Page.GUIDEBOOK and selection==7 and ev.keycode>=KEY_1 and ev.keycode<=KEY_7:
+			exercise_index = ev.keycode-KEY_1
+			pilot.sfx("tick")
 		elif page==Page.GUIDEBOOK and ev.keycode==KEY_TAB:
 			choose((selection+1)%MANUAL_PAGES.size())
 		elif page==Page.ROUTES and ev.keycode==KEY_Q:
@@ -428,6 +465,12 @@ func menu_input(ev):
 		return
 	match page:
 		Page.TITLE:
+			if click and TRAIN.has_point(p):
+				exercises()
+				return
+			if click and HELP.has_point(p):
+				pilot.controls.toggle_guide()
+				return
 			if click and journal.ENTRY.has_point(p):
 				open(Page.JOURNAL)
 				return
@@ -471,6 +514,20 @@ func menu_input(ev):
 			elif click and LOADOUT.has_point(p):
 				open_hangar()
 		Page.GUIDEBOOK:
+			if selection==7 and click:
+				if ACE_GOAL.has_point(p) and Exercise.ACE_OBJECTIVES.has(exercise_index):
+					exercise.mode(exercise_index)
+					return
+				if CHANGE.has_point(p):
+					exercise.cycle(exercise_index)
+					return
+				if PRACTICE.has_point(p):
+					exercise.begin(exercise_index)
+					return
+				for i in Exercise.TOPICS.size():
+					if practice_row(i).has_point(p):
+						exercise_index = i
+						pilot.sfx("tick")
 			for i in MANUAL_PAGES.size():
 				if click and manual_tab(i).has_point(p):
 					choose(i)
@@ -538,7 +595,9 @@ func title_screen():
 	caption(115,y,"LOCAL PROFILE",16,SILVER)
 	line(252,y-15,252,y,STEEL)
 	caption(275,y,"%d SCRAP"%pilot.gear.scrap,16,SILVER)
-	caption(94,868,"VIEW    /    CONTROLLER GUIDE" if pilot.controls.pad else "F1    /    CONTROLS",16,ICE)
+	var pointer = get_local_mouse_position()
+	caption(94,871,"VIEW   /   CONTROLS" if pilot.controls.pad else "F1   /   CONTROLS",17,ORANGE if HELP.has_point(pointer) else ICE)
+	caption(293,871,"RT   /   PRACTICE" if pilot.controls.pad else "F2   /   PRACTICE",17,ORANGE if TRAIN.has_point(pointer) else AQUA)
 	button(jukebox.ENTRY,"Jukebox    [X]" if pilot.controls.pad else "Jukebox    [J]")
 	button(journal.ENTRY,"Pilot journal    [RS]" if pilot.controls.pad else "Pilot journal    [P]")
 	box(503,811,149,44,Color("06101cda"))
@@ -717,14 +776,16 @@ func options():
 	button(pilot.keys.EDIT,"Flight keys    [X]" if pilot.controls.pad else "Flight keys    [K]")
 
 func manual_tab(i):
-	return Rect2(249+i*161,784,151,54)
+	return Rect2(249+i*141,784,132,54)
 
 func manual():
-	subpage("Flight manual",MANUAL_TABS[selection]+"    /    "+pilot.Hull.NAMES[pilot.gear.airframe])
+	subpage("Flight manual","Practice    /    No rewards" if selection==7 else MANUAL_TABS[selection]+"    /    "+pilot.Hull.NAMES[pilot.gear.airframe])
 	if selection==4:
 		pilot.specialists.manual(self)
 	elif selection==5:
 		Intercepts.manual(self)
+	elif selection==7:
+		practice_page()
 	var rows = MANUAL_PAGES[selection]
 	for i in rows.size():
 		var y = 181+66*i
@@ -827,3 +888,96 @@ func chapters():
 		right(1338,704,"4–6 minutes",16,hue,true)
 	button(LOADOUT,"Outfitting    [X]" if pilot.controls.pad else "Outfitting    [I]",false,locked)
 	button(ACTION,"Locked" if locked else "Replay chapter" if cleared else "Begin chapter",not locked,locked)
+
+const MANUAL_ART = "res://assets/flight_manual.webp"
+const TIPS = [
+	["Blue fragments land beside the ship after a hit.","Collect them to restore lost shield capacity."],
+	["Line up with the cross, then dash into the green ring.","The arc around the drone measures the time left."],
+	["Leave the striped lane before it turns red.","A pulse can also interrupt a cutter lock."],
+	["Watch the pink rounds and dash as they arrive.","Your loaned Molt jets turn nearby rounds into thorns."],
+	["Only the bright cores count. Dodge the dark rocks.","Use a charged shot to destroy a rock from a distance."],
+	["Each heart blocks 21% of damage to the head.","Avoid the beam and wait for the second blast."],
+	["Move out of the amber circle before the lunge.","Fire at the exposed gland for double damage."]
+]
+const ART_TINT = [AQUA,GREEN,ORANGE,Color("fb87c1"),Color("ffb241"),Color("bdff71"),Color("d59aff")]
+
+func practice_row(i):
+	return Rect2(74,152+i*87,404,78)
+
+# Show the eleven real mounts, active set wings and core. The loaner
+# illustration stays wide until a personal build has been selected.
+func draw_practice_ship(build,color):
+	var parts = build[0]
+	var model = build[1]
+	var center = Vector2(1240,253)
+	var k = .49
+	var size = Vector2.ONE*336*k
+	var elapsed = 0. if pilot.options.values.reduced_motion else time
+	box(1114,153,252,201,INK)
+	box(1114,153,2,201,color)
+	for radius in [49,89]:
+		ring(center.x,center.y,radius,Color(color,.19),1)
+	for i in 24:
+		var axis = Vector2.from_angle(i*TAU/24)
+		draw_line(center+axis*89,center+axis*(96 if i%3==0 else 92),Color(color,.55),1.5,true)
+	draw_texture_rect(Textures.fetch(pilot.Hull.LIVERY[model]),Rect2(center-size*.5,size),false,Hardware.skin(parts))
+	Hardware.paint(self,parts,model,center,k,0,false,-1,elapsed,true)
+	Hardware.core(self,build[2],model,center,k,0)
+
+func practice_page():
+	var id = exercise_index
+	var color = ART_TINT[id]
+	for i in Exercise.TOPICS.size():
+		var r = practice_row(i)
+		var y = r.position.y
+		var tint = ART_TINT[i]
+		var hot = i==id or r.has_point(get_local_mouse_position())
+		frame(r,Color(tint,.15) if hot else PANEL,tint if hot else LINE)
+		if i==id:
+			box(74,y,4,r.size.y,tint)
+		label(94,y+46,"0%d"%(i+1),18,tint,true)
+		label(140,y+34,Exercise.TOPICS[i],23,ICE,true)
+		var done = exercise.trophies.has(i)
+		label(140,y+58,"Ace cleared" if done else "Cleared" if exercise.medals[i] else "Practice",16,ORANGE if done else GREEN if exercise.medals[i] else DIM,true)
+		right(452,y+45,"%d s"%Exercise.TIME[i],18,SILVER,true)
+	var panel = Rect2(505,152,862,600)
+	frame(panel,PANEL,LINE)
+	var source = exercise.selected_ship(id)
+	var image = Textures.fetch(MANUAL_ART)
+	if source:
+		var offset = [215,260,52,160,160,52,289][id]
+		draw_texture_rect_region(image,Rect2(506,153,608,202),Rect2(offset,id*256,768,256))
+		draw_practice_ship(exercise.loadout(source),color)
+	else:
+		draw_texture_rect_region(image,Rect2(506,153,860,202),Rect2(0,id*256,1088,256))
+	box(506,354,860,3,color)
+	var frame_id = exercise.loadout(source)[1] if source else 0
+	var nameplate = Exercise.SOURCES[source]+"    /    "+pilot.Hull.NAMES[frame_id]
+	caption(542,403,"EXERCISE   %02d    /    "%[id+1]+nameplate.to_upper(),17,color)
+	var next = exercise.next_ship(id)
+	if source!=next:
+		button(CHANGE,"Switch to "+Exercise.SOURCES[next]+("    [Y]" if pilot.controls.pad else "    [R]"))
+	else:
+		right(1326,403,"Razor required" if id==Exercise.RAZOR else "Needs 32 shield",17,SILVER)
+	label(540,455,Exercise.TOPICS[id],39,ICE,true)
+	label(540,496,exercise.objective(id),21,ICE,true)
+	for i in 2:
+		label(540,546+32*i,TIPS[id][i],20,SILVER)
+	line(540,611,1328,611,LINE)
+	var safety = "Practice leaves your equipment and records unchanged."
+	if not source and exercise.ace[id] and id in [Exercise.HEART,Exercise.CLAW]:
+		var key = "Y" if pilot.controls.pad else pilot.keys.name(10)
+		var power = "Mirror" if id==Exercise.CLAW else "Firestorm"
+		safety = "Loaner    /    "+power+"    ["+key+"]    •    Six matching chips"
+	if source:
+		var loadout = exercise.loadout(source)
+		var parts = loadout[0]
+		var numbers = pilot.gear.stats_for(parts,frame_id,loadout[2])
+		var gun = pilot.gear.title(parts[0]) if parts[0] else "Backup gun"
+		safety = "%s    /    %d damage    •    %d hull    •    %d shield"%[gun,numbers[0],numbers[5],numbers[4]]
+	label(540,654,safety,18,SILVER)
+	label(540,702,"%d / 7 cleared   •   %d / 4 Ace"%[exercise.medals.count(true),exercise.trophies.size()],18,GREEN,true)
+	if Exercise.ACE_OBJECTIVES.has(id):
+		var key = "LT" if pilot.controls.pad else "H"
+		button(ACE_GOAL,("Ace" if exercise.ace[id] else "Standard")+"    ["+key+"]",exercise.ace[id])
+	button(PRACTICE,"Start    [A]" if pilot.controls.pad else "Start    [Enter]",true)

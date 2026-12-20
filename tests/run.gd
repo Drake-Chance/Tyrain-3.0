@@ -299,6 +299,7 @@ func test_all():
 	test_damage(path)
 	test_install(path)
 	test_vanguard(path)
+	test_guide(path)
 	DirAccess.remove_absolute(game.options.path)
 	DirAccess.remove_absolute(path)
 	print(checks-failures," of ",checks," checks passed")
@@ -3533,6 +3534,8 @@ func test_specialists(path):
 	press(KEY_TAB)
 	check(game.front.selection==6,"Refit guide")
 	press(KEY_TAB)
+	check(game.front.selection==7,"Practice guide")
+	press(KEY_TAB)
 	check(game.front.selection==0,"Manual wraps")
 	mouse(game.front.manual_tab(4).get_center(),true)
 	check(game.front.selection==4,"Specialists accessible by pointer")
@@ -5929,3 +5932,262 @@ func test_vanguard(_path):
 	check(not fx.permitted(g),"Glasswyrm has its own beam")
 	g.wyrm.active = false
 	g.finish(false)
+
+func test_guide(path):
+	game.gear = Gear.new()
+	game.gear.initial()
+	game.refresh()
+	game.persist()
+	var snapshot = FileAccess.get_file_as_bytes(path)
+	var gear_before = game.gear
+	var last = game.recorder.session
+	game.front.open(game.Frontend.Page.TITLE)
+	game.dock = true
+	game.flying = false
+	game.options.values.mouse = true
+	press(KEY_F2)
+	var page = game.front
+	check(page.page==page.Page.GUIDEBOOK and page.selection==7,"F2 opens practice")
+	var ship = page.exercise
+	if not ship:
+		return
+	press(KEY_UP)
+	check(page.exercise_index==6,"Wrap practice list")
+	check(ship.TIME[ship.HEART]==ship.wyrm.TIME,"Exercise clock matches the actual escape")
+	press(KEY_DOWN)
+	for n in 7:
+		mouse(page.practice_row(n).get_center(),true)
+		check(page.exercise_index==n,"Mouse picks exercise")
+		press(KEY_ENTER)
+		check(page.practicing() and ship.task==n and ship.visible,"Open practice flight")
+		check(not is_same(ship.gear,game.gear) and ship.dock==false,"Private loaner pilot")
+		var moved = false
+		var ticks = 0
+		for i in range(60*(ship.TIME[n]+2)):
+			if ship.result:
+				break
+			ticks += 1
+			match n:
+				0:
+					if ship.fractures.pieces:
+						ship.point_ship(ship.fractures.pieces.front().landing)
+				1:
+					var drone = ship.wear.courier
+					if drone.active and drone.age>1.12:
+						ship.point_ship(drone.p)
+						if not moved and ship.pilot.distance_to(drone.p)<175:
+							ship.steer(1./60,ship.pilot.direction_to(drone.p),true)
+							moved = true
+				2:
+					if ship.cutters.active:
+						ship.point_ship(ship.cutters.origin+ship.cutters.axis.orthogonal()*189)
+				3:
+					if ship.shots.any(func(b):return b.bad and b.pos.y>ship.pilot.y-122):
+						ship.steer(1./60,Vector2.UP,true)
+				4:
+					for rock in ship.meteor.bodies:
+						if rock.core:
+							ship.point_ship(Vector2(rock.pos.x,706))
+							break
+				5:
+					for organ in ship.wyrm.organs:
+						if organ.node and organ.hp>0:
+							ship.point_ship(Vector2(organ.pos.x,739))
+							break
+				6:
+					if ship.hive.pincers.arms:
+						var p = ship.hive.pincers.arms[0].pos
+						ship.point_ship(Vector2(p.x,715))
+			if n>=4 and ship.charged.reserve>=3 and (n!=6 or ship.elapsed>3):
+				ship.charged.requested = true
+			ship.advance(1./60)
+		print("Practice ",n+1," ",ship.result," ",ship.progress()," in ",ticks," ticks")
+		check(ship.passed and ship.medals[n],"Exercise can be completed")
+		press(KEY_ENTER)
+		check(page.practicing() and not ship.result and ship.elapsed<.01,"Retry resets the timer")
+		press(KEY_ESCAPE)
+		check(not page.practicing() and not ship.visible,"Leave to practice screen")
+		check(is_same(gear_before,game.gear) and is_same(last,game.recorder.session),"No inventory or log changes")
+		check(FileAccess.get_file_as_bytes(path)==snapshot,"Original file stays intact")
+	var normal = game.options.values.difficulty
+	for id in 7:
+		page.exercise_index = id
+		press(KEY_H)
+		check(ship.ace[id]==(id in [2,4,5,6]),"Ace availability by objective")
+		if not ship.ace[id]:
+			continue
+		press(KEY_ENTER)
+		check(ship.difficulty==3 and ship.target()==[0,0,3,0,7,4,2][id],"Ace objective and actual difficulty")
+		check(ship.command.rank==(5 if id==5 else 0),"Ace Glasswyrm in Overrun V")
+		if id==2:
+			for i in 840:
+				if ship.cutters.active:
+					ship.point_ship(ship.cutters.origin+ship.cutters.axis.orthogonal()*180)
+				ship.advance(1./60)
+			check(ship.passed and ship.progress()==3 and ship.trophies.has(2),"Steer out of three Ace lanes")
+		elif id==4:
+			ship.options.values.auto_fire = false
+			for i in 490:
+				ship.point_ship(Vector2(80,730))
+				ship.advance(1./60)
+			check(ship.result.begins_with("A bright core") and not ship.passed,"A missed core ends an Ace attempt")
+		elif id==5:
+			check(ship.special.kind==0 and ship.wyrm.organs[0].max>14000,"Overrun V armor and Firestorm")
+			ship.wyrm.broken = 3
+			check(ship.progress()==3,"Do not award an Ace clear before the head falls")
+			ship.wyrm.down(ship,ship.wyrm.organs[0])
+			ship.advance(1./60)
+			check(ship.passed and ship.progress()==4,"All three hearts and head")
+		else:
+			check(ship.special.kind==1,"Mirror loaner for both claws")
+			ship.hive.pincers.severed = 1
+			ship.advance(1./60)
+			check(not ship.result,"A single severed claw leaves the Ace challenge running")
+			ship.hive.pincers.severed = 2
+			ship.advance(1./60)
+			check(ship.passed,"Both claws required for Ace")
+		check(ship.previous.is_empty(),"Standard times stay separate from Ace")
+		press(KEY_ESCAPE)
+		axis(JOY_AXIS_TRIGGER_LEFT,.95)
+		axis(JOY_AXIS_TRIGGER_LEFT,0)
+		check(not ship.ace[id],"LT back to standard")
+		mouse(page.ACE_GOAL.get_center(),true)
+		check(ship.ace[id],"Mouse selects Ace")
+		press(KEY_H)
+		check(normal==game.options.values.difficulty and FileAccess.get_file_as_bytes(path)==snapshot,"Actual difficulty and file intact")
+	# Separate the active and saved ships, with a tuned Razor setup in slot 3.
+	var real = game.gear
+	real.builds.assign(real,0)
+	real.equipped = real.equipped.duplicate(true)
+	real.supports = real.supports.duplicate(true)
+	real.airframe = 3
+	real.core = 4
+	real.cores[4] = true
+	for index in 6:
+		real.equipped[index].level = 8
+		real.equipped[index].chip = 0
+	real.equipped[6] = real.graft(6)
+	real.equipped[6].level = 7
+	real.equipped[6].razor = true
+	real.builds.assign(real,2)
+	real.airframe = 0
+	real.core = -1
+	real.equipped = real.builds.slots[0].slice(0,8,1,true)
+	real.supports = real.builds.slots[0].slice(8,11,1,true)
+	var expected = real.builds.slots[2].duplicate(true)
+	check(ship.usable(3,4) and not ship.usable(3,1),"Razor class filters out builds without a graft")
+	var shield = real.equipped[4]
+	real.equipped[4] = null
+	check(not ship.usable(0,1),"Fragment course requires a shield")
+	real.equipped[4] = shield
+	for id in 7:
+		game.front.exercise_index = id
+		ship.choices[id] = 0
+		mouse(page.CHANGE.get_center(),true)
+		check(ship.choices[id]==(4 if id==3 else 1),"Cycle eligible ship by mouse")
+		if id!=3:
+			press(KEY_R)
+			check(ship.choices[id]==2,"First saved build")
+			tap(JOY_BUTTON_Y)
+		check(ship.choices[id]==4,"Skip the empty saved slot")
+		press(KEY_ENTER)
+		check(ship.gear.core==4 and ship.gear.airframe==3 and ship.source==4,"Use stored frame and core")
+		check(ship.gear.equipped+ship.gear.supports==expected,"All stored modules and chips")
+		check(ship.stats==real.stats_for(expected,3,4),"Match preview stats on launch")
+		ship.gear.equipped[0].xp = 27
+		ship.gear.equipped[2].mods["2"] = 9
+		ship.gear.supports[0].level = 9
+		check(real.builds.slots[2]==expected,"Deep copy the saved weapons, traits and support gear")
+		press(KEY_E)
+		check(ship.special.cooldown>0,"Practice a chip special")
+		ship.judge(false,"No hits")
+		check(ship.previous.passed and ship.previous.source==0,"Keep previous result per encounter")
+		press(KEY_R)
+		check(ship.source==0 and ship.running and not ship.result,"Switch to loaner on results")
+		ship.judge(false,"Test")
+		check(ship.previous.source==4,"Remember the previous trial")
+		tap(JOY_BUTTON_Y)
+		check(ship.source==(4 if id==3 else 1),"Gamepad retry with the next eligible ship")
+		if id!=3:
+			check(not is_same(ship.gear.equipped[0],real.equipped[0]) and ship.gear.equipped==real.equipped,"Equipped copy is private")
+		press(KEY_ESCAPE)
+		ship.choices[id] = 0
+		check(FileAccess.get_file_as_bytes(path)==snapshot,"Original profile unchanged after build trials")
+	game.gear = Gear.new()
+	game.gear.initial()
+	game.refresh()
+	game.front.exercise_index = 2
+	press(KEY_ENTER)
+	for i in 370:
+		ship.advance(1./60)
+	check(ship.result!="" and not ship.passed,"Falling to a cutter gives a retry")
+	press(KEY_ENTER)
+	for i in 63:
+		ship.advance(1./60)
+	press(KEY_Q)
+	check(not ship.cutters.active and ship.cutters.broken==1 and ship.progress()==1,"Pulse cancels a practice beam and scores once")
+	for i in 700:
+		if ship.cutters.active:
+			ship.point_ship(ship.cutters.origin+ship.cutters.axis.orthogonal()*189)
+		ship.advance(1./60)
+	check(ship.passed and ship.progress()==2,"Pulse and steer to finish both lanes")
+	press(KEY_TAB)
+	check(page.exercise_index==3 and ship.running and not ship.result,"Next exercise")
+	game.pause_on_blur()
+	check(not page.practicing(),"Blur stops practice")
+	press(KEY_ESCAPE)
+	check(page.page==page.Page.TITLE,"Manual returns to title")
+	mouse(page.TRAIN.get_center(),true)
+	check(page.page==page.Page.GUIDEBOOK and page.selection==7,"Practice shortcut on title clickable")
+	press(KEY_ESCAPE)
+	axis(JOY_AXIS_TRIGGER_RIGHT,.9)
+	axis(JOY_AXIS_TRIGGER_RIGHT,0)
+	check(page.page==page.Page.GUIDEBOOK and page.selection==7,"Right trigger selects the drill menu")
+	tap(JOY_BUTTON_B)
+	page.hide()
+	game.sector = 0
+	game.options.values.difficulty = 1
+	game.launch()
+	game.cutters.hits = 2
+	game.finish(false)
+	var report = game.recorder.session
+	var original = FileAccess.get_file_as_bytes(path)
+	check(page.Exercise.suggest(game)==[2,"Beam hits    2"],"Suggest a challenge from this flight")
+	for controller in 3:
+		if controller==0:
+			press(KEY_F2)
+		elif controller==1:
+			mouse(page.Exercise.LESSON.get_center(),true)
+		else:
+			tap(JOY_BUTTON_X)
+		check(page.visible and page.selection==7 and page.exercise_index==2,"Results open the right exercise")
+		tap(JOY_BUTTON_A)
+		check(ship.running,"A starts a practice attempt")
+		tap(JOY_BUTTON_X)
+		check(ship.pulse_charge<ship.pulse_cost,"X pulses on the loaner")
+		tap(JOY_BUTTON_START)
+		tap(JOY_BUTTON_B)
+		check(not page.visible and not game.dock and not game.flying,"Back reveals original flight results")
+		check(is_same(report,game.recorder.session) and original==FileAccess.get_file_as_bytes(path),"Keep the flight report and rewards")
+	game.cutters.hits = 0
+	check(page.Exercise.suggest(game).is_empty(),"No hint for an uneventful launch")
+	game.fractures.sent = 4
+	check(page.Exercise.suggest(game)[0]==0,"Shield loss")
+	game.razor.quota = 3
+	check(page.Exercise.suggest(game)[0]==3,"Unused Razor")
+	game.meteor.sent = 6
+	check(page.Exercise.suggest(game)[0]==4,"Meteor belt missed")
+	game.wear.courier.sent = true
+	check(page.Exercise.suggest(game)[0]==1,"Repair missed")
+	game.wyrm.seen = true
+	check(page.Exercise.suggest(game)[0]==5,"Glasswyrm missed")
+	game.hive.active = true
+	game.hive.pincers.arms = [{}]
+	check(page.Exercise.suggest(game)[0]==6,"Claw missed")
+	game.unlocked_ship = 2
+	check(page.Exercise.suggest(game).is_empty(),"New ship preview takes priority")
+	game.hive.active = false
+	game.hive.pincers.reset()
+	game.unlocked_ship = -1
+	game.front.open(game.Frontend.Page.TITLE)
+	game.dock = true

@@ -109,6 +109,9 @@ func _process(dt):
 	queue_redraw()
 
 func _physics_process(dt):
+	if front.practicing():
+		front.exercise.advance(dt)
+		return
 	if controls.guide:
 		save_tick(dt)
 		return
@@ -248,7 +251,9 @@ func check_focus():
 func pause_on_blur():
 	controls.reset()
 	held = -1
-	if drill.active:
+	if front.practicing():
+		front.exercise.leave()
+	elif drill.active:
 		drill.stop(self)
 	elif flying and not dock and not fleet.ending and not hive.choice and not gauntlet.choice:
 		change_view()
@@ -311,13 +316,16 @@ func _input(event):
 		return
 	if closing or fleet.ending or controls.handle(event):
 		return
-	if flying and not dock and not hive.choice and not gauntlet.choice and event is InputEventKey:
+	if ((front.practicing() and not front.exercise.result) or (flying and not dock and not hive.choice and not gauntlet.choice)) and event is InputEventKey:
 		event = keys.translate(event)
 		if not event:
 			return
 	dispatch_input(event)
 
 func dispatch_input(event):
+	if front.practicing():
+		front.exercise.handle(event)
+		return
 	if gauntlet.choice:
 		front.gauntlet_menu.decision(self,event)
 		return
@@ -412,6 +420,14 @@ func dispatch_input(event):
 	if front.visible:
 		front.menu_input(event)
 		return
+	if not dock and not flying and recorder.session:
+		var hotkey = event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_F2
+		var tap = event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT
+		if hotkey or (tap and Frontend.Exercise.LESSON.has_point(event.position)):
+			var missed = Frontend.Exercise.suggest(self)
+			if missed:
+				front.exercises(missed[0])
+				return
 	if (dock or not flying) and recorder.session:
 		var hotkey = event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_D
 		var clicked = event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT
@@ -1230,6 +1246,14 @@ func results():
 		draw_texture_rect(Textures.fetch(Hull.LIVERY[unlocked_ship]),Rect2(426,768,65,65),false)
 		caption(513,795,"NEW AIRFRAME    /    "+Hull.NAMES[unlocked_ship].to_upper(),21,tone)
 		label(513,820,"Choose Airframes in Builds to take it for a spin.",17,ICE)
+	var missed = Frontend.Exercise.suggest(self)
+	if missed:
+		var tint = Frontend.ART_TINT[missed[0]]
+		frame(Rect2(338,762,764,78),INK,LINE)
+		box(338,762,4,78,tint)
+		caption(363,795,Frontend.Exercise.TOPICS[missed[0]].to_upper(),20,tint)
+		label(363,821,missed[1],17,ICE)
+		button(Frontend.Exercise.LESSON,"Practice    [X]" if controls.pad else "Practice    [F2]")
 	var c = GREEN if victory else ORANGE
 	frame(Rect2(338,142,764,605),PANEL,STEEL)
 	if vault.active>=0:
