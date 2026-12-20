@@ -122,7 +122,16 @@ func graft(slot):
 	item.locked = true
 	return item
 
+func hybrid(index):
+	var part = relic(Bio.PARENTS[index])
+	part.living = true
+	part.locked = true
+	add_xp(part,260)
+	return part
+
 func title(item):
+	if Bio.alien(item) and item.has("relic"):
+		return Bio.HYBRIDS[Bio.PARENTS.find(item.relic)]
 	if Bio.alien(item):
 		return Bio.NAMES[item.slot]
 	if item.has("relic"):
@@ -362,7 +371,7 @@ func save_game(path):
 	var file = FileAccess.open(path + ".new", FileAccess.WRITE)
 	if not file:
 		return false
-	file.store_string(JSON.stringify({"version":6, "airframe":airframe, "loadouts":builds.encode(self), "gear":equipped, "supports":supports, "reserve":reserve, "cargo":cargo, "scrap":scrap, "spores":spores, "record":record,"records":records,"maps":maps,"badges":badges,"pending":pending_rewards}))
+	file.store_string(JSON.stringify({"version":7, "airframe":airframe, "loadouts":builds.encode(self), "gear":equipped, "supports":supports, "reserve":reserve, "cargo":cargo, "scrap":scrap, "spores":spores, "record":record,"records":records,"maps":maps,"badges":badges,"pending":pending_rewards}))
 	file.flush()
 	if file.get_error() != OK:
 		return false
@@ -379,9 +388,9 @@ func restore(path):
 	if not data is Dictionary or typeof(data.get("version")) not in [TYPE_FLOAT,TYPE_INT]:
 		return false
 	# JSON parses version numbers as floats. Avoid strict integer array membership.
-	if data.version!=int(data.version) or data.version<1 or data.version>6:
+	if data.version!=int(data.version) or data.version<1 or data.version>7:
 		return false
-	if data.version==6 and not Hull.valid(data.get("airframe")):
+	if data.version>=6 and not Hull.valid(data.get("airframe")):
 		return false
 	for field in ["scrap","record","spores"]:
 		if typeof(data.get(field,0)) not in [TYPE_INT,TYPE_FLOAT] or data.get(field,0)<0:
@@ -438,7 +447,7 @@ func restore(path):
 	if data.version>=5 and not decoded.decode(self,data.cargo+data.gear+stored+extras,data.get("loadouts")):
 		return false
 	builds = decoded
-	airframe = int(data.airframe) if data.version==6 else 0
+	airframe = int(data.airframe) if data.version>=6 else 0
 	pending_rewards = pending
 	equipped = data.gear
 	supports = extras

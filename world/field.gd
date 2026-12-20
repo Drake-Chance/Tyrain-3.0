@@ -110,6 +110,8 @@ func radio(text):
 
 func tick(game,dt):
 	position_planes(game.elapsed)
+	if game.siege.active>=0:
+		targets = targets.filter(func(target): return not game.siege.covers(target.pos))
 	alert -= dt
 	for target in targets:
 		target.flash -= dt

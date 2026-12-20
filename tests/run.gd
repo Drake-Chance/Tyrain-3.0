@@ -255,6 +255,7 @@ func test_all():
 	test_storage(path)
 	test_bindings()
 	test_shipyard(path)
+	test_hunts(path)
 	DirAccess.remove_absolute(game.options.path)
 	DirAccess.remove_absolute(path)
 	print(checks-failures," of ",checks," checks passed")
@@ -624,13 +625,13 @@ func test_profile(path):
 	var file = FileAccess.open(legacy,FileAccess.WRITE)
 	file.store_string(JSON.stringify(data))
 	file.close()
-	game.save_path = path+".v6"
+	game.save_path = path+".v7"
 	var pilot = game.save_path
 	game.gear = Gear.new()
 	game.load_profile([legacy,path],true)
 	check(game.gear.scrap==7739 and game.gear.badges==[0,0,0],"V2 pilot preferred and badges initialized")
 	check(original==FileAccess.get_file_as_bytes(path) and JSON.parse_string(FileAccess.get_file_as_string(legacy)).version==2,"Legacy saves untouched")
-	check(FileAccess.get_file_as_bytes(pilot)==FileAccess.get_file_as_bytes(pilot+".bak"),"First v6 session protected")
+	check(FileAccess.get_file_as_bytes(pilot)==FileAccess.get_file_as_bytes(pilot+".bak"),"First v7 session protected")
 	game.gear.scrap = 8501
 	game.gear.badges[1] = 3
 	game.persist()
@@ -1990,3 +1991,137 @@ func test_shipyard(path):
 	game.launch()
 	game.finish(false)
 	check(gear.spores==9,"No bonus from abandoning a mission")
+
+func test_hunts(path):
+	game.gear = Gear.new()
+	var inv = game.gear
+	inv.initial()
+	game.refresh()
+	game.set_option("difficulty",1)
+	game.dock = true
+	game.front.open(game.Frontend.Page.ROUTES)
+	var f = game.front
+	var hunt = game.siege
+	mouse(f.HUNTS.get_center(),true)
+	check(f.hunts and not f.secret_page,"Reach carriers by mouse")
+	tap(JOY_BUTTON_RIGHT_SHOULDER)
+	check(not f.hunts and f.secret_page,"Secret chart exits hunts")
+	tap(JOY_BUTTON_LEFT_SHOULDER)
+	check(f.hunts and not f.secret_page,"Controller shoulder opens carriers")
+	press(KEY_H)
+	check(game.difficulty==2,"Difficulty selection on carrier screen")
+	game.set_option("difficulty",1)
+	for i in 3:
+		press(KEY_1+i)
+		press(KEY_I)
+		check(game.dock and hunt.pending==i,"Carrier refit preserves target")
+		if i==0:
+			mouse(Vector2(640,846),true)
+			check(f.visible and f.hunts,"Click carrier strip to change targets")
+			press(KEY_I)
+			press(KEY_O)
+			press(KEY_R)
+			check(game.drill.active and hunt.active==-1 and hunt.pending==0,"Ship trial isolated from pending hunt")
+			press(KEY_ESCAPE)
+			press(KEY_ESCAPE)
+			check(game.gear==inv and hunt.pending==0,"Trial returns to hunt")
+		press(KEY_ENTER)
+		check(game.flying and hunt.active==i and hunt.pending<0 and game.record_id()=="hunt-"+str(i),"Launch carrier")
+		check(not game.secret and not game.story.active and game.frontier.active<0,"Carrier isolated from campaign")
+		var spray = hunt.sweep
+		game.elapsed = 13
+		hunt.center.y = hunt.CENTER_Y[0]
+		hunt.placement(game,.016)
+		check(hunt.covers(hunt.parts[0].pos) and not hunt.covers(Vector2(18,250)),"Obscured targets are masked under the hull")
+		game.pilot = Vector2(710,680)
+		spray.arm(game)
+		check(spray.active and spray.warning>1 and spray.lanes(350).size()==(1 if i==1 else 2),"Telegraph carrier-specific route")
+		press(KEY_I)
+		var elapsed = game.elapsed
+		game._physics_process(1.0)
+		check(game.dock and game.elapsed==elapsed and spray.warning>1,"Pause freezes carrier clock")
+		press(KEY_I)
+		game.pilot.x = spray.closest(game.pilot)
+		spray.warning = 0
+		spray.y = 665
+		spray.tick(game,.02)
+		check(spray.passes==1 and spray.hits==0 and game.score==450,"Follow the indicated safe path")
+		spray.arm(game)
+		spray.warning = 0
+		spray.y = 665
+		game.pilot.x = 51
+		game.immune = .3
+		spray.tick(game,.02)
+		check(spray.hits==0 and spray.jam==0,"Dash window protects pilot")
+		spray.arm(game)
+		spray.warning = 0
+		spray.y = 665
+		game.immune = 0
+		spray.tick(game,.02)
+		check(spray.hits==1 and spray.jam>4 and game.shield==game.stats[4]-56,"Sweep jams a direct hit once")
+		var depleted = game.shield
+		game.arsenal.impact(game,{"fx":"repair"},hunt.parts[0])
+		check(game.shield==depleted,"Jam blocks passive repair")
+		game.support.command(game,1)
+		check(spray.jam==0 and game.shield>depleted,"Mender command clears jam")
+		game.pulse_charge = 0
+		for stage in 3:
+			check(hunt.phase==stage and hunt.parts.size()==3-stage,"Carrier hardpoint count")
+			hunt.center.y = hunt.CENTER_Y[stage]
+			hunt.placement(game,.1)
+			hunt.barrage(game)
+			check(game.shots.size()+game.beams.size()>0,"Carrier returns fire")
+			for part in hunt.parts.duplicate():
+				check(part.pos.is_equal_approx(hunt.center+part.offset),"Deck attachment")
+				game.strike(part,999999)
+			check(hunt.parts.is_empty() and not spray.active and game.beams.is_empty(),"Hardpoint destruction stops outgoing fire")
+			if stage<2:
+				check(game.pulse_charge==game.pulse_cost and hunt.countdown>1,"Phase break restores pulse")
+				hunt.tick(game,1.4)
+		check(game.fleet.ending and hunt.destroyed.size()==6 and game.flying,"All six sections destroyed")
+		for n in 181:
+			if game.flying:
+				game.step(1.0/60)
+		check(game.victory and game.outcome=="Carrier down" and game.chips_earned.size()==2,"Carrier victory and resources")
+		var item = game.prize
+		check(Gear.Bio.alien(item) and item.locked and item.level==4 and item.relic==Gear.Bio.PARENTS[i] and inv.title(item)==Gear.Bio.HYBRIDS[i],"Pinned level 4 hybrid")
+		check(inv.records[game.record_id()].wins==1 and not inv.records.has(str(i)) and not Gear.Relics.access(inv,item.relic),"No main or secret record from hunt")
+		var saved = Gear.new()
+		check(saved.restore(path) and saved.at(inv.locate(item))==item,"Living relic survives save")
+		check(inv.move_item(inv.locate(item),inv.destination(item)),"Equip living relic")
+		press(KEY_ENTER)
+		check(f.visible and f.hunts and f.selection==i,"Return to selected hunt")
+	press(KEY_H)
+	press(KEY_ENTER)
+	check(game.record_id()=="veteran-hunt-2" and game.biology.active[3]==3,"Hybrid set counts on Veteran")
+	for i in 4:
+		game.fire()
+	check(game.shots.any(func(s): return s.fx=="arc") and game.shots.any(func(s): return s.fx=="larva"),"Borealis fires both special volleys")
+	game.shots.clear()
+	game.arsenal.missiles(game,2)
+	var bomb = game.shots.front()
+	check(bomb.brood and bomb.fragments>0,"Sunspore has spines and fragments")
+	game.shots.clear()
+	game.shoot(game.pilot,Vector2.DOWN,14,true)
+	game.damage(ceilf(game.shield)+1)
+	check(game.shots.all(func(s): return s.fx=="larva") and game.shots.size()==6 and game.relics.veil>0,"Duskthorn clears shots and hatches larvae")
+	game.elapsed = hunt.LIMIT
+	game.step(.016)
+	check(game.outcome=="Carrier escaped" and not game.prize and inv.records["veteran-hunt-2"].wins==0,"Timeout grants no reward")
+	press(KEY_ENTER)
+	press(KEY_ENTER)
+	game.hull = 0
+	game.step(.016)
+	check(not game.victory and game.outcome=="Ship disabled" and not game.prize,"Defeat grants no hybrid")
+	press(KEY_ENTER)
+	press(KEY_I)
+	press(KEY_2)
+	press(KEY_ENTER)
+	check(hunt.active==-1 and hunt.pending==-1 and game.record_id()=="veteran-1" and not hunt.sweep.active,"Free flight clears carrier state")
+	game.finish(false)
+	var malformed = JSON.parse_string(FileAccess.get_file_as_string(path))
+	malformed.gear[0].relic = 9
+	var file = FileAccess.open(path,FileAccess.WRITE)
+	file.store_string(JSON.stringify(malformed))
+	file.close()
+	check(not inv.restore(path) and inv.equipped[0].relic==7,"Reject incompatible living relic before replacing inventory")

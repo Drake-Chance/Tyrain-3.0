@@ -2,6 +2,8 @@ extends RefCounted
 
 # Living technology keeps a compatible base weapon. A saved item carries
 # only its identity and normal equipment data. Timers belong to the flight.
+const PARENTS = [7,1,9]
+const HYBRIDS = ["Borealis","Sunspore","Duskthorn"]
 const NAMES = ["Fang bloom","Egg sac","Hunt eye","Second heart","Spore veil",
 	"Carapace","Molt jets","Tendrils","Hatchling","Stinger"]
 const MODELS = [0,2,2,2,2,2,2,2,0,2]
@@ -53,7 +55,11 @@ static func alien(item):
 	return item!=null and item.get("living",false)
 
 static func valid(item):
-	return not item.has("living") or (item.living is bool and item.living and not item.has("relic") and item.tier==3 and item.model==MODELS[item.slot])
+	if not item.has("living"):
+		return true
+	if not (item.living is bool and item.living and item.tier==3 and item.model==MODELS[item.slot]):
+		return false
+	return not item.has("relic") or int(item.relic) in PARENTS
 
 static func family(item):
 	if alien(item):

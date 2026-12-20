@@ -96,6 +96,14 @@ static func paint(c,parts,id,center,scale_factor,frame,flight,selected=-1,t=0.0,
 					lit += .2
 				var casing = Color("ffdf9d") if item.has("relic") else Color.WHITE
 				sprite(c,item,rect,casing*Color(lit,lit,lit))
+				if living and item.has("relic"):
+					for sign_x in [-1,1]:
+						var root = p+Vector2(sign_x*d.x*.26,d.y*.17)
+						var barb = p+Vector2(sign_x*d.x*.59,-d.y*.18)
+						var width = maxf(1.1,scale_factor*2.1)
+						c.draw_line(root,barb,c.INK,width*2.25,true)
+						c.draw_line(root,barb,Color("ffd67c"),width,true)
+						c.draw_circle(barb,width,Bio.BIO)
 				if item.level>=4 and not flight:
 					var tier = 1+(item.level-4)/3
 					for pip in tier:

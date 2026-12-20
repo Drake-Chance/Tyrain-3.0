@@ -104,7 +104,7 @@ func command(game,i):
 	if charge[i]<1:
 		game.message("%s recharging    /    %d%%"%[game.gear.title(gear),floori(charge[i]*100)])
 		return
-	if gear.model==1 and game.shield>=game.stats[4]:
+	if gear.model==1 and game.shield>=game.stats[4] and game.siege.sweep.jam<=0:
 		game.message("Shields full")
 		return
 	charge[i] = 0.0
@@ -118,7 +118,8 @@ func command(game,i):
 			for n in range(-3,4):
 				game.shoot(origin,ray.rotated(n*.37)*630,power*1.25,false,true,"rocket")
 		1:
-			game.shield = minf(game.stats[4],game.shield+power*2.8)
+			game.siege.sweep.jam = 0
+			game.shield = minf(game.stats[4],game.shield+power*2.8*game.Challenge.REPAIR[game.difficulty])
 			game.popup(game.pilot,"SHIELD TRANSFER",game.GREEN)
 			game.arsenal.trace(origin,game.pilot,false)
 		2:

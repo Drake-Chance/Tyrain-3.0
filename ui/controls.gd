@@ -209,6 +209,8 @@ func button_press(index,down):
 	elif game.workshop.visible or game.loadout.visible:
 		send({JOY_BUTTON_A:KEY_ENTER,JOY_BUTTON_B:KEY_ESCAPE,JOY_BUTTON_X:KEY_R,
 			JOY_BUTTON_Y:KEY_TAB,JOY_BUTTON_RIGHT_STICK:KEY_DELETE}.get(index,0))
+	elif game.front.visible and game.front.page==game.Frontend.Page.ROUTES and index==JOY_BUTTON_LEFT_SHOULDER:
+		send(KEY_C)
 	elif game.front.visible or not game.dock:
 		send({JOY_BUTTON_A:KEY_ENTER,JOY_BUTTON_B:KEY_ESCAPE,JOY_BUTTON_X:KEY_I,
 			JOY_BUTTON_Y:KEY_T if game.front.visible and game.front.page==game.Frontend.Page.TITLE else KEY_H,JOY_BUTTON_LEFT_SHOULDER:KEY_TAB,JOY_BUTTON_RIGHT_SHOULDER:KEY_TAB}.get(index,0))
@@ -271,7 +273,7 @@ const GUIDE = [
 		["Back or cancel","Esc","B"],
 		["Refit before launch","I","X"],
 		["Change difficulty","H","Y"],
-		["Secret routes or manual tabs","Tab","LB or RB"],
+		["Hunts / Secret routes","C / Tab","LB / RB"],
 		["Change foundry or builds tab","Tab","Y"],
 		["Test a weapon or airframe","R","X"],
 		["Range power levels","1  /  2  /  3  /  4","D-pad up, down, left, right"],

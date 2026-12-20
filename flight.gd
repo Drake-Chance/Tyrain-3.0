@@ -6,6 +6,8 @@ const Field = preload("res://world/field.gd")
 var field = Field.new()
 var frontier = preload("res://world/frontier.gd").new()
 const Challenge = preload("res://world/difficulty.gd")
+const Siege = preload("res://world/siege.gd")
+var siege = Siege.new()
 var fleet = preload("res://world/fleet.gd").new()
 var difficulty:
 	get: return clampi(options.values.difficulty,0,3)
@@ -93,7 +95,8 @@ var toast_time = 0.0
 var auto_fire:
 	get: return options.values.auto_fire
 var loot_count = 0
-const SAVE = "user://hangar-v6.json"
+const SAVE = "user://hangar-v7.json"
+const AIRFRAME_SAVE = "user://hangar-v6.json"
 const BUILDS_SAVE = "user://hangar-v5.json"
 const WING_SAVE = "user://hangar-v4.json"
 const CAMPAIGN_SAVE = "user://hangar-v3.json"
@@ -274,11 +277,14 @@ func steer(dt, movement, boost):
 	bank = move_toward(bank,target,dt*(9.8 if target*bank<0 else 6.9))
 
 func record_id():
+	if siege.active>=0:
+		return Challenge.record("hunt-"+str(siege.active),difficulty)
 	if frontier.active>=0:
 		return Challenge.record(frontier.record(frontier.active),difficulty)
 	return Challenge.record(("story-" if story.active else "secret-" if secret else "")+str(sector),difficulty)
 
 func launch():
+	siege.begin(self)
 	frontier.begin(self)
 	secret = pending_secret and gear.maps[sector]
 	pending_secret = false
@@ -329,8 +335,11 @@ func launch():
 	support.begin(self)
 	for group in [enemies,shots,sparks,drops,beams,banners,fragments,arsenal.traces]:
 		group.clear()
-	start_wave(1)
-	frontier.setup(self)
+	if siege.active>=0:
+		siege.setup(self)
+	else:
+		start_wave(1)
+		frontier.setup(self)
 	Textures.request([Airframe.POSES[gear.airframe],WORLDS[sector],FLEET,MUNITIONS,SUPPORT_ART,
 		impacts.ATLAS,SCENERY,fleet.SHIPS,STRUCTURES]+Hardware.ATLAS)
 	if frontier.active>=0:
@@ -365,7 +374,7 @@ func finish(success):
 		if not drill.active and not school.active:
 			recover_spores([1,1,2,3][difficulty]+int(secret))
 			var source = 7+sector if secret else 3+frontier.active if frontier.active>=0 else sector
-			prize = gear.relic(source)
+			prize = gear.hybrid(siege.active) if siege.active>=0 else gear.relic(source)
 			if secret:
 				gear.add_xp(prize,260)
 			gear.collect(prize)
@@ -387,6 +396,8 @@ func finish(success):
 		debrief = "%s   %d / %d"%[frontier.ORDERS[n],mini(frontier.score,frontier.GOAL[n]),frontier.GOAL[n]]
 		if frontier.earned:
 			debrief += "    +150 scrap    /    "+gear.builds.NAMES[frontier.PAYOUT[n]]+" chip"
+	if siege.active>=0:
+		debrief = "Hybrid recovered    /    "+Gear.Relics.NAMES[prize.relic]+"   +   "+Gear.Bio.NAMES[prize.slot] if success else "%d of 6 sections destroyed"%siege.destroyed.size()
 	var locked = [1,2,3].filter(func(i): return not Hull.unlocked(gear,i))
 	var previous = gear.records.get(record_id(),{"score":0,"wins":0})
 	new_record = score>previous.score
@@ -403,6 +414,8 @@ func finish(success):
 	gear.record = maxi(gear.record,kills)
 	toast_time = 0
 	outcome = "Sector cleared" if success else "Ship disabled"
+	if siege.active>=0:
+		outcome = "Carrier down" if success else "Carrier escaped" if hull>0 else "Ship disabled"
 	if frontier.active>=0 and victory:
 		outcome = frontier.NAMES[frontier.active]+" cleared"
 	if story.active and victory:
@@ -556,6 +569,7 @@ func take_drop(drop):
 	if drop.has("power"):
 		if drop.power=="repair":
 			hull = minf(stats[5],hull+28*Challenge.REPAIR[difficulty])
+			siege.sweep.jam = 0
 			shield = minf(stats[4],shield+22*Challenge.REPAIR[difficulty])
 			popup(pilot,"+ REPAIR",GREEN)
 		else:
@@ -591,6 +605,9 @@ func explode(pos,radius,site=null,chain_blast=false):
 func destroy(e):
 	enemies.erase(e)
 	kills += 1
+	if e.has("deck"):
+		siege.defeated(self,e)
+		return
 	if drill.active or school.active:
 		if drill.shipyard:
 			biology.on_kill(self)
@@ -618,7 +635,7 @@ func destroy(e):
 		shots = shots.filter(func(b): return not b.bad)
 		beams.clear()
 	gear.scrap += (20 if e.boss else 3) * (2 if gear.legendary(7) else 1)
-	if gear.legendary(3):
+	if gear.legendary(3) and siege.sweep.jam<=0:
 		shield = minf(shield+5,stats[4])
 	if gear.legendary(5):
 		hull = minf(hull+2,stats[5])
@@ -747,6 +764,8 @@ func pursuit(e,aim,speed):
 			shoot(e.pos,Vector2.DOWN.rotated(aim+.42*e.side)*234,12,true,false,"seeker")
 
 func move_enemy(e,dt):
+	if e.has("deck"):
+		return
 	e.age += dt
 	e.cd -= dt*Challenge.RATE[difficulty]
 	e.flash -= dt
@@ -943,7 +962,10 @@ func update_effects(dt):
 func step(dt):
 	save_tick(dt)
 	if fleet.ending:
-		fleet.finale(self,dt)
+		if siege.active>=0:
+			siege.finale(self,dt)
+		else:
+			fleet.finale(self,dt)
 		return
 	elapsed += dt
 	relics.tick(dt)
@@ -961,7 +983,7 @@ func step(dt):
 	chain_window -= dt
 	if chain_window<=0:
 		chain = 0
-	if regen_delay < 0:
+	if regen_delay<0 and siege.sweep.jam<=0:
 		if shield<=0 and stats[4]>0:
 			sfx("reform")
 		shield = minf(stats[4],shield+dt*Challenge.REGEN[difficulty]*(2.2 if gear.legendary(4) else 1.0))
@@ -976,7 +998,9 @@ func step(dt):
 	elif drill.active:
 		drill.tick(self,dt)
 	else:
-		if story.operation=="":
+		if siege.active>=0:
+			siege.tick(self,dt)
+		elif story.operation=="":
 			dispatch()
 		story.tick(self,dt)
 		fleet.tick(self,dt)
@@ -1014,6 +1038,9 @@ func step(dt):
 		return
 	if hull <= 0:
 		finish(false)
+	elif siege.active>=0:
+		if elapsed>=Siege.LIMIT:
+			finish(false)
 	elif secret:
 		if elapsed>=Field.RAID_TIME:
 			finish(field.cleared)
@@ -1035,6 +1062,8 @@ func battlefield():
 		drill.draw(self)
 	else:
 		draw_surface(field)
+		if siege.active>=0:
+			siege.draw(self)
 		if frontier.active>=0:
 			frontier.weather(self)
 		if story.active:
@@ -1062,6 +1091,8 @@ func battlefield():
 		beam_art(beam)
 	fleet.links(self)
 	for e in enemies:
+		if e.has("deck"):
+			continue
 		if e.kind in frontier.TYPES:
 			frontier.art(self,e)
 		elif e.kind in fleet.TYPES:

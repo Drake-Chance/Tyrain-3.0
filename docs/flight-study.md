@@ -123,3 +123,11 @@ The reference [positions weapon graphics on the selected ship and draws both sid
 A stationary Kestrel with starter gear cleared The Rift on Pilot in Playtest 16 with seed 185. The steered Kestrel on Ace took 24 hits without losing hull. Crossfire, lead shots, fewer repairs and shorter overdrive windows now increase the cost of taking hits. Watch a formation fire, then reverse direction to slip under the predicted line of fire.
 
 The Warden comparison uses the same Kestrel, weapons, seed and aiming logic. Only targeting, reactor, shield, hull, thrusters and collector change. Run `godot --headless --script tests/builds.gd -- 3 4` for Ace at starting level 4. An individual run measures the whole build, including its interactions with movement and kill timing. The scripted pilot makes the same decisions given the same situation, so it can miss opportunities a person might notice.
+
+## Taking a carrier apart in Playtest 18
+
+The reference [resolves hits across groups of enemies](https://github.com/KScl/opentyrian2000/blob/aad5aca01af139c0b089237c38ef765f7a84355d/src/tyrian2.c#L1555-L1638). Damage to one element can alter what happens to several others. On a scrolling screen that gives multiple targets the presence of a single large machine.
+
+Each new carrier keeps one formation center. The three engines, two batteries and bridge use positions relative to it. An engine you destroy at the beginning stays visibly wrecked as the deck slides underneath. Silencing one battery also shuts off its beam. A completed stage gives the pilot a short reprieve to line up the next attack. Ground guns are occluded under the hull.
+
+The sweeps test movement and damage output together. The chevrons predict the gap at your height and the timer gives you time to turn away from the target. Compare the same seed and equipment with and without steering into the safe channels. The pilot also uses its Mender, fires its special and pulses in dense fire. This test can reveal when a ship can absorb every attack while continuing to shoot. It cannot determine how well a person reads the danger signs.

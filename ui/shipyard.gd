@@ -295,7 +295,7 @@ func details():
 	label(987,327,gear.title(part),27,c,true)
 	right(1360,327,"Lv. %d"%part.level,17,ICE,true)
 	var family = Bio.family(part)
-	var subtitle = "Living tech" if living else Gear.RARITY[part.tier]
+	var subtitle = "Living relic" if living and part.has("relic") else "Living tech" if living else Gear.RARITY[part.tier]
 	if family>=0:
 		subtitle += "     /     "+Bio.LINES[family]
 	label(987,355,subtitle,17,c)

@@ -127,6 +127,8 @@ func draw(c):
 	c.ring(p.x,p.y,138,Color(gold,.21),1.5)
 	c.ring(p.x,p.y,121,Color(gold,.1),1.5)
 	c.icon(part,p,253)
+	if level>0 and gear.Bio.alien(gear.at(addresses[n])):
+		c.label(960,485,"Living variant    /    "+gear.title(gear.at(addresses[n])),18,gear.Bio.BIO,true)
 	c.label(958,288,Relics.NAMES[n],38,c.ICE,true)
 	c.label(959,322,gear.NAMES[part.slot][part.model]+"    /    "+gear.PERKS[part.slot],16,c.SILVER)
 	c.caption(960,377,Relics.HOOKS[n].to_upper(),21,gold)

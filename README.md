@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 17
+# Tyrain 3.0 · Windows Playtest 18
 
 [Download the latest Windows x64 build](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip) · [Previous builds](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
@@ -16,6 +16,20 @@ Start in the Kestrel and unlock three more ships in a single-player scrolling sh
 | 2 · Ember Fault | Volcanic canyons, a geothermal foundry and diving wings | Furnace splits its fire around you |
 | 3 · Neon Reach | Neon rooftops, flooded streets and rail batteries | Archon launches rotating rings |
 
+## Carrier hunts
+
+Choose **Fly mission** and press **C** or **LB** to choose a carrier. These are endgame missions. Bring leveled equipment, fit chips and try Pilot before Ace. You have 3 minutes 30 seconds to stop the carrier from jumping. Destroy the three engines, both deck turrets and the command tower. The first two stages each award a chip and refill your pulse. Defeat or timeout preserves banked chips. Records are separate for each carrier and difficulty.
+
+Follow the cyan chevrons at your ship's height as the plasma wall approaches. A clean pass scores 450. A well-timed dash or pulse also lets you survive a crossing. A hit deals 56 damage before difficulty scaling and jams passive shield recovery for five seconds. A repair pickup or Mender command clears the jam early.
+
+| Hunt | Hazards | Level 4 reward |
+| --- | --- | --- |
+| Rook | Crossfire and two fixed openings per sweep | **Borealis** hatches Fang bloom larvae every third volley and fires Undertow lightning every fourth |
+| Crucible | Thermal lances and one crossing lane | **Sunspore** scatters Egg sac spines and Caldera fragments on a Hornet impact |
+| Silkworm | Swarm missiles and two drifting openings | **Duskthorn** clears nearby rounds with Night Veil and hatches Spore veil larvae on shield break |
+
+These living relics count toward Brood and keep their legendary perk. They start pinned with an open socket and can reach level 10. Only the carrier drops the hybrid. The Foundry rebuilds the ordinary relic once you unlock its blueprint on its own route.
+
 ## Shipyard and living tech
 
 In **Ship outfitting**, hover over cargo to preview a swap. The brackets show which part will change and the stat panel shows the difference. Click the ship, choose **Shipyard** or press **O** for the enlarged view. On a controller press **RB** then **LB**. Click a mount on the ship or choose a row on the left. Use the arrows to change mounts and compare parts. Green under a model marks the fitted copy and blue marks a stored one. To compare a specific duplicate, select it in cargo before opening the Shipyard.
@@ -23,7 +37,7 @@ In **Ship outfitting**, hover over cargo to preview a swap. The brackets show wh
 * **E** or **A** fits a stored part. To build a missing model, confirm a second time. A mechanical blueprint costs 180 scrap. The previous part goes to storage. Each blueprint displays the exact stats you’ll get.
 * **R** or **X** tries the preview in the firing range. For an all-alien trial, press **Tab** or **Y** first. **Esc** or **Start** returns you to the preview. You keep your original ship, currency and inventory. Trials and paid builds are available between flights.
 * Living equipment can drop from an interceptor or flagship. The chance per elite is 2.5%, 6%, 13% or 21% from Cadet through Ace. Living parts start pinned. You can also grow one for **4 spores and 240 scrap**. Each victory awards 1 spore on Cadet or Pilot, 2 on Veteran or 3 on Ace. A secret mission awards an extra spore.
-* More living parts change the color of the hull and spread veins across the wings. They work with all four airframes, chips, item XP and saved loadouts. Earlier pilot saves load directly. After earning spores, keep using Playtest 17 or later to retain them.
+* More living parts change the color of the hull and spread veins across the wings. They work with all four airframes, chips, item XP and saved loadouts. Earlier pilot saves load directly. Playtest 18 imports older equipment and spores on first launch.
 
 Targeting, reactor, shield, hull, thrusters and collector models have different tradeoffs. A Titan shell adds 55 hull and costs 68 speed. Carbon weave adds 70 speed and costs 30 hull. Check the bonuses before replacing a matching piece.
 
@@ -235,7 +249,7 @@ Each part rolls a primary stat. Rare parts add a random bonus, epic parts get tw
 
 Spend scrap to buy the next level or select Salvage twice to recycle unwanted cargo. Use **Pin** to protect your favorites. Parts in saved loadouts and parts with fitted chips also have salvage protection. **Sort** puts pins first and groups by mount, rarity and level. **Salvage common** previews the total, then recycles unprotected common parts in the current bay on confirmation. When both bays are full, new legendary pickups wait for the next free slot. Other overflow converts to scrap. Parts that drift off screen are lost. Drops still on screen at the end of a flight are recovered.
 
-Equipment, XP, scrap and pending legendary rewards persist through defeat. Closing the game ends the sortie. When no current profile exists the game checks for earlier profiles, starting with the save shared by Playtests 10–12. This build writes to `user://hangar-v6.json` and keeps a backup from the start of the last session. The old files stay unchanged. Playtests 1–12 continue to use their own saves. On Windows, the files are in `%APPDATA%\Godot\app_userdata\Tyrain 3.0`.
+Equipment, XP, scrap and pending legendary rewards persist through defeat. Closing the game ends the sortie. When no current profile exists the game checks for earlier profiles, starting with the save shared by Playtests 13–17. This build writes to `user://hangar-v7.json` and keeps a backup from the start of the last session. The old files stay unchanged. Playtests 1–17 continue to use their own saves. On Windows, the files are in `%APPDATA%\Godot\app_userdata\Tyrain 3.0`.
 
 ## Chip sockets and saved ships
 
@@ -263,7 +277,7 @@ All pilots start with Comet on the left, Mender on the right and a Tail lance. T
 | Part | Standard fire | Special command |
 | --- | --- | --- |
 | Comet | Paired darts | Launch seven guided missiles |
-| Mender | Restore 1 shield point per hit, 2 on Cadet | Transfer shield energy |
+| Mender | Restore 1 shield point per hit, 2 on Cadet | Transfer shield energy and clear a carrier jam. Veteran restores 65% of the usual amount and Ace restores 42%. |
 | Prism | Chain lightning | Fire three arcs in a fan |
 | Tail lance | Track targets with twin barrels | Fire directly aft |
 | Buckshot | Fire a three-round spread | Cover a wide rear cone |
@@ -299,6 +313,8 @@ godot --headless --import
 godot --headless --script tests/run.gd
 godot
 ```
+
+Use `godot --headless --script tests/hunts.gd -- 3 1` to fly all three carrier hunts on Ace with the Mender build. Append `tank` to ignore plasma gaps. The second number selects a level 10 build, from 0 for starter gear through 1 for Twin lance, 2 for Brood, 3 for a missile gunship and 4 for a Sunrail interceptor. Use `godot --script tests/carriers.gd` with a display to capture hunt menus, phases, attacks and rewards.
 
 Use `godot --headless --script tests/builds.gd -- 3 4` to compare five builds starting at level 4 against the Warden on Ace. Use `godot --script tests/shipyard.gd` with a display to capture the Shipyard, trials, purchase confirmation and four fully equipped airframes.
 

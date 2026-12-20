@@ -42,7 +42,7 @@ func _ready():
 	options.apply_display()
 	init_art()
 	sound_bank()
-	load_profile([BUILDS_SAVE,WING_SAVE,CAMPAIGN_SAVE,RESERVE_SAVE,PREVIOUS] if default_profile else [],default_profile)
+	load_profile([AIRFRAME_SAVE,AIRFRAME_SAVE+".bak",BUILDS_SAVE,WING_SAVE,CAMPAIGN_SAVE,RESERVE_SAVE,PREVIOUS] if default_profile else [],default_profile)
 	refresh()
 	choose_bay(0)
 	add_child(front)
@@ -248,7 +248,11 @@ func change_view():
 	elif not dock:
 		dock = true
 		choose_bay(0)
-		if frontier.active>=0:
+		if siege.active>=0:
+			front.open(Frontend.Page.ROUTES)
+			front.toggle_hunts()
+			front.selection = siege.active
+		elif frontier.active>=0:
 			front.open(Frontend.Page.CHART)
 			if not victory:
 				front.selection = frontier.active
@@ -423,6 +427,7 @@ func dispatch_input(event):
 					frontier.pending = -1
 					pending_secret = false
 					pending_story = false
+					siege.pending = -1
 					sector = event.keycode-KEY_1
 					sfx("equip")
 			KEY_E:
@@ -451,6 +456,11 @@ func dispatch_input(event):
 		if DIFFICULTY.has_point(p):
 			front.change_level()
 			return
+		if siege.pending>=0 and Rect2(46,808,1036,80).has_point(p):
+			front.open(Frontend.Page.ROUTES)
+			front.toggle_hunts()
+			front.selection = siege.pending
+			return
 		if frontier.pending>=0 and Rect2(46,808,1036,80).has_point(p):
 			front.open(Frontend.Page.CHART)
 			front.selection = frontier.pending
@@ -460,6 +470,7 @@ func dispatch_input(event):
 				frontier.pending = -1
 				pending_secret = false
 				pending_story = false
+				siege.pending = -1
 				sector = j
 				sfx("equip")
 				return
@@ -658,7 +669,10 @@ func draw_details():
 	elif item.slot==1:
 		category = gear.PAYLOADS[item.model]
 	if Gear.Bio.alien(item):
-		label(956,537,"Living   /   "+category,16,Gear.Bio.BIO)
+		if item.has("relic"):
+			label(956,534,"Living relic   /   "+gear.PERKS[item.slot],14,Gear.Bio.BIO)
+		else:
+			label(956,537,"Living   /   "+category,16,Gear.Bio.BIO)
 	elif Gear.Bio.family(item)>=0 and not item.has("relic"):
 		var family = Gear.Bio.family(item)
 		label(956,537,gear.RARITY[item.tier]+"   /   "+Gear.Bio.LINES[family],16,Gear.Bio.COLORS[family])
@@ -688,7 +702,10 @@ func draw_details():
 		values[i] = 0
 		row += 1
 	if item.tier==3:
-		label(872,679,gear.PERKS[item.slot],15,ORANGE,true)
+		if item.has("relic") and Gear.Bio.alien(item):
+			label(872,679,Gear.Bio.describe(item),14,Gear.Bio.BIO,true)
+		else:
+			label(872,679,gear.PERKS[item.slot],15,ORANGE,true)
 	if item.has("relic"):
 		var relic = item.relic
 		label(872,696,Gear.Relics.HOOKS[relic]+"   /   "+Gear.Relics.detail(relic,gear.rank(item)),14,Gear.Relics.HUE,true)
@@ -827,6 +844,13 @@ func route_bar():
 		label(261,840,frontier.NAMES[destination_id].to_upper(),16,tint,true)
 		label(261,864,frontier.TITLES[destination_id],18,ICE,true)
 		right(1050,854,frontier.ORDERS[destination_id],18,ICE,true)
+	elif (siege.active if flying else siege.pending)>=0:
+		var n = siege.active if flying else siege.pending
+		frame(Rect2(235,815,846,64),Color(Siege.TINT[n],.12),Siege.TINT[n])
+		label(46,839,"Flight paused" if flying else "Carrier hunt",19,ICE,true)
+		label(46,864,"Refit your ship" if flying else "1–3   Free flight",15,DIM)
+		label(255,854,Siege.NAMES[n],22,Siege.TINT[n],true)
+		right(1050,854,Siege.ORDERS[siege.phase] if flying else Siege.HINTS[n],18,ICE,true)
 	elif flying:
 		label(46,839,"Flight paused    /    Swap equipment here",18,ICE,true)
 		label(46,865,"Left stick to steer     •     X to pulse     •     B to dash     •     View for controls" if controls.pad else "Mouse or "+keys.movement()+" to steer     •     Right-click for pulse     •     "+keys.name(5)+" to dash",15,DIM)
@@ -878,7 +902,9 @@ func hud():
 	label(285,58,"%d / %d"%[ceili(shield),stats[4]],14)
 	var commander = enemies.find_custom(func(e): return e.elite)
 	var c = Routes.COLORS[sector]
-	if fleet.ending:
+	if siege.active>=0:
+		siege.hud(self)
+	elif fleet.ending:
 		middle(684,46,"FLAGSHIP DESTROYED",22,GREEN,true)
 	elif story.active and (story.hold>0 or story.operation!=""):
 		story.hud(self)
@@ -950,13 +976,13 @@ func hud():
 func results():
 	box(0,0,1440,900,Color("010813ca"))
 	if prize:
-		var tint = Gear.Relics.HUE
+		var tint = Gear.Bio.BIO if siege.active>=0 else Gear.Relics.HUE
 		frame(Rect2(414,39,612,82),INK,tint)
 		icon(prize,Vector2(474,80),76)
-		caption(535,72,"RELIC RECOVERED     /     "+gear.SLOTS[prize.slot].to_upper(),17,tint)
+		caption(535,72,("HYBRID RECOVERED     /     " if siege.active>=0 else "RELIC RECOVERED     /     ")+gear.SLOTS[prize.slot].to_upper(),17,tint)
 		label(534,104,gear.title(prize),25,ICE,true)
-		right(1002,75,"Foundry    /    Relics",16,SILVER)
-		right(1002,103,"+%d spores    /    Shipyard"%spores_earned,16,Gear.Bio.BIO,true)
+		right(1002,75,"Living relic" if siege.active>=0 else "Foundry    /    Relics",16,SILVER)
+		right(1002,103,("+1 spore" if spores_earned==1 else "+%d spores"%spores_earned)+"    /    Shipyard",16,Gear.Bio.BIO,true)
 	if unlocked_ship>=0:
 		var tone = Hull.COLORS[unlocked_ship]
 		frame(Rect2(406,762,628,76),INK,tone)
@@ -972,7 +998,9 @@ func results():
 	box(339,143,762,164,Color("01091660"))
 	box(339,305,762,3,c)
 	var heading = "SECTOR  0%d    /    %s"%[sector+1,Routes.NAMES[sector].to_upper()]
-	if frontier.active>=0:
+	if siege.active>=0:
+		heading = "CARRIER HUNT    /    "+Siege.NAMES[siege.active].to_upper()
+	elif frontier.active>=0:
 		heading = "FRONTIER   /   "+frontier.TITLES[frontier.active].to_upper()
 	elif story.active:
 		heading = "CHAPTER  0%d    /    %s"%[sector+1,Story.TITLES[sector].to_upper()]
@@ -991,6 +1019,8 @@ func results():
 			gear.builds.icon(self,chips_earned[i],Vector2(x,396),64)
 	line(389,440,1051,440,STEEL)
 	var rows = [["Ships down",kills],["Best chain",longest_chain],["Parts found",loot_count],["Item XP",earned_xp],["Levels gained",levels_gained],["Wins",gear.records[record_id()].wins]]
+	if siege.active>=0:
+		rows[1] = ["Gaps cleared",siege.sweep.passes]
 	for i in rows.size():
 		var x = 390+(i%3)*233
 		var y = 489+floori(i/3.0)*50
@@ -1010,7 +1040,7 @@ func results():
 			middle(720,626,"Free a slot to receive your legendary gear",16,ORANGE)
 	if gear.maps[sector]:
 		button(SECRET_MENU,"Secret missions   [RB]" if controls.pad else "Secret missions   [Tab]")
-	var action = "Star chart    [Enter]" if frontier.active>=0 else "Chapters   [Enter]" if story.active else "Return to ship   [Enter]"
+	var action = "Hunts    [Enter]" if siege.active>=0 else "Star chart    [Enter]" if frontier.active>=0 else "Chapters   [Enter]" if story.active else "Return to ship   [Enter]"
 	button(SECRET_SHIP if gear.maps[sector] else RETURN_SHIP,action.replace("[Enter]","[A]") if controls.pad else action,true)
 
 func _draw():

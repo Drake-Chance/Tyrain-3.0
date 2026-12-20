@@ -56,6 +56,9 @@ const Field = preload("res://world/field.gd")
 const LEVEL = Rect2(589,784,228,54)
 const SWITCH = Rect2(270,784,300,54)
 var secret_page = false
+const Hunt = preload("res://world/siege.gd")
+const HUNTS = Rect2(524,71,247,53)
+var hunts = false
 const BACK = Rect2(74,784,159,54)
 const ACTION = Rect2(1102,777,266,65)
 const LOADOUT = Rect2(837,777,248,65)
@@ -119,6 +122,7 @@ func open(view, via_hangar=false):
 		Page.ROUTES:
 			selection = pilot.sector
 			secret_page = false
+			hunts = false
 		_:
 			selection = 0
 	show()
@@ -147,7 +151,15 @@ func change_level():
 func difficulty_button():
 	button(LEVEL,pilot.Challenge.NAMES[pilot.difficulty]+("    [Y]" if pilot.controls.pad else "    [H]"))
 
+func toggle_hunts():
+	hunts = not hunts
+	secret_page = false
+	if hunts:
+		Textures.request([Hunt.ART])
+	pilot.sfx("equip")
+
 func toggle_chart():
+	hunts = false
 	secret_page = not secret_page
 	if secret_page and not pilot.gear.maps[selection] and pilot.gear.maps.has(true):
 		selection = pilot.gear.maps.find(true)
@@ -160,6 +172,7 @@ func open_hangar():
 	if page==Page.CHART and not pilot.frontier.unlocked(pilot.gear,selection):
 		pilot.sfx("alarm")
 		return
+	pilot.siege.pending = selection if page==Page.ROUTES and hunts else -1
 	pilot.frontier.pending = selection if page==Page.CHART else -1
 	if page==Page.CHART:
 		pilot.sector = pilot.frontier.BASE[selection]
@@ -196,6 +209,7 @@ func confirm_choice():
 				pilot.sfx("alarm")
 				return
 			pilot.frontier.pending = -1
+			pilot.siege.pending = -1
 			pilot.pending_story = true
 			pilot.pending_secret = false
 			pilot.sector = selection
@@ -208,6 +222,7 @@ func confirm_choice():
 			pilot.frontier.pending = -1
 			pilot.pending_story = false
 			pilot.pending_secret = secret_page
+			pilot.siege.pending = selection if hunts else -1
 			pilot.sector = selection
 			hide()
 			pilot.launch()
@@ -272,6 +287,8 @@ func menu_input(ev):
 			change_level()
 		elif page==Page.GUIDEBOOK and ev.keycode==KEY_TAB:
 			choose((selection+1)%MANUAL_PAGES.size())
+		elif page==Page.ROUTES and ev.keycode==KEY_C:
+			toggle_hunts()
 		elif page==Page.ROUTES and ev.keycode==KEY_TAB:
 			toggle_chart()
 		elif page in [Page.ROUTES,Page.STORY,Page.CHART] and ev.keycode==KEY_I:
@@ -323,6 +340,8 @@ func menu_input(ev):
 					return
 			if click and LEVEL.has_point(p):
 				change_level()
+			elif page==Page.ROUTES and click and HUNTS.has_point(p):
+				toggle_hunts()
 			elif page==Page.ROUTES and click and SWITCH.has_point(p):
 				toggle_chart()
 			elif click and ACTION.has_point(p):
@@ -415,7 +434,10 @@ func subpage(title, subtitle):
 	button(BACK,"‹    Back    B" if pilot.controls.pad else "‹    Back    Esc")
 
 func routes():
-	subpage("Secret missions" if secret_page else "Mission select",pilot.Challenge.HINT[pilot.difficulty])
+	var heading = "Carrier hunts" if hunts else "Secret missions" if secret_page else "Mission select"
+	subpage(heading,"Endgame    /    Disable engines, turrets and bridge in 3:30" if hunts else pilot.Challenge.HINT[pilot.difficulty])
+	var hotkey = "    [LB]" if pilot.controls.pad else "    [C]"
+	button(HUNTS,("Main sectors" if hunts else "Carrier hunts")+hotkey,hunts)
 	difficulty_button()
 	for i in 3:
 		var r = card_rect(i)
@@ -424,13 +446,23 @@ func routes():
 		var chosen = selection==i
 		var hover = r.has_point(get_local_mouse_position())
 		var found = pilot.gear.maps[i]
-		var best = pilot.gear.records.get(pilot.Challenge.record(("secret-" if secret_page else "")+str(i),pilot.difficulty),{})
-		if secret_page:
+		var best = pilot.gear.records.get(pilot.Challenge.record(("hunt-" if hunts else "secret-" if secret_page else "")+str(i),pilot.difficulty),{})
+		if hunts:
+			c = Hunt.TINT[i]
+		elif secret_page:
 			c = Field.AMBER if found else DIM
 		frame(r,Color("0e1c2d"),STEEL)
 		var art = Rect2(x+1,173,414,316)
 		var tint = Color.WHITE if chosen or hover else Color(.66,.72,.8)
-		if secret_page:
+		if hunts:
+			var surface = Textures.fetch(pilot.TERRAIN[i])
+			draw_texture_rect_region(surface,art,Rect2(0,455,941,718),Color(.34,.42,.52))
+			var position = art.get_center()
+			Hunt.sprite(self,i,position+Vector2(9,8),.292,Color("02061998"))
+			Hunt.sprite(self,i,position,.292,tint)
+			for j in 3:
+				draw_circle(position+Vector2(Hunt.OUTLETS[i][j],427)*.292,5,c)
+		elif secret_page:
 			var terrain = Textures.fetch(pilot.TERRAIN[i])
 			draw_texture_rect_region(terrain,art,Rect2(0,455,941,718),tint if found else Color(.2,.25,.32))
 			if not found:
@@ -447,7 +479,12 @@ func routes():
 			caption(x+288,218,"CLEARED",18,GREEN)
 			caption(x+369,218,str(best.wins),18,GREEN)
 		box(x,488,416,3,c)
-		if secret_page:
+		if hunts:
+			label(x+25,539,Hunt.NAMES[i],32,ICE,true)
+			caption(x+26,572,Routes.NAMES[i].to_upper()+"    /    "+Hunt.SIGNS[i].to_upper(),18,c)
+			label(x+26,608,Hunt.HINTS[i],17,SILVER)
+			label(x+26,637,"Lv. 4 living relic    /    "+Hunt.Bio.HYBRIDS[i],17,Hunt.Bio.BIO,true)
+		elif secret_page:
 			label(x+25,539,Field.NAMES[i] if found else "Encrypted",32,ICE,true)
 			caption(x+26,572,Routes.NAMES[i].to_upper()+("    /    78 SEC" if found else ""),19,c)
 			label(x+26,609,Field.ORDERS[i] if found else "Find the gold dish on the ground.",17,SILVER)

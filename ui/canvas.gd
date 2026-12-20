@@ -114,3 +114,14 @@ func icon(item,center,size,_tint=Color.WHITE):
 	var origin = Vector2(index%columns,floori(float(index)/columns))*unit
 	var dest = Rect2(center-Vector2.ONE*size*.5,Vector2.ONE*size)
 	draw_texture_rect_region(atlas,dest,Rect2(origin+Vector2.ONE*3,unit-Vector2.ONE*6))
+	if Hardware.Bio.alien(item):
+		var c = Hardware.Bio.BIO
+		var radius = size*.44
+		for sign_x in [-1,1]:
+			var direction = 0 if sign_x==1 else PI
+			draw_arc(center,radius,direction-.69,direction+.69,14,INK,maxf(3,size*.085),true)
+			draw_arc(center,radius,direction-.69,direction+.69,14,c,maxf(1,size*.032),true)
+			for side in [-1,1]:
+				var p = center+Vector2.from_angle(direction+.69*side)*radius
+				draw_circle(p,.069*size,INK)
+				draw_circle(p,.047*size,c)

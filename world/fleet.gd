@@ -182,7 +182,7 @@ func links(game):
 			game.draw_line(p,pod.pos,TINT[pod.design],2,true)
 
 func paint(game,e):
-	var design = e.design if e.kind=="pod" else TYPES.find(e.kind)+2
+	var design = e.design if e.kind in ["pod","deck"] else TYPES.find(e.kind)+2
 	var color = TINT[design]
 	var width = SIZE[design]
 	var source = Rect2((design%3)*512+2,(design/3)*512+2,508,508)
@@ -213,5 +213,5 @@ func alerts(game):
 				var y = 823-j*31
 				game.line(x-15,y,x,y-15,game.ORANGE,4)
 				game.line(x+15,y,x,y-15,game.ORANGE,4)
-	if ending and time<1.60:
+	if ending and wreck and time<1.60:
 		game.enemy_art(wreck,game.sector)
