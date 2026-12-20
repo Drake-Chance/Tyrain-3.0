@@ -35,7 +35,7 @@ const EFFECTS = {
 }
 const NAMES = ["Daybreak","Updraft","Crucible","Nightfall","Siege","Shelter","Pursuit",
 	"Whitewater","Switchyard","Pollination","Redshift","Undertow","Magnetite","Lights Out","Chitin","Coronation"]
-const BPM = [84,126,116,134,152,128,144,127,148,111,158,132,150,140,136,162]
+const BPM = [102,138,118,146,162,128,144,127,148,111,158,132,150,140,136,162]
 const PLACES = ["Hangar","The Rift","Ember Fault","Neon Reach","Flagships","First operation",
 	"Second operation","Iona","Red Mesa","Nacre","The Boneyard","Ghost Current","Magma Siphon","Blackout","The Hive","The Empress"]
 const HIVE = 14
@@ -49,6 +49,11 @@ var players = []
 var current = -1
 var gain = 0.0
 var local = preload("res://world/local_music.gd").new()
+const FADE = .48
+const ENTRY_ANGLE = PI/5
+var outgoing = {}
+var transition = 1.0
+var opening = PI/2
 
 func _ready():
 	local.setup(NAMES)
@@ -78,6 +83,19 @@ func reload_track(id,stream=null):
 		players[id].stream = stream
 	preview = id
 
+func crossfade(track):
+	# Preserve the first transient. A solo start is immediately audible.
+	# When another cue is playing, divide the energy between the two.
+	outgoing.clear()
+	for i in players.size():
+		if i!=track and players[i].playing and players[i].volume_linear>.0001:
+			outgoing[i] = players[i].volume_linear
+	opening = PI/2 if outgoing.is_empty() else ENTRY_ANGLE
+	transition = 1.0 if outgoing.is_empty() else 0.0
+	players[track].volume_linear = gain*sin(opening)
+	for i in outgoing:
+		players[i].volume_linear = outgoing[i]*cos(opening)
+
 func cue(track,level):
 	gain = level
 	if preview==-2:
@@ -94,29 +112,40 @@ func cue(track,level):
 		elif track==0:
 			resume_at.clear()
 		current = track
-		if not players[track].playing:
-			if players[track].stream==TRACKS[track]:
-				var replacement = local.resolve(track)
-				if replacement:
-					players[track].stream = replacement
-			if DisplayServer.get_name()!="headless":
-				players[track].play(fposmod(resume_at.get(track,0.0),players[track].stream.get_length()))
+		if players[track].playing and preview>=0:
+			players[track].stop()
+		if not players[track].playing and players[track].stream==TRACKS[track]:
+			var replacement = local.resolve(track)
+			if replacement:
+				players[track].stream = replacement
+		crossfade(track)
+		if DisplayServer.get_name()!="headless" and not players[track].playing:
+			players[track].play(fposmod(resume_at.get(track,0.0),players[track].stream.get_length()))
 	if level<=0:
+		outgoing.clear()
+		transition = 1.0
 		for player in players:
 			player.volume_linear = 0
 
 func _process(dt):
+	transition = minf(1,transition+dt/(.21 if preview>=0 else FADE))
+	var angle = lerpf(opening,PI/2,smoothstep(0,1,transition))
 	for i in players.size():
 		var p = players[i]
 		if not p.playing:
 			continue
-		var volume = gain if i==current else 0.0
-		p.volume_linear = move_toward(p.volume_linear,volume,dt*.40)
-		if i!=current and p.volume_linear<.0002:
+		if i==current:
+			p.volume_linear = lerpf(p.volume_linear,gain*sin(angle),1-exp(-dt*36)) if transition>=1 else gain*sin(angle)
+		elif transition<1 and outgoing.has(i):
+			p.volume_linear = outgoing[i]*cos(angle)
+		else:
 			release(i)
+			outgoing.erase(i)
 
 func stop():
 	current = -1
+	outgoing.clear()
+	transition = 1.0
 	resume_at.clear()
 	for i in players.size():
 		release(i)

@@ -1,6 +1,6 @@
-# Tyrain 3.0 · Windows Playtest 58
+# Tyrain 3.0 · Windows Playtest 59
 
-**[Download for Windows x64](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip)** · [Equipment and combat video](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/living-flight.mp4) · [First flight video](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/first-flight.mp4) · [Previous releases](https://github.com/Drake-Chance/Tyrain-3.0/releases)
+**[Download for Windows x64](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip)** · [Listen to five flight themes](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/flight-score.mp3) · [Equipment and combat video](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/living-flight.mp4) · [First flight video](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/first-flight.mp4) · [Previous releases](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
 Fly a Kestrel through a jungle river delta, a volcanic foundry and the flooded streets of Neon Reach. Hunt the ships above you and destroy installations below to uncover secret missions. Your eleven pieces of equipment gain experience as you fly. Swap one in midair or grow an entire ship of living parts.
 
@@ -810,6 +810,8 @@ Open the **Flight log** with **Y** on the result screen or press the right stick
 
 ### Jukebox and combat audio
 
+[Play the 65-second score sampler](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/flight-score.mp3) to hear the five new arrangements. It starts with **Daybreak** in the hangar. **Updraft** enters at 0:09 over The Rift, **Crucible** at 0:23 over Ember Fault, **Nightfall** at 0:40 over Neon Reach and **Siege** at 0:53 for the flagship battles.
+
 Choose **Jukebox** on the title screen or press **J**. On a controller press **X**. Click any track or use the arrows to start it. The spectrum follows the live audio. **Space** pauses and resumes, **R** restarts, and **L** switches between the whole playlist and repeating a single track. **Tab** isolates the effects. On a controller use **A** to pause or replay a sample, **Y** to switch repeat modes and **RB** to change tabs. The player uses your existing audio settings.
 
 The three secret sorties have their own FM pieces. Listen for the descending warning when the shield breaks and the rising notes when regeneration starts. A blue arc shows which side absorbed the hit. Amber marks a broken shield and red signals hull damage. A two-tone lock warning precedes a beam. Leave the marked lane before the shot ignites.
@@ -838,7 +840,7 @@ You can also put named files in the `Music` folder next to `Tyrain.exe` or in `%
 
 ## Develop
 
-Run `python3 tests/audio.py --playback` with a display, FFmpeg, NumPy and Godot to verify the built-in audio and exercise local Ogg, MP3 and WAV playback, repeat and scene transitions.
+Run `godot --audio-driver Dummy --script tests/music_mix.gd` with a display to check song transitions. Run `python3 tools/score_sampler.py` to rebuild the short music preview. Run `python3 tests/audio.py --playback` with a display, FFmpeg, NumPy and Godot to verify the built-in audio and exercise local Ogg, MP3 and WAV playback, repeat and scene transitions.
 
 The source lives on `main`. Windows releases link to a ZIP on the separate `playtests/windows` branch. To download only the current source and the game assets, use a shallow checkout.
 
@@ -867,7 +869,7 @@ Run `godot --headless --script tests/balance.gd -- 1` with sector 1, 2 or 3 to c
 
 To regenerate the four 13-pose airframe sheets from the 3D models, run `godot --script tools/poses.gd` with a display, then `godot --headless --import`. The checked-in sheets let players fly without rendering the 3D models at startup. `godot --script tests/controls.gd` captures customized controls and training prompts. `godot --audio-driver Dummy --script tests/performance.gd` measures the time from script startup to first draw and 180 gameplay frames. Use the same display size, graphics driver and machine load for comparisons.
 
-The included art and music are ready to use. The title illustration, sector paintings, landscapes, character portraits, spacecraft, explosion frames and structure sprites are original AI-generated art. For the procedural backdrops, tools/sky.py and tools/worlds.py use Python, NumPy, Pillow and SciPy. The 16 music cues and 55 effects are already rendered. To reproduce them with NumPy, SciPy and FFmpeg, run `python3 tools/score.py`, `python3 tools/frontier.py`, `python3 tools/raids.py`, `python3 tools/hive.py` `python3 tools/effects.py` and `python3 tools/signals.py`. Use `python3 tests/audio.py` to decode and check levels and loop boundaries. The earlier single-loop composition remains in tools/soundtrack.py.
+The included art and music are ready to use. The title illustration, sector paintings, landscapes, character portraits, spacecraft, explosion frames and structure sprites are original AI-generated art. For the procedural backdrops, tools/sky.py and tools/worlds.py use Python, NumPy, Pillow and SciPy. The 16 music cues and 55 effects are already rendered. To reproduce them with NumPy, SciPy and FFmpeg, run `python3 tools/score.py`, `python3 tools/frontier.py`, `python3 tools/raids.py`, `python3 tools/hive.py`, `python3 tools/effects.py` and `python3 tools/signals.py`. Use `python3 tests/audio.py` to decode and check levels and loop boundaries. The earlier single-loop composition remains in tools/soundtrack.py.
 
 Install matching Godot export templates before building releases.
 
@@ -880,4 +882,4 @@ python3 tools/package.py
 
 For a local Linux x86-64 build, run `./exports/linux/Tyrain.x86_64` after export.
 
-For a new playtest, match both Windows version fields in `export_presets.cfg` to the four version numbers in `project.godot`. For example, `0.1.0-prototype.58` uses `0.1.0.58`. The packaging script checks the embedded name, version and export headers and creates `exports/windows/Tyrain-Windows-x64.zip`. Include GODOT-NOTICES.txt when distributing the builds. It includes the SIL Open Font License notices for Rajdhani and Exo 2.
+For a new playtest, match both Windows version fields in `export_presets.cfg` to the four version numbers in `project.godot`. For example, `0.1.0-prototype.59` uses `0.1.0.59`. The packaging script checks the embedded name, version and export headers and creates `exports/windows/Tyrain-Windows-x64.zip`. Include GODOT-NOTICES.txt when distributing the builds. It includes the SIL Open Font License notices for Rajdhani and Exo 2.

@@ -97,12 +97,12 @@ def timed(signal,seconds):
     n = int(seconds*RATE)
     return np.pad(signal[:len(t)-n],(n,0))
 
-beat = 60/152
+beat = 60/162
 horn = np.zeros_like(t)
-for i,key in enumerate([50,45,53,52,50]):
+for pos,key in [(0,50),(.75,45),(1,50),(1.52,53),(2.75,52),(3.5,50)]:
     f = 440*2**((key-69)/12)
     brass = tone(f*.89,f,32,2,2.7,6)+tone(f*1.08,f*1.008,28,1,2.2,9)
-    horn += timed(decay(brass,6 if i<4 else 3,.033),i*beat/2)
+    horn += timed(decay(brass,7 if pos<3.5 else 4,.024),pos*beat)
 hydraulics = decay(hiss(240,5200),5,.15)*.4+decay(tone(90,199,3,5,.54),5,.18)*.35
 write("arrival",1.79,horn*.38+timed(hydraulics,beat)+timed(punch,beat*3),.118)
 # Snap, tearing metal, then a delayed low-frequency pressure front.

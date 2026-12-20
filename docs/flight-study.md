@@ -393,3 +393,11 @@ The new drone's lens stays at the end of the collision segment during the live b
 The lead-in consists of two actuator clicks and an accelerating motor. The next cue begins 520 ms before ignition and lasts 470 ms. A low electrical rasp marks the first dangerous frame. An interrupted lock skips subsequent cues. Try all three in the Jukebox. The exercise and the main sector use the same emitter code.
 
 Run `godot --script tests/vanguard_art.gd` to check the warning, beam and screen edges in all three sectors. The captures use low flash over the foundry and reduced motion over the city. Run `godot --script tests/mount_art.gd` for the matching gear and wing-selection screens.
+
+## The first five themes
+
+The [65-second sampler](gallery/flight-score.mp3) uses the stereo files heard in flight. Daybreak uses a bell above a held D before the rhythm section enters. Updraft opens with a guitar-like FM lead over clipped bass notes. Crucible groups hammer strikes in threes and twos. Nightfall trades them for short alternating arpeggios. The warning horn doubles the opening of Siege two octaves below the melody.
+
+The instruments and notes are in `tools/flight_band.py`. They use separate envelopes for the carrier and modulator, note bends, a delayed stepped vibrato and stereo echoes timed to the beat. All five are original performances. No music or samples were taken from the reference game.
+
+In Playtest 58, Updraft put about 55% of the energy of its mono signal below 146 Hz, measured in 250 ms Hann windows. The new arrangement puts about 27% there. The loudness pass sets one constant gain per song, aiming for −13.5 LUFS before Vorbis encoding. The in-game crossfade lasts 480 ms at all music settings. It starts the new track on the first beat and restores the earlier phrase after an operation. In the jukebox the handoff is shorter, at 210 ms.
