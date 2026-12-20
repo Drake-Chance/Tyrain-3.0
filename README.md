@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 57
+# Tyrain 3.0 · Windows Playtest 58
 
 **[Download for Windows x64](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip)** · [Equipment and combat video](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/living-flight.mp4) · [First flight video](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/first-flight.mp4) · [Previous releases](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
@@ -814,7 +814,31 @@ Choose **Jukebox** on the title screen or press **J**. On a controller press **X
 
 The three secret sorties have their own FM pieces. Listen for the descending warning when the shield breaks and the rising notes when regeneration starts. A blue arc shows which side absorbed the hit. Amber marks a broken shield and red signals hull damage. A two-tone lock warning precedes a beam. Leave the marked lane before the shot ignites.
 
+### Play your music in a mission
+
+1. From the title screen press **J**. Choose a song by its destination. Try **Updraft** for The Rift.
+2. Press **C** for **Your music**, then drag one Ogg Vorbis, MP3 or WAV file onto the window. The preview loops on that slot while you work. Choose a file between 2 seconds and 15 minutes, up to 64 MiB.
+3. Press **J** to return to the title and fly. A dropped draft stays active until you quit. Keep the source file available while playing.
+4. To keep it across launches, press **K** on the music page. This saves a named copy to your personal Music folder. If a song already occupies that slot, use **O** to open the folder and move the previous copy first.
+
+**I** compares the built-in and local versions for this session. **Delete** forgets a temporary draft without deleting any files. **U** rescans the folders after a change. Use Left and Right to change the destination. Song choices leave your pilot save alone.
+
+You can also put named files in the `Music` folder next to `Tyrain.exe` or in `%APPDATA%\Godot\app_userdata\Tyrain 3.0\Music`. For example, `updraft.ogg` changes the music in The Rift. The game tries your active draft first, then your personal folder, then the folder next to the executable. Within a folder the order is Ogg Vorbis, MP3, WAV. Invalid replacements fall back to the built-in score.
+
+| Destination | Filename without extension | Destination | Filename without extension |
+| --- | --- | --- | --- |
+| Hangar | `daybreak` | The Rift | `updraft` |
+| Ember Fault | `crucible` | Neon Reach | `nightfall` |
+| Flagships | `siege` | First operation | `shelter` |
+| Second operation | `pursuit` | Iona | `whitewater` |
+| Red Mesa | `switchyard` | Nacre | `pollination` |
+| The Boneyard | `redshift` | Ghost Current | `undertow` |
+| Magma Siphon | `magnetite` | Blackout | `lightsout` |
+| The Hive | `chitin` | The Empress | `coronation` |
+
 ## Develop
+
+Run `python3 tests/audio.py --playback` with a display, FFmpeg, NumPy and Godot to verify the built-in audio and exercise local Ogg, MP3 and WAV playback, repeat and scene transitions.
 
 The source lives on `main`. Windows releases link to a ZIP on the separate `playtests/windows` branch. To download only the current source and the game assets, use a shallow checkout.
 
@@ -856,4 +880,4 @@ python3 tools/package.py
 
 For a local Linux x86-64 build, run `./exports/linux/Tyrain.x86_64` after export.
 
-For a new playtest, match both Windows version fields in `export_presets.cfg` to the four version numbers in `project.godot`. For example, `0.1.0-prototype.57` uses `0.1.0.57`. The packaging script checks the embedded name, version and export headers and creates `exports/windows/Tyrain-Windows-x64.zip`. Include GODOT-NOTICES.txt when distributing the builds. It includes the SIL Open Font License notices for Rajdhani and Exo 2.
+For a new playtest, match both Windows version fields in `export_presets.cfg` to the four version numbers in `project.godot`. For example, `0.1.0-prototype.58` uses `0.1.0.58`. The packaging script checks the embedded name, version and export headers and creates `exports/windows/Tyrain-Windows-x64.zip`. Include GODOT-NOTICES.txt when distributing the builds. It includes the SIL Open Font License notices for Rajdhani and Exo 2.

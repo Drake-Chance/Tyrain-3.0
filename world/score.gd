@@ -48,14 +48,35 @@ var resume_at = {}
 var players = []
 var current = -1
 var gain = 0.0
+var local = preload("res://world/local_music.gd").new()
 
 func _ready():
+	local.setup(NAMES)
 	for track in TRACKS:
 		var player = AudioStreamPlayer.new()
 		player.stream = track
 		player.volume_linear = 0
 		add_child(player)
 		players.append(player)
+
+func duration(id):
+	if local.enabled(id):
+		return local.durations.get(id,0.0)
+	return TRACKS[id].get_length()
+
+func release(id):
+	var player = players[id]
+	player.stop()
+	player.stream_paused = false
+	player.volume_linear = 0
+	if player.stream!=TRACKS[id]:
+		player.stream = TRACKS[id]
+
+func reload_track(id,stream=null):
+	stop()
+	if stream:
+		players[id].stream = stream
+	preview = id
 
 func cue(track,level):
 	gain = level
@@ -73,8 +94,13 @@ func cue(track,level):
 		elif track==0:
 			resume_at.clear()
 		current = track
-		if DisplayServer.get_name()!="headless" and not players[track].playing:
-			players[track].play(resume_at.get(track,0.0))
+		if not players[track].playing:
+			if players[track].stream==TRACKS[track]:
+				var replacement = local.resolve(track)
+				if replacement:
+					players[track].stream = replacement
+			if DisplayServer.get_name()!="headless":
+				players[track].play(fposmod(resume_at.get(track,0.0),players[track].stream.get_length()))
 	if level<=0:
 		for player in players:
 			player.volume_linear = 0
@@ -87,12 +113,10 @@ func _process(dt):
 		var volume = gain if i==current else 0.0
 		p.volume_linear = move_toward(p.volume_linear,volume,dt*.40)
 		if i!=current and p.volume_linear<.0002:
-			p.stop()
+			release(i)
 
 func stop():
 	current = -1
 	resume_at.clear()
-	for player in players:
-		player.stop()
-		player.stream_paused = false
-		player.volume_linear = 0
+	for i in players.size():
+		release(i)

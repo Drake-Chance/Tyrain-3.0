@@ -305,6 +305,7 @@ func test_all():
 	test_tides()
 	test_guide(path)
 	test_mount_picker(path)
+	test_local_music(path)
 	DirAccess.remove_absolute(game.options.path)
 	DirAccess.remove_absolute(path)
 	print(checks-failures," of ",checks," checks passed")
@@ -313,6 +314,112 @@ func test_all():
 func click_part(p):
 	mouse(p,true)
 	mouse(p,false)
+
+func test_local_music(path):
+	var score = game.music
+	var j = game.front.jukebox
+	var bank = score.local
+	var original = [bank.folder,bank.portable]
+	var base = ProjectSettings.globalize_path("user://tracks-%d"%Time.get_ticks_usec())
+	bank.folder = base.path_join("personal")
+	bank.portable = base.path_join("portable")
+	for directory in [bank.portable,bank.folder]:
+		check(DirAccess.make_dir_recursive_absolute(directory)==OK,"Create isolated music directory")
+	var local_file = bank.folder.path_join("Updraft.WAV")
+	var other_file = bank.portable.path_join("updraft.wav")
+	var draft = base.path_join("New idea.wav")
+	var broken = bank.folder.path_join("daybreak.ogg")
+	var too_short = bank.folder.path_join("siege.wav")
+	var invalid = FileAccess.open(broken,FileAccess.WRITE)
+	invalid.store_string("Not an audio file. ".repeat(12))
+	invalid.close()
+	var fixture = AudioStreamWAV.new()
+	fixture.format = AudioStreamWAV.FORMAT_16_BITS
+	fixture.mix_rate = 16000
+	for pair in [[local_file,3],[other_file,4],[draft,6],[too_short,1]]:
+		var data = PackedByteArray()
+		data.resize(fixture.mix_rate*2*pair[1])
+		for sample in range(0,data.size(),2):
+			data.encode_s16(sample,roundi(3200*sin(TAU*330*sample/(2.0*fixture.mix_rate))))
+		fixture.data = data
+		check(fixture.save_to_wav(pair[0])==OK,"Write music fixture")
+	var bytes = FileAccess.get_file_as_bytes(draft)
+	game.flying = false
+	game.dock = true
+	game.front.open(game.Frontend.Page.TITLE)
+	game.persist()
+	var snapshot = FileAccess.get_file_as_bytes(path)
+	j.track = 0
+	bank.scan()
+	check(bank.files.size()==3 and bank.source(1)==local_file,"Match titles case insensitively and prefer personal folder")
+	check(bank.stems[13]=="lightsout" and bank.stems.size()==score.TRACKS.size(),"Every track has a portable filename")
+	check(not bank.resolve(4) and bank.errors.has(4),"Reject a short sample in a song slot")
+	game.get_window().files_dropped.emit(PackedStringArray([draft]))
+	check(bank.dropped.is_empty(),"Ignore dropped files outside the jukebox")
+	press(KEY_J)
+	check(bank.errors.has(0) and score.players[0].stream==score.TRACKS[0],"Malformed music falls back to original")
+	press(KEY_RIGHT)
+	var player = score.players[1]
+	check(player.stream is AudioStreamWAV and score.duration(1)==3,"Use local track duration")
+	if player.stream is AudioStreamWAV:
+		check(player.stream.loop_end==48000 and player.stream.loop_mode==AudioStreamWAV.LOOP_FORWARD,"Loop the full WAV")
+	mouse(j.LIBRARY.get_center(),true)
+	check(j.personal,"Open personal music page")
+	press(KEY_SPACE)
+	mouse(j.ORIGINAL.get_center(),true)
+	check(not j.paused and not bank.enabled(1) and player.stream==score.TRACKS[1],"Switch to built-in track while paused")
+	press(KEY_I)
+	check(bank.enabled(1) and score.duration(1)==3,"Restore local song")
+	game.get_window().files_dropped.emit(PackedStringArray([draft,local_file]))
+	check(j.failed and bank.dropped.is_empty(),"Only one song per drop")
+	game.get_window().files_dropped.emit(PackedStringArray([draft]))
+	check(not j.failed and bank.dropped.get(1)==draft and player.stream.get_length()==6,"Preview a session draft")
+	var existing = FileAccess.get_file_as_bytes(local_file)
+	press(KEY_K)
+	check(j.failed and bank.dropped.has(1) and FileAccess.get_file_as_bytes(local_file)==existing,"Keep never overwrites existing music")
+	game.get_window().files_dropped.emit(PackedStringArray([broken]))
+	check(j.failed and player.stream.get_length()==6 and bank.source(1)==draft,"A broken drop preserves the draft")
+	press(KEY_ESCAPE)
+	check(not j.personal and score.preview==1,"Return to grid")
+	press(KEY_TAB)
+	game.get_window().files_dropped.emit(PackedStringArray([local_file]))
+	check(j.fx and not j.personal and bank.source(1)==draft,"Effects cannot replace songs")
+	press(KEY_ESCAPE)
+	check(FileAccess.get_file_as_bytes(path)==snapshot,"Auditioning music leaves the pilot untouched")
+	game.front.hide()
+	game.gear = Gear.new()
+	game.gear.initial()
+	game.sector = 0
+	game.launch()
+	check(score.current==1 and player.stream.get_length()==6,"Draft follows the pilot into the correct sector")
+	game.finish(false)
+	game.front.open(game.Frontend.Page.TITLE)
+	press(KEY_J)
+	press(KEY_C)
+	press(KEY_DELETE)
+	check(not bank.dropped.has(1) and player.stream.get_length()==3,"Forget draft restores personal file")
+	DirAccess.remove_absolute(local_file)
+	mouse(j.RESCAN.get_center(),true)
+	check(bank.source(1)==other_file and player.stream.get_length()==4,"Rescan falls back to portable file")
+	DirAccess.remove_absolute(other_file)
+	press(KEY_U)
+	check(bank.source(1)=="" and player.stream==score.TRACKS[1],"Removing override restores the score")
+	game.get_window().files_dropped.emit(PackedStringArray([draft]))
+	mouse(j.KEEP.get_center(),true)
+	var kept = bank.folder.path_join("updraft.wav")
+	check(not j.failed and bank.source(1)==kept and not bank.dropped.has(1),"Keep creates a named personal song")
+	check(FileAccess.get_file_as_bytes(kept)==bytes and player.stream.get_length()==6,"Personal song matches the original")
+	var next_launch = load("res://world/local_music.gd").new()
+	next_launch.folder = bank.folder
+	next_launch.setup(score.NAMES)
+	check(next_launch.resolve(1).get_length()==6,"Kept track is ready for the next launch")
+	check(FileAccess.get_file_as_bytes(draft)==bytes,"Preview and forget never write to the dropped file")
+	press(KEY_J)
+	for file in [kept,draft,broken,too_short,bank.portable,bank.folder,base]:
+		check(DirAccess.remove_absolute(file)==OK,"Remove temporary test file")
+	bank.folder = original[0]
+	bank.portable = original[1]
+	bank.scan()
 
 func test_mount_picker(path):
 	var g = Gear.new()

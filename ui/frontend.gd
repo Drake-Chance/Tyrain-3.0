@@ -119,6 +119,7 @@ var title_gradient = GradientTexture2D.new()
 
 func _ready():
 	pilot = get_parent()
+	get_window().files_dropped.connect(files_dropped)
 	chart.place(self)
 	title_gradient.width = 128
 	title_gradient.height = 32
@@ -127,6 +128,10 @@ func _ready():
 	title_gradient.gradient.colors = PackedColorArray([Color("02091986"),Color("02091939"),Color.TRANSPARENT,Color.TRANSPARENT])
 	title_gradient.fill_from = Vector2.ZERO
 	title_gradient.fill_to = Vector2.RIGHT
+
+func files_dropped(paths):
+	if visible and page==Page.JUKEBOX:
+		jukebox.receive(pilot,paths)
 
 func _exit_tree():
 	jukebox.detach()
