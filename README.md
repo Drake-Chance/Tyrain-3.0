@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 43
+# Tyrain 3.0 · Windows Playtest 44
 
 [Download the latest Windows x64 build](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip) · [Previous builds](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
@@ -17,6 +17,17 @@ Start in the Kestrel and unlock three more ships in a single-player scrolling sh
 | 1 · The Rift | Orbital stations, a jungle river delta and crossing squadrons | Warden fires sweeping fans |
 | 2 · Ember Fault | Volcanic canyons, a geothermal foundry and diving wings | Furnace splits its fire around you |
 | 3 · Neon Reach | Neon rooftops, flooded streets and rail batteries | Archon launches rotating rings |
+
+## Plan a set from the equipment you own
+
+In **Ship outfitting**, press **Q**, or open **Builds** and click **Set planner**. On a controller open Builds, then pull the left trigger.
+
+* Choose **1–4** or move left and right. The planner looks through equipped parts, cargo and reserve. It prefers matching parts at level 7 or higher, then stronger primary stats, then higher rarity. Equal rolls favor the fitted part.
+* Click a row, or move up and down and press **Space** or **Y**, to keep the current part on that mount as you switch families. Green bars identify proposed swaps. The ship, set counts and stats update as you edit.
+* Press **R** or **X** to fly the proposal for free while docked. Return with **Esc** or **Start**. Press **Enter** or **A** twice to fit the real parts. **Esc** or **B** cancels confirmation.
+* You keep the same airframe and flight core. Fitting moves your old parts to storage. Existing saved ships still reference their original equipment.
+
+A fresh pilot can try this immediately. Press **Q**, then **2** to see the Kiln build made from six spare parts. Keep a favorite mount and see how the set bonuses and handling change.
 
 ## Mine the meteor belt
 

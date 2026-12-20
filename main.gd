@@ -505,7 +505,11 @@ func dispatch_input(event):
 				else:
 					field_loot.inspect(self)
 			KEY_Q:
-				pulse()
+				if dock:
+					open_builds()
+					loadout.planner.open(loadout)
+				else:
+					pulse()
 			KEY_1, KEY_2, KEY_3:
 				if dock and not flying:
 					frontier.pending = -1

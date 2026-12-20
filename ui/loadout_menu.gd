@@ -3,6 +3,7 @@ extends "res://ui/canvas.gd"
 const Fits = preload("res://world/loadouts.gd")
 const Hull = preload("res://world/airframes.gd")
 const PAGES = [Rect2(389,65,181,54),Rect2(581,65,183,54),Rect2(775,65,168,54),Rect2(954,65,155,54)]
+var planner = preload("res://ui/set_planner.gd").new()
 var links = preload("res://ui/weapon_links.gd").new()
 var computer = 0
 const Rivals = preload("res://world/rivals.gd")
@@ -29,6 +30,7 @@ func _process(dt):
 		queue_redraw()
 
 func open(tab=0):
+	planner.shown = false
 	links.shown = false
 	page = tab
 	hull = game.gear.airframe
@@ -183,8 +185,14 @@ func profile(i):
 	return Rect2(72,164+i*178,1296,165)
 
 func handle(event):
+	if planner.shown:
+		planner.input(self,event)
+		return
 	if links.shown:
 		links.input(self,event)
+		return
+	if (event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_Q) or (event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT and planner.TAB.has_point(event.position)):
+		planner.open(self)
 		return
 	if page==0 and ((event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_L) or (event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT and links.TAB.has_point(event.position))):
 		links.open(self)
@@ -259,12 +267,16 @@ func handle(event):
 
 func _draw():
 	var gear = game.gear
+	if planner.shown:
+		planner.draw(self,gear)
+		return
 	if links.shown:
 		links.draw(self,gear)
 		return
 	box(0,0,1440,900,INK)
 	caption(73,48,Hull.NAMES[gear.airframe].to_upper()+"     /     SHIP OUTFITTING",17,ORANGE)
 	label(70,108,"Loadouts",45,ICE,true)
+	button(planner.TAB,"Set planner   [LT]" if game.controls.pad else "Set planner   [Q]")
 	right(1368,101,"%d   SCRAP"%gear.scrap,22,ORANGE,true)
 	for i in 4:
 		button(PAGES[i],["Chip sockets","Saved ships","Airframes","Rivals"][i],page==i)

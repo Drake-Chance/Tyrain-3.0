@@ -12,6 +12,7 @@ var comparing = false
 var mastering = false
 var stage_id = 1
 var samples = [0.0,0.0]
+var planning = false
 var shipyard = false
 var duel = -1
 var won = false
@@ -147,7 +148,10 @@ func stop(game):
 	elif shipyard:
 		shipyard = false
 		airframe = -1
-		if comparing:
+		if planning:
+			planning = false
+			game.loadout.show()
+		elif comparing:
 			comparing = false
 			game.comparison.show()
 		elif mastering:

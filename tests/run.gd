@@ -290,6 +290,7 @@ func test_all():
 	test_batteries(path)
 	test_sets(path)
 	test_meteor(path)
+	test_planner(path)
 	DirAccess.remove_absolute(game.options.path)
 	DirAccess.remove_absolute(path)
 	print(checks-failures," of ",checks," checks passed")
@@ -5131,3 +5132,88 @@ func test_meteor(path):
 		plain.equipped[i] = plain.roll(i,2,0)
 		plain.equipped[i].level = 7
 	check(belt.select_slot(game)==2,"Start rotating rewards after completing the set")
+
+func test_planner(path):
+	game.gear = Gear.new()
+	var inv = game.gear
+	inv.initial()
+	game.front.hide()
+	game.flying = false
+	game.dock = true
+	game.selected = 32
+	game.refresh()
+	game.persist()
+	var before = FileAccess.get_file_as_bytes(path)
+	var menu = game.loadout
+	var p = menu.planner
+	press(KEY_Q)
+	check(menu.visible and p.shown and p.family==0,"Set planner shortcut")
+	press(KEY_2)
+	check(p.family==1 and p.swaps==6 and p.parts[0]==inv.equipped[0],"Fresh profile has a six-piece Kiln option")
+	var kiln = p.parts[2]
+	var sensor = inv.equipped[2]
+	mouse(p.row(2).get_center(),true)
+	check(2 in p.fixed and is_same(p.parts[2],sensor) and p.swaps==5,"Hold a fitted item in place")
+	press(KEY_3)
+	check(is_same(p.parts[2],sensor) and p.family==2,"Kept part persists across set changes")
+	press(KEY_2)
+	press(KEY_SPACE)
+	check(is_same(kiln,p.parts[2]) and p.fixed.is_empty(),"Release a kept part")
+	press(KEY_ENTER)
+	check(p.confirm and FileAccess.get_file_as_bytes(path)==before,"Confirm before moving a set")
+	press(KEY_ESCAPE)
+	check(p.shown and not p.confirm,"Cancel fitting")
+	press(KEY_R)
+	check(game.drill.active and game.drill.planning and game.gear.stats()==p.after,"Trial uses exact parts")
+	press(KEY_ESCAPE)
+	check(game.gear==inv and p.shown and menu.visible and FileAccess.get_file_as_bytes(path)==before,"Trial restores proposal and profile")
+	press(KEY_Q)
+	check(menu.visible and not p.shown,"Planner returns to Loadouts")
+	for i in 11:
+		var part = inv.graft(inv.mount_type(inv.builds.MOUNTS[i]))
+		part.level = 7
+		inv.reserve[i] = part
+	var strong = inv.graft(4)
+	strong.level = 6
+	strong.base = 100
+	inv.cargo[19] = strong
+	for address in inv.END:
+		if not inv.at(address):
+			inv.put(address,inv.roll(3,1,0))
+	var old = inv.equipped+inv.supports
+	inv.builds.assign(inv,1)
+	var references = []
+	for address in inv.END:
+		references.append(inv.at(address))
+	mouse(p.TAB.get_center(),true)
+	mouse(p.card(3).get_center(),true)
+	check(p.shown and p.swaps==11 and game.Sets.full(p.parts)==3,"Build from the entire reserve")
+	check(not is_same(strong,p.parts[4]) and p.parts[4].level==7,"A trained part takes priority")
+	check(not is_same(p.parts[8],p.parts[9]),"Left and right wings do not share an item")
+	mouse(p.APPLY.get_center(),true)
+	check(p.confirm and is_same(inv.equipped[0],old[0]),"Mouse confirmation")
+	mouse(p.APPLY.get_center(),true)
+	check(not p.confirm and p.swaps==0 and game.set_power.kind==3,"Fitted eleven parts even with full storage")
+	for part in references:
+		check(inv.locate(part)>=0,"Every original item accounted for after a bulk swap")
+	for i in 11:
+		check(is_same(inv.builds.slots[1][i],old[i]),"Loadout keeps actual saved parts")
+	var save = Gear.new()
+	check(save.restore(path) and game.Sets.full(save.equipped+save.supports)==3,"Fitted set survives reload")
+	check(save.builds.recall(save,1) and save.equipped+save.supports==old,"Saved ship remains recoverable")
+	press(KEY_ESCAPE)
+	press(KEY_ESCAPE)
+	game.launch()
+	game.dock = true
+	press(KEY_K)
+	axis(JOY_AXIS_TRIGGER_LEFT,1.0)
+	axis(JOY_AXIS_TRIGGER_LEFT,0.0)
+	check(p.shown and menu.visible,"Controller access in flight")
+	pad_button(JOY_BUTTON_Y)
+	check(p.index in p.fixed,"Controller keeps one part")
+	pad_button(JOY_BUTTON_X)
+	check(not game.drill.active and p.shown and game.flying,"Cannot enter a trial while flying")
+	pad_button(JOY_BUTTON_B)
+	press(KEY_ESCAPE)
+	game.dock = false
+	game.finish(false)
