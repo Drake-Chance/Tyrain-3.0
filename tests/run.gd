@@ -186,7 +186,7 @@ func test_all():
 		print("Reward updates saved ",game.save_count-writes," times for ",game.kills," kills")
 		check(game.save_count-writes<game.kills/2,"Flight batches routine reward saves")
 		check(game.outcome=="Sector cleared" and game.wave==7,"Finish boss wave in sector %d"%i)
-		check(before_boss>=180 and saw_midboss and saw_beam and seen.size()==11,"Full encounter sequence")
+		check(before_boss>=180 and saw_midboss and saw_beam and seen.size()==12 and seen.has("rival"),"Full encounter sequence")
 		check(game.loot_count>0 and game.gear.equipped[0].level>1,"Combat rewards")
 		check(saved.restore(path) and saved.record>=game.kills and saved.cargo==game.gear.cargo,"Persist rewards")
 		check(game.new_record and saved.records[str(i)].wins==1 and saved.records[str(i)].score==game.score,"Persist win and score")
@@ -256,6 +256,7 @@ func test_all():
 	test_bindings()
 	test_shipyard(path)
 	test_hunts(path)
+	test_rivals(path)
 	DirAccess.remove_absolute(game.options.path)
 	DirAccess.remove_absolute(path)
 	print(checks-failures," of ",checks," checks passed")
@@ -1397,6 +1398,8 @@ func test_ships(path):
 	check(gear.airframe==1 and game.stats[5]==base[5]-28 and game.stats[6]==base[6]+78 and game.dash_seconds==1.5,"Shrike stats and quick dash")
 	check(frames.hit(0,Vector2(16,0),17) and not frames.hit(1,Vector2(16,0),17) and frames.hit(2,Vector2(19,0),17),"Airframe width changes collision")
 	press(KEY_TAB)
+	check(menu.page==3,"Rival cores follow airframes")
+	press(KEY_TAB)
 	press(KEY_TAB)
 	press(KEY_1)
 	press(KEY_ENTER)
@@ -2125,3 +2128,177 @@ func test_hunts(path):
 	file.store_string(JSON.stringify(malformed))
 	file.close()
 	check(not inv.restore(path) and inv.equipped[0].relic==7,"Reject incompatible living relic before replacing inventory")
+
+func test_rivals(path):
+	game.gear = Gear.new()
+	var inv = game.gear
+	inv.initial()
+	game.set_option("difficulty",1)
+	game.dock = true
+	game.front.hide()
+	game.sector = 0
+	game.refresh()
+	var base = game.stats.duplicate()
+	game.persist()
+	var before = FileAccess.get_file_as_bytes(path)
+	var menu = game.loadout
+	mouse(game.RIVAL_PAGE.get_center(),true)
+	check(menu.visible and menu.page==3,"Rivals from ship outfitting")
+	var sim = game.drill
+	var opponents = game.rivals
+	for index in 6:
+		press(KEY_1+index)
+		press(KEY_ENTER)
+		check(menu.computer==index and inv.core==-1,"Only recovered cores can be fitted")
+		press(KEY_R)
+		check(sim.active and sim.duel==index and game.gear!=inv and game.gear.core==index,"Duel lends matching core")
+		var rival = opponents.active
+		check(rival and rival.id==index,"Duel opponent")
+		game.step(.016)
+		game.strike(rival,rival.max)
+		game.step(.016)
+		check(sim.result=="Rival down" and not inv.cores[index] and game.loot_count==0,"Training cannot grant cores")
+		for frame in 162:
+			game.step(1.0/60)
+		check(sim.result=="" and opponents.active and game.kills==0,"New duel clears score and opponent")
+		game.hull = 0
+		game.step(.016)
+		check(sim.result=="Ship disabled","Duel defeat is reversible")
+		press(KEY_ESCAPE)
+		check(not sim.active and sim.duel==-1 and menu.visible and menu.page==3 and menu.computer==index,"Return to rival selection")
+		check(game.gear==inv and game.stats==base and FileAccess.get_file_as_bytes(path)==before,"Duel leaves inventory and save untouched")
+	press(KEY_ESCAPE)
+	tap(JOY_BUTTON_RIGHT_SHOULDER)
+	for i in 3:
+		tap(JOY_BUTTON_Y)
+	tap(JOY_BUTTON_DPAD_DOWN)
+	tap(JOY_BUTTON_X)
+	check(sim.duel==1 and game.controls.pad,"Controller duel")
+	tap(JOY_BUTTON_START)
+	tap(JOY_BUTTON_B)
+	check(not menu.visible and not sim.active,"Controller exits duel")
+	for index in 6:
+		game.sector = index/2
+		game.launch()
+		game.start_wave(2 if index%2==0 else 5)
+		game.beat = 1
+		game.leg_time = 5
+		game.dispatch()
+		var unit = opponents.active
+		check(unit.id==index and unit.kind=="rival","Rivals scheduled by wave and route")
+		var offset = opponents.point(unit).x
+		var multiplier = opponents.adjust(game,unit,1,offset,Vector2.UP,false)
+		check(multiplier==2.25 and rivals_alive(game)==1,"Marked port multiplier")
+		if index==0:
+			check(opponents.adjust(game,unit,1,unit.pos.x,Vector2.UP,false)<opponents.adjust(game,unit,1,unit.pos.x,Vector2.DOWN,false),"Bow armor rewards flanking")
+		if index==1:
+			game.pilot = Vector2(625,775)
+			unit.age = .6
+			unit.pos = game.pilot
+			game.move_enemy(unit,.016)
+			check(game.shield==game.stats[4] and not opponents.can_collide(unit),"No collision during ambush warning")
+			unit.age = 1.9
+			game.move_enemy(unit,.016)
+			check(game.shield<game.stats[4] and opponents.can_collide(unit),"Charge has contact damage")
+		game.warning_beam(unit,690)
+		game.strike(unit,unit.max)
+		check(not opponents.active and game.beams.is_empty() and inv.cores[index],"Kill stops lasers and earns core")
+		var loaded = Gear.new()
+		check(loaded.restore(path) and loaded.cores[index] and game.flying,"Core persists at kill time")
+		opponents.spawn(game,index)
+		var scrap = inv.scrap
+		game.strike(opponents.active,999999)
+		check(inv.scrap==scrap+123,"Subsequent bounties pay scrap")
+		game.finish(false)
+		check(inv.cores[index] and inv.records[str(game.sector)].wins==0,"Survive abort without route win")
+		press(KEY_ENTER)
+	game.launch()
+	opponents.spawn(game,3)
+	var runner = opponents.active
+	runner.age = 24
+	runner.pos.y = -60
+	game.move_enemy(runner,.05)
+	check(not opponents.active and rivals_alive(game)==0 and game.kills==0,"Retreat leaves no ghost or reward")
+	game.finish(false)
+	press(KEY_ENTER)
+	check(inv.cores.count(true)==6,"Six unlocked cores")
+	# Twelve rival kills have leveled the equipped parts. Compare each core
+	# against the same upgraded ship.
+	base = inv.stats()
+	for index in 6:
+		press(KEY_Y)
+		mouse(menu.core_row(index).get_center(),true)
+		mouse(menu.ACTION.get_center(),true)
+		check(inv.core==index and game.stats!=base,"Fit core and apply tradeoff")
+		var loaded = Gear.new()
+		check(loaded.restore(path) and loaded.core==index,"Flight computer saved")
+		press(KEY_ESCAPE)
+		game.launch()
+		match index:
+			0:
+				game.shield = 0
+				game.pulse()
+				check(game.shield==minf(40,game.stats[4]) and game.shots.size()==8 and game.stats[3]==maxi(-50,base[3]-20),"Rebound shield and counterattack")
+			1:
+				game.steer(.016,Vector2.LEFT,true)
+				check(game.arsenal.traces.size()==2 and is_equal_approx(game.dash_seconds,1.8) and game.stats[4]==maxi(0,base[4]-30),"Redline rails and dash")
+			2:
+				game.arsenal.missiles(game,0)
+				check(is_equal_approx(game.missile_timer,.86/1.6) and game.stats[3]==maxi(-50,base[3]-28),"Battery missile interval")
+			3:
+				var enemy = game.spawn_enemy("dart")
+				enemy.pos = Vector2(580,240)
+				game.support.charge[0] = 0
+				game.support.tick(game,1.0,true)
+				check(is_equal_approx(game.support.cooldown[0],.61/1.55) and is_equal_approx(game.support.charge[0],1.3/(12-.22*(inv.supports[0].level-1))) and game.stats[0]==base[0]-8,"Tandem charge and firing speed")
+			4:
+				for i in 4:
+					game.fire()
+				check(game.shots.filter(func(b): return b.fx=="arc").size()==3 and game.stats[1]==roundi(base[1]*.65),"Prism arc shots")
+			5:
+				for i in 5:
+					game.fire()
+				check(game.shots.filter(func(b): return b.fx=="larva").size()==2 and game.stats[5]==base[5]-48,"Chrysalis swarm and hull")
+		press(KEY_I)
+		press(KEY_Y)
+		press(KEY_ENTER)
+		press(KEY_R)
+		check(game.flying and not sim.active and inv.core==index,"Cores locked in flight")
+		press(KEY_ESCAPE)
+		game.finish(false)
+		press(KEY_ENTER)
+	inv.builds.assign(inv,0)
+	check(inv.builds.current(inv,0),"Saved ship includes active core")
+	press(KEY_Y)
+	press(KEY_ENTER)
+	press(KEY_ESCAPE)
+	check(inv.core==-1 and game.stats==base and not inv.builds.current(inv,0),"Unfit restores standard core")
+	game.launch()
+	press(KEY_I)
+	press(KEY_K)
+	press(KEY_TAB)
+	press(KEY_ENTER)
+	check(inv.core==-1 and menu.note.contains("Land"),"Recall cannot bypass flight restriction")
+	press(KEY_ESCAPE)
+	game.finish(false)
+	press(KEY_ENTER)
+	check(inv.builds.recall(inv,0) and inv.core==5 and inv.builds.current(inv,0),"Recall restores core")
+	inv.save_game(path)
+	var loaded = Gear.new()
+	check(loaded.restore(path) and loaded.builds.current(loaded,0) and loaded.core==5,"Saved computer restored")
+	var malformed = JSON.parse_string(FileAccess.get_file_as_string(path))
+	malformed.cores[5] = false
+	var file = FileAccess.open(path,FileAccess.WRITE)
+	file.store_string(JSON.stringify(malformed))
+	file.close()
+	check(not loaded.restore(path) and loaded.core==5 and loaded.cores[5],"Reject active unearned core before mutation")
+	malformed.erase("core")
+	malformed.erase("cores")
+	malformed.loadouts.erase("cores")
+	file = FileAccess.open(path,FileAccess.WRITE)
+	file.store_string(JSON.stringify(malformed))
+	file.close()
+	check(loaded.restore(path) and loaded.core==-1 and loaded.cores.count(true)==0 and loaded.builds.current(loaded,0),"Playtest 18 defaults preserve saved loadouts")
+
+func rivals_alive(pilot):
+	return pilot.enemies.filter(func(unit): return unit.kind=="rival").size()

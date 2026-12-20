@@ -1,6 +1,7 @@
 extends "res://flight.gd"
 
 const Frontend = preload("res://ui/frontend.gd")
+const RIVAL_PAGE = Rect2(429,449,149,43)
 const STORAGE = Rect2(545,109,263,44)
 const RELIC_TAB = Rect2(1242,675,127,26)
 var yard = preload("res://ui/shipyard.gd").new()
@@ -309,9 +310,12 @@ func dispatch_input(event):
 			if event.button_index==MOUSE_BUTTON_MIDDLE:
 				support.command(self,2)
 				return
-			if (not drill.active or drill.shipyard) and event.button_index==MOUSE_BUTTON_LEFT and support.click(self,event.position):
+			if (not drill.active or drill.airframe>=0) and event.button_index==MOUSE_BUTTON_LEFT and support.click(self,event.position):
 				return
 	if drill.active:
+		if drill.duel>=0 and ((event is InputEventKey and event.pressed and event.keycode==KEY_Q) or (event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_RIGHT)):
+			pulse()
+			return
 		if event is InputEventKey and event.pressed and not event.echo:
 			if event.keycode in [KEY_ESCAPE,KEY_I,KEY_G,KEY_R,KEY_ENTER]:
 				drill.stop(self)
@@ -381,6 +385,9 @@ func dispatch_input(event):
 			KEY_O:
 				if dock:
 					yard.open()
+			KEY_Y:
+				if dock:
+					open_builds(3)
 			KEY_P:
 				if dock:
 					open_builds(2)
@@ -506,6 +513,8 @@ func dispatch_input(event):
 		sort_parts()
 	elif BULK.has_point(p):
 		recycle_common()
+	elif RIVAL_PAGE.has_point(p):
+		open_builds(3)
 	elif yard.ENTRY.has_point(p) or Rect2(245,167,362,280).has_point(p):
 		yard.open()
 	elif STORAGE.has_point(p):
@@ -801,7 +810,8 @@ func hangar():
 			if focus==8+i:
 				ring(x,414,32,AQUA,2)
 		draw_mount(Gear.SUPPORT+i,hover)
-	button(yard.ENTRY,"Shipyard   [RB → LB]" if controls.pad else "Shipyard   [O]")
+	button(yard.ENTRY,"Shipyard" if controls.pad else "Shipyard   [O]")
+	button(RIVAL_PAGE,"Rivals   %d / 6"%gear.cores.count(true) if controls.pad else "Rivals   [Y]")
 	frame(Rect2(46,589,762,189),Color("0b1626eb"))
 	label(68,623,"PREVIEW" if previewing else "SHIP STATS",15,AQUA if previewing else DIM,true)
 	var counts = gear.builds.counts(preview)
@@ -809,7 +819,10 @@ func hangar():
 		var xx = 245+i*71
 		gear.builds.icon(self,i,Vector2(xx,614),30)
 		label(xx+19,620,counts[i],15,gear.builds.COLOR[i] if counts[i]>0 else DIM,true)
-	right(785,623,gear.title(fit) if previewing else gear.PATTERNS[preview[0].model] if preview[0] else "Backup gun",15,AQUA,true)
+	var summary = gear.PATTERNS[preview[0].model] if preview[0] else "Backup gun"
+	if gear.core>=0:
+		summary = Gear.Core.NAMES[gear.core]+" core"
+	right(785,623,gear.title(fit) if previewing else summary,15,AQUA if previewing or gear.core<0 else Rivals.COLORS[gear.core],true)
 	line(68,638,786,638,LINE)
 	for i in 8:
 		var x = 69+(i%4)*184
@@ -911,6 +924,8 @@ func hud():
 	elif secret:
 		middle(684,31,"%s   /   %d of %d     •     %ds"%[Field.ORDERS[sector],mini(field.progress,Field.QUOTA[sector]),Field.QUOTA[sector],maxi(0,ceili(Field.RAID_TIME-elapsed))],17,Field.AMBER,true)
 		meter(460,46,448,elapsed/Field.RAID_TIME,GREEN if field.cleared else Field.AMBER,7)
+	elif rivals.active:
+		rivals.hud(self)
 	elif commander>=0:
 		var e = enemies[commander]
 		var nameplate = leg_name() if e.boss else Routes.ELITES[sector]

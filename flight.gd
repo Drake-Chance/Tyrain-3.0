@@ -4,6 +4,8 @@ const Gear = preload("res://gear.gd")
 const Routes = preload("res://routes.gd")
 const Field = preload("res://world/field.gd")
 var field = Field.new()
+const Rivals = preload("res://world/rivals.gd")
+var rivals = Rivals.new()
 var frontier = preload("res://world/frontier.gd").new()
 const Challenge = preload("res://world/difficulty.gd")
 const Siege = preload("res://world/siege.gd")
@@ -33,7 +35,7 @@ const MAX_POS = Vector2(1395,810)
 var pulse_cost:
 	get: return Hull.PULSE[gear.airframe]
 var dash_seconds:
-	get: return Hull.DASH[gear.airframe]*(.5 if gear.legendary(6) else 1.0)
+	get: return Hull.DASH[gear.airframe]*(.75 if gear.core==1 else 1.0)*(.5 if gear.legendary(6) else 1.0)
 var sector = 0
 var wave = 0
 var leg_time = 0.0
@@ -259,6 +261,7 @@ func steer(dt, movement, boost):
 		velocity = direction*1740
 		relics.dash(self)
 		biology.dash(self)
+		Gear.Core.dash(self)
 		burst(pilot,AQUA)
 		sfx("dash")
 	if following:
@@ -324,6 +327,7 @@ func launch():
 	damage_flash = 0
 	pilot = Vector2(720,735)
 	fleet.reset()
+	rivals.reset()
 	impacts.reset()
 	relics.reset()
 	biology.reset()
@@ -341,7 +345,7 @@ func launch():
 		start_wave(1)
 		frontier.setup(self)
 	Textures.request([Airframe.POSES[gear.airframe],WORLDS[sector],FLEET,MUNITIONS,SUPPORT_ART,
-		impacts.ATLAS,SCENERY,fleet.SHIPS,STRUCTURES]+Hardware.ATLAS)
+		impacts.ATLAS,SCENERY,fleet.SHIPS,STRUCTURES,Rivals.ART]+Hardware.ATLAS)
 	if frontier.active>=0:
 		Textures.request([Frontier.MAPS[frontier.active],Frontier.FLEET,Frontier.OBJECTS])
 	else:
@@ -387,6 +391,9 @@ func finish(success):
 		debrief = "Targets destroyed    %d / %d"%[mini(field.progress,Field.QUOTA[sector]),Field.QUOTA[sector]]
 	elif field.discovered:
 		debrief = "Secret mission unlocked    /    "+Field.NAMES[sector]
+	elif rivals.trophies:
+		var names = rivals.trophies.map(func(i): return Gear.Core.NAMES[i])
+		debrief = "Cores    /    "+"   +   ".join(names)+"     •     Builds"
 	elif field.broken>0:
 		debrief = "%d ground targets destroyed    /    +%d scrap"%[field.broken,field.broken*10]
 	if story.active and victory:
@@ -472,8 +479,10 @@ func dispatch():
 			spawn_enemy(unit[0],unit[1],unit[2],unit[3])
 		if frontier.active>=0:
 			frontier.formation(self)
-		elif not secret and beat==3:
-			fleet.encounter(self)
+		elif not secret:
+			if beat==3:
+				fleet.encounter(self)
+			rivals.encounter(self)
 		beat += 1
 
 func spawn_enemy(kind="dart", x=720, offset=0, side=1):
@@ -498,7 +507,7 @@ func spawn_enemy(kind="dart", x=720, offset=0, side=1):
 	return e
 
 func pulse():
-	if (school.active and school.stage<3) or fleet.ending or drill.active or not flying or dock or pulse_charge < pulse_cost:
+	if (school.active and school.stage<3) or fleet.ending or (drill.active and drill.duel<0) or not flying or dock or pulse_charge < pulse_cost:
 		return
 	pulse_charge = 0
 	pulse_time = .55
@@ -510,6 +519,7 @@ func pulse():
 			strike(e,120 if e.elite else 65)
 	for target in field.targets.duplicate():
 		field.strike(self,target,35)
+	Gear.Core.pulse(self)
 	sfx("nova")
 
 func shoot(p,v,damage,hostile=false,missile=false,effect=""):
@@ -609,7 +619,10 @@ func destroy(e):
 		siege.defeated(self,e)
 		return
 	if drill.active or school.active:
-		if drill.shipyard:
+		if drill.duel>=0 and e.kind=="rival":
+			drill.won = true
+			rivals.active = null
+		if drill.shipyard or drill.duel>=0:
 			biology.on_kill(self)
 		explode(e.pos,83)
 		sfx("blast")
@@ -624,6 +637,8 @@ func destroy(e):
 	if frontier.active>=0 and e.kind==frontier.TYPES[frontier.active]:
 		frontier.count(self)
 	fleet.defeated(self,e)
+	if e.kind=="rival":
+		rivals.claimed(self,e)
 	var points = {"lancer":225,"guard":425,"pod":1250,"bomber":575,"mine":125,"node":450,"dart":100,"weaver":125,"dive":125,"rail":300,"heavy":300,"ace":1500,"boss":3500}
 	score += points.get(e.kind,325)*multiplier()
 	if chain in [5,10,15,20]:
@@ -639,7 +654,7 @@ func destroy(e):
 		shield = minf(shield+5,stats[4])
 	if gear.legendary(5):
 		hull = minf(hull+2,stats[5])
-	base_xp += 60 if e.boss else 30 if e.elite else 12 if e.kind=="pod" else 8 if e.kind in ["heavy","rail","guard","bomber"] else 3
+	base_xp += 22 if e.kind=="rival" else 60 if e.boss else 30 if e.elite else 12 if e.kind=="pod" else 8 if e.kind in ["heavy","rail","guard","bomber"] else 3
 	var xp = roundi(base_xp*Challenge.XP[difficulty])-earned_xp
 	earned_xp += xp
 	var leveled = gear.reward(xp)
@@ -681,6 +696,8 @@ func fan(e, count, angle, speed, spread, power):
 	if e.kind in ["gun","heavy","pod"]:
 		sfx("turret")
 	match e.kind:
+		"rival":
+			style = ["flak","tracer","flak","shard","shard","shard"][e.id]
 		"weaver","ice","bloom":
 			style = "shard"
 		"heavy","gun","engine":
@@ -773,6 +790,10 @@ func move_enemy(e,dt):
 	var p = e.pos
 	var aim = Vector2.DOWN.angle_to(p.direction_to(pilot))
 	match e.kind:
+		"rival":
+			rivals.move(self,e,dt)
+			if not is_same(e,rivals.active):
+				return
 		"ice","bloom","engine","freight":
 			frontier.move(self,e,dt)
 			if not enemies.has(e):
@@ -824,8 +845,10 @@ func move_enemy(e,dt):
 				e.pos.x += sin(age*2.5)*73
 			if e.cd<=0 and p.y>130:
 				command_attack(e)
-	if e.kind not in ["dive","mine","node"] and e.kind not in fleet.TYPES and e.kind not in frontier.TYPES:
+	if e.kind not in ["dive","mine","node","rival"] and e.kind not in fleet.TYPES and e.kind not in frontier.TYPES:
 		e.tilt = lerpf(e.tilt,clampf((p.x-e.pos.x)/dt*.0005,-.48,.48),1-exp(-dt*10))
+	if e.kind=="rival" and not rivals.can_collide(e):
+		return
 	if e.pos.y<860 and e.pos.distance_to(pilot)<e.radius+11 and not frontier.trains(e):
 		damage(19,e.pos-pilot)
 	if e.pos.y>950 or e.pos.x < -100 or e.pos.x > 1540:
@@ -920,6 +943,8 @@ func update_shots(dt):
 						shots.erase(b)
 						contacted = true
 						break
+					if e.kind=="rival":
+						b.damage = rivals.adjust(self,e,b.damage,b.pos.x,b.v.normalized(),b.guided)
 					burst(b.pos,AQUA,4)
 					impacts.impact(b.pos,b.v,b.crit)
 					sfx("ping" if b.crit else "impact")
@@ -961,6 +986,8 @@ func update_effects(dt):
 
 func step(dt):
 	save_tick(dt)
+	if drill.duel>=0 and drill.update_duel(self,dt):
+		return
 	if fleet.ending:
 		if siege.active>=0:
 			siege.finale(self,dt)
@@ -1017,7 +1044,7 @@ func step(dt):
 	support.tick(self,dt,trigger)
 	if missile_timer <= 0 and gear.equipped[1] and nearest(pilot):
 		arsenal.missiles(self,gear.equipped[1].model)
-	if not drill.active:
+	if not drill.active or drill.duel>=0:
 		for e in enemies.duplicate():
 			move_enemy(e,dt)
 		update_beams(dt)
@@ -1093,7 +1120,9 @@ func battlefield():
 	for e in enemies:
 		if e.has("deck"):
 			continue
-		if e.kind in frontier.TYPES:
+		if e.kind=="rival":
+			rivals.draw(self,e)
+		elif e.kind in frontier.TYPES:
 			frontier.art(self,e)
 		elif e.kind in fleet.TYPES:
 			fleet.paint(self,e)

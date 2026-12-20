@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 18
+# Tyrain 3.0 · Windows Playtest 19
 
 [Download the latest Windows x64 build](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip) · [Previous builds](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
@@ -15,6 +15,23 @@ Start in the Kestrel and unlock three more ships in a single-player scrolling sh
 | 1 · The Rift | Orbital stations, a jungle river delta and crossing squadrons | Warden fires sweeping fans |
 | 2 · Ember Fault | Volcanic canyons, a geothermal foundry and diving wings | Furnace splits its fire around you |
 | 3 · Neon Reach | Neon rooftops, flooded streets and rail batteries | Archon launches rotating rings |
+
+## Rival pilots and flight cores
+
+Two rivals join each normal sector or story chapter, one in wave 2 and one in wave 5. Their gold ports take 2.25× direct damage. They retreat after 23 seconds. Defeat them before they escape to keep their flight cores, even if your ship goes down later. Repeat victories pay an extra 120 scrap. A rival that gets away can be challenged on another run.
+
+Open **Ship outfitting → Rivals** or press **Y** in outfitting. On a controller press **RB**, then **Y** three times. Choose a pilot with the arrows, **1–6** or the D-pad. Press **R** or **X** on a controller to train with that pilot's core on a copy of your ship. The duel restarts automatically after each win, loss or escape. Use **Esc** or **Start** to return. Training works for locked cores and leaves your profile unchanged.
+
+Fit one unlocked core with **Enter** or **A** on a controller. Press again to remove it. Lights next to the cockpit show which one is active. You can switch between flights. Loadouts remember your choice.
+
+| Route | Pilot | Core benefit | Cost |
+| --- | --- | --- | --- |
+| The Rift · 2 | Locke | Rebound restores 40 shield on pulse and fires eight arc bolts | −20 fire rate points |
+| The Rift · 5 | Cinder | Redline dashes fire two piercing rails and have a 25% shorter cooldown | −30 shield |
+| Ember Fault · 2 | Flint | Battery launches missile volleys 60% more often | −28 fire rate points |
+| Ember Fault · 5 | Finch | Tandem speeds up wing and rear fire by 55% and wing recharge by 30% | −8 gun damage |
+| Neon Reach · 2 | Morrow | Prism arc fires three lightning bolts every fourth volley | −35% missile power |
+| Neon Reach · 5 | Vesper | Chrysalis hatches two larvae every fifth volley. Each living part adds 12% to their damage. | −48 hull |
 
 ## Carrier hunts
 
@@ -37,7 +54,7 @@ In **Ship outfitting**, hover over cargo to preview a swap. The brackets show wh
 * **E** or **A** fits a stored part. To build a missing model, confirm a second time. A mechanical blueprint costs 180 scrap. The previous part goes to storage. Each blueprint displays the exact stats you’ll get.
 * **R** or **X** tries the preview in the firing range. For an all-alien trial, press **Tab** or **Y** first. **Esc** or **Start** returns you to the preview. You keep your original ship, currency and inventory. Trials and paid builds are available between flights.
 * Living equipment can drop from an interceptor or flagship. The chance per elite is 2.5%, 6%, 13% or 21% from Cadet through Ace. Living parts start pinned. You can also grow one for **4 spores and 240 scrap**. Each victory awards 1 spore on Cadet or Pilot, 2 on Veteran or 3 on Ace. A secret mission awards an extra spore.
-* More living parts change the color of the hull and spread veins across the wings. They work with all four airframes, chips, item XP and saved loadouts. Earlier pilot saves load directly. Playtest 18 imports older equipment and spores on first launch.
+* More living parts change the color of the hull and spread veins across the wings. They work with all four airframes, chips, item XP and saved loadouts. Earlier pilot saves load directly. Playtests 18 and 19 import older equipment and spores on first launch.
 
 Targeting, reactor, shield, hull, thrusters and collector models have different tradeoffs. A Titan shell adds 55 hull and costs 68 speed. Carbon weave adds 70 speed and costs 30 hull. Check the bonuses before replacing a matching piece.
 
@@ -266,7 +283,7 @@ Use **↑ ↓** to choose a mount and **1–4** to pick a chip. **Enter** fits i
 
 Click the chip on the flight display or press **E** to use the special. All four share a 28-second cooldown that survives mid-flight refits. A new sortie starts with the ability ready. Mirror cannot turn away a laser.
 
-From **Builds**, press **Tab** for **Saved ships**. Choose a slot with **1–3**, then press **Enter** to save an empty slot or equip an existing loadout. **R** overwrites a saved loadout and **Delete** clears it. Confirm either action a second time. Each loadout saves the current airframe. In flight you can only switch to builds with the same airframe. Older loadouts use the Kestrel. A saved loadout shares the actual parts with other ships, including any later upgrades. In storage, an **S** marks a saved part. To salvage it, clear or overwrite every loadout using it, remove its chip and unpin it. If an empty mount would leave no storage for the displaced part, the whole swap is canceled.
+From **Builds**, press **Tab** for **Saved ships**. Choose a slot with **1–3**, then press **Enter** to save an empty slot or equip an existing loadout. **R** overwrites a saved loadout and **Delete** clears it. Confirm either action a second time. Each loadout saves the current airframe and core. In flight you can only switch to builds with the same airframe and core. Older loadouts use the Kestrel. A saved loadout shares the actual parts with other ships, including any later upgrades. In storage, an **S** marks a saved part. To salvage it, clear or overwrite every loadout using it, remove its chip and unpin it. If an empty mount would leave no storage for the displaced part, the whole swap is canceled.
 
 Regular kill rewards are saved within four seconds during combat. Level changes, part pickups, map discoveries, chips, pauses, inventory changes and flight reports save immediately. A normal window close also saves the pilot.
 
@@ -313,6 +330,8 @@ godot --headless --import
 godot --headless --script tests/run.gd
 godot
 ```
+
+Use `godot --headless --script tests/duels.gd -- 3 4` to compare aiming at a rival’s center and aiming at the marked port on Ace with level 4 equipment. Use `godot --script tests/rivals.gd` with a display to capture the six pilots and their attacks.
 
 Use `godot --headless --script tests/hunts.gd -- 3 1` to fly all three carrier hunts on Ace with the Mender build. Append `tank` to ignore plasma gaps. The second number selects a level 10 build, from 0 for starter gear through 1 for Twin lance, 2 for Brood, 3 for a missile gunship and 4 for a Sunrail interceptor. Use `godot --script tests/carriers.gd` with a display to capture hunt menus, phases, attacks and rewards.
 

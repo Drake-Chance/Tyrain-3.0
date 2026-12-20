@@ -26,7 +26,7 @@ func fit(gear):
 		active = -1
 
 func activate(game):
-	if game.drill.active or game.dock or not game.flying or game.fleet.ending:
+	if (game.drill.active and game.drill.duel<0) or game.dock or not game.flying or game.fleet.ending:
 		return
 	if kind<0:
 		game.message("Fit 6 matching chips to unlock a special    /    Builds [K] in outfitting")

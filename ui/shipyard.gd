@@ -4,7 +4,7 @@ const Gear = preload("res://gear.gd")
 const Bio = Gear.Bio
 const PORTS = Gear.Loadouts.MOUNTS
 const CENTER = Vector2(671,384)
-const ENTRY = Rect2(275,449,302,43)
+const ENTRY = Rect2(275,449,148,43)
 const BACK = Rect2(54,789,245,61)
 const SET = Rect2(326,789,302,61)
 const FLY = Rect2(648,789,286,61)
@@ -258,6 +258,7 @@ func paint_ship():
 	var w = Vector2.ONE*336*zoom()
 	draw_texture_rect(Textures.fetch(Gear.Hull.LIVERY[id]),Rect2(CENTER-w*.5,w),false,Hardware.skin(candidate))
 	Hardware.paint(self,candidate,id,CENTER,zoom(),0,false,mount,clock,true)
+	Hardware.core(self,game.gear.core,id,CENTER,zoom(),0)
 
 func draw_sets():
 	var tally = Bio.counts(candidate)

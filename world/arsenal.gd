@@ -55,6 +55,7 @@ func shoot(game,mode):
 		game.reload *= .58
 	game.relics.volley(game)
 	game.biology.volley(game)
+	game.gear.Core.volley(game)
 	game.sfx(["fire","twin","scatter","arc","rail","drone"][mode])
 
 func missiles(game,model):
@@ -79,7 +80,7 @@ func missiles(game,model):
 	if game.gear.airframe==2 and salvos%3==0:
 		for side in [-1,1]:
 			game.shoot(game.muzzle(side*24,-22,3),Vector2.UP.rotated(side*.35)*728,game.stats[1]*.7,false,true,"rocket")
-	game.missile_timer = [.86,1.05,1.42][model]
+	game.missile_timer = [.86,1.05,1.42][model]/(1.6 if game.gear.core==2 else 1.0)
 
 func apply_hit(game,target,damage):
 	if target.hp<=0:
@@ -98,6 +99,8 @@ func rail(game,origin,damage):
 		if absf(origin.x-target.pos.x)>target.radius+11:
 			continue
 		var power = damage*3.25
+		if target.kind=="rival":
+			power = game.rivals.adjust(game,target,power,origin.x,Vector2.UP,false)
 		if randf()*100<game.stats[2]:
 			game.relics.critical(game)
 			game.biology.critical(game)

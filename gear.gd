@@ -1,5 +1,8 @@
 extends RefCounted
 
+const Core = preload("res://world/cores.gd")
+var core = -1
+var cores = [false,false,false,false,false,false]
 const Bio = preload("res://world/biology.gd")
 const Loadouts = preload("res://world/loadouts.gd")
 const Relics = preload("res://world/relics.gd")
@@ -177,7 +180,7 @@ func legendary(slot):
 func stats():
 	return stats_for(equipped+supports)
 
-func stats_for(parts,frame=-1):
+func stats_for(parts,frame=-1,computer=-2):
 	var result = BASE.duplicate()
 	var offset = Hull.OFFSETS[airframe if frame<0 else frame]
 	for i in result.size():
@@ -191,7 +194,7 @@ func stats_for(parts,frame=-1):
 		var values = bonuses(item)
 		for i in 8:
 			result[i] += values[i]
-	Bio.apply(result,parts)
+	Bio.apply(result,parts,computer if computer!=-2 else core)
 	return result
 
 func add_xp(item, amount):
@@ -371,7 +374,7 @@ func save_game(path):
 	var file = FileAccess.open(path + ".new", FileAccess.WRITE)
 	if not file:
 		return false
-	file.store_string(JSON.stringify({"version":7, "airframe":airframe, "loadouts":builds.encode(self), "gear":equipped, "supports":supports, "reserve":reserve, "cargo":cargo, "scrap":scrap, "spores":spores, "record":record,"records":records,"maps":maps,"badges":badges,"pending":pending_rewards}))
+	file.store_string(JSON.stringify({"version":7, "cores":cores, "core":core, "airframe":airframe, "loadouts":builds.encode(self), "gear":equipped, "supports":supports, "reserve":reserve, "cargo":cargo, "scrap":scrap, "spores":spores, "record":record,"records":records,"maps":maps,"badges":badges,"pending":pending_rewards}))
 	file.flush()
 	if file.get_error() != OK:
 		return false
@@ -443,9 +446,17 @@ func restore(path):
 			if not key.is_valid_int() or int(key) not in range(8) or typeof(item.mods[key]) not in [TYPE_FLOAT,TYPE_INT]:
 				return false
 			item.mods[key] = int(item.mods[key])
-	var decoded = Loadouts.new()
-	if data.version>=5 and not decoded.decode(self,data.cargo+data.gear+stored+extras,data.get("loadouts")):
+	var unlocked = data.get("cores",[false,false,false,false,false,false])
+	if not unlocked is Array or unlocked.size()!=Core.NAMES.size() or not unlocked.all(func(v): return v is bool):
 		return false
+	var computer = data.get("core",-1)
+	if not Core.valid(computer,unlocked):
+		return false
+	var decoded = Loadouts.new()
+	if data.version>=5 and not decoded.decode(self,data.cargo+data.gear+stored+extras,data.get("loadouts"),unlocked):
+		return false
+	cores = unlocked
+	core = int(computer)
 	builds = decoded
 	airframe = int(data.airframe) if data.version>=6 else 0
 	pending_rewards = pending

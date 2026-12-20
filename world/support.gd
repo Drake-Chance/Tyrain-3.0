@@ -42,7 +42,7 @@ func tick(game,dt,trigger):
 			var goal = formation(game,i)
 			position[i] = goal if game.options.values.reduced_motion else position[i].lerp(goal,1-exp(-dt*21))
 			var seconds = (7.5 if gear.tier==3 else 12.0)-.22*(gear.level-1)
-			charge[i] = minf(1,charge[i]+dt/seconds)
+			charge[i] = minf(1,charge[i]+dt*(1.3 if game.gear.core==3 else 1.0)/seconds)
 		if not trigger or cooldown[i]>0:
 			continue
 		var origin = position[i] if i<2 else game.muzzle(0,19,5)
@@ -61,7 +61,7 @@ func tick(game,dt,trigger):
 			turret(game,origin,ray,power,gear.model)
 			if gear.tier==3:
 				interval *= .71
-		cooldown[i] = interval
+		cooldown[i] = interval/(1.55 if game.gear.core==3 else 1.0)
 		flare[i] = .084
 
 func wing(game,origin,ray,power,model):

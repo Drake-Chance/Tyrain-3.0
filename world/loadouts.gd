@@ -21,6 +21,7 @@ const IMAGE = preload("res://assets/chips.png")
 var stock = [1,1,1,1]
 var slots = [[],[],[]]
 var frames = [0,0,0]
+var cores = [-1,-1,-1]
 
 static func icon(canvas,kind,p,diameter):
 	var size = IMAGE.get_width()/2
@@ -69,7 +70,7 @@ func holds(part):
 	return false
 
 func current(gear,index):
-	if slots[index].is_empty() or frames[index]!=gear.airframe:
+	if slots[index].is_empty() or frames[index]!=gear.airframe or cores[index]!=gear.core:
 		return false
 	for i in MOUNTS.size():
 		if not is_same(gear.at(MOUNTS[i]),slots[index][i]):
@@ -79,6 +80,7 @@ func current(gear,index):
 func assign(gear,index):
 	slots[index] = gear.equipped+gear.supports
 	frames[index] = gear.airframe
+	cores[index] = gear.core
 
 func addresses(gear,parts):
 	var result = []
@@ -90,7 +92,7 @@ func encode(gear):
 	var saved = []
 	for row in slots:
 		saved.append(addresses(gear,row))
-	return {"stock":stock,"slots":saved,"frames":frames}
+	return {"stock":stock,"slots":saved,"frames":frames,"cores":cores}
 
 func recall(gear,index):
 	var row = slots[index]
@@ -116,14 +118,22 @@ func recall(gear,index):
 	for i in displaced.size():
 		gear.put(space[i],displaced[i])
 	gear.airframe = frames[index]
+	gear.core = cores[index]
 	gear.deliver_rewards()
 	return true
 
-func decode(gear,inventory,data):
+func decode(gear,inventory,data,access=[]):
 	if not data is Dictionary or not data.get("stock") is Array or not data.get("slots") is Array:
 		return false
 	if data.stock.size()!=4 or data.slots.size()!=3:
 		return false
+	var stored = data.get("cores",[-1,-1,-1])
+	if not stored is Array or stored.size()!=3:
+		return false
+	for i in 3:
+		if not gear.Core.valid(stored[i],access if access else gear.cores):
+			return false
+		cores[i] = int(stored[i])
 	var saved_frames = data.get("frames",[0,0,0])
 	if not saved_frames is Array or saved_frames.size()!=3:
 		return false

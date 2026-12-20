@@ -153,3 +153,21 @@ static func vein(c,a,b,side,scale_factor,t,index):
 		var k = fposmod(t*1.25+index*.7,1.0)*8.99
 		var p = path[int(k)].lerp(path[int(k)+1],fmod(k,1.0))
 		c.draw_circle(p,2.45*scale_factor,Color("dcff93"))
+
+# A paired light bar wraps the canopy. Project both ends onto the same
+# bank pose as the hull, leaving the collision marker visible down the center.
+static func core(c,index,id,center,k,frame):
+	if index<0:
+		return
+	var color = preload("res://world/rivals.gd").COLORS[index]
+	for side in [-1,1]:
+		var length = 3 if index in [0,3] else 2
+		var edge = [14,16,24,20][id]
+		var y = [-48,-58,-67,-51][id]
+		for i in length:
+			var offset = (i-(length-1)*.5)*9
+			var a = Vector2(Pose.project(side*edge,28,frame),y+offset)
+			var b = Vector2(Pose.project(side*(edge+13+3*i),21,frame),y+offset+[3,-11,11,-2,-6,6][index])
+			c.draw_line(center+a*k,center+b*k,c.INK,maxf(2.1,k*7),true)
+			c.draw_line(center+a*k,center+b*k,color,maxf(1,k*4),true)
+			c.draw_circle(center+b*k,k*1.7,c.ICE)

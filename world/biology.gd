@@ -2,6 +2,7 @@ extends RefCounted
 
 # Living technology keeps a compatible base weapon. A saved item carries
 # only its identity and normal equipment data. Timers belong to the flight.
+const Core = preload("res://world/cores.gd")
 const PARENTS = [7,1,9]
 const HYBRIDS = ["Borealis","Sunspore","Duskthorn"]
 const NAMES = ["Fang bloom","Egg sac","Hunt eye","Second heart","Spore veil",
@@ -75,7 +76,7 @@ static func counts(parts):
 				result[line] += 1
 	return result
 
-static func apply(result,parts):
+static func apply(result,parts,core=-1):
 	for item in parts:
 		if not item:
 			continue
@@ -92,6 +93,7 @@ static func apply(result,parts):
 			result[[4,1,3][i]] += [18,16,15][i]
 		if sets[i]>=5:
 			result[[5,0,2][i]] += [25,7,15][i]
+	Core.apply(result,core)
 	for i in 8:
 		result[i] = maxi(result[i],[1,0,0,-50,0,28,150,45][i])
 	result[2] = mini(100,result[2])

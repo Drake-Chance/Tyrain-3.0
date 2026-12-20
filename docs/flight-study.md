@@ -131,3 +131,9 @@ The reference [resolves hits across groups of enemies](https://github.com/KScl/o
 Each new carrier keeps one formation center. The three engines, two batteries and bridge use positions relative to it. An engine you destroy at the beginning stays visibly wrecked as the deck slides underneath. Silencing one battery also shuts off its beam. A completed stage gives the pilot a short reprieve to line up the next attack. Ground guns are occluded under the hull.
 
 The sweeps test movement and damage output together. The chevrons predict the gap at your height and the timer gives you time to turn away from the target. Compare the same seed and equipment with and without steering into the safe channels. The pilot also uses its Mender, fires its special and pulses in dense fire. This test can reveal when a ship can absorb every attack while continuing to shoot. It cannot determine how well a person reads the danger signs.
+
+## Aiming at a moving ship in Playtest 19
+
+In [the reference collision loop](https://github.com/KScl/opentyrian2000/blob/aad5aca01af139c0b089237c38ef765f7a84355d/src/tyrian2.c#L1420-L1530), a shot's position and the target's damage state both matter. Each new rival carries a highlighted port. Its horizontal position determines whether a direct hit gets a 2.25× multiplier. Approaching Locke from the front reduces ordinary hull damage. Cinder rewards covering your tail during the charge warning. The two aircraft make different demands on the same ship.
+
+With seed 185, level 4 starter parts and Ace difficulty, the scripted pilot took 21.1 seconds to beat Morrow while following the center, and 13.7 seconds targeting the marked port. Cinder took 15.0 and 17.0 seconds respectively. Tracking a moving port from behind can pull the ship away from a good firing lane. These examples include projectile travel time and the pilot's movement. Use the practice duel to see how a different loadout changes the result.

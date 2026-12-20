@@ -51,3 +51,4 @@ func ship(p,scale_factor,lean,thrust,model,parts,focus=-1):
 		parts[8] = null
 		parts[9] = null
 	Hardware.paint(self,parts,model,p,scale_factor,idx,in_flight,focus,clock if not self.options.values.reduced_motion else 0.0)
+	Hardware.core(self,self.gear.core,model,p,scale_factor,idx)
