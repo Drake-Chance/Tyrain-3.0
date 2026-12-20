@@ -1,24 +1,24 @@
 extends "res://flight.gd"
 
-const LINE = Color("273b50")
-const PANEL = Color("0d1929ee")
+const Frontend = preload("res://ui/frontend.gd")
+const SETTINGS = Rect2(552,23,152,43)
+const MENU = Rect2(722,23,173,43)
+const RETURN_SHIP = Rect2(564,650,312,58)
+var front = Frontend.new()
 const GRID = Vector2(850,173)
 const CELL = 68
 var selected = 0
 var held = -1
 var click_pos = Vector2.ZERO
 var confirm = false
-var font: Font
-var bold: Font
 
 func _ready():
 	get_window().focus_exited.connect(check_focus, CONNECT_DEFERRED)
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	options.load_settings(save_path.get_basename()+".cfg")
+	options.apply_display()
 	init_art()
 	sound_bank()
-	font = ThemeDB.fallback_font
-	bold = FontVariation.new()
-	bold.base_font = font
-	bold.variation_embolden = .72
 	if not gear.restore(save_path):
 		if FileAccess.file_exists(save_path):
 			var backup = save_path + ".corrupt-" + str(int(Time.get_unix_time_from_system()))
@@ -31,6 +31,7 @@ func _ready():
 	selected = gear.cargo.find_custom(func(i): return i != null)
 	if selected < 0:
 		selected = 32
+	add_child(front)
 
 func _process(dt):
 	clock += dt
@@ -40,35 +41,6 @@ func _process(dt):
 func _physics_process(dt):
 	if flying and not dock:
 		step(dt)
-
-func label(x,y,value,size=16,tint=ICE,strong=false,width=-1,align=HORIZONTAL_ALIGNMENT_LEFT):
-	draw_string(bold if strong else font,Vector2(x,y),str(value),align,width,size,tint)
-
-func middle(x,y,value,size=16,tint=ICE,strong=false):
-	var face = bold if strong else font
-	var width = face.get_string_size(str(value),HORIZONTAL_ALIGNMENT_LEFT,-1,size).x
-	label(round(x-width/2),y,value,size,tint,strong)
-
-func right(x,y,value,size=16,tint=ICE,strong=false):
-	label(x-340,y,value,size,tint,strong,340,HORIZONTAL_ALIGNMENT_RIGHT)
-
-func frame(rect,color,edge=LINE):
-	draw_rect(rect,color)
-	draw_rect(rect,edge,false,1)
-
-func button(rect,value,accent=false,disabled=false):
-	var over = rect.has_point(get_local_mouse_position()) and not disabled
-	var bg = Color("14253a") if not accent else ORANGE
-	if disabled:
-		bg = Color("101926")
-	elif over:
-		bg = bg.lightened(.15)
-	frame(rect,bg,bg if accent else AQUA if over else LINE.lightened(.1))
-	middle(rect.get_center().x,rect.get_center().y+6,value,17,STEEL.lightened(.25) if disabled else INK if accent else ICE,true)
-
-func meter(x,y,w,f,c,h=5):
-	box(x,y,w,h,Color("29374a"))
-	box(x,y,w*clampf(f,0,1),h,c)
 
 func slot_rect(i):
 	if i<32:
@@ -132,6 +104,17 @@ func change_view():
 		launch()
 
 func _input(event):
+	if closing:
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		var shortcuts = {KEY_F11:"fullscreen", KEY_B:"music", KEY_M:"sound", KEY_F:"auto_fire"}
+		if event.keycode in shortcuts:
+			var setting = shortcuts[event.keycode]
+			set_option(setting,not options.values[setting])
+			return
+	if front.visible:
+		front.menu_input(event)
+		return
 	if event is InputEventMouseMotion:
 		if event.relative != Vector2.ZERO:
 			point_ship(event.position)
@@ -139,26 +122,21 @@ func _input(event):
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
 			KEY_I, KEY_ESCAPE:
-				if flying or not dock:
-					change_view()
-				else:
+				if confirm:
 					confirm = false
+				elif flying or not dock:
+					change_view()
+				elif event.keycode==KEY_ESCAPE:
+					held = -1
+					front.open(Frontend.Page.TITLE)
 			KEY_ENTER,KEY_KP_ENTER:
 				change_view()
-			KEY_M:
-				muted = not muted
-				set_music()
-			KEY_B:
-				music_on = not music_on
-				set_music()
 			KEY_Q:
 				pulse()
 			KEY_1, KEY_2, KEY_3:
 				if dock and not flying:
 					sector = event.keycode-KEY_1
 					sfx("equip")
-			KEY_F:
-				auto_fire = not auto_fire
 			KEY_E:
 				if dock:
 					toggle_item(selected)
@@ -169,7 +147,7 @@ func _input(event):
 		if event.pressed and event.button_index==MOUSE_BUTTON_RIGHT:
 			pulse()
 		if event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
-			if (flying and Rect2(1227,18,172,44).has_point(p)) or (not flying and Rect2(565,519,310,56).has_point(p)):
+			if (flying and Rect2(1227,18,172,44).has_point(p)) or (not flying and RETURN_SHIP.has_point(p)):
 				change_view()
 		return
 	if not flying and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
@@ -204,8 +182,11 @@ func _input(event):
 	if Rect2(1110,815,280,58).has_point(p):
 		change_view()
 	elif Rect2(1255,25,135,40).has_point(p):
-		muted = not muted
-		set_music()
+		set_option("sound",muted)
+	elif SETTINGS.has_point(p):
+		front.open(Frontend.Page.OPTIONS,true)
+	elif MENU.has_point(p):
+		front.open(Frontend.Page.ABORT,true) if flying else front.open(Frontend.Page.TITLE)
 	elif part and Rect2(870,706,155,48).has_point(p):
 		toggle_item(selected)
 	elif part and Rect2(1036,706,157,48).has_point(p):
@@ -238,6 +219,8 @@ func draw_brand():
 	line(296,25,296,65,LINE)
 	label(324,52,"SHIP OUTFITTING",17,ICE,true)
 	box(323,86,156,3,ORANGE)
+	button(SETTINGS,"Settings")
+	button(MENU,"End flight" if flying else "Main menu  [Esc]")
 	draw_set_transform(Vector2(990,44))
 	for k in 3:
 		poly([0,-10+k*5,12,-4+k*5,0,2+k*5,-12,-4+k*5],ORANGE)
@@ -377,7 +360,7 @@ func hangar():
 		line(start,p.y,end+side*24,p.y,c)
 		line(end+side*24,p.y,end,y,c)
 		draw_circle(Vector2(end,y),3,c)
-	ship(center+Vector2(0,4*sin(clock*1.8)),1.01)
+	ship(center+Vector2(0,0 if options.values.reduced_motion else 4*sin(clock*1.8)),1.01)
 	var hover = slot_at(get_local_mouse_position())
 	for i in 8:
 		draw_mount(i,hover)
@@ -416,7 +399,7 @@ func route_bar():
 			var c = Routes.COLORS[i]
 			var hover = r.has_point(get_local_mouse_position())
 			frame(r,Color(c,.12) if hot or hover else PANEL,c if hot else SILVER if hover else LINE)
-			draw_texture_rect_region(WORLDS[i],Rect2(x+6,821,61,48),Rect2([212,360,20][i],460,458,360))
+			sector_image(i,Rect2(x+6,821,61,48))
 			label(x+80,838,"0%d    /    %s"%[i+1,["PATROL","ASSAULT","SIEGE"][i]],12,c if hot else DIM,true)
 			label(x+80,862,Routes.NAMES[i],18,ICE if hot else SILVER,true)
 			if hot:
@@ -466,20 +449,47 @@ func hud():
 		middle(720,883,"OVERDRIVE   %.1fs"%overdrive,16,ORANGE,true)
 	else:
 		middle(720,883,"Mouse / WASD   Move      •      Shift   Dash      •      RMB   Pulse",15,DIM)
-	right(1410,883,"F   Auto-fire %s       B   Music %s       M   %s"%["on" if auto_fire else "off","on" if music_on else "off","Unmute" if muted else "Mute"],14,DIM)
+	if chain>0:
+		caption(1062,883,"%d CHAIN"%chain,18,ORANGE)
+		meter(1062,890,89,chain_window/5.0,ORANGE,2)
+		right(1203,884,"×%d"%multiplier(),21,ORANGE,true)
+	else:
+		caption(1070,883,"AUTO" if auto_fire else "MANUAL",17,DIM)
+	caption(1238,883,"SCORE",17,DIM)
+	right(1410,883,"%08d"%score,21,ICE,true)
 	if not flying:
-		box(0,0,1440,900,Color("030917bc"))
-		frame(Rect2(429,292,582,322),PANEL)
-		middle(720,352,"SECTOR  0%d    /    %s"%[sector+1,Routes.NAMES[sector].to_upper()],16,ORANGE,true)
-		middle(720,411,outcome,40,ICE,true)
-		middle(720,454,"%d kills    /    %d drops recovered    /    Best: %d"%[kills,loot_count,gear.record],18)
-		if gear.pending_rewards.is_empty():
-			middle(720,487,"Equipment, XP and scrap retained",16,GREEN)
-		else:
-			middle(720,487,"Free a cargo slot to receive your legendary gear",16,ORANGE)
-		button(Rect2(565,519,310,56),"Return to ship   [Enter]",true)
+		results()
+
+func results():
+	box(0,0,1440,900,Color("010813ca"))
+	var c = GREEN if victory else ORANGE
+	frame(Rect2(338,142,764,605),PANEL,STEEL)
+	sector_image(sector,Rect2(339,143,762,164),Color(.52,.6,.7))
+	box(339,143,762,164,Color("01091660"))
+	box(339,305,762,3,c)
+	middle(720,203,"SECTOR  0%d    /    %s"%[sector+1,Routes.NAMES[sector].to_upper()],17,ICE,true)
+	middle(720,266,outcome,44,ICE,true)
+	caption(389,360,"NEW BEST" if new_record else "SCORE",21,c)
+	label(388,410,"%08d"%score,36,ICE,true)
+	right(1051,361,"FLIGHT TIME",15,DIM,true)
+	right(1051,410,"%02d:%02d"%[int(elapsed)/60,int(elapsed)%60],32,ICE,true)
+	line(389,440,1051,440,STEEL)
+	var rows = [["Ships down",kills],["Best chain",longest_chain],["Parts found",loot_count],["Item XP",earned_xp],["Levels gained",levels_gained],["Sector wins",gear.records[str(sector)].wins]]
+	for i in rows.size():
+		var x = 390+(i%3)*233
+		var y = 489+floori(i/3.0)*50
+		label(x,y,rows[i][0],17,SILVER)
+		right(x+192,y,rows[i][1],19,ICE,true)
+	line(389,569,1051,569,STEEL)
+	if gear.pending_rewards.is_empty():
+		middle(720,615,"Equipment, XP and scrap retained",18,GREEN)
+	else:
+		middle(720,615,"Free a cargo slot to receive your legendary gear",18,ORANGE)
+	button(RETURN_SHIP,"Return to ship   [Enter]",true)
 
 func _draw():
+	if front.visible and front.page!=Frontend.Page.ABORT:
+		return
 	if dock:
 		hangar()
 		if toast_time>0:

@@ -1,0 +1,365 @@
+extends "res://ui/canvas.gd"
+
+const Routes = preload("res://routes.gd")
+const TITLE_ART = preload("res://assets/title.png")
+const MENU = ["Fly mission","Ship outfitting","Flight manual","Settings","Quit"]
+const SETTINGS = [
+	["fullscreen","Fullscreen","F11"],
+	["mouse","Mouse steering",""],
+	["auto_fire","Automatic fire","F"],
+	["damage_numbers","Critical hit numbers",""],
+	["reduced_motion","Reduced motion",""],
+	["sound","Game audio","M"],
+	["effects_level","Effects volume",""],
+	["music","Music","B"],
+	["music_level","Music volume",""]
+]
+const GUIDE = [
+	["Steer","MOUSE","Move the pointer anywhere over the playfield. No click needed."],
+	["Manual flight","WASD","Use movement keys or arrows to take over from the mouse."],
+	["Dash","SHIFT","Boost while moving to slip through a volley. Watch the blue bar."],
+	["Pulse","RMB  /  Q","Clear shots and lasers. Destroy 12 ships to recharge."],
+	["Fire","LMB  /  SPACE","Hold to fire manually. Press F to switch auto-fire on or off."],
+	["Refit","I  /  ESC","Pause and swap gear. Right-click an item or drag it to a mount."],
+	["Collect","FLY NEAR","Grab a green cross for repairs or a lightning bolt for overdrive."]
+]
+const BACK = Rect2(74,784,159,54)
+const ACTION = Rect2(1102,777,266,65)
+const LOADOUT = Rect2(837,777,248,65)
+const DECLINE = Rect2(456,514,250,56)
+const ACCEPT = Rect2(732,514,250,56)
+
+enum Page { TITLE, ROUTES, GUIDEBOOK, OPTIONS, QUIT, ABORT }
+var page = Page.TITLE
+var selection = 0
+var menu_memory = 0
+var from_dock = false
+var time = 0.0
+var entered = 0.0
+var pilot
+var slider_index = -1
+var title_font = weight(890)
+var title_gradient = GradientTexture2D.new()
+
+func _ready():
+	pilot = get_parent()
+	title_gradient.width = 128
+	title_gradient.height = 32
+	title_gradient.gradient = Gradient.new()
+	title_gradient.gradient.offsets = PackedFloat32Array([0,.39,.70,1])
+	title_gradient.gradient.colors = PackedColorArray([Color("02091986"),Color("02091939"),Color.TRANSPARENT,Color.TRANSPARENT])
+	title_gradient.fill_from = Vector2.ZERO
+	title_gradient.fill_to = Vector2.RIGHT
+
+func _process(dt):
+	if not visible:
+		return
+	time += dt
+	entered += dt
+	queue_redraw()
+
+func open(view, via_hangar=false):
+	page = view
+	from_dock = via_hangar
+	slider_index = -1
+	entered = 0.0
+	match page:
+		Page.TITLE:
+			selection = menu_memory
+		Page.ROUTES:
+			selection = pilot.sector
+		_:
+			selection = 0
+	show()
+
+func back():
+	if from_dock:
+		hide()
+	elif page==Page.TITLE:
+		open(Page.QUIT)
+	else:
+		open(Page.TITLE)
+	pilot.sfx("equip")
+
+func title_rect(i):
+	return Rect2(92,390+i*65,345,56)
+
+func card_rect(i):
+	return Rect2(74+i*438,172,416,556)
+
+func setting_rect(i):
+	return Rect2(288,176+i*62,864,59)
+
+func open_hangar():
+	pilot.dock = true
+	pilot.held = -1
+	pilot.confirm = false
+	hide()
+
+func confirm_choice():
+	pilot.sfx("equip")
+	match page:
+		Page.TITLE:
+			menu_memory = selection
+			match selection:
+				0: open(Page.ROUTES)
+				1: open_hangar()
+				2: open(Page.GUIDEBOOK)
+				3: open(Page.OPTIONS)
+				4: open(Page.QUIT)
+		Page.ROUTES:
+			pilot.sector = selection
+			hide()
+			pilot.launch()
+		Page.GUIDEBOOK:
+			back()
+		Page.OPTIONS:
+			adjust(1)
+		Page.QUIT,Page.ABORT:
+			if selection==0:
+				back()
+			elif page==Page.QUIT:
+				pilot.quit_game()
+			else:
+				pilot.finish(false)
+				pilot.outcome = "Flight ended"
+				hide()
+
+func choose(i):
+	if i==selection:
+		return
+	selection = i
+	pilot.sfx("tick")
+
+func adjust(direction):
+	var key = SETTINGS[selection][0]
+	var value = pilot.options.values[key]
+	pilot.set_option(key, not value if value is bool else value+direction)
+
+func slide(x):
+	var key = SETTINGS[slider_index][0]
+	var value = clampi(roundi((x-840)/24.0),0,10)
+	if value!=pilot.options.values[key]:
+		pilot.set_option(key,value)
+
+func menu_input(ev):
+	if ev is InputEventKey and ev.pressed and not ev.echo:
+		if ev.keycode==KEY_ESCAPE:
+			back()
+		elif ev.keycode in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE]:
+			confirm_choice()
+		elif page==Page.ROUTES and ev.keycode in [KEY_1,KEY_2,KEY_3]:
+			choose(ev.keycode-KEY_1)
+		elif page==Page.ROUTES and ev.keycode==KEY_I:
+			pilot.sector = selection
+			open_hangar()
+		elif ev.keycode in [KEY_UP,KEY_W,KEY_DOWN,KEY_S,KEY_LEFT,KEY_A,KEY_RIGHT,KEY_D]:
+			var delta = -1 if ev.keycode in [KEY_UP,KEY_W,KEY_A,KEY_LEFT] else 1
+			if page==Page.OPTIONS and ev.keycode in [KEY_LEFT,KEY_RIGHT,KEY_A,KEY_D]:
+				adjust(delta)
+			else:
+				var counts = [MENU.size(),3,1,SETTINGS.size(),2,2]
+				choose(posmod(selection+delta,counts[page]))
+		return
+	if ev is not InputEventMouseMotion and ev is not InputEventMouseButton:
+		return
+	var p = ev.position
+	var click = ev is InputEventMouseButton and ev.button_index==MOUSE_BUTTON_LEFT and ev.pressed
+	if ev is InputEventMouseButton and not click:
+		slider_index = -1
+		return
+	if ev is InputEventMouseMotion and slider_index>=0:
+		if ev.button_mask & MOUSE_BUTTON_MASK_LEFT:
+			slide(p.x)
+			return
+		slider_index = -1
+	if click and page in [Page.GUIDEBOOK,Page.OPTIONS,Page.ROUTES] and BACK.has_point(p):
+		back()
+		return
+	match page:
+		Page.TITLE:
+			for i in MENU.size():
+				if title_rect(i).has_point(p):
+					choose(i)
+					if click:
+						confirm_choice()
+					return
+		Page.ROUTES:
+			for i in 3:
+				if card_rect(i).has_point(p) and click:
+					choose(i)
+					if ev.double_click:
+						confirm_choice()
+					return
+			if click and ACTION.has_point(p):
+				confirm_choice()
+			elif click and LOADOUT.has_point(p):
+				pilot.sector = selection
+				open_hangar()
+		Page.OPTIONS:
+			for i in SETTINGS.size():
+				if setting_rect(i).has_point(p):
+					choose(i)
+					if click:
+						if pilot.options.values[SETTINGS[i][0]] is int:
+							slider_index = i
+							slide(p.x)
+						else:
+							confirm_choice()
+					return
+		Page.QUIT,Page.ABORT:
+			if DECLINE.has_point(p) or ACCEPT.has_point(p):
+				choose(int(ACCEPT.has_point(p)))
+				if click:
+					confirm_choice()
+
+func wordmark(p, k):
+	# Angular hull stencil with a forward lean.
+	var matrix = Transform2D(Vector2(k,0),Vector2(-.19*k,k),p)
+	draw_set_transform_matrix(matrix)
+	var white = Color("f2f6ff")
+	poly([0,0,86,0,86,18,54,18,54,94,30,94,30,18,0,18],white)
+	poly([91,0,119,0,139,31,161,0,188,0,151,52,151,94,127,94,127,52],white)
+	poly([194,0,268,0,283,14,283,44,268,57,288,94,258,94,238,55,238,42,259,42,259,18,218,18,218,94,194,94],white)
+	poly([292,94,330,0,365,0,401,94,375,94,347,20,320,94],white)
+	poly([342,59,366,59,374,77,335,77],white)
+	poly([410,0,435,0,435,94,410,94],white)
+	poly([451,0,478,0,519,57,519,0,542,0,542,94,516,94,474,35,474,94,451,94],white)
+	poly([2,105,381,105,365,112,2,112],ORANGE)
+	poly([2,118,250,118,218,122,2,122],Color("e54c28"))
+	draw_string(title_font,Vector2(447,145),"3.0",HORIZONTAL_ALIGNMENT_LEFT,-1,56,ORANGE)
+	draw_set_transform(Vector2.ZERO)
+
+func title_screen():
+	var still = pilot.options.values.reduced_motion
+	var drift = 0 if still else 4*sin(time*.24)
+	draw_texture_rect(TITLE_ART,Rect2(-6,-6+drift,1452,912),false)
+	draw_texture_rect(title_gradient,Rect2(0,0,1440,900),false)
+	if not still:
+		for i in 52:
+			var x = fposmod(i*159.2-time*(8+i%13),1440)
+			var y = fposmod(i*381.4+time*(7+i%11),900)
+			var alpha = .17+.16*sin(time*1.8+i*2)
+			draw_circle(Vector2(x,y),1+i%2,Color(ICE,alpha))
+		pilot_light(798,594+drift)
+		pilot_light(929,643+drift)
+	wordmark(Vector2(103,164),.99)
+	for i in MENU.size():
+		var r = title_rect(i)
+		var active = i==selection
+		if active:
+			cut_panel(r,ORANGE,11)
+			chevron(Vector2(r.end.x-28,r.get_center().y),INK,1.08)
+		else:
+			line(94,r.position.y+14,94,r.position.y+42,STEEL,3)
+		caption(116,r.position.y+38,MENU[i].to_upper(),29,INK if active else ICE)
+	var y = 835
+	box(93,y-12,8,8,GREEN)
+	caption(115,y,"LOCAL PROFILE",16,SILVER)
+	line(252,y-15,252,y,STEEL)
+	caption(275,y,"%d SCRAP"%pilot.gear.scrap,16,SILVER)
+	right(1370,839,"PLAYTEST  03",14,ICE,true)
+
+func pilot_light(x,y):
+	var r = 66+sin(time*13)*10
+	draw_texture_rect(pilot.glow,Rect2(x-r,y-r,2*r,2*r),false,Color("58daff4d"))
+
+func subpage(title, subtitle):
+	draw_texture_rect(TITLE_ART,Rect2(0,0,1440,900),false,Color(.32,.38,.5))
+	box(0,0,1440,900,Color("020916ba"))
+	caption(74,63,"TYRAIN   /   3.0",18,ORANGE)
+	label(71,121,title,46,ICE,true)
+	right(1366,115,subtitle,16,SILVER)
+	line(74,143,1366,143,STEEL)
+	button(BACK,"‹    Back    Esc")
+
+func routes():
+	subpage("Mission select","Select a sector    /    1   2   3")
+	for i in 3:
+		var r = card_rect(i)
+		var x = r.position.x
+		var c = Routes.COLORS[i]
+		var chosen = selection==i
+		var hover = r.has_point(get_local_mouse_position())
+		var best = pilot.gear.records.get(str(i),{})
+		frame(r,Color("0e1c2d"),STEEL)
+		sector_image(i,Rect2(x+1,173,414,316),Color.WHITE if chosen or hover else Color(.66,.72,.8))
+		cut_panel(Rect2(x+18,193,63,43),INK,6)
+		middle(x+49,222,"0%d"%(i+1),22,c,true)
+		if best.get("wins",0)>0:
+			cut_panel(Rect2(x+274,195,122,34),INK,5)
+			caption(x+288,218,"CLEARED",18,GREEN)
+			caption(x+369,218,str(best.wins),18,GREEN)
+		box(x,488,416,3,c)
+		label(x+25,539,Routes.NAMES[i],32,ICE,true)
+		caption(x+26,572,["ORBITAL PATROL","CANYON ASSAULT","CITY SIEGE"][i],19,c)
+		for j in 3:
+			box(x+322+j*22,556,16,12,c if j<=i else STEEL)
+		label(x+26,609,Routes.BRIEF[i][0],17,SILVER)
+		label(x+26,635,Routes.BRIEF[i][1],17,SILVER)
+		line(x+25,662,x+391,662,LINE)
+		caption(x+26,701,"BEST SCORE",18,DIM)
+		right(x+388,703,"%08d"%best.get("score",0),22,ICE,true)
+		if chosen or hover:
+			draw_rect(r,c if chosen else SILVER,false,3 if chosen else 1)
+		if chosen:
+			poly([x+197,729,x+219,729,x+208,740],c)
+		if not chosen:
+			draw_rect(r,Color("020a1526"))
+	button(LOADOUT,"Ship outfitting   [I]")
+	button(ACTION,"Launch    [Enter]    ›",true)
+
+func options():
+	subpage("Settings","Changes save automatically" if pilot.options.last_error==OK else "Could not save settings")
+	for i in SETTINGS.size():
+		var row = SETTINGS[i]
+		var r = setting_rect(i)
+		var y = r.get_center().y
+		var value = pilot.options.values[row[0]]
+		box(r.position.x,r.position.y,r.size.x,r.size.y,Color("1d354c") if selection==i else Color("0b1727ee"))
+		if selection==i:
+			box(r.position.x,r.position.y,4,r.size.y,ORANGE)
+		label(321,y+8,row[1],21,ICE,true)
+		if row[2]!="":
+			caption(664,y+6,row[2],20,DIM)
+		if value is bool:
+			caption(1011,y+7,"ON" if value else "OFF",20,AQUA if value else DIM)
+			box(1062,y-11,59,22,AQUA if value else STEEL)
+			box(1095 if value else 1066,y-8,22,16,INK)
+		else:
+			for n in 10:
+				box(840+n*24,y-8,20,16,AQUA if n<value else STEEL)
+			right(1120,y+7,value*10,17,ICE,true)
+	caption(332,817,"UP / DOWN    Select           LEFT / RIGHT    Adjust           ENTER    Toggle",19,SILVER)
+
+func manual():
+	subpage("Flight manual","Kestrel    /    MK I")
+	for i in GUIDE.size():
+		var y = 211+79*i
+		line(75,y+40,1366,y+40,LINE)
+		cut_panel(Rect2(80,y-21,185,44),Color("15334d"),6)
+		middle(172,y+8,GUIDE[i][1],18,AQUA,true)
+		label(309,y+8,GUIDE[i][0],23,ICE,true)
+		label(540,y+7,GUIDE[i][2],19,SILVER)
+	label(303,819,"Red lanes warn of incoming lasers. Keep the blue dot at the center of your ship clear.",18,ICE)
+
+func confirm_dialog():
+	var quit = page==Page.QUIT
+	if quit:
+		draw_texture_rect(TITLE_ART,Rect2(0,0,1440,900),false)
+	box(0,0,1440,900,Color("020914cc"))
+	frame(Rect2(402,296,636,312),PANEL,STEEL)
+	middle(720,386,"Exit Tyrain?" if quit else "End this flight?",34,ICE,true)
+	middle(720,442,"Your ship and equipment are saved." if quit else "Keep earned gear and return to the hangar.",19,SILVER)
+	button(DECLINE,"Cancel",selection==0)
+	button(ACCEPT,"Quit" if quit else "End flight",selection==1)
+
+func _draw():
+	match page:
+		Page.TITLE: title_screen()
+		Page.ROUTES: routes()
+		Page.GUIDEBOOK: manual()
+		Page.OPTIONS: options()
+		Page.ABORT,Page.QUIT: confirm_dialog()
+	if not pilot.options.values.reduced_motion and entered<.17:
+		box(0,0,1440,900,Color(INK,.55*(1-entered/.17)))

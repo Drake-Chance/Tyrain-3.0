@@ -21,7 +21,18 @@ var blasts = []
 var banners = []
 var beams = []
 var music = AudioStreamPlayer.new()
-var music_on = true
+var options = preload("res://ui/options.gd").new()
+var music_on:
+	get: return options.values.music
+var score = 0
+var chain = 0
+var longest_chain = 0
+var chain_window = 0.0
+var new_record = false
+var victory = false
+var earned_xp = 0
+var levels_gained = 0
+var closing = false
 var gear = Gear.new()
 var flying = false
 var dock = true
@@ -45,11 +56,33 @@ var regen_delay = 0.0
 var outcome = ""
 var toast = ""
 var toast_time = 0.0
-var auto_fire = true
+var auto_fire:
+	get: return options.values.auto_fire
 var loot_count = 0
 var save_path = "user://hangar-v1.json"
 var sounds = {}
-var muted = false
+var muted:
+	get: return not options.values.sound
+	set(value): options.values.sound = not value
+
+func set_option(key,value):
+	options.update(key,value)
+	if key=="fullscreen":
+		options.apply_display()
+	if key=="mouse":
+		release_controls()
+	if key in ["sound","music","effects_level","music_level"]:
+		set_music()
+	sfx("tick")
+
+func quit_game():
+	if closing:
+		return
+	closing = true
+	persist()
+	music.stop()
+	await get_tree().create_timer(.25).timeout
+	get_tree().quit()
 
 func sound_bank():
 	music.stream = preload("res://assets/jetstream.ogg")
@@ -57,13 +90,13 @@ func sound_bank():
 	set_music()
 	if DisplayServer.get_name() != "headless":
 		music.play()
-	for key in ["fire","hit","loot","equip","dash","up","alarm","nova","laser"]:
-		var freq = {"fire":720,"hit":115,"loot":900,"equip":370,"dash":185,"up":550,"alarm":280,"nova":85,"laser":460}[key]
+	for key in ["fire","hit","loot","equip","dash","up","alarm","nova","laser","tick"]:
+		var freq = {"fire":720,"hit":115,"loot":900,"equip":370,"dash":185,"up":550,"alarm":280,"nova":85,"laser":460,"tick":1240}[key]
 		var audio = AudioStreamWAV.new()
 		audio.format = AudioStreamWAV.FORMAT_16_BITS
 		audio.mix_rate = 22050
 		var pcm = PackedByteArray()
-		var samples = 1900 if key in ["fire","equip"] else 12800 if key in ["alarm","nova","laser"] else 5500
+		var samples = 1900 if key in ["fire","equip","tick"] else 12800 if key in ["alarm","nova","laser"] else 5500
 		pcm.resize(samples*2)
 		for i in samples:
 			var t = float(i)/samples
@@ -74,7 +107,7 @@ func sound_bank():
 		audio.data = pcm
 		var player = AudioStreamPlayer.new()
 		player.stream = audio
-		player.volume_db = -12 if key=="fire" else -6
+		player.volume_db = volume(key)
 		add_child(player)
 		sounds[key] = player
 
@@ -82,7 +115,7 @@ func _exit_tree():
 	music.stop()
 
 func sfx(key):
-	if not muted:
+	if not muted and options.values.effects_level>0:
 		sounds[key].play()
 
 func message(value):
@@ -99,7 +132,14 @@ func refresh():
 	hull = minf(hull,stats[5])
 
 func set_music():
-	music.volume_db = -80 if muted or not music_on else -20 if dock or not flying else -11
+	var level = options.values.music_level*.1
+	music.volume_db = -80 if muted or not music_on or level<=0 else (-17 if dock or not flying else -8)+linear_to_db(level)
+	for key in sounds:
+		sounds[key].volume_db = volume(key)
+
+func volume(key):
+	var level = options.values.effects_level*.1
+	return -80 if level<=0 else (-14 if key=="tick" else -10 if key=="fire" else -4)+linear_to_db(level)
 
 func release_controls():
 	following = false
@@ -109,7 +149,7 @@ func release_controls():
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func point_ship(pos):
-	if not flying or dock:
+	if not flying or dock or not options.values.mouse:
 		return
 	if pos.y < 80 or pos.y > 854:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -149,6 +189,14 @@ func launch():
 	dock = false
 	outcome = ""
 	kills = 0
+	score = 0
+	chain = 0
+	chain_window = 0
+	longest_chain = 0
+	earned_xp = 0
+	levels_gained = 0
+	new_record = false
+	victory = false
 	loot_count = 0
 	elapsed = 0
 	immune = 0
@@ -168,7 +216,17 @@ func launch():
 	sfx("dash")
 
 func finish(success):
+	if not flying:
+		return
 	flying = false
+	dock = false
+	victory = success
+	if victory:
+		score += 5000 + roundi(2000.0*hull/stats[5])
+	var previous = gear.records.get(str(sector),{"score":0,"wins":0})
+	new_record = score>previous.score
+	gear.records[str(sector)] = {"score":maxi(score,previous.score),"wins":previous.wins+int(success)}
+	sfx("up" if success else "alarm")
 	release_controls()
 	for drop in drops:
 		if drop.has("item"):
@@ -268,6 +326,8 @@ func burst(p,tint,count=14):
 func damage(amount):
 	if immune > 0:
 		return
+	chain = 0
+	chain_window = 0
 	regen_delay = 2.3
 	damage_flash = .2
 	immune = .55
@@ -298,9 +358,19 @@ func take_drop(drop):
 		message("+  " + gear.RARITY[item.tier] + " " + gear.title(item))
 	sfx("loot")
 
+func multiplier():
+	return 1+mini(4,floori(chain/5.0))
+
 func destroy(e):
 	enemies.erase(e)
 	kills += 1
+	chain += 1
+	chain_window = 5.0
+	longest_chain = maxi(longest_chain,chain)
+	var points = {"dart":100,"weaver":125,"dive":125,"rail":300,"heavy":300,"ace":1500,"boss":3500}
+	score += points[e.kind]*multiplier()
+	if chain in [5,10,15,20]:
+		popup(e.pos,"×%d  CHAIN"%multiplier(),ORANGE)
 	pulse_charge = mini(PULSE_COST,pulse_charge+1)
 	blasts.append({"pos":e.pos,"time":0.0,"size":e.radius*2.3})
 	burst(e.pos,ORANGE,60 if e.boss else 20)
@@ -310,7 +380,9 @@ func destroy(e):
 	if gear.legendary(5):
 		hull = minf(hull+2,stats[5])
 	var xp = 60 if e.boss else 30 if e.elite else 8 if e.kind in ["heavy","rail"] else 3
+	earned_xp += xp
 	var leveled = gear.reward(xp)
+	levels_gained += leveled
 	if leveled > 0:
 		message("%d parts leveled up" % leveled)
 		sfx("up")
@@ -462,7 +534,7 @@ func update_shots(dt):
 			for e in enemies:
 				if e.pos.y>76 and b.pos.distance_to(e.pos)<e.radius+6:
 					burst(b.pos,AQUA,4)
-					if b.crit:
+					if b.crit and options.values.damage_numbers:
 						popup(b.pos,"%d!"%roundi(b.damage),GREEN)
 					shots.erase(b)
 					strike(e,b.damage)
@@ -499,6 +571,9 @@ func step(dt):
 	pulse_time -= dt
 	overdrive -= dt
 	damage_flash -= dt
+	chain_window -= dt
+	if chain_window<=0:
+		chain = 0
 	if regen_delay < 0:
 		shield = minf(stats[4],shield+dt*(22 if gear.legendary(4) else 10))
 	var keys = Vector2(
@@ -537,7 +612,7 @@ func step(dt):
 			start_wave(wave+1)
 
 func battlefield():
-	draw_world(sector,elapsed,pilot)
+	draw_world(sector,elapsed,Vector2(720,450) if options.values.reduced_motion else pilot)
 	for d in drops:
 		var c
 		if d.has("item"):
@@ -584,7 +659,7 @@ func battlefield():
 		ring(pilot.x,pilot.y,r*.92,Color(AQUA,pulse_time*.5),28)
 	if overdrive>0:
 		halo(pilot,83,Color(ORANGE,.62))
-	ship(pilot,.252,bank,2.8 if burst_time>0 else 1.2)
+	ship(pilot,.252,0 if options.values.reduced_motion else bank,2.8 if burst_time>0 else 1.2)
 	if shield>0 or immune>0:
 		ring(pilot.x,pilot.y,45,AQUA if immune>0 else Color("58caff66"),2)
 	# The center dot is the hit point, with an outer reticle at the mouse destination.
@@ -594,5 +669,5 @@ func battlefield():
 		ring(destination.x,destination.y,12,ICE,1.5)
 		for d in [Vector2.UP,Vector2.RIGHT,Vector2.DOWN,Vector2.LEFT]:
 			draw_line(destination+d*7,destination+d*18,AQUA,2)
-	if damage_flash>0:
+	if damage_flash>0 and not options.values.reduced_motion:
 		draw_rect(Rect2(0,80,1440,774),Color(RED,damage_flash*1.7),false,18)

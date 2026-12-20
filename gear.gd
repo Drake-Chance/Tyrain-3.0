@@ -25,6 +25,7 @@ var equipped = []
 var cargo = []
 var scrap = 0
 var record = 0
+var records = {}
 var pending_rewards = []
 
 func roll(slot = -1, quality = -1, model = -1):
@@ -165,7 +166,7 @@ func save_game(path):
 	var file = FileAccess.open(path + ".new", FileAccess.WRITE)
 	if not file:
 		return false
-	file.store_string(JSON.stringify({"version":1, "gear":equipped, "cargo":cargo, "scrap":scrap, "record":record,"pending":pending_rewards}))
+	file.store_string(JSON.stringify({"version":1, "gear":equipped, "cargo":cargo, "scrap":scrap, "record":record,"records":records,"pending":pending_rewards}))
 	file.flush()
 	if file.get_error() != OK:
 		return false
@@ -206,4 +207,11 @@ func restore(path):
 	deliver_rewards()
 	scrap = int(data.get("scrap",0))
 	record = int(data.get("record",0))
+	records.clear()
+	var results = data.get("records",{})
+	if results is Dictionary:
+		for route in results:
+			var row = results[route]
+			if row is Dictionary and typeof(row.get("score")) in [TYPE_INT,TYPE_FLOAT] and typeof(row.get("wins")) in [TYPE_INT,TYPE_FLOAT]:
+				records[route] = {"score":maxi(0,int(row.score)), "wins":maxi(0,int(row.wins))}
 	return true

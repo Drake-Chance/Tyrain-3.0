@@ -2,6 +2,8 @@ config_version=5
 
 [application]
 config/name="Tyrain 3.0"
+config/icon="res://assets/emblem.svg"
+config/version="0.1.0-prototype.3"
 run/main_scene="res://main.tscn"
 
 [display]
