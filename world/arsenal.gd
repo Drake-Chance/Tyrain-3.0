@@ -118,7 +118,7 @@ func impact(game,shot,first):
 			apply_hit(game,next,shot.damage*maxf(.3,.75-.22*n))
 			game.burst(position,BOLT,5)
 	elif shot.fx=="repair":
-		game.shield = minf(game.stats[4],game.shield+2)
+		game.shield = minf(game.stats[4],game.shield+(2 if game.difficulty==0 else 1))
 	elif shot.fx in ["bomb","spore"]:
 		var radius = shot.get("radius",155)
 		game.explode(position,radius*.95)

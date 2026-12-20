@@ -27,6 +27,7 @@ const GUIDE = [
 	["Collect","FLY NEAR","Grab a green cross for repairs or a lightning bolt for overdrive."]
 ]
 const Field = preload("res://world/field.gd")
+const LEVEL = Rect2(589,784,228,54)
 const SWITCH = Rect2(270,784,300,54)
 var secret_page = false
 const BACK = Rect2(74,784,159,54)
@@ -98,6 +99,12 @@ func card_rect(i):
 
 func setting_rect(i):
 	return Rect2(288,176+i*62,864,59)
+
+func change_level():
+	pilot.set_option("difficulty",(pilot.difficulty+1)%4)
+
+func difficulty_button():
+	button(LEVEL,pilot.Challenge.NAMES[pilot.difficulty]+"    [H]")
 
 func toggle_chart():
 	secret_page = not secret_page
@@ -187,6 +194,8 @@ func menu_input(ev):
 			confirm_choice()
 		elif page in [Page.STORY,Page.ROUTES] and ev.keycode in [KEY_1,KEY_2,KEY_3]:
 			choose(ev.keycode-KEY_1)
+		elif page in [Page.ROUTES,Page.STORY] and ev.keycode==KEY_H:
+			change_level()
 		elif page==Page.ROUTES and ev.keycode==KEY_TAB:
 			toggle_chart()
 		elif page in [Page.ROUTES,Page.STORY] and ev.keycode==KEY_I:
@@ -230,7 +239,9 @@ func menu_input(ev):
 					if ev.double_click:
 						confirm_choice()
 					return
-			if page==Page.ROUTES and click and SWITCH.has_point(p):
+			if click and LEVEL.has_point(p):
+				change_level()
+			elif page==Page.ROUTES and click and SWITCH.has_point(p):
 				toggle_chart()
 			elif click and ACTION.has_point(p):
 				confirm_choice()
@@ -314,7 +325,8 @@ func subpage(title, subtitle):
 	button(BACK,"‹    Back    Esc")
 
 func routes():
-	subpage("Secret missions" if secret_page else "Mission select","Strafe the marked targets and survive to extraction" if secret_page else "Select a sector    /    1   2   3")
+	subpage("Secret missions" if secret_page else "Mission select",pilot.Challenge.HINT[pilot.difficulty])
+	difficulty_button()
 	for i in 3:
 		var r = card_rect(i)
 		var x = r.position.x
@@ -322,7 +334,7 @@ func routes():
 		var chosen = selection==i
 		var hover = r.has_point(get_local_mouse_position())
 		var found = pilot.gear.maps[i]
-		var best = pilot.gear.records.get(("secret-" if secret_page else "")+str(i),{})
+		var best = pilot.gear.records.get(pilot.Challenge.record(("secret-" if secret_page else "")+str(i),pilot.difficulty),{})
 		if secret_page:
 			c = Field.AMBER if found else DIM
 		frame(r,Color("0e1c2d"),STEEL)
@@ -436,7 +448,9 @@ func chapters():
 	var cleared = Story.wins(pilot.gear,selection)>0
 	var locked = selection>unlocked
 	var hue = Routes.COLORS[selection]
-	subpage("The last ferry","STORY CAMPAIGN      /      %d of 3 chapters cleared"%unlocked)
+	subpage("The last ferry",pilot.Challenge.HINT[pilot.difficulty])
+	difficulty_button()
+	caption(272,819,"%d OF 3 CHAPTERS CLEARED"%unlocked,18,SILVER)
 	for i in 3:
 		var r = chapter_rect(i)
 		var chosen = selection==i
@@ -477,7 +491,8 @@ func chapters():
 	var info = "Complete chapter 0%d to unlock"%selection if locked else "Clear reward    /    200 scrap"
 	label(715,704,info,16,ORANGE if locked else SILVER)
 	if cleared:
-		right(1338,704,"Best score    %08d"%pilot.gear.records["story-"+str(selection)].score,16,hue,true)
+		var id = pilot.Challenge.record("story-"+str(selection),pilot.difficulty)
+		right(1338,704,"Best score    %08d"%pilot.gear.records.get(id,{}).get("score",0),16,hue,true)
 	elif not locked:
 		right(1338,704,"4–6 minutes",16,hue,true)
 	button(LOADOUT,"Outfitting    [I]",false,locked)

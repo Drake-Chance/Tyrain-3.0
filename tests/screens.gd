@@ -19,8 +19,13 @@ func run():
 		game.front.open(["title","missions","manual","settings","quit"].find(view))
 		game.front.entered = 1
 		await capture("user://"+view+".png")
+	game.front.open(game.Frontend.Page.ROUTES)
+	game.front.entered = 1
+	game.options.values.difficulty = 2
+	await capture("user://veteran.png")
 	game.front.hide()
 	await capture("user://hangar.png")
+	game.options.values.difficulty = 1
 	game.toggle_foundry()
 	await capture("user://foundry.png")
 	game.workshop.select(9)
@@ -48,12 +53,27 @@ func run():
 			game.step(1.0/60)
 		await capture("user://ground%d.png"%i)
 		game.launch()
+		if i==1:
+			game.fleet.encounter(game)
+			game.spawn_enemy("guard",330,355)
+			game.spawn_enemy("dart",415,335)
+			game.spawn_enemy("bomber",800,452)
+			for tick in 32:
+				game.step(1.0/60)
+			await capture("user://ambush.png")
+			game.launch()
 		game.start_wave(7)
-		for tick in 390:
+		for tick in 244:
 			game._process(1.0/60)
 			game.step(1.0/60)
 		await capture("user://boss%d.png"%i)
-	game.finish(true)
+	game.strike(game.enemies.front(),999999)
+	for tick in 59:
+		game.step(1.0/60)
+	await capture("user://wreck.png")
+	for tick in 80:
+		if game.flying:
+			game.step(1.0/60)
 	await capture("user://results.png")
 	game.gear.maps = [true,true,false]
 	game.open_secrets()

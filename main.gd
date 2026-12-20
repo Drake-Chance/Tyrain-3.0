@@ -1,6 +1,7 @@
 extends "res://flight.gd"
 
 const Frontend = preload("res://ui/frontend.gd")
+const DIFFICULTY = Rect2(279,109,249,44)
 const SETTINGS = Rect2(591,23,119,43)
 const FOUNDRY = Rect2(430,23,149,43)
 const BAYS = [Rect2(850,113,128,43),Rect2(985,113,150,43)]
@@ -185,7 +186,7 @@ func bay_tabs():
 	button(SORT_BAY,"Sort")
 	button(BULK,"Confirm?" if bulk else "Salvage common",bulk)
 	if not gear.pending_rewards.is_empty():
-		right(595,143,"%d legendary waiting"%gear.pending_rewards.size(),14,ORANGE,true)
+		right(808,143,"%d legendary waiting"%gear.pending_rewards.size(),14,ORANGE,true)
 
 func check_focus():
 	# A mouse grab can send a focus-out/focus-in pair in the same frame on X11.
@@ -196,7 +197,7 @@ func pause_on_blur():
 	held = -1
 	if drill.active:
 		drill.stop(self)
-	elif flying and not dock:
+	elif flying and not dock and not fleet.ending:
 		change_view()
 
 func change_view():
@@ -227,7 +228,7 @@ func open_secrets():
 	set_music()
 
 func _input(event):
-	if closing:
+	if closing or fleet.ending:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var shortcuts = {KEY_F11:"fullscreen", KEY_B:"music", KEY_M:"sound", KEY_F:"auto_fire"}
@@ -274,6 +275,9 @@ func _input(event):
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
+			KEY_H:
+				if dock and not flying:
+					front.change_level()
 			KEY_C:
 				if dock:
 					choose_bay(1-bay)
@@ -333,6 +337,9 @@ func _input(event):
 			toast_time = 0
 		bulk = false
 	if not flying and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
+		if DIFFICULTY.has_point(p):
+			front.change_level()
+			return
 		for j in Routes.NAMES.size():
 			if route_rect(j).has_point(p):
 				pending_secret = false
@@ -430,7 +437,7 @@ func draw_brand():
 		line(12,-4+k*5,0,2+k*5,INK)
 	draw_set_transform(Vector2.ZERO)
 	label(1014,52,gear.scrap,20,ICE,true)
-	label(1085,51,"SCRAP",15,DIM,true)
+	right(1195,51,"SCRAP",15,DIM,true)
 	line(1224,25,1224,65,LINE)
 	label(1260,51,"SOUND   " + ("OFF" if muted else "ON"),15,DIM,true)
 	for i in 4:
@@ -562,7 +569,9 @@ func hangar():
 	draw_brand()
 	label(46,146,"Kestrel",30,ICE,true)
 	label(164,145,"/   MK I",19,DIM,true)
-	right(808,143,"EQUIPMENT   %d / 11"%(11-gear.equipped.count(null)-gear.supports.count(null)),14,DIM,true)
+	button(DIFFICULTY,Challenge.NAMES[difficulty]+("    [H]" if not flying else ""),false,flying)
+	if gear.pending_rewards.is_empty():
+		right(808,143,"EQUIPMENT   %d / 11"%(11-gear.equipped.count(null)-gear.supports.count(null)),14,DIM,true)
 	bay_tabs()
 	var center = Vector2(427,327)
 	halo(center,237,Color("1f7cbe38"))
@@ -658,7 +667,9 @@ func hud():
 	label(285,58,"%d / %d"%[ceili(shield),stats[4]],14)
 	var special = enemies.find_custom(func(e): return e.elite)
 	var c = Routes.COLORS[sector]
-	if story.active and (story.hold>0 or story.operation!=""):
+	if fleet.ending:
+		middle(684,46,"FLAGSHIP DESTROYED",22,GREEN,true)
+	elif story.active and (story.hold>0 or story.operation!=""):
 		story.hud(self)
 	elif secret:
 		middle(684,31,"%s   /   %d of %d     •     %ds"%[Field.ORDERS[sector],mini(field.progress,Field.QUOTA[sector]),Field.QUOTA[sector],maxi(0,ceili(Field.RAID_TIME-elapsed))],17,Field.AMBER,true)
@@ -667,7 +678,14 @@ func hud():
 		var e = enemies[special]
 		var nameplate = Routes.BOSSES[sector] if e.boss else Routes.ELITES[sector]
 		middle(684,33,"%s   /   %s   •   %d%%" % [nameplate.to_upper(),"PHASE II" if e.hp<e.max*.5 else "PHASE I",ceili(100.0*e.hp/e.max)],17,RED,true)
-		meter(460,47,448,float(e.hp)/e.max,RED,8)
+		meter(460,42,448,float(e.hp)/e.max,RED,7)
+		if e.boss:
+			for i in fleet.stations.size():
+				var pod = fleet.stations[i]
+				var x = 462+i*240
+				var color = fleet.TINT[pod.design]
+				caption(x,69,fleet.PODS[sector][i].to_upper() if pod.hp>0 else "OFFLINE",15,color if pod.hp>0 else DIM)
+				meter(x+81,60,124,float(pod.hp)/pod.max,color,5)
 	else:
 		var leg = Routes.LEGS[sector][wave-1] if wave<Routes.BOSS_WAVE else Routes.BOSSES[sector]
 		middle(684,31,"%s     /     %02d   %s"%[Routes.NAMES[sector].to_upper(),wave,leg],17,ICE,true)
@@ -721,7 +739,7 @@ func results():
 		heading = "CHAPTER  0%d    /    %s"%[sector+1,Story.TITLES[sector].to_upper()]
 	elif secret:
 		heading = "SECRET MISSION    /    "+Field.NAMES[sector].to_upper()
-	middle(720,203,heading,17,ICE,true)
+	middle(720,203,heading+"     /     "+Challenge.NAMES[difficulty].to_upper(),17,ICE,true)
 	middle(720,266,outcome,44,ICE,true)
 	caption(389,360,"NEW BEST" if new_record else "SCORE",21,c)
 	label(388,410,"%08d"%score,36,ICE,true)

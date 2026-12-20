@@ -55,6 +55,14 @@ In Tyrain the two wings fire normally with the primary trigger. Each wing also h
 
 The level-10 cap in this project predates the study. Levels 4, 7 and 10 are now milestones that change the firing pattern in addition to ordinary damage growth. The cargo card shows the current pattern and the test range uses the real firing implementation for all four preview levels. Comparing trials from the same starting position helps distinguish damage per shot, rate and coverage.
 
+## Connected targets and difficulty in Playtest 9
+
+When a shot lands, the reference [checks the target's link number](https://github.com/KScl/opentyrian2000/blob/aad5aca01af139c0b089237c38ef765f7a84355d/src/tyrian2.c#L1517-L1614). Linked parts can light up the boss gauge and change animation or disappear at a damage threshold. This lets one visible machine respond in several places. Individual turrets have [separate firing clocks](https://github.com/KScl/opentyrian2000/blob/aad5aca01af139c0b089237c38ef765f7a84355d/src/tyrian2.c#L360-L376). Higher difficulties can shorten those clocks, [adjust aiming](https://github.com/KScl/opentyrian2000/blob/aad5aca01af139c0b089237c38ef765f7a84355d/src/tyrian2.c#L499-L518) and [change armor and rewards](https://github.com/KScl/opentyrian2000/blob/aad5aca01af139c0b089237c38ef765f7a84355d/src/tyrian2.c#L4075-L4155).
+
+Each Tyrain flagship carries two weapon stations attached to a moving core. Their timing differs from the core's volleys. Destroying the prism cancels its charged laser but leaves the core's beam intact. Removing both stations eliminates their fire and the core's 36% damage reduction. Going straight for the center remains possible. The decision depends on which attack is hardest to dodge, how much of a spread hits the wings, and whether to break away to keep a scoring chain alive.
+
+The four settings adjust durability, cooldowns, shot speed, damage, shield recovery and equipment XP. The balance simulation holds equipment and random seed constant. Its active pilot follows targets, avoids marked beams and uses the pulse and shield transfer. The stationary pilot only fires. The difference measures the combined effect of movement and commands. Neither script models a new player's reaction time.
+
 ## Playtest protocol
 
 1. Sweep left, stop, then dash right. Compare the nose to a vertical line through the blue center dot. Observe the canopy and exhausts. Hold against the edge and check that the ship levels.

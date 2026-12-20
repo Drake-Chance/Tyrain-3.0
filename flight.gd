@@ -4,6 +4,10 @@ const Gear = preload("res://gear.gd")
 const Routes = preload("res://routes.gd")
 const Field = preload("res://world/field.gd")
 var field = Field.new()
+const Challenge = preload("res://world/difficulty.gd")
+var fleet = preload("res://world/fleet.gd").new()
+var difficulty:
+	get: return clampi(options.values.difficulty,0,3)
 var support = preload("res://world/support.gd").new()
 var arsenal = preload("res://world/arsenal.gd").new()
 var drill = preload("res://world/drill.gd").new()
@@ -43,6 +47,7 @@ var chain_window = 0.0
 var new_record = false
 var victory = false
 var earned_xp = 0
+var base_xp = 0
 var levels_gained = 0
 var closing = false
 var gear = Gear.new()
@@ -82,6 +87,8 @@ var muted:
 	set(value): options.values.sound = not value
 
 func set_option(key,value):
+	if key=="difficulty" and flying:
+		return
 	options.update(key,value)
 	if key=="fullscreen":
 		options.apply_display()
@@ -211,7 +218,7 @@ func steer(dt, keys, boost):
 	bank = move_toward(bank,target,dt*(9.8 if target*bank<0 else 6.9))
 
 func record_id():
-	return ("story-" if story.active else "secret-" if secret else "")+str(sector)
+	return Challenge.record(("story-" if story.active else "secret-" if secret else "")+str(sector),difficulty)
 
 func launch():
 	secret = pending_secret and gear.maps[sector]
@@ -233,6 +240,7 @@ func launch():
 	chain_window = 0
 	longest_chain = 0
 	earned_xp = 0
+	base_xp = 0
 	levels_gained = 0
 	new_record = false
 	victory = false
@@ -248,6 +256,7 @@ func launch():
 	overdrive = 0
 	damage_flash = 0
 	pilot = Vector2(720,735)
+	fleet.reset()
 	arsenal.volley = 0
 	support.begin(self)
 	for group in [enemies,shots,sparks,drops,blasts,beams,banners,fragments,arsenal.traces]:
@@ -263,6 +272,7 @@ func finish(success):
 	if not flying:
 		return
 	flying = false
+	fleet.ending = false
 	dock = false
 	victory = success
 	if victory:
@@ -308,9 +318,8 @@ func start_wave(number):
 	if wave==Routes.BOSS_WAVE:
 		if story.active:
 			story.speak(Story.THREAT[sector])
-		spawn_enemy("boss",720)
+		fleet.flagship(self,spawn_enemy("boss",720))
 		set_music()
-		message("Flagship detected   /   "+Routes.BOSSES[sector])
 		sfx("alarm")
 	else:
 		message("0%d   /   %s"%[wave,Routes.LEGS[sector][wave-1]])
@@ -334,14 +343,16 @@ func dispatch():
 		var mirror = 1 if (beat+wave)%2==0 else -1
 		for unit in Routes.formation(sequence[beat],lane,mirror):
 			spawn_enemy(unit[0],unit[1],unit[2],unit[3])
+		if not secret and beat==3:
+			fleet.encounter(self)
 		beat += 1
 
 func spawn_enemy(kind="dart", x=720, offset=0, side=1):
 	var boss = kind=="boss"
 	var elite = kind=="ace" or boss
-	var hp = {"mine":27, "node":132, "dart":27, "weaver":23, "dive":31, "heavy":115, "rail":82, "ace":890, "boss":2950}[kind]
-	hp = roundi(hp*(1.0+.24*sector+.09*(wave-1)))
-	var radius = {"mine":25,"node":47,"dart":21,"weaver":20,"dive":19,"heavy":36,"rail":30,"ace":54,"boss":86}[kind]
+	var hp = {"lancer":74,"guard":176,"pod":825,"bomber":298,"mine":27, "node":132, "dart":27, "weaver":23, "dive":31, "heavy":115, "rail":82, "ace":1310, "boss":4820}[kind]
+	hp = roundi(hp*(1.0+.24*sector+.09*(wave-1))*Challenge.HULL[difficulty])
+	var radius = {"lancer":29,"guard":38,"pod":42,"bomber":48,"mine":25,"node":47,"dart":21,"weaver":20,"dive":19,"heavy":36,"rail":30,"ace":54,"boss":86}[kind]
 	var p = Vector2(x, -radius+offset)
 	var e = {"kind":kind,"pos":p,"x":x,"side":side,"hp":hp,"max":hp,"age":0.0,
 		"boss":boss,"elite":elite,"radius":radius,"tilt":0.0,"cycle":0,"locked":false,
@@ -353,7 +364,7 @@ func spawn_enemy(kind="dart", x=720, offset=0, side=1):
 	return e
 
 func pulse():
-	if drill.active or not flying or dock or pulse_charge < PULSE_COST:
+	if fleet.ending or drill.active or not flying or dock or pulse_charge < PULSE_COST:
 		return
 	pulse_charge = 0
 	pulse_time = .55
@@ -370,6 +381,8 @@ func pulse():
 func shoot(p,v,damage,hostile=false,missile=false,effect=""):
 	var multiplier = 3 if gear.legendary(2) else 2
 	var crit = not hostile and randf()*100 < stats[2]
+	if hostile:
+		v *= Challenge.SPEED[difficulty]
 	if hostile and effect=="":
 		effect = "tracer"
 	var start = .50 if missile else .66 if effect in ["torpedo","seeker"] else 1.0
@@ -392,11 +405,12 @@ func burst(p,tint,count=14):
 		sparks.append({"pos":p,"v":Vector2.from_angle(randf()*TAU)*randf_range(60,345),"life":randf_range(.15,.52),"c":tint})
 
 func damage(amount):
+	amount *= Challenge.DAMAGE[difficulty]
 	if immune > 0:
 		return
 	chain = 0
 	chain_window = 0
-	regen_delay = 2.3
+	regen_delay = Challenge.RECOVERY[difficulty]
 	damage_flash = .2
 	immune = .55
 	hull -= maxf(0,amount-shield)
@@ -450,7 +464,8 @@ func destroy(e):
 	longest_chain = maxi(longest_chain,chain)
 	if story.active:
 		story.on_kill(e)
-	var points = {"mine":125,"node":450,"dart":100,"weaver":125,"dive":125,"rail":300,"heavy":300,"ace":1500,"boss":3500}
+	fleet.defeated(self,e)
+	var points = {"lancer":225,"guard":425,"pod":1250,"bomber":575,"mine":125,"node":450,"dart":100,"weaver":125,"dive":125,"rail":300,"heavy":300,"ace":1500,"boss":3500}
 	score += points[e.kind]*multiplier()
 	if chain in [5,10,15,20]:
 		popup(e.pos,"×%d  CHAIN"%multiplier(),ORANGE)
@@ -465,7 +480,8 @@ func destroy(e):
 		shield = minf(shield+5,stats[4])
 	if gear.legendary(5):
 		hull = minf(hull+2,stats[5])
-	var xp = 60 if e.boss else 30 if e.elite else 8 if e.kind in ["heavy","rail"] else 3
+	base_xp += 60 if e.boss else 30 if e.elite else 12 if e.kind=="pod" else 8 if e.kind in ["heavy","rail","guard","bomber"] else 3
+	var xp = roundi(base_xp*Challenge.XP[difficulty])-earned_xp
 	earned_xp += xp
 	var leveled = gear.reward(xp)
 	levels_gained += leveled
@@ -485,7 +501,7 @@ func nearest(p):
 	var target = null
 	var best = INF
 	for e in enemies:
-		if e.pos.y<76:
+		if e.pos.y<76 or e.pos.y>854 or e.hp<=0:
 			continue
 		var d = e.pos.distance_squared_to(p)
 		if d < best:
@@ -508,6 +524,9 @@ func fan(e, count, angle, speed, spread, power):
 		var effect = style
 		if e.kind=="gun":
 			origin += Vector2.DOWN.rotated(e.aim)*60
+		elif e.kind=="pod":
+			origin += Vector2.DOWN.rotated(e.tilt)*40
+			effect = "flak"
 		elif e.kind=="heavy" and i==count/2:
 			effect = "torpedo"
 		elif e.kind in ["boss","ace"]:
@@ -554,12 +573,14 @@ func command_attack(e):
 
 func move_enemy(e,dt):
 	e.age += dt
-	e.cd -= dt
+	e.cd -= dt*Challenge.RATE[difficulty]
 	e.flash -= dt
 	var age = e.age
 	var p = e.pos
 	var aim = Vector2.DOWN.angle_to(p.direction_to(pilot))
 	match e.kind:
+		"pod","guard","lancer","bomber":
+			fleet.move(self,e,dt)
 		"mine","node":
 			story.hazards(self,e,dt)
 			if not enemies.has(e):
@@ -605,9 +626,9 @@ func move_enemy(e,dt):
 				e.pos.x += sin(age*2.5)*73
 			if e.cd<=0 and p.y>130:
 				command_attack(e)
-	if e.kind not in ["dive","mine","node"]:
+	if e.kind not in ["dive","mine","node"] and e.kind not in fleet.TYPES:
 		e.tilt = lerpf(e.tilt,clampf((p.x-e.pos.x)/dt*.0005,-.48,.48),1-exp(-dt*10))
-	if e.pos.distance_to(pilot)<e.radius+11:
+	if e.pos.y<860 and e.pos.distance_to(pilot)<e.radius+11:
 		damage(19)
 	if e.pos.y>950 or e.pos.x < -100 or e.pos.x > 1540:
 		enemies.erase(e)
@@ -620,10 +641,19 @@ func update_beams(dt):
 		elif beam.time<=0:
 			if beam.time+dt>0:
 				sfx("laser")
-			if absf(pilot.x-beam.x)<23 and pilot.y>beam.owner.pos.y:
-				damage(19)
+			if absf(pilot.x-beam.x)<23 and pilot.y>beam.owner.pos.y+18:
+				damage(34 if beam.owner.elite or beam.owner.kind=="pod" else 25)
 
 func strike(e,amount):
+	if e.hp<=0 or fleet.ending:
+		return
+	if e.boss:
+		amount *= [1.0,.82,.64][e.get("stations",0)]
+	elif not drill.active:
+		var guard = fleet.protected_by(self,e)
+		if guard:
+			amount *= .36
+			guard.flash = .05
 	if drill.active:
 		drill.hit(self,e,amount)
 	e.hp -= amount
@@ -663,6 +693,8 @@ func advance_round(b,dt):
 
 func update_shots(dt):
 	for b in shots.duplicate():
+		if fleet.ending:
+			break
 		advance_round(b,dt)
 		if b.age>5 or not Rect2(-40,45,1520,865).has_point(b.pos):
 			shots.erase(b)
@@ -678,7 +710,7 @@ func update_shots(dt):
 		else:
 			var contacted = false
 			for e in enemies:
-				if e.pos.y>76 and b.pos.distance_to(e.pos)<e.radius+(45 if b.fx=="spore" and b.drifting else 6):
+				if e.pos.y>76 and e.pos.y<860 and b.pos.distance_to(e.pos)<e.radius+(45 if b.fx=="spore" and b.drifting else 6):
 					burst(b.pos,AQUA,4)
 					if b.crit and options.values.damage_numbers:
 						popup(b.pos,"%d!"%roundi(b.damage),GREEN)
@@ -717,6 +749,9 @@ func update_effects(dt):
 			banners.erase(b)
 
 func step(dt):
+	if fleet.ending:
+		fleet.finale(self,dt)
+		return
 	elapsed += dt
 	leg_time += dt
 	dash -= dt
@@ -732,7 +767,7 @@ func step(dt):
 	if chain_window<=0:
 		chain = 0
 	if regen_delay < 0:
-		shield = minf(stats[4],shield+dt*(22 if gear.legendary(4) else 10))
+		shield = minf(stats[4],shield+dt*Challenge.REGEN[difficulty]*(2.2 if gear.legendary(4) else 1.0))
 	var keys = Vector2(
 		int(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT))-int(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)),
 		int(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))-int(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
@@ -743,6 +778,7 @@ func step(dt):
 		if story.operation=="":
 			dispatch()
 		story.tick(self,dt)
+		fleet.tick(self,dt)
 		field.tick(self,dt)
 	var trigger = auto_fire or Input.is_key_pressed(KEY_SPACE) or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 	var preview_rack = drill.active and drill.part.slot!=0
@@ -767,7 +803,7 @@ func step(dt):
 		elif d.pos.y > 930:
 			drops.erase(d)
 	update_effects(dt)
-	if drill.active:
+	if drill.active or fleet.ending:
 		return
 	if hull <= 0:
 		finish(false)
@@ -811,11 +847,15 @@ func battlefield():
 			draw_set_transform(Vector2.ZERO)
 	for beam in beams:
 		beam_art(beam)
+	fleet.links(self)
 	for e in enemies:
-		if e.kind in ["node","mine"]:
+		if e.kind in fleet.TYPES:
+			fleet.paint(self,e)
+		elif e.kind in ["node","mine"]:
 			story.hazard_art(self,e)
 		else:
 			enemy_art(e,sector)
+	fleet.alerts(self)
 	for ex in blasts:
 		var t = ex.time/.46
 		var radius = ex.size*sqrt(t)

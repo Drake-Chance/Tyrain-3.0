@@ -4,7 +4,7 @@ extends RefCounted
 const DEFAULTS = {
 	"fullscreen":false, "auto_fire":true, "mouse":true, "reduced_motion":false,
 	"sound":true, "music":true, "effects_level":8, "music_level":7,
-	"damage_numbers":true
+	"damage_numbers":true, "difficulty":1
 }
 var values = DEFAULTS.duplicate()
 var path = ""
@@ -18,12 +18,12 @@ func load_settings(file_path):
 	for key in DEFAULTS:
 		var value = config.get_value("flight", key, DEFAULTS[key])
 		if typeof(value)==typeof(DEFAULTS[key]):
-			values[key] = clampi(value,0,10) if value is int else value
+			values[key] = clampi(value,0,3 if key=="difficulty" else 10) if value is int else value
 
 func update(key, value):
 	if not DEFAULTS.has(key) or typeof(value)!=typeof(DEFAULTS[key]):
 		return
-	values[key] = clampi(value,0,10) if value is int else value
+	values[key] = clampi(value,0,3 if key=="difficulty" else 10) if value is int else value
 	if path!="":
 		var config = ConfigFile.new()
 		for name in values:

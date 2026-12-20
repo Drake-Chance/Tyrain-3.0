@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 8
+# Tyrain 3.0 · Windows Playtest 9
 
 [Download the latest Windows x64 build](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip) · [Previous builds](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
@@ -15,6 +15,21 @@ Pilot the Kestrel in a single-player scrolling shooter built in Godot 4.7.2. Cho
 | 1 · The Rift | Orbital stations, a jungle river delta and crossing squadrons | Warden fires sweeping fans |
 | 2 · Ember Fault | Volcanic canyons, a geothermal foundry and diving wings | Furnace splits its fire around you |
 | 3 · Neon Reach | Neon rooftops, flooded streets and rail batteries | Archon launches rotating rings |
+
+## Difficulty and flagships
+
+Before launching, press **H** or click the difficulty button in mission select, the story campaign or outfitting. The game saves the choice and locks it for that flight. Each setting tracks its own best scores and clears. Chapter unlocks, medals, gear and secret missions carry across settings.
+
+| Setting | What changes |
+| --- | --- |
+| Cadet | 40% less incoming damage, slower fire and faster shield recovery |
+| Pilot | Standard difficulty, including scores from earlier playtests |
+| Veteran | Heavier armor, faster shots and 30% more equipment XP |
+| Ace | Highest rate of fire, longer shield recovery and 60% more equipment XP |
+
+Watch the bottom edge for orange arrows. Two fighters are about to sweep in from behind. Use **V** to cover your tail. Shoot the cyan guard drone to drop the shield around its formation. Bombers launch three accelerating torpedoes.
+
+Each flagship carries two separate weapons. Guns fire a fan of shells, missiles track you briefly and the prism marks a beam lane. Each intact weapon blocks 18% of core damage. Destroy one to disable its attack and weaken the core. You can also go straight for the core. Below half health the flagship moves faster and spreads its weapons.
 
 ## Story campaign · The last ferry
 
@@ -61,6 +76,7 @@ In The Rift, look left of the first bridge around 20 seconds into the flight. Li
 | Right-click or Q in flight | Fire a pulse to clear incoming shots and beams, and damage enemies |
 | Z / X | Use the left or right sidekick’s charged ability |
 | V or middle mouse | Switch the rear gun between tracking and firing behind you |
+| H before launch | Cycle flight difficulty |
 | F | Toggle automatic gunfire |
 | Space or left mouse | Fire manually |
 | I or Esc during combat | Pause for inventory or resume. Losing focus also pauses the flight. |
@@ -91,11 +107,11 @@ Use **Settings** in the main menu or hangar to adjust volume, mouse steering, au
 
 Eleven mounts control main fire, homing missiles, targeting, reactor output, shields, hull, thrust, collection, two sidekicks and a rear turret. The cargo bay starts with 14 spare parts. When its 32 slots fill up, another 32 slots open in reserve. You can switch between bays at any time while outfitting. Damage is the base value before the weapon's shot multiplier. A backup gun works if the main mount is empty. Missiles require a launcher.
 
-Each part rolls a primary stat. Rare parts add a random bonus, epic parts get two, and legendary parts also have a perk specific to their mount. Defeating the flagship guarantees a legendary. Each equipped part gains 3 XP for a light ship, 8 for a heavy or rail ship, 30 for an interceptor and 60 for a flagship. A part keeps its level and XP when moved. Levels improve its primary stat up to level 10.
+Each part rolls a primary stat. Rare parts add a random bonus, epic parts get two, and legendary parts also have a perk specific to their mount. Defeating the flagship guarantees a legendary. Each equipped part gains 3 XP for a light ship, 8 for a heavy, rail ship, guard or bomber, 12 for a flagship weapon, 30 for an interceptor and 60 for a flagship. A part keeps its level and XP when moved. Levels improve its primary stat up to level 10.
 
 Spend scrap to buy the next level or select Salvage twice to recycle unwanted cargo. Use **Pin** to protect your favorites. **Sort** puts pins first and groups by mount, rarity and level. **Salvage common** previews the total, then recycles unpinned common parts in the current bay on confirmation. When both bays are full, new legendary pickups wait for the next free slot. Other overflow converts to scrap. Parts that drift off screen are lost. Drops still on screen at the end of a flight are recovered.
 
-Equipment, XP, scrap and pending legendary rewards persist through defeat. Closing the game ends the sortie. On first launch, the game imports your most recent supported profile, starting with Playtest 7. This build writes to `user://hangar-v4.json` and keeps a backup from the start of the last session. The old files stay unchanged. Older builds continue to use their own saves. On Windows, the files are in `%APPDATA%\Godot\app_userdata\Tyrain 3.0`.
+Equipment, XP, scrap and pending legendary rewards persist through defeat. Closing the game ends the sortie. Playtest 8 and 9 share a save. When no current profile exists the game checks for earlier profiles, starting with Playtest 7. This build writes to `user://hangar-v4.json` and keeps a backup from the start of the last session. The old files stay unchanged. Playtests 1–7 continue to use their own saves. On Windows, the files are in `%APPDATA%\Godot\app_userdata\Tyrain 3.0`.
 
 ## Sidekicks and rear guns
 
@@ -104,7 +120,7 @@ All pilots start with Comet on the left, Mender on the right and a Tail lance. T
 | Part | Standard fire | Special command |
 | --- | --- | --- |
 | Comet | Paired darts | Launch seven guided missiles |
-| Mender | Restore 2 shield points per hit | Transfer shield energy |
+| Mender | Restore 1 shield point per hit, 2 on Cadet | Transfer shield energy |
 | Prism | Chain lightning | Fire three arcs in a fan |
 | Tail lance | Track targets with twin barrels | Fire directly aft |
 | Buckshot | Fire a three-round spread | Cover a wide rear cone |
@@ -141,7 +157,7 @@ godot --headless --script tests/run.gd
 godot
 ```
 
-The tests use isolated saves and fly through all three sectors, three secret missions and three story chapters using mouse targets. With a display, `godot --script tests/screens.gd` captures menu, hangar, flight, boss and result images under user://. The included art and music are ready to use. The title illustration, sector paintings, landscapes, character portraits, spacecraft and structure sprites are original AI-generated art. For the procedural backdrops, tools/sky.py and tools/worlds.py use Python, NumPy, Pillow and SciPy. The seven music cues and 23 effects are already rendered. To reproduce them with NumPy, SciPy and FFmpeg, run `python3 tools/score.py` and `python3 tools/effects.py`. Use `python3 tests/audio.py` to decode and check levels and loop boundaries. The earlier single-loop composition remains in tools/soundtrack.py.
+Run `godot --headless --script tests/balance.gd -- 1` with sector 1, 2 or 3 to compare parked and steered flights at each difficulty with the same seed and starter gear. The tests use isolated saves and fly through all three sectors, three secret missions and three story chapters using mouse targets. With a display, `godot --script tests/screens.gd` captures menu, hangar, flight, boss and result images under user://. The included art and music are ready to use. The title illustration, sector paintings, landscapes, character portraits, spacecraft and structure sprites are original AI-generated art. For the procedural backdrops, tools/sky.py and tools/worlds.py use Python, NumPy, Pillow and SciPy. The seven music cues and 23 effects are already rendered. To reproduce them with NumPy, SciPy and FFmpeg, run `python3 tools/score.py` and `python3 tools/effects.py`. Use `python3 tests/audio.py` to decode and check levels and loop boundaries. The earlier single-loop composition remains in tools/soundtrack.py.
 
 Install matching Godot export templates before building releases.
 

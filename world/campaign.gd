@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Challenge = preload("res://world/difficulty.gd")
 const CHAPTERS = preload("res://assets/chapters.png")
 const PORTRAITS = preload("res://assets/crew.png")
 const CONVOY = preload("res://assets/convoy.png")
@@ -66,12 +67,15 @@ var hold = 0.0
 
 static func unlocked(gear):
 	for i in 3:
-		if gear.records.get("story-"+str(i),{}).get("wins",0)==0:
+		if wins(gear,i)==0:
 			return i
 	return 3
 
 static func wins(gear,i):
-	return gear.records.get("story-"+str(i),{}).get("wins",0)
+	var count = 0
+	for mode in Challenge.NAMES.size():
+		count += gear.records.get(Challenge.record("story-"+str(i),mode),{}).get("wins",0)
+	return count
 
 static func portrait(canvas,who,rect):
 	var width = PORTRAITS.get_width()/3
