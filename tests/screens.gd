@@ -19,6 +19,11 @@ func run():
 		game.front.open(["title","missions","manual","settings","quit"].find(view))
 		game.front.entered = 1
 		await capture("user://"+view+".png")
+	game.front.open(game.Frontend.Page.GUIDEBOOK)
+	game.front.entered = 1
+	for i in [1,2]:
+		game.front.choose(i)
+		await capture("user://guide%d.png"%i)
 	game.front.open(game.Frontend.Page.ROUTES)
 	game.front.entered = 1
 	game.options.values.difficulty = 2
@@ -132,6 +137,34 @@ func run():
 	game.front.open(game.Frontend.Page.STORY)
 	game.front.entered = 1
 	await capture("user://finale.png")
+	game.front.hide()
+	game.change_view()
+	game.front.hide()
+	game.gear = game.Gear.new()
+	game.gear.initial()
+	game.gear.scrap = 9200
+	game.gear.reward(540)
+	game.open_builds()
+	for i in 11:
+		game.gear.builds.install(game.gear,game.gear.builds.MOUNTS[i],1 if i<6 else 2 if i<9 else 3)
+	game.refresh()
+	game.loadout.select(2,1)
+	game.gear.builds.assign(game.gear,0)
+	await capture("user://chips.png")
+	game.loadout.select(0,1)
+	await capture("user://loadouts.png")
+	game.loadout.hide()
+	await capture("user://chip_hangar.png")
+	for i in 4:
+		for j in 6:
+			game.gear.builds.install(game.gear,32+j,i)
+		game.launch()
+		for tick in 171:
+			game.step(1.0/60)
+		game.special.activate(game)
+		for tick in 3 if i==2 else 14:
+			game.step(1.0/60)
+		await capture("user://special%d.png"%i)
 	DirAccess.remove_absolute(game.save_path)
 	game.stop_audio()
 	await create_timer(.35).timeout

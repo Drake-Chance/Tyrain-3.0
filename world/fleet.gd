@@ -127,6 +127,9 @@ func move(game,e,dt):
 func defeated(game,e):
 	if e.kind=="pod":
 		e.host.stations -= 1
+		var chip = game.sector+int(e.side>0)
+		game.bank_chip(chip)
+		game.popup(e.pos,"+ "+game.gear.builds.NAMES[chip]+" chip",game.gear.builds.COLOR[chip])
 		game.beams = game.beams.filter(func(b): return not is_same(b.owner,e))
 		var status = "Core exposed" if e.host.stations==0 else "Core defenses weakened"
 		game.field.radio(PODS[game.sector][int(e.side>0)]+" offline    /    "+status)

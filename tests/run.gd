@@ -152,6 +152,7 @@ func test_all():
 		press(KEY_1)
 		check(game.sector==i,"Cannot switch sectors midflight")
 		press(KEY_I)
+		var writes = game.save_count
 		var saw_midboss = false
 		var saw_beam = false
 		var before_boss = 0
@@ -182,6 +183,8 @@ func test_all():
 			if not game.flying:
 				break
 		print("Sector ",i+1," / ",game.outcome," / wave ",game.wave," / ",game.kills," kills / ",game.loot_count," items / boss at ",before_boss,"s / total ",int(game.elapsed),"s / hull ",game.hull)
+		print("Reward updates saved ",game.save_count-writes," times for ",game.kills," kills")
+		check(game.save_count-writes<game.kills/2,"Flight batches routine reward saves")
 		check(game.outcome=="Sector cleared" and game.wave==7,"Finish boss wave in sector %d"%i)
 		check(before_boss>=180 and saw_midboss and saw_beam and seen.size()==11,"Full encounter sequence")
 		check(game.loot_count>0 and game.gear.equipped[0].level>1,"Combat rewards")
@@ -241,6 +244,8 @@ func test_all():
 	test_profile(path)
 	test_support(path)
 	test_fleet(path)
+	test_loadouts(path)
+	test_specials(path)
 	DirAccess.remove_absolute(game.options.path)
 	DirAccess.remove_absolute(path)
 	print(checks-failures," of ",checks," checks passed")
@@ -442,7 +447,7 @@ func test_flight_feel():
 	game.launch()
 	check(game.music.current==2 and game.music.gain>0,"Flight music follows sector")
 	check(game.music.TRACKS.all(func(track): return track.loop and track.get_length()>39),"Looping music loaded")
-	check(game.sounds.size()==23 and game.sounds.values().all(func(s): return s.stream and s.stream.get_length()>0),"Playable effects bank")
+	check(game.sounds.size()==27 and game.sounds.values().all(func(s): return s.stream and s.stream.get_length()>0),"Playable effects bank")
 	check(game.volume("twin")<game.volume("blast") and game.volume("blast")<game.volume("alarm"),"Combat mix priorities")
 	game.set_option("music",false)
 	check(game.music.gain==0 and not game.muted,"Music can be silenced separately")
@@ -610,13 +615,13 @@ func test_profile(path):
 	var file = FileAccess.open(legacy,FileAccess.WRITE)
 	file.store_string(JSON.stringify(data))
 	file.close()
-	game.save_path = path+".v4"
+	game.save_path = path+".v5"
 	var pilot = game.save_path
 	game.gear = Gear.new()
 	game.load_profile([legacy,path],true)
 	check(game.gear.scrap==7739 and game.gear.badges==[0,0,0],"V2 pilot preferred and badges initialized")
 	check(original==FileAccess.get_file_as_bytes(path) and JSON.parse_string(FileAccess.get_file_as_string(legacy)).version==2,"Legacy saves untouched")
-	check(FileAccess.get_file_as_bytes(pilot)==FileAccess.get_file_as_bytes(pilot+".bak"),"First v4 session protected")
+	check(FileAccess.get_file_as_bytes(pilot)==FileAccess.get_file_as_bytes(pilot+".bak"),"First v5 session protected")
 	game.gear.scrap = 8501
 	game.gear.badges[1] = 3
 	game.persist()
@@ -657,9 +662,9 @@ func test_support(path):
 	inventory.reward(68)
 	inventory.at(left).locked = true
 	check(inventory.scrap==0 and inventory.craft(14,3)==-1,"Six legendary builds consume exactly six recipe costs")
-	check(inventory.save_game(path),"V4 profile written")
+	check(inventory.save_game(path),"V5 profile written")
 	var copy = Gear.new()
-	check(copy.restore(path) and copy.supports==inventory.supports and copy.at(left).level==2 and copy.at(left).locked,"V4 mounts, XP and pins round trip")
+	check(copy.restore(path) and copy.supports==inventory.supports and copy.at(left).level==2 and copy.at(left).locked,"V5 mounts, XP and pins round trip")
 	var data = JSON.parse_string(FileAccess.get_file_as_string(path))
 	data.supports[0] = data.supports[2]
 	var broken = FileAccess.open(path,FileAccess.WRITE)
@@ -870,4 +875,185 @@ func test_fleet(path):
 	game.set_option("difficulty",1)
 	game.launch()
 	check(game.fleet.stations.is_empty() and game.record_id()=="0","Relaunch clears linked weapons and preserves original keys")
+	game.finish(false)
+
+func test_loadouts(path):
+	var inv = Gear.new()
+	inv.initial()
+	inv.scrap = 3000
+	var fits = inv.builds
+	check(not fits.install(inv,32,1) and fits.stock==[1,1,1,1],"No chips before level four")
+	inv.reward(250)
+	var prior = inv.stats()
+	check(fits.install(inv,32,1) and fits.stock[1]==0 and inv.scrap==3000,"First free socket")
+	check(not fits.install(inv,32,1) and not fits.install(inv,0,2),"No duplicate or stored chip purchase")
+	check(fits.install(inv,33,1) and inv.scrap==2890,"Build a second chip")
+	check(fits.install(inv,34,1) and inv.stats()[5]==prior[5]+24 and inv.stats()[4]==prior[4]+18,"Three-chip stat bonus")
+	check(fits.install(inv,34,2) and fits.stock[1]==1 and fits.stock[2]==0 and inv.stats()[5]==prior[5],"Changing chip returns previous one")
+	check(fits.install(inv,34,-1) and fits.stock[2]==1,"Removal returns stock")
+	inv.scrap = 0
+	fits.install(inv,34,1)
+	check(not fits.install(inv,35,1) and not inv.at(35).has("chip"),"No scrap, no purchase")
+	fits.assign(inv,0)
+	var main = inv.at(32)
+	var left = inv.at(72)
+	var right = inv.at(73)
+	inv.move_item(72,73)
+	inv.move_item(32,0)
+	inv.move_item(0,53)
+	fits.assign(inv,1)
+	check(not inv.salvage(53) and fits.holds(main),"Saved chip part protected after transfer")
+	var duplicate = main.duplicate(true)
+	inv.put(0,duplicate)
+	inv.sort_bay(0)
+	inv.sort_bay(1)
+	check(not fits.holds(duplicate) and fits.holds(main),"Equal rolls have separate ownership")
+	check(fits.recall(inv,0) and is_same(inv.at(32),main) and is_same(inv.at(72),left) and is_same(inv.at(73),right),"Recall exact gear and swap sidekicks after sort")
+	inv.reward(360)
+	check(fits.recall(inv,1) and is_same(inv.at(72),right) and fits.slots[0][0].level==main.level,"Saved ships share actual levels")
+	check(inv.save_game(path),"Save three ship slots")
+	var saved = Gear.new()
+	check(saved.restore(path) and saved.builds.stock==fits.stock and saved.builds.current(saved,1),"Saved positions survive reload")
+	check(saved.builds.recall(saved,0) and saved.at(32)==main and saved.stats()==inv.stats_for(fits.slots[0]),"Recall from loaded cargo")
+	check(saved.builds.recall(saved,1) and saved.builds.current(saved,1),"Shared gear remains in both builds")
+	var info = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var file = FileAccess.open(path,FileAccess.WRITE)
+	info.loadouts.slots[0][9] = info.loadouts.slots[0][8]
+	file.store_string(JSON.stringify(info))
+	file.close()
+	check(not saved.restore(path) and saved.builds.current(saved,1),"Duplicate references cannot duplicate a wing")
+	info.loadouts.slots[0] = []
+	info.gear[1].chip = 8
+	file = FileAccess.open(path,FileAccess.WRITE)
+	file.store_string(JSON.stringify(info))
+	file.close()
+	check(not saved.restore(path),"Reject impossible chip indices")
+	var empty = Gear.new()
+	empty.initial()
+	empty.move_item(37,30)
+	empty.builds.assign(empty,0)
+	empty.move_item(30,37)
+	empty.builds.assign(empty,1)
+	while empty.free_slot()>=0:
+		empty.collect(empty.roll())
+	var kit = empty.equipped.duplicate(true)
+	var bay = empty.cargo.duplicate(true)
+	check(not empty.builds.recall(empty,0) and empty.equipped==kit and empty.cargo==bay,"No space for displaced gear leaves full bays intact")
+	var original = empty.at(32)
+	empty.move_item(0,32)
+	check(empty.builds.recall(empty,1) and is_same(empty.at(32),original) and empty.free_slot()<0,"Swap through full bays")
+	empty.move_item(0,32)
+	empty.equipped[0].tier = 0
+	empty.builds.assign(empty,2)
+	var protected_gun = empty.equipped[0]
+	empty.move_item(0,32)
+	empty.recycle(0,true)
+	check(is_same(empty.at(0),protected_gun) and not empty.salvage(0),"Stored common gear survives bulk salvage")
+	empty.builds.slots[2] = []
+	check(empty.salvage(0),"Clearing the last reference releases salvage protection")
+	game.gear = Gear.new()
+	game.gear.initial()
+	game.gear.scrap = 1000
+	game.gear.reward(260)
+	game.change_view()
+	game.selected = 32
+	game.front.hide()
+	game.front.open(game.Frontend.Page.GUIDEBOOK)
+	press(KEY_TAB)
+	check(game.front.selection==1,"Equipment manual by keyboard")
+	mouse(game.front.manual_tab(2).get_center(),true)
+	check(game.front.selection==2,"Tactics manual by mouse")
+	game.front.hide()
+	press(KEY_K)
+	check(game.loadout.visible and game.loadout.page==0,"Open chip sockets from outfitting")
+	press(KEY_2)
+	press(KEY_ENTER)
+	check(game.gear.at(32).chip==1,"Fit by keyboard")
+	mouse(game.loadout.part_row(1).get_center(),true)
+	mouse(game.loadout.card(1).get_center(),true)
+	mouse(game.loadout.ACTION.get_center(),true)
+	check(game.loadout.armed=="buy" and game.gear.scrap==1000,"Confirm before charging scrap")
+	press(KEY_ESCAPE)
+	check(not game.loadout.armed and game.loadout.visible,"Esc cancels purchase")
+	press(KEY_ENTER)
+	press(KEY_ENTER)
+	check(game.gear.scrap==890 and game.gear.at(33).chip==1,"Confirmed buy")
+	press(KEY_R)
+	check(game.gear.builds.stock[1]==1 and not game.gear.at(33).has("chip"),"Remove by keyboard")
+	press(KEY_TAB)
+	press(KEY_3)
+	press(KEY_ENTER)
+	press(KEY_ESCAPE)
+	check(not game.loadout.visible and game.gear.builds.current(game.gear,2),"Save a ship from keyboard")
+	game.toggle_item(0)
+	mouse(game.BUILDS.get_center(),true)
+	mouse(game.loadout.PAGES[1].get_center(),true)
+	mouse(game.loadout.profile(2).get_center(),true)
+	mouse(game.loadout.ACTION.get_center(),true)
+	check(game.gear.builds.current(game.gear,2) and saved.restore(path) and saved.builds.current(saved,2),"Recall by mouse saves the ship")
+	press(KEY_DELETE)
+	press(KEY_ESCAPE)
+	check(not game.gear.builds.slots[2].is_empty(),"Cancel clear")
+	press(KEY_DELETE)
+	press(KEY_DELETE)
+	check(game.gear.builds.slots[2].is_empty(),"Clear saved ship keeps items")
+	press(KEY_ESCAPE)
+
+func test_specials(path):
+	for kind in 4:
+		game.gear = Gear.new()
+		game.gear.initial()
+		game.gear.reward(280)
+		game.gear.scrap = 900
+		var builds = game.gear.builds
+		for i in 6:
+			builds.install(game.gear,32+i,kind)
+		game.launch()
+		check(game.special.kind==kind and game.special.cooldown==0,"Set %d activates with six chips"%kind)
+		game.hull -= 50
+		var old_hull = game.hull
+		if kind%2==0:
+			press(KEY_E)
+		else:
+			mouse(game.special.ACTION.get_center(),true)
+		check(game.special.active==kind and game.special.cooldown>0,"Trigger special %d"%kind)
+		game.special.tick(game,.01)
+		var previous = game.special.cooldown
+		press(KEY_E)
+		check(game.special.cooldown==previous,"Special %d cannot repeat"%kind)
+		match kind:
+			0:
+				for i in 4:
+					game.special.tick(game,.61)
+				check(game.shots.size()==25 and game.shots.all(func(b): return b.guided),"Five guided barrages")
+			1:
+				game.shoot(game.pilot+Vector2.UP*50,Vector2.DOWN*250,19,true,false,"seeker")
+				game.update_shots(.01)
+				check(not game.shots[0].bad and game.shots[0].v.y<0 and game.hull==old_hull,"Mirror turns enemy shot around")
+			2:
+				var a = game.spawn_enemy("heavy",300,287)
+				var b = game.spawn_enemy("heavy",970,300)
+				game.special.tick(game,.71)
+				check(a.hp<a.max and b.hp<b.max and game.arsenal.traces.size()==2,"Lightning reaches both ships")
+			3:
+				game.drops.append({"pos":Vector2(130,300),"power":"boost"})
+				game.step(.016)
+				check(game.hull==old_hull+40 and game.drops[0].pos.x>130,"Recovery pulls remote loot and heals")
+		press(KEY_I)
+		game.gear.builds.install(game.gear,32,-1)
+		game.update_gear()
+		press(KEY_I)
+		check(game.special.kind<0 and game.special.active<0 and game.special.cooldown>0,"Set %d unequipped without free recharge"%kind)
+		game.finish(false)
+	game.launch()
+	var writes = game.save_count
+	game.destroy(game.spawn_enemy("dart"))
+	check(game.save_count==writes and game.save_due>0,"Ordinary kill queues rewards")
+	game.save_tick(4.1)
+	check(game.save_count==writes+1 and game.save_due<0,"Deferred checkpoint commits once")
+	game.start_wave(7)
+	var chips = game.gear.builds.stock.duplicate()
+	game.destroy(game.fleet.stations.front())
+	var loaded = Gear.new()
+	check(loaded.restore(path) and loaded.builds.stock[game.sector]==chips[game.sector]+1,"Destroying a pod banks a chip immediately")
 	game.finish(false)

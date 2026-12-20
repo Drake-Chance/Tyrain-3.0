@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 9
+# Tyrain 3.0 · Windows Playtest 10
 
 [Download the latest Windows x64 build](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip) · [Previous builds](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
@@ -74,6 +74,7 @@ In The Rift, look left of the first bridge around 20 seconds into the flight. Li
 | WASD or arrows | Take over steering until you move the mouse again |
 | Shift while moving | Dash with brief invulnerability |
 | Right-click or Q in flight | Fire a pulse to clear incoming shots and beams, and damage enemies |
+| E in flight | Activate a six-chip special |
 | Z / X | Use the left or right sidekick’s charged ability |
 | V or middle mouse | Switch the rear gun between tracking and firing behind you |
 | H before launch | Cycle flight difficulty |
@@ -86,6 +87,8 @@ In The Rift, look left of the first bridge around 20 seconds into the flight. Li
 | M / B | Mute all audio / toggle music |
 | 1, 2, 3 in hangar | Select a sector |
 | Left click on a part | Inspect its stats and compare with the installed part |
+| K in the hangar | Open chip sockets. Tab switches to saved ships. |
+| Tab in the flight manual | Cycle through flight, equipment and tactics |
 | G in the hangar | Open the foundry |
 | Tab in the foundry | Switch between weapons and support gear |
 | R in the foundry | Try a weapon in the firing range while docked |
@@ -109,9 +112,28 @@ Eleven mounts control main fire, homing missiles, targeting, reactor output, shi
 
 Each part rolls a primary stat. Rare parts add a random bonus, epic parts get two, and legendary parts also have a perk specific to their mount. Defeating the flagship guarantees a legendary. Each equipped part gains 3 XP for a light ship, 8 for a heavy, rail ship, guard or bomber, 12 for a flagship weapon, 30 for an interceptor and 60 for a flagship. A part keeps its level and XP when moved. Levels improve its primary stat up to level 10.
 
-Spend scrap to buy the next level or select Salvage twice to recycle unwanted cargo. Use **Pin** to protect your favorites. **Sort** puts pins first and groups by mount, rarity and level. **Salvage common** previews the total, then recycles unpinned common parts in the current bay on confirmation. When both bays are full, new legendary pickups wait for the next free slot. Other overflow converts to scrap. Parts that drift off screen are lost. Drops still on screen at the end of a flight are recovered.
+Spend scrap to buy the next level or select Salvage twice to recycle unwanted cargo. Use **Pin** to protect your favorites. Parts in saved loadouts and parts with fitted chips also have salvage protection. **Sort** puts pins first and groups by mount, rarity and level. **Salvage common** previews the total, then recycles unprotected common parts in the current bay on confirmation. When both bays are full, new legendary pickups wait for the next free slot. Other overflow converts to scrap. Parts that drift off screen are lost. Drops still on screen at the end of a flight are recovered.
 
-Equipment, XP, scrap and pending legendary rewards persist through defeat. Closing the game ends the sortie. Playtest 8 and 9 share a save. When no current profile exists the game checks for earlier profiles, starting with Playtest 7. This build writes to `user://hangar-v4.json` and keeps a backup from the start of the last session. The old files stay unchanged. Playtests 1–7 continue to use their own saves. On Windows, the files are in `%APPDATA%\Godot\app_userdata\Tyrain 3.0`.
+Equipment, XP, scrap and pending legendary rewards persist through defeat. Closing the game ends the sortie. When no current profile exists the game checks for earlier profiles, starting with the save shared by Playtests 8 and 9. This build writes to `user://hangar-v5.json` and keeps a backup from the start of the last session. The old files stay unchanged. Playtests 1–9 continue to use their own saves. On Windows, the files are in `%APPDATA%\Godot\app_userdata\Tyrain 3.0`.
+
+## Chip sockets and saved ships
+
+Press **K** in outfitting to open **Builds**. Each equipped part has a socket at level 4. Pilots start with one of each chip. Destroy a flagship weapon or clear a secret mission for another. You can also spend 110 scrap to make a chip when you run out. The game asks before spending scrap.
+
+Use **↑ ↓** to choose a mount and **1–4** to pick a chip. **Enter** fits it. Press **R** to remove a fitted chip for free. Replacing a chip returns the original to storage. A part keeps its chip when unequipped. Only chips on installed parts count toward bonuses.
+
+| Chip | Per chip | Three fitted | Six fitted, press E |
+| --- | --- | --- | --- |
+| Ember | +1 damage | +8 missile power | Firestorm fires five guided barrages |
+| Bastion | +6 shield | +24 hull | Mirror reflects nearby rounds for 5 seconds |
+| Storm | +2% critical chance | +12% fire rate | Thunderhead sends three waves of lightning through enemy ships |
+| Vortex | +12 pickup range | +45 speed | Recovery restores 40 hull and pulls in drops for 8 seconds |
+
+Click the chip on the flight display or press **E** to use the special. All four share a 28-second cooldown that survives mid-flight refits. A new sortie starts with the ability ready. Mirror cannot turn away a laser.
+
+From **Builds**, press **Tab** for **Saved ships**. Choose a slot with **1–3**, then press **Enter** to save an empty slot or equip an existing loadout. **R** overwrites a saved loadout and **Delete** clears it. Confirm either action a second time. A saved loadout shares the actual parts with other ships, including any later upgrades. In storage, an **S** marks a saved part. To salvage it, clear or overwrite every loadout using it, remove its chip and unpin it. If an empty mount would leave no storage for the displaced part, the whole swap is canceled.
+
+Regular kill rewards are saved within four seconds during combat. Level changes, part pickups, map discoveries, chips, pauses, inventory changes and flight reports save immediately. A normal window close also saves the pilot.
 
 ## Sidekicks and rear guns
 
@@ -157,7 +179,7 @@ godot --headless --script tests/run.gd
 godot
 ```
 
-Run `godot --headless --script tests/balance.gd -- 1` with sector 1, 2 or 3 to compare parked and steered flights at each difficulty with the same seed and starter gear. The tests use isolated saves and fly through all three sectors, three secret missions and three story chapters using mouse targets. With a display, `godot --script tests/screens.gd` captures menu, hangar, flight, boss and result images under user://. The included art and music are ready to use. The title illustration, sector paintings, landscapes, character portraits, spacecraft and structure sprites are original AI-generated art. For the procedural backdrops, tools/sky.py and tools/worlds.py use Python, NumPy, Pillow and SciPy. The seven music cues and 23 effects are already rendered. To reproduce them with NumPy, SciPy and FFmpeg, run `python3 tools/score.py` and `python3 tools/effects.py`. Use `python3 tests/audio.py` to decode and check levels and loop boundaries. The earlier single-loop composition remains in tools/soundtrack.py.
+Run `godot --headless --script tests/balance.gd -- 1` with sector 1, 2 or 3 to compare parked and steered flights at each difficulty with the same seed and starter gear. The tests use isolated saves and fly through all three sectors, three secret missions and three story chapters using mouse targets. With a display, `godot --script tests/screens.gd` captures menu, hangar, flight, boss and result images under user://. The included art and music are ready to use. The title illustration, sector paintings, landscapes, character portraits, spacecraft and structure sprites are original AI-generated art. For the procedural backdrops, tools/sky.py and tools/worlds.py use Python, NumPy, Pillow and SciPy. The seven music cues and 27 effects are already rendered. To reproduce them with NumPy, SciPy and FFmpeg, run `python3 tools/score.py` and `python3 tools/effects.py`. Use `python3 tests/audio.py` to decode and check levels and loop boundaries. The earlier single-loop composition remains in tools/soundtrack.py.
 
 Install matching Godot export templates before building releases.
 

@@ -7,7 +7,8 @@ class Pilot extends "res://main.gd":
 	var incoming = 0.0
 	var low = 0.0
 	func persist():
-		pass
+		save_due = -1.0
+		save_count += 1
 	func damage(amount):
 		if immune<=0:
 			hits += 1

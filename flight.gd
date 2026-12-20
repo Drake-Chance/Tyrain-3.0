@@ -8,6 +8,7 @@ const Challenge = preload("res://world/difficulty.gd")
 var fleet = preload("res://world/fleet.gd").new()
 var difficulty:
 	get: return clampi(options.values.difficulty,0,3)
+var special = preload("res://world/special.gd").new()
 var support = preload("res://world/support.gd").new()
 var arsenal = preload("res://world/arsenal.gd").new()
 var drill = preload("res://world/drill.gd").new()
@@ -49,7 +50,10 @@ var victory = false
 var earned_xp = 0
 var base_xp = 0
 var levels_gained = 0
+var chips_earned = []
 var closing = false
+var save_due = -1.0
+var save_count = 0
 var gear = Gear.new()
 var flying = false
 var dock = true
@@ -76,7 +80,8 @@ var toast_time = 0.0
 var auto_fire:
 	get: return options.values.auto_fire
 var loot_count = 0
-const SAVE = "user://hangar-v4.json"
+const SAVE = "user://hangar-v5.json"
+const WING_SAVE = "user://hangar-v4.json"
 const CAMPAIGN_SAVE = "user://hangar-v3.json"
 const RESERVE_SAVE = "user://hangar-v2.json"
 const PREVIOUS = "user://hangar-v1.json"
@@ -102,7 +107,10 @@ func quit_game():
 	if closing:
 		return
 	closing = true
-	persist()
+	if fleet.ending:
+		finish(true)
+	else:
+		persist()
 	stop_audio()
 	await get_tree().create_timer(.25).timeout
 	get_tree().quit()
@@ -113,7 +121,7 @@ func sound_bank():
 	# Short samples are authored separately from music, with quiet gunfire
 	# and extra polyphony for overlapping impacts.
 	for key in ["fire","twin","scatter","drone","arc","rail","rocket","laser","hit","shield",
-			"blast","rupture","dash","nova","tick","equip","loot","up","alarm","secret","wing","aft","charge"]:
+			"blast","rupture","dash","nova","tick","equip","loot","up","alarm","secret","wing","aft","charge","firestorm","mirror","thunder","recover"]:
 		var player = AudioStreamPlayer.new()
 		player.stream = load("res://assets/effects/"+key+".wav")
 		player.volume_db = volume(key)
@@ -140,11 +148,26 @@ func message(value):
 func persist():
 	if drill.active:
 		return
-	if not gear.save_game(save_path):
+	if gear.save_game(save_path):
+		save_count += 1
+		save_due = -1.0
+	else:
+		save_due = 5.0
 		message("Save failed  /  Check storage")
+
+func queue_rewards():
+	if save_due<0:
+		save_due = 4.0
+
+func save_tick(dt):
+	if save_due>=0 and not drill.active:
+		save_due -= dt
+		if save_due<=0:
+			persist()
 
 func refresh():
 	stats = gear.stats()
+	special.fit(gear)
 	shield = minf(shield,stats[4])
 	hull = minf(hull,stats[5])
 
@@ -242,6 +265,7 @@ func launch():
 	earned_xp = 0
 	base_xp = 0
 	levels_gained = 0
+	chips_earned.clear()
 	new_record = false
 	victory = false
 	loot_count = 0
@@ -257,6 +281,7 @@ func launch():
 	damage_flash = 0
 	pilot = Vector2(720,735)
 	fleet.reset()
+	special.reset()
 	arsenal.volley = 0
 	support.begin(self)
 	for group in [enemies,shots,sparks,drops,blasts,beams,banners,fragments,arsenal.traces]:
@@ -267,6 +292,10 @@ func launch():
 		message("Secret mission    /    "+Field.NAMES[sector])
 	set_music()
 	sfx("dash")
+
+func bank_chip(kind):
+	gear.builds.stock[kind] += 1
+	chips_earned.append(kind)
 
 func finish(success):
 	if not flying:
@@ -283,6 +312,7 @@ func finish(success):
 		gear.collect(reward)
 		loot_count += 1
 		gear.scrap += 120
+		bank_chip((sector+2)%4)
 		debrief = "Legendary %s  +  120 scrap"%gear.title(reward)
 	elif secret:
 		debrief = "Targets destroyed    %d / %d"%[mini(field.progress,Field.QUOTA[sector]),Field.QUOTA[sector]]
@@ -486,7 +516,10 @@ func destroy(e):
 	var leveled = gear.reward(xp)
 	levels_gained += leveled
 	if leveled > 0:
-		message("%d parts leveled up" % leveled)
+		if (gear.equipped+gear.supports).any(func(part): return part and part.level==4 and part.xp<xp):
+			message("Level 4    /    Chip sockets open in Builds [K]")
+		else:
+			message("%d parts leveled up" % leveled)
 		sfx("up")
 		refresh()
 	elif not e.elite:
@@ -495,7 +528,10 @@ func destroy(e):
 		drops.append({"pos":e.pos,"item":gear.roll(-1,3 if e.boss else 2 if e.elite else -1)})
 	if kills%10==0 and not e.boss:
 		drops.append({"pos":e.pos+Vector2(37,0),"power":"repair" if kills%20==0 else "boost"})
-	persist()
+	if e.elite or e.kind=="pod" or leveled>0:
+		persist()
+	else:
+		queue_rewards()
 
 func nearest(p):
 	var target = null
@@ -699,6 +735,8 @@ func update_shots(dt):
 		if b.age>5 or not Rect2(-40,45,1520,865).has_point(b.pos):
 			shots.erase(b)
 		elif b.bad:
+			if special.reflect(self,b):
+				continue
 			var radius = 19 if b.fx in ["torpedo","seeker"] else 17
 			if b.pos.distance_to(pilot)<radius:
 				if b.fx in ["torpedo","seeker","flak"]:
@@ -749,6 +787,7 @@ func update_effects(dt):
 			banners.erase(b)
 
 func step(dt):
+	save_tick(dt)
 	if fleet.ending:
 		fleet.finale(self,dt)
 		return
@@ -780,6 +819,9 @@ func step(dt):
 		story.tick(self,dt)
 		fleet.tick(self,dt)
 		field.tick(self,dt)
+		special.tick(self,dt)
+		if fleet.ending:
+			return
 	var trigger = auto_fire or Input.is_key_pressed(KEY_SPACE) or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 	var preview_rack = drill.active and drill.part.slot!=0
 	if reload <= 0 and trigger and not preview_rack:
@@ -794,12 +836,13 @@ func step(dt):
 	update_shots(dt)
 	for d in drops.duplicate():
 		d.pos.y += dt*115
-		if d.pos.distance_to(pilot)<stats[7]:
+		if special.active==3 or d.pos.distance_to(pilot)<stats[7]:
 			d.pos = d.pos.move_toward(pilot,dt*935)
 		if d.pos.distance_to(pilot)<38:
 			take_drop(d)
 			drops.erase(d)
-			persist()
+			if d.has("item"):
+				persist()
 		elif d.pos.y > 930:
 			drops.erase(d)
 	update_effects(dt)
@@ -869,6 +912,7 @@ func battlefield():
 	draw_set_transform(Vector2.ZERO)
 	arsenal.draw(self)
 	support.draw(self)
+	special.draw(self)
 	for b in shots:
 		round_art(b,options.values.reduced_motion)
 	for s in sparks:

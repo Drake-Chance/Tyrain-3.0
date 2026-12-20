@@ -63,6 +63,12 @@ Each Tyrain flagship carries two weapon stations attached to a moving core. Thei
 
 The four settings adjust durability, cooldowns, shot speed, damage, shield recovery and equipment XP. The balance simulation holds equipment and random seed constant. Its active pilot follows targets, avoids marked beams and uses the pulse and shield transfer. The stationary pilot only fires. The difference measures the combined effect of movement and commands. Neither script models a new player's reaction time.
 
+## Special equipment in Playtest 10
+
+The port's [special-action switch](https://github.com/KScl/opentyrian2000/blob/aad5aca01af139c0b089237c38ef765f7a84355d/src/varz.c#L507-L646) can launch a weapon, change the velocity of hostile shots, attract pickups, trigger a timed sequence of bursts or restore armor. Some sequences follow the pilot while others stay in the world. The [input path](https://github.com/KScl/opentyrian2000/blob/aad5aca01af139c0b089237c38ef765f7a84355d/src/varz.c#L753-L774) checks a repeat delay, a held-button flag and whether another flare is active. These abilities can change what happens to objects already on screen.
+
+Tyrain ties its four original specials to sets of six chips fitted across the eleven mounts. Firestorm launches from the ship's changing wing positions. Mirror redirects nearby rounds and changes which targets they can hit. Thunderhead strikes three times, so a new formation can enter between discharges. Recovery pulls existing and newly dropped loot toward the pilot. The ship always carries the recharge timer through a refit. Swapping away from a set ends the ongoing effect. Four short FM phrases identify each command against the music.
+
 ## Playtest protocol
 
 1. Sweep left, stop, then dash right. Compare the nose to a vertical line through the blue center dot. Observe the canopy and exhausts. Hold against the edge and check that the ship levels.

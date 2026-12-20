@@ -26,6 +26,30 @@ const GUIDE = [
 	["Refit","I  /  ESC","Pause and swap gear. Right-click an item or drag it to a mount."],
 	["Collect","FLY NEAR","Grab a green cross for repairs or a lightning bolt for overdrive."]
 ]
+const GEAR_HELP = [
+	["Fit gear","E","Equip the selected part. Drag a sidekick to either wing."],
+	["Storage","C   /   T","C changes cargo bays. T transfers a part to the other bay."],
+	["Pin","L","Pinned, saved and socketed parts are protected from salvage."],
+	["Foundry","G","Build a weapon. Switch to sidekicks or rear guns with Tab."],
+	["Firing range","R","Test a foundry weapon. Keys 1–4 change its power level."],
+	["Sockets","K","Level 4 opens one chip socket. Fit chips on mounted parts."],
+	["Chips","1–4","Pick a chip. Enter installs it. R returns it to storage."],
+	["Special","E IN FLIGHT","Match six chips to unlock a special. It recharges in 28 seconds."],
+	["Saved ships","K THEN TAB","Save or recall all eleven mounts. Choose one of three slots."]
+]
+const TACTICS = [
+	["Difficulty","H","Switch before launch. Records are separate for each setting."],
+	["Lasers","RED ARROWS","Leave the marked lane before the beam goes live."],
+	["Ambush","ORANGE ARROWS","Fighters astern. Press V to shoot behind you."],
+	["Guard drone","CYAN FIELD","Destroy the drone to remove protection from the ships inside."],
+	["Fuel depot","RED TANK","Hit the tank to ignite nearby tanks and damage aircraft."],
+	["Secret signal","GOLD DISH","Destroy the dish. Press Tab at mission select to see your maps."],
+	["Flagships","SIDE WEAPONS","Each intact station blocks 18% of damage to the core."],
+	["Rewards","CHIPS","Cripple a flagship weapon or clear a secret mission to earn a chip."],
+	["Chains","5 SECONDS","Keep scoring kills without taking damage to reach ×5 points."]
+]
+const MANUAL_PAGES = [GUIDE,GEAR_HELP,TACTICS]
+const MANUAL_TABS = ["Flight","Equipment","Tactics"]
 const Field = preload("res://world/field.gd")
 const LEVEL = Rect2(589,784,228,54)
 const SWITCH = Rect2(270,784,300,54)
@@ -196,6 +220,8 @@ func menu_input(ev):
 			choose(ev.keycode-KEY_1)
 		elif page in [Page.ROUTES,Page.STORY] and ev.keycode==KEY_H:
 			change_level()
+		elif page==Page.GUIDEBOOK and ev.keycode==KEY_TAB:
+			choose((selection+1)%MANUAL_PAGES.size())
 		elif page==Page.ROUTES and ev.keycode==KEY_TAB:
 			toggle_chart()
 		elif page in [Page.ROUTES,Page.STORY] and ev.keycode==KEY_I:
@@ -205,7 +231,7 @@ func menu_input(ev):
 			if page==Page.OPTIONS and ev.keycode in [KEY_LEFT,KEY_RIGHT,KEY_A,KEY_D]:
 				adjust(delta)
 			else:
-				var counts = [MENU.size(),3,1,SETTINGS.size(),2,2,3]
+				var counts = [MENU.size(),3,MANUAL_PAGES.size(),SETTINGS.size(),2,2,3]
 				choose(posmod(selection+delta,counts[page]))
 		return
 	if ev is not InputEventMouseMotion and ev is not InputEventMouseButton:
@@ -247,6 +273,10 @@ func menu_input(ev):
 				confirm_choice()
 			elif click and LOADOUT.has_point(p):
 				open_hangar()
+		Page.GUIDEBOOK:
+			for i in MANUAL_PAGES.size():
+				if click and manual_tab(i).has_point(p):
+					choose(i)
 		Page.OPTIONS:
 			for i in SETTINGS.size():
 				if setting_rect(i).has_point(p):
@@ -407,16 +437,22 @@ func options():
 			right(1120,y+7,value*10,17,ICE,true)
 	caption(332,817,"UP / DOWN    Select           LEFT / RIGHT    Adjust           ENTER    Toggle",19,SILVER)
 
+func manual_tab(i):
+	return Rect2(456+i*270,784,252,54)
+
 func manual():
-	subpage("Flight manual","Kestrel    /    MK I")
-	for i in GUIDE.size():
+	subpage("Flight manual",MANUAL_TABS[selection]+"    /    Kestrel MK I")
+	var rows = MANUAL_PAGES[selection]
+	for i in rows.size():
 		var y = 181+66*i
 		line(75,y+33,1366,y+33,LINE)
 		cut_panel(Rect2(80,y-21,185,44),Color("15334d"),6)
-		middle(172,y+8,GUIDE[i][1],18,AQUA,true)
-		label(309,y+8,GUIDE[i][0],23,ICE,true)
-		label(540,y+7,GUIDE[i][2],19,SILVER)
-	label(303,819,"Red lanes warn of incoming lasers. Keep the blue dot at the center of your ship clear.",18,ICE)
+		middle(172,y+8,rows[i][1],18,AQUA,true)
+		label(309,y+8,rows[i][0],23,ICE,true)
+		label(540,y+7,rows[i][2],19,SILVER)
+	label(270,817,"Switch with Tab",17,DIM)
+	for i in MANUAL_PAGES.size():
+		button(manual_tab(i),MANUAL_TABS[i],selection==i)
 
 func confirm_dialog():
 	var quit = page==Page.QUIT

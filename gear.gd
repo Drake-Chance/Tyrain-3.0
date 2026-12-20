@@ -1,5 +1,8 @@
 extends RefCounted
 
+const Loadouts = preload("res://world/loadouts.gd")
+var builds = Loadouts.new()
+
 const SLOTS = ["Main gun", "Missiles", "Targeting", "Reactor", "Shield", "Hull", "Thrusters", "Collector", "Sidekick", "Rear gun"]
 const NAMES = [
 	["Pulse cannon", "Twin lance", "Scattergun", "Arc emitter", "Sunrail", "Wing drones"],
@@ -131,8 +134,16 @@ func legendary(slot):
 	return equipped[slot] != null and equipped[slot].tier == 3
 
 func stats():
+	return stats_for(equipped+supports)
+
+func stats_for(parts):
 	var result = BASE.duplicate()
-	for item in equipped+supports:
+	var chips = builds.counts(parts)
+	for i in 4:
+		result[builds.BASIC[i]] += chips[i]*builds.AMOUNT[i]
+		if chips[i]>=3:
+			result[builds.BOOST[i]] += builds.EXTRA[i]
+	for item in parts:
 		var values = bonuses(item)
 		for i in 8:
 			result[i] += values[i]
@@ -250,9 +261,12 @@ func move_item(src, dst):
 func protected_item(item):
 	return item and item.get("locked",false)
 
+func can_recycle(item):
+	return item and not protected_item(item) and not builds.holds(item) and not item.has("chip")
+
 func salvage(index):
 	var item = at(index)
-	if not item or mounted(index) or protected_item(item):
+	if mounted(index) or not can_recycle(item):
 		return false
 	scrap += price(item)
 	put(index,null)
@@ -265,7 +279,7 @@ func recycle(page, apply=false):
 	for i in CAPACITY:
 		var index = page*RESERVE+i
 		var item = at(index)
-		if item and item.tier==0 and not protected_item(item):
+		if item and item.tier==0 and can_recycle(item):
 			count += 1
 			value += price(item)
 			if apply:
@@ -312,7 +326,7 @@ func save_game(path):
 	var file = FileAccess.open(path + ".new", FileAccess.WRITE)
 	if not file:
 		return false
-	file.store_string(JSON.stringify({"version":4, "gear":equipped, "supports":supports, "reserve":reserve, "cargo":cargo, "scrap":scrap, "record":record,"records":records,"maps":maps,"badges":badges,"pending":pending_rewards}))
+	file.store_string(JSON.stringify({"version":5, "loadouts":builds.encode(self), "gear":equipped, "supports":supports, "reserve":reserve, "cargo":cargo, "scrap":scrap, "record":record,"records":records,"maps":maps,"badges":badges,"pending":pending_rewards}))
 	file.flush()
 	if file.get_error() != OK:
 		return false
@@ -329,7 +343,7 @@ func restore(path):
 	if not data is Dictionary or typeof(data.get("version")) not in [TYPE_FLOAT,TYPE_INT]:
 		return false
 	# JSON parses version numbers as floats. Avoid strict integer array membership.
-	if data.version!=1 and data.version!=2 and data.version!=3 and data.version!=4:
+	if data.version!=1 and data.version!=2 and data.version!=3 and data.version!=4 and data.version!=5:
 		return false
 	for field in ["scrap","record"]:
 		if typeof(data.get(field,0)) not in [TYPE_INT,TYPE_FLOAT] or data.get(field,0)<0:
@@ -346,7 +360,7 @@ func restore(path):
 		stored.resize(CAPACITY)
 	if stored.size()!=CAPACITY:
 		return false
-	var extras = data.get("supports",[]) if data.version==4 else [null,null,null]
+	var extras = data.get("supports",[]) if data.version>=4 else [null,null,null]
 	if not extras is Array or extras.size()!=3:
 		return false
 	var all_items = data.gear + extras + data.cargo + stored + pending
@@ -370,14 +384,22 @@ func restore(path):
 			return false
 		if item.base<1 or item.xp<0 or item.get("locked",false) is not bool:
 			return false
+		if item.has("chip"):
+			if typeof(item.chip) not in [TYPE_INT,TYPE_FLOAT] or item.chip!=int(item.chip) or int(item.chip) not in range(4) or item.level<4:
+				return false
+			item.chip = int(item.chip)
 		for key in item.mods:
 			if not key.is_valid_int() or int(key) not in range(8) or typeof(item.mods[key]) not in [TYPE_FLOAT,TYPE_INT]:
 				return false
 			item.mods[key] = int(item.mods[key])
+	var decoded = Loadouts.new()
+	if data.version==5 and not decoded.decode(self,data.cargo+data.gear+stored+extras,data.get("loadouts")):
+		return false
+	builds = decoded
 	pending_rewards = pending
 	equipped = data.gear
 	supports = extras
-	if data.version!=4:
+	if data.version!=4 and data.version!=5:
 		support_kit()
 	cargo = data.cargo
 	reserve = stored

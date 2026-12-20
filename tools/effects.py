@@ -69,3 +69,8 @@ write("secret",1.26,chime([69,74,76,81,78,86],.115),.17)
 write("wing",.13,decay(tone(685,282,62,1.3,.81),32)+snap*.36)
 write("aft",.22,punch*.61+decay(hiss(172,4210),24)*.78+decay(tone(152,60,36),25),.022)
 write("charge",.78,chime([62,65,69,74],.056)+decay(tone(97,933,4,.5,1.2),4,.079)*.67,.074)
+# Each set announces its leading edge with the same D, then resolves differently.
+write("firestorm",1.08,chime([50,57,62,65,69],.056)+decay(hiss(110,1800),3,.17)*1.6+decay(tone(139,37,8),6),.106)
+write("mirror",1.19,chime([62,81,78,81,86],.093)+decay(tone(185,587,7,2,.76),4,.091)*.68,.128)
+write("thunder",1.25,chime([62,65,74,77],.045)+decay(tone(1034,71,8,2.48,3.1),4,.018)*.65+decay(hiss(810,7600),4,.036)*.68,.15)
+write("recover",1.33,chime([62,66,69,71,76,81],.102)+decay(tone(212,440,9,2,.99),3,.066)*.39,.18)
