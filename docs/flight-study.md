@@ -409,3 +409,7 @@ The stereo mixer groups sound by function. Ordinary weapons and explosions play 
 With a sustained −15.5 dBFS test signal on each bus, the measured reduction was about 8 dB on Combat and 2.5 dB on Music. A short or quiet warning may reduce the level much less. These are digital mixer measurements. The game does not require surround speakers.
 
 The close-pass whistle shares the 52-unit Slipstream check. Only a projectile moving away from the pilot can trigger it. A bullet gets one pass, the sound has a 330 ms cooldown, and a dash suppresses it. Equipment choices still govern which grazes grant Overdrive.
+
+### A flight with the new mix
+
+[Watch the opening run](gallery/feedback-flight.mp4) to see the mount highlights, Twin Lance, the first Solar Tide and a cutter lock in the same encounter. The capture uses the starting equipment and a temporary profile. To record it, run `godot --resolution 1152x720 --disable-vsync --fixed-fps 30 --write-movie flight.avi --script tests/feedback_flight.gd` from the project root. The MP4 has 5 dB of playback gain and a short fade at the end.
