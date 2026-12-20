@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 4
+# Tyrain 3.0 · Windows Playtest 5
 
 [Download the latest Windows x64 build](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip) · [Previous builds](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
@@ -46,6 +46,11 @@ In The Rift, look left of the first bridge around 20 seconds into the flight. Li
 | M / B | Mute all audio / toggle music |
 | 1, 2, 3 in hangar | Select a sector |
 | Left click on a part | Inspect its stats and compare with the installed part |
+| G in the hangar | Open the foundry |
+| R in the foundry | Try a weapon in the firing range while docked |
+| C | Switch cargo and reserve |
+| L | Pin or unpin the selected part |
+| T or Shift-click | Transfer a stored part to the other bay |
 | Drag | Move cargo or swap compatible parts |
 | Right click, double click or E in inventory | Equip or unequip |
 | Enter | Launch, resume or return after a sortie |
@@ -58,13 +63,30 @@ Use **Settings** in the main menu or hangar to adjust volume, mouse steering, au
 
 ## Equipment and progression
 
-Eight mounts control main fire, homing missiles, targeting, reactor output, shields, hull, thrust and collection. The 32-slot cargo bay starts with 14 spare parts. The pulse cannon fires single shots, the twin lance fires two lighter rounds and the scattergun fires a wide burst. Damage is the base value before the weapon's shot multiplier. A backup gun works if the main mount is empty. Missiles require a launcher.
+Eight mounts control main fire, homing missiles, targeting, reactor output, shields, hull, thrust and collection. The cargo bay starts with 14 spare parts. When its 32 slots fill up, another 32 slots open in reserve. You can switch between bays at any time while outfitting. Damage is the base value before the weapon's shot multiplier. A backup gun works if the main mount is empty. Missiles require a launcher.
 
 Each part rolls a primary stat. Rare parts add a random bonus, epic parts get two, and legendary parts also have a perk specific to their mount. Defeating the flagship guarantees a legendary. Each equipped part gains 3 XP for a light ship, 8 for a heavy or rail ship, 30 for an interceptor and 60 for a flagship. A part keeps its level and XP when moved. Levels improve its primary stat up to level 10.
 
-Spend scrap to buy the next level or select Salvage twice to recycle unwanted cargo. When cargo is full, new legendary pickups wait for the next free slot. Other overflow converts to scrap. Parts that drift off screen are lost. Drops still on screen at the end of a flight are recovered.
+Spend scrap to buy the next level or select Salvage twice to recycle unwanted cargo. Use **Pin** to protect your favorites. **Sort** puts pins first and groups by mount, rarity and level. **Salvage common** previews the total, then recycles unpinned common parts in the current bay on confirmation. When both bays are full, new legendary pickups wait for the next free slot. Other overflow converts to scrap. Parts that drift off screen are lost. Drops still on screen at the end of a flight are recovered.
 
-Equipment, XP, scrap and pending legendary rewards persist through defeat. Closing the game ends the sortie. The game uses the original Playtest 1 save at `user://hangar-v1.json` under the Godot user data folder for Tyrain 3.0. Back it up before switching between builds because earlier builds cannot retain every new field.
+Equipment, XP, scrap and pending legendary rewards persist through defeat. Closing the game ends the sortie. On first launch this build reads existing Playtest 1–4 progress and saves a new `user://hangar-v2.json`. The original `hangar-v1.json` stays intact. Each version saves independently. On Windows, the files are in `%APPDATA%\Godot\app_userdata\Tyrain 3.0`.
+
+## Foundry and firing range
+
+Press **G** from outfitting. Pick a weapon and rarity, then confirm the scrap cost. Press **E** after building to equip it. Rare parts cost 95 scrap, epic parts 240, and legendary parts 980. You can also find every model in flight.
+
+| Primary | Firing pattern |
+| --- | --- |
+| Pulse cannon | Single precise stream |
+| Twin lance | Two parallel bolts |
+| Scattergun | Five shells in a fan |
+| Arc emitter | Lightning jumps to two nearby targets |
+| Sunrail | Pierces a column of ships and ground targets |
+| Wing drones | A forward cannon plus two escorts with assisted aim |
+
+The Wasp rack launches single homing missiles. Talon fires a pair. Hornet spreads damage to aircraft near the impact.
+
+While docked, try any recipe for free with **R**. The range uses your non-weapon equipment and a level 1 test weapon without random bonuses. Its damage readout counts actual target damage, capped at remaining target health. Press **Esc** to return. No purchases, loot or XP carry out of the range.
 
 ## Develop
 

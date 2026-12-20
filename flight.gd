@@ -4,6 +4,8 @@ const Gear = preload("res://gear.gd")
 const Routes = preload("res://routes.gd")
 const Field = preload("res://world/field.gd")
 var field = Field.new()
+var arsenal = preload("res://world/arsenal.gd").new()
+var drill = preload("res://world/drill.gd").new()
 var secret = false
 var pending_secret = false
 var debrief = ""
@@ -65,7 +67,9 @@ var toast_time = 0.0
 var auto_fire:
 	get: return options.values.auto_fire
 var loot_count = 0
-var save_path = "user://hangar-v1.json"
+const SAVE = "user://hangar-v2.json"
+const PREVIOUS = "user://hangar-v1.json"
+var save_path = SAVE
 var sounds = {}
 var muted:
 	get: return not options.values.sound
@@ -96,8 +100,8 @@ func sound_bank():
 	set_music()
 	if DisplayServer.get_name() != "headless":
 		music.play()
-	for key in ["fire","hit","loot","equip","dash","up","alarm","nova","laser","tick","blast"]:
-		var freq = {"fire":720,"hit":115,"loot":900,"equip":370,"dash":185,"up":550,"alarm":280,"nova":85,"laser":460,"tick":1240,"blast":96}[key]
+	for key in ["fire","hit","loot","equip","dash","up","alarm","nova","laser","tick","blast","arc","rail"]:
+		var freq = {"fire":720,"hit":115,"loot":900,"equip":370,"dash":185,"up":550,"alarm":280,"nova":85,"laser":460,"tick":1240,"blast":96,"arc":1450,"rail":230}[key]
 		var audio = AudioStreamWAV.new()
 		audio.format = AudioStreamWAV.FORMAT_16_BITS
 		audio.mix_rate = 22050
@@ -107,6 +111,10 @@ func sound_bank():
 		for i in samples:
 			var t = float(i)/samples
 			var tone = sin(TAU*i/22050.0*freq*(1.0+t*(.55 if key in ["up","loot","equip"] else -.47)))
+			if key=="arc":
+				tone = .7*sin(TAU*i/22050.0*freq+5*sin(130*t))
+			if key=="rail":
+				tone += sin(TAU*i/22050*freq*3.1*(1-t))*.65
 			if key=="blast":
 				tone = .65*tone+.42*sin(490*t)+sin(74821*t)*sin(63093*t*t)*1.25
 			if key == "hit":
@@ -131,6 +139,8 @@ func message(value):
 	toast_time = 2.3
 
 func persist():
+	if drill.active:
+		return
 	if not gear.save_game(save_path):
 		message("Save failed  /  Check storage")
 
@@ -224,7 +234,7 @@ func launch():
 	overdrive = 0
 	damage_flash = 0
 	pilot = Vector2(720,735)
-	for group in [enemies,shots,sparks,drops,blasts,beams,banners,fragments]:
+	for group in [enemies,shots,sparks,drops,blasts,beams,banners,fragments,arsenal.traces]:
 		group.clear()
 	start_wave(1)
 	if secret:
@@ -320,7 +330,7 @@ func spawn_enemy(kind="dart", x=720, offset=0, side=1):
 	return e
 
 func pulse():
-	if not flying or dock or pulse_charge < PULSE_COST:
+	if drill.active or not flying or dock or pulse_charge < PULSE_COST:
 		return
 	pulse_charge = 0
 	pulse_time = .55
@@ -334,26 +344,15 @@ func pulse():
 		field.strike(self,target,35)
 	sfx("nova")
 
-func shoot(p,v,damage,hostile=false,missile=false):
+func shoot(p,v,damage,hostile=false,missile=false,effect=""):
 	var multiplier = 3 if gear.legendary(2) else 2
 	var crit = not hostile and randf()*100 < stats[2]
-	shots.append({"pos":p,"v":v,"damage":damage*(multiplier if crit else 1),"bad":hostile,"guided":missile,"crit":crit})
+	shots.append({"pos":p,"v":v,"damage":damage*(multiplier if crit else 1),"bad":hostile,"guided":missile,"crit":crit,"fx":effect})
 
 func fire():
 	var gun = gear.equipped[0]
 	var mode = gun.model if gun else 0
-	var num = [1,2,5][mode]
-	for i in num:
-		var x = (i-(num-1)*0.5)
-		shoot(pilot+Vector2(x*17,-32),Vector2.UP.rotated(x*(.125 if mode==2 else 0.0))*890,
-			stats[0]*[1.0,.64,.45][mode])
-	if gear.legendary(0):
-		for d in [-1,1]:
-			shoot(pilot+Vector2(25*d,-10),Vector2.UP.rotated(.26*d)*890,stats[0]*.55)
-	reload = [.155,.18,.265][mode]/(1.0+stats[3]*.01)
-	if overdrive>0:
-		reload *= .58
-	sfx("fire")
+	arsenal.shoot(self,mode)
 
 func burst(p,tint,count=14):
 	for i in count:
@@ -387,11 +386,12 @@ func take_drop(drop):
 	loot_count += 1
 	var waiting = gear.pending_rewards.size()
 	if not gear.collect(item):
-		message("Cargo full    +%d scrap" % gear.price(item))
+		message("Storage full    +%d scrap" % gear.price(item))
 	elif gear.pending_rewards.size()>waiting:
-		message("Legendary reserved  /  Free a cargo slot")
+		message("Legendary waiting  /  Free a slot")
 	else:
-		message("+  " + gear.RARITY[item.tier] + " " + gear.title(item))
+		var label = "Reserve    " if gear.locate(item)>=Gear.RESERVE else "+  "
+		message(label + gear.RARITY[item.tier] + " " + gear.title(item))
 	sfx("loot")
 
 func multiplier():
@@ -408,6 +408,10 @@ func explode(pos,radius):
 func destroy(e):
 	enemies.erase(e)
 	kills += 1
+	if drill.active:
+		explode(e.pos,83)
+		sfx("blast")
+		return
 	chain += 1
 	chain_window = 5.0
 	longest_chain = maxi(longest_chain,chain)
@@ -558,6 +562,8 @@ func update_beams(dt):
 				damage(19)
 
 func strike(e,amount):
+	if drill.active:
+		drill.hit(self,e,amount)
 	e.hp -= amount
 	e.flash = .065
 	if e.hp<=0:
@@ -585,6 +591,7 @@ func update_shots(dt):
 						popup(b.pos,"%d!"%roundi(b.damage),GREEN)
 					shots.erase(b)
 					strike(e,b.damage)
+					arsenal.impact(self,b,e)
 					contacted = true
 					break
 			if not contacted:
@@ -594,6 +601,7 @@ func popup(pos,caption,tint):
 	banners.append({"pos":pos,"caption":caption,"tint":tint,"life":.84})
 
 func update_effects(dt):
+	arsenal.tick(dt)
 	for part in fragments.duplicate():
 		part.life -= dt
 		part.pos += part.v*dt
@@ -636,18 +644,21 @@ func step(dt):
 		int(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT))-int(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)),
 		int(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))-int(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
 	steer(dt,keys,Input.is_key_pressed(KEY_SHIFT))
-	dispatch()
-	field.tick(self,dt)
-	if reload <= 0 and (auto_fire or Input.is_key_pressed(KEY_SPACE) or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)):
+	if drill.active:
+		drill.tick(self,dt)
+	else:
+		dispatch()
+		field.tick(self,dt)
+	var trigger = auto_fire or Input.is_key_pressed(KEY_SPACE) or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	var preview_rack = drill.active and drill.part.slot==1
+	if reload <= 0 and trigger and not preview_rack:
 		fire()
 	if missile_timer <= 0 and gear.equipped[1] and nearest(pilot):
-		shoot(pilot,Vector2.UP*620,stats[1],false,true)
-		if gear.legendary(1):
-			shoot(pilot+Vector2(30,0),Vector2.UP*620,stats[1],false,true)
-		missile_timer = .86
-	for e in enemies.duplicate():
-		move_enemy(e,dt)
-	update_beams(dt)
+		arsenal.missiles(self,gear.equipped[1].model)
+	if not drill.active:
+		for e in enemies.duplicate():
+			move_enemy(e,dt)
+		update_beams(dt)
 	update_shots(dt)
 	for d in drops.duplicate():
 		d.pos.y += dt*115
@@ -660,6 +671,8 @@ func step(dt):
 		elif d.pos.y > 930:
 			drops.erase(d)
 	update_effects(dt)
+	if drill.active:
+		return
 	if hull <= 0:
 		finish(false)
 	elif secret:
@@ -673,7 +686,10 @@ func step(dt):
 
 func battlefield():
 	draw_world(sector,elapsed,Vector2(720,450) if options.values.reduced_motion else pilot)
-	draw_surface(field)
+	if drill.active:
+		drill.draw(self)
+	else:
+		draw_surface(field)
 	for d in drops:
 		var c
 		if d.has("item"):
@@ -707,8 +723,16 @@ func battlefield():
 		poly([-1,0,1,-.7,.7,.6,-.6,.5],Color("734f41",minf(1,part.life*4)))
 		line(-1,0,1,-.7,Color(ORANGE,minf(1,part.life*4)),.5)
 	draw_set_transform(Vector2.ZERO)
+	arsenal.draw(self)
 	for b in shots:
 		var c = RED if b.bad else ORANGE if b.guided else GREEN if b.crit else AQUA
+		if b.fx=="arc":
+			c = arsenal.BOLT
+			ring(b.pos.x,b.pos.y,10,c,2)
+		elif b.fx=="drone":
+			c = arsenal.DRONE
+		elif b.fx=="bomb":
+			draw_circle(b.pos,8,ORANGE)
 		halo(b.pos,22,c)
 		if b.bad:
 			draw_circle(b.pos,8,Color("6a112b"))

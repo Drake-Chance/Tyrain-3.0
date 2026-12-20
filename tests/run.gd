@@ -50,7 +50,7 @@ func test_all():
 	check(gear.upgrade(mounted) and mounted.level==2 and gear.scrap==18,"Purchase level")
 	gear.add_xp(part,999999)
 	check(part.level==10 and part.xp==0 and not gear.upgrade(part),"XP cap")
-	while gear.cargo.has(null):
+	while gear.free_slot()>=0:
 		gear.collect(gear.roll())
 	check(not gear.collect(gear.roll(1,2)) and gear.scrap==54,"Overflow salvage")
 	var reward = gear.roll(5,3)
@@ -235,6 +235,7 @@ func test_all():
 	press(KEY_ESCAPE)
 	check(game.front.visible and game.front.page==game.Frontend.Page.TITLE,"Return to title")
 	test_surfaces(path)
+	test_foundry(path)
 	DirAccess.remove_absolute(game.options.path)
 	DirAccess.remove_absolute(path)
 	print(checks-failures," of ",checks," checks passed")
@@ -307,3 +308,122 @@ func test_surfaces(path):
 	game.elapsed = game.Field.RAID_TIME
 	game.step(1.0/60)
 	check(not game.victory and game.outcome=="Objective missed","No win if objective missed")
+
+func test_foundry(path):
+	var inv = Gear.new()
+	inv.initial()
+	var original = inv.cargo[0]
+	var old = {"version":1,"gear":inv.equipped,"cargo":inv.cargo,"scrap":1512,"record":230,
+		"records":{"1":{"wins":4,"score":2000}},"maps":[true,false,true]}
+	var file = FileAccess.open(path,FileAccess.WRITE)
+	file.store_string(JSON.stringify(old))
+	file.close()
+	check(inv.restore(path) and inv.cargo[0]==original and inv.reserve.count(null)==32,"Legacy save gains empty reserve")
+	check(inv.maps==[true,false,true] and inv.records["1"].wins==4 and inv.scrap==1512,"Discovery and wins survive migration")
+	check(inv.move_item(0,40) and inv.at(40)==original and not inv.move_item(40,34),"Reserve uses mount safety")
+	check(inv.move_item(40,32) and inv.at(32)==original,"Equip from reserve")
+	inv.at(40).locked = true
+	check(not inv.salvage(40),"Pinned reserve cannot be salvaged")
+	for i in 9:
+		var cost = inv.scrap
+		var address = inv.craft(i,1)
+		var item = inv.at(address)
+		check(address>=0 and item.slot==Gear.RECIPES[i][0] and item.model==Gear.RECIPES[i][1] and inv.scrap==cost-Gear.COST[1],"Blueprint %d"%i)
+	var cost = inv.scrap
+	check(inv.craft(-1,1)==-1 and inv.craft(4,3)==-1 and inv.scrap==cost,"Reject invalid or unaffordable build")
+	check(inv.save_game(path),"Save crafted equipment")
+	var clone = Gear.new()
+	check(clone.restore(path) and clone.cargo==inv.cargo and clone.reserve==inv.reserve and clone.protected_item(clone.at(40)),"All gun types and pins round trip")
+	game.gear = clone
+	var common = clone.roll(3,0)
+	common.locked = true
+	clone.reserve[1] = common
+	clone.reserve[2] = clone.roll(3,0)
+	clone.reserve[3] = clone.roll(0,1)
+	game.change_view()
+	press(KEY_C)
+	check(game.bay==1 and game.slot_at(game.slot_rect(40).get_center())==40,"Reserve tab input")
+	mouse(game.BULK.get_center(),true)
+	check(game.bulk and clone.scrap==cost,"Bulk salvage previews first")
+	mouse(game.BULK.get_center(),true)
+	check(clone.scrap==cost+12 and clone.at(41)==common and clone.at(43)!=null,"Bulk excludes pinned and rare parts")
+	mouse(game.SORT_BAY.get_center(),true)
+	check(clone.locate(common)==41 and clone.at(43)==null,"Pins first and no empty gaps")
+	press(KEY_L)
+	check(not clone.protected_item(clone.at(game.selected)),"Unpin from keyboard")
+	press(KEY_T)
+	check(game.bay==0 and clone.at(game.selected)!=null,"Transfer selects the destination")
+	press(KEY_G)
+	mouse(game.workshop.entry(4).get_center(),true)
+	mouse(game.workshop.tier(2).get_center(),true)
+	press(KEY_ENTER)
+	check(game.workshop.armed and clone.scrap==cost+12,"Foundry confirms price")
+	press(KEY_ESCAPE)
+	check(game.workshop.visible and not game.workshop.armed,"Cancel payment")
+	press(KEY_ENTER)
+	press(KEY_ENTER)
+	check(not game.workshop.visible and clone.scrap==cost+12-Gear.COST[2] and clone.at(game.selected).model==4,"Build selects new railgun")
+	press(KEY_E)
+	check(clone.equipped[0].model==4,"Equip new Sunrail")
+	for mode in [3,4,5]:
+		clone.equipped[0] = clone.roll(0,1,mode)
+		game.launch()
+		game.stats[2] = 0
+		game.stats[0] = 10
+		var a = game.spawn_enemy("heavy",720,630)
+		var b = game.spawn_enemy("heavy",720,466)
+		var c = game.spawn_enemy("heavy",850,455)
+		game.fire()
+		check(game.reload>0,"Set cooldown on model %d"%mode)
+		if mode==3:
+			for tick in 7:
+				game.update_shots(1.0/60)
+			check(a.hp<a.max and b.hp<b.max and c.hp<c.max and game.arsenal.traces.size()==2,"Arc jumps exactly twice")
+		elif mode==4:
+			check(a.hp<a.max and b.hp<b.max and c.hp==c.max,"Rail penetrates a column only")
+		else:
+			check(game.shots.size()==3 and game.shots[1].pos.x!=game.shots[2].pos.x,"Twin escort drones")
+		game.finish(false)
+	for mode in 3:
+		game.launch()
+		clone.equipped[1] = clone.roll(1,1,mode)
+		game.stats[2] = 0
+		game.stats[1] = 20
+		game.spawn_enemy("heavy",720,734)
+		var neighbor = game.spawn_enemy("heavy",825,712)
+		game.arsenal.missiles(game,mode)
+		check(game.shots.size()==(2 if mode==1 else 1) and game.missile_timer>0,"Payload pattern %d"%mode)
+		for tick in 4:
+			game.update_shots(1.0/60)
+		check((neighbor.hp<neighbor.max)==(mode==2),"Only Hornet deals splash damage")
+		game.finish(false)
+	game.change_view()
+	var snapshot = FileAccess.get_file_as_bytes(path)
+	var prior = game.gear
+	var inventory = prior.equipped.duplicate(true)
+	press(KEY_G)
+	for entry in Gear.RECIPES.size():
+		game.workshop.select(entry)
+		press(KEY_R)
+		check(game.drill.active and not is_same(game.gear,prior) and game.flying,"Enter isolated range")
+		var stray_shots = false
+		for tick in 240:
+			game.step(1.0/60)
+			if game.drill.part.slot==1 and game.shots.any(func(b): return not b.guided):
+				stray_shots = true
+		if game.drill.part.slot==1:
+			check(not stray_shots,"Missile trial excludes backup gun damage")
+		check(game.drill.damage>0 and game.gear.scrap==0,"Trial %d hits targets without rewards"%entry)
+		game.persist()
+		if entry==4:
+			game.pause_on_blur()
+		else:
+			press(KEY_ESCAPE)
+		check(game.dock and game.workshop.visible and is_same(game.gear,prior) and game.gear.equipped==inventory,"Return to unchanged profile")
+	check(snapshot==FileAccess.get_file_as_bytes(path),"No range changes saved")
+	press(KEY_ESCAPE)
+	press(KEY_ENTER)
+	press(KEY_I)
+	press(KEY_G)
+	press(KEY_R)
+	check(game.flying and not game.drill.active and game.workshop.visible,"Cannot overwrite flight with a trial")

@@ -121,6 +121,7 @@ func hit(game,shot):
 			game.shots.erase(shot)
 			game.burst(shot.pos,AMBER,5)
 			strike(game,target,shot.damage)
+			game.arsenal.impact(game,shot,target)
 			return
 
 func strike(game,target,damage):

@@ -21,6 +21,14 @@ func run():
 		await capture("user://"+view+".png")
 	game.front.hide()
 	await capture("user://hangar.png")
+	game.toggle_foundry()
+	await capture("user://foundry.png")
+	game.drill.begin(game,3,2)
+	for tick in 19:
+		game.step(1.0/60)
+	await capture("user://drill.png")
+	game.drill.stop(game)
+	game.workshop.hide()
 	for i in 3:
 		game.sector = i
 		game.launch()
@@ -49,6 +57,15 @@ func run():
 		game._process(1.0/60)
 		game.step(1.0/60)
 	await capture("user://covert.png")
+	for mode in [3,4,5]:
+		game.gear.equipped[0] = game.gear.roll(0,2,mode)
+		game.launch()
+		for i in 5:
+			game.spawn_enemy("heavy",720+130*(i-2),455)
+		game.fire()
+		for tick in 20 if mode==3 else 3:
+			game.step(1.0/60)
+		await capture("user://gun%d.png"%mode)
 	DirAccess.remove_absolute(game.save_path)
 	game.music.stop()
 	await create_timer(.35).timeout

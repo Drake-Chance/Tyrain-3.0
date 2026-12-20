@@ -1,7 +1,16 @@
 extends "res://flight.gd"
 
 const Frontend = preload("res://ui/frontend.gd")
-const SETTINGS = Rect2(552,23,152,43)
+const SETTINGS = Rect2(591,23,119,43)
+const FOUNDRY = Rect2(430,23,149,43)
+const BAYS = [Rect2(850,113,128,43),Rect2(985,113,150,43)]
+const SORT_BAY = Rect2(1142,113,75,43)
+const BULK = Rect2(1224,113,165,43)
+const MARK = Rect2(1195,474,64,33)
+const STORE = Rect2(1195,512,64,33)
+var workshop = preload("res://ui/workshop.gd").new()
+var bay = 0
+var bulk = false
 const MENU = Rect2(722,23,173,43)
 const SECRET_MENU = Rect2(373,650,298,58)
 const SECRET_SHIP = Rect2(695,650,362,58)
@@ -17,7 +26,8 @@ var confirm = false
 func _ready():
 	get_window().focus_exited.connect(check_focus, CONNECT_DEFERRED)
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	options.load_settings(save_path.get_basename()+".cfg")
+	var default_profile = save_path==SAVE
+	options.load_settings(PREVIOUS.get_basename()+".cfg" if default_profile else save_path.get_basename()+".cfg")
 	options.apply_display()
 	init_art()
 	sound_bank()
@@ -27,13 +37,14 @@ func _ready():
 			if DirAccess.rename_absolute(save_path, backup) != OK:
 				save_path += ".recovery"
 			message("Save unreadable   /   Original preserved")
-		gear.initial()
+		if not default_profile or not gear.restore(PREVIOUS):
+			gear.initial()
 		persist()
 	refresh()
-	selected = gear.cargo.find_custom(func(i): return i != null)
-	if selected < 0:
-		selected = 32
+	choose_bay(0)
 	add_child(front)
+	add_child(workshop)
+	workshop.hide()
 
 func _process(dt):
 	clock += dt
@@ -45,6 +56,8 @@ func _physics_process(dt):
 		step(dt)
 
 func slot_rect(i):
+	if i>=Gear.RESERVE:
+		i -= Gear.RESERVE
 	if i<32:
 		return Rect2(GRID.x+(i%8)*CELL,GRID.y+floori(i/8.0)*CELL,62,62)
 	var k = i-32
@@ -53,10 +66,12 @@ func slot_rect(i):
 func slot_at(p):
 	for i in 40:
 		if slot_rect(i).has_point(p):
-			return i
+			return i+bay*Gear.RESERVE if i<32 else i
 	return -1
 
 func update_gear():
+	bulk = false
+	held = -1
 	refresh()
 	confirm = false
 	sfx("equip")
@@ -65,6 +80,8 @@ func update_gear():
 func swap(a,b):
 	if gear.move_item(a,b):
 		selected = b
+		if not gear.mounted(b):
+			bay = int(b>=Gear.RESERVE)
 		update_gear()
 	else:
 		message("Incompatible equipment slot")
@@ -72,11 +89,79 @@ func swap(a,b):
 func toggle_item(i):
 	if i<0 or not gear.at(i):
 		return
-	var dest = 32+gear.at(i).slot if i<32 else gear.cargo.find(null)
+	var dest = gear.free_slot(bay==1) if gear.mounted(i) else 32+gear.at(i).slot
 	if dest < 0:
 		message("Cargo full   /   Swap or salvage a part")
 	else:
 		swap(i,dest)
+
+func choose_bay(page):
+	bay = page
+	held = -1
+	bulk = false
+	confirm = false
+	var parts = gear.cargo if page==0 else gear.reserve
+	var index = parts.find_custom(func(part): return part!=null)
+	selected = bay*Gear.RESERVE+index if index>=0 else 32
+
+func mark_item():
+	var item = gear.at(selected)
+	if item:
+		item.locked = not gear.protected_item(item)
+		update_gear()
+
+func sort_parts():
+	var item = gear.at(selected)
+	gear.sort_bay(bay)
+	var address = gear.locate(item)
+	if address>=0:
+		selected = address
+	update_gear()
+
+func recycle_common():
+	var preview = gear.recycle(bay)
+	if preview[0]<=0:
+		bulk = false
+		message("No unprotected common parts here")
+	elif bulk:
+		gear.recycle(bay,true)
+		choose_bay(bay)
+		update_gear()
+		message("%d parts salvaged   /   +%d scrap"%preview)
+	else:
+		confirm = false
+		bulk = true
+		message("Salvage %d common parts for %d scrap?"%preview)
+
+func transfer(index):
+	if gear.mounted(index) or not gear.at(index):
+		return
+	var next = gear.cargo.find(null) if bay==1 else gear.reserve.find(null)
+	if next<0:
+		message("Destination full")
+		return
+	swap(index,(1-bay)*Gear.RESERVE+next)
+
+func toggle_foundry():
+	held = -1
+	confirm = false
+	bulk = false
+	toast_time = 0
+	workshop.open()
+	sfx("equip")
+
+func bay_tabs():
+	for i in 2:
+		var qty = 32-(gear.cargo if i==0 else gear.reserve).count(null)
+		var r = BAYS[i]
+		var title = "Cargo" if i==0 else "Reserve"
+		button(r,"%s   %d/32"%[title,qty])
+		if i==bay:
+			box(r.position.x,r.end.y-3,r.size.x,3,AQUA)
+	button(SORT_BAY,"Sort")
+	button(BULK,"Confirm?" if bulk else "Salvage common",bulk)
+	if not gear.pending_rewards.is_empty():
+		right(595,143,"%d legendary waiting"%gear.pending_rewards.size(),14,ORANGE,true)
 
 func check_focus():
 	# A mouse grab can send a focus-out/focus-in pair in the same frame on X11.
@@ -85,10 +170,13 @@ func check_focus():
 
 func pause_on_blur():
 	held = -1
-	if flying and not dock:
+	if drill.active:
+		drill.stop(self)
+	elif flying and not dock:
 		change_view()
 
 func change_view():
+	bulk = false
 	held = -1
 	confirm = false
 	toast_time = 0
@@ -99,9 +187,7 @@ func change_view():
 		persist()
 	elif not dock:
 		dock = true
-		selected = gear.cargo.find_custom(func(i): return i != null)
-		if selected < 0:
-			selected = 32
+		choose_bay(0)
 	else:
 		launch()
 
@@ -122,6 +208,17 @@ func _input(event):
 			var setting = shortcuts[event.keycode]
 			set_option(setting,not options.values[setting])
 			return
+	if drill.active:
+		if event is InputEventKey and event.pressed and event.keycode in [KEY_ESCAPE,KEY_I,KEY_G,KEY_R,KEY_ENTER]:
+			drill.stop(self)
+		elif event is InputEventMouseButton and event.pressed and drill.RETURN.has_point(event.position):
+			drill.stop(self)
+		elif event is InputEventMouseMotion and event.relative!=Vector2.ZERO:
+			point_ship(event.position)
+		return
+	if workshop.visible:
+		workshop.handle(event)
+		return
 	if front.visible:
 		front.menu_input(event)
 		return
@@ -131,8 +228,23 @@ func _input(event):
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
+			KEY_C:
+				if dock:
+					choose_bay(1-bay)
+			KEY_L:
+				if dock:
+					mark_item()
+			KEY_G:
+				if dock:
+					toggle_foundry()
+			KEY_T:
+				if dock:
+					transfer(selected)
 			KEY_I, KEY_ESCAPE:
-				if confirm:
+				if bulk:
+					bulk = false
+					toast_time = 0
+				elif confirm:
 					confirm = false
 				elif flying or not dock:
 					change_view()
@@ -169,6 +281,10 @@ func _input(event):
 			elif (SECRET_SHIP if gear.maps[sector] else RETURN_SHIP).has_point(p):
 				change_view()
 		return
+	if event.pressed and not BULK.has_point(p):
+		if bulk:
+			toast_time = 0
+		bulk = false
 	if not flying and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
 		for j in Routes.NAMES.size():
 			if route_rect(j).has_point(p):
@@ -192,14 +308,29 @@ func _input(event):
 		confirm = false
 		if gear.at(i):
 			selected = i
-			if event.double_click:
+			if event.shift_pressed:
+				transfer(i)
+			elif event.double_click:
 				toggle_item(i)
 			else:
 				held = i
 				click_pos = p
 		return
 	var part = gear.at(selected)
-	if Rect2(1110,815,280,58).has_point(p):
+	if BAYS[0].has_point(p) or BAYS[1].has_point(p):
+		choose_bay(int(BAYS[1].has_point(p)))
+		sfx("equip")
+	elif SORT_BAY.has_point(p):
+		sort_parts()
+	elif BULK.has_point(p):
+		recycle_common()
+	elif MARK.has_point(p):
+		mark_item()
+	elif STORE.has_point(p):
+		transfer(selected)
+	elif FOUNDRY.has_point(p):
+		toggle_foundry()
+	elif Rect2(1110,815,280,58).has_point(p):
 		change_view()
 	elif Rect2(1255,25,135,40).has_point(p):
 		set_option("sound",muted)
@@ -216,11 +347,13 @@ func _input(event):
 			message("Level %d   /   %s" % [part.level,gear.title(part)])
 		else:
 			message("Maximum level" if part.level==gear.MAX_LEVEL else "Earn scrap from kills or salvage")
-	elif part and selected<32 and Rect2(1204,706,167,48).has_point(p):
-		if confirm:
+	elif part and not gear.mounted(selected) and Rect2(1204,706,167,48).has_point(p):
+		if gear.protected_item(part):
+			message("Unpin this part before salvaging")
+		elif confirm:
 			gear.salvage(selected)
 			update_gear()
-			if gear.cargo[selected]:
+			if gear.at(selected):
 				message("Legendary delivered to cargo")
 			else:
 				selected = 32+part.slot
@@ -237,8 +370,9 @@ func draw_brand():
 	label(104,58,"TYRAIN",34,ICE,true)
 	label(238,57,"3.0",22,ORANGE,true)
 	line(296,25,296,65,LINE)
-	label(324,52,"SHIP OUTFITTING",17,ICE,true)
-	box(323,86,156,3,ORANGE)
+	label(321,52,"REFIT",17,ICE,true)
+	box(320,86,67,3,ORANGE)
+	button(FOUNDRY,"Foundry   [G]")
 	button(SETTINGS,"Settings")
 	button(MENU,"End flight" if flying else "Main menu  [Esc]")
 	draw_set_transform(Vector2(990,44))
@@ -278,7 +412,7 @@ func draw_mount(i,hover):
 
 func draw_cargo(i,hover):
 	var r = slot_rect(i)
-	var part = gear.cargo[i]
+	var part = gear.at(i)
 	var c = Color(gear.COLORS[part.tier]) if part else LINE
 	var bg = Color("0b1625ee")
 	if part:
@@ -289,6 +423,9 @@ func draw_cargo(i,hover):
 		halo(p,31,Color(c,.16))
 		icon(part,p,43,c)
 		box(p.x-15,p.y+28,30,2,c)
+		if gear.protected_item(part):
+			box(p.x-30,p.y-30,15,16,INK)
+			middle(p.x-23,p.y-17,"P",13,ORANGE,true)
 		if part.level>1:
 			box(p.x+9,p.y-30,21,17,INK)
 			middle(p.x+19,p.y-17,part.level,12,c,true)
@@ -310,18 +447,22 @@ func draw_details():
 	label(955,510,gear.title(item),26,c,true)
 	var category = gear.SLOTS[item.slot]
 	if item.slot==0:
-		category = ["Single shot","Twin shot","Spread shot"][item.model]
+		category = gear.PATTERNS[item.model]
+	elif item.slot==1:
+		category = gear.PAYLOADS[item.model]
 	label(956,537,gear.RARITY[item.tier]+"   /   "+category,16,DIM)
+	button(MARK,"Pin" if not gear.protected_item(item) else "Unpin",gear.protected_item(item))
+	button(STORE,"Move",false,gear.mounted(selected))
 	right(1366,504,"LEVEL %d"%item.level,15,ICE,true)
 	right(1366,529,("%d / %d XP" % [item.xp,gear.need(item)]) if item.level<10 else "MAX",13,DIM)
-	meter(1248,539,118,1.0 if item.level==10 else float(item.xp)/gear.need(item),c,4)
+	meter(1270,539,96,1.0 if item.level==10 else float(item.xp)/gear.need(item),c,4)
 	line(870,557,1368,557,LINE)
 	var mounted = gear.equipped[item.slot]
 	var values = gear.bonuses(item)
 	var old = gear.bonuses(mounted)
 	var row = 0
 	label(872,581,"PART STATS",13,DIM,true)
-	label(1121,581,"EQUIPPED" if selected>=32 else "CHANGE IF EQUIPPED",13,DIM,true)
+	label(1121,581,"EQUIPPED" if gear.mounted(selected) else "CHANGE IF EQUIPPED",13,DIM,true)
 	for i in [item.slot]+range(8):
 		if values[i]==0:
 			continue
@@ -330,7 +471,7 @@ func draw_details():
 		row += 1
 	if item.tier==3:
 		label(872,679,gear.PERKS[item.slot],15,ORANGE,true)
-	if selected>=32:
+	if gear.mounted(selected):
 		label(1121,607,"Gains XP on kills",16,GREEN)
 		label(1121,631,"3–8 XP  /  30–60 for elites",15,DIM)
 	else:
@@ -344,10 +485,11 @@ func draw_details():
 				row += 1
 		if row==0:
 			label(1121,607,"Same stats",16,DIM)
-	button(Rect2(870,706,155,48),"Unequip" if selected>=32 else "Equip  [E]",true)
+	button(Rect2(870,706,155,48),"Unequip" if gear.mounted(selected) else "Equip  [E]",true)
 	var cost = gear.upgrade_cost(item)
 	button(Rect2(1036,706,157,48),"Max level" if item.level==10 else "Level up · %d"%cost,false,gear.scrap<cost or item.level==10)
-	button(Rect2(1204,706,167,48),"Confirm?" if confirm else "Salvage +%d"%gear.price(item),confirm,selected>=32)
+	var locked = gear.protected_item(item)
+	button(Rect2(1204,706,167,48),"Pinned" if locked else "Confirm?" if confirm else "Salvage +%d"%gear.price(item),confirm,gear.mounted(selected) or locked)
 
 func hangar():
 	if sector==0:
@@ -359,10 +501,7 @@ func hangar():
 	label(46,146,"Kestrel",30,ICE,true)
 	label(164,145,"/   MK I",19,DIM,true)
 	right(808,143,"EQUIPMENT   %d / 8"%(8-gear.equipped.count(null)),14,DIM,true)
-	label(850,146,"Cargo bay",28,ICE,true)
-	if not gear.pending_rewards.is_empty():
-		label(1019,144,"%d legendary waiting"%gear.pending_rewards.size(),15,ORANGE,true)
-	right(1388,143,"%d / 32   SLOTS"%(32-gear.cargo.count(null)),15,DIM,true)
+	bay_tabs()
 	var center = Vector2(427,365)
 	halo(center,237,Color("1f7cbe38"))
 	for radius in [135,173]:
@@ -386,7 +525,7 @@ func hangar():
 		draw_mount(i,hover)
 	frame(Rect2(46,589,762,189),Color("0b1626eb"))
 	label(68,623,"SHIP STATS",15,DIM,true)
-	right(785,623,["Single shot","Twin shot","Spread shot"][gear.equipped[0].model] if gear.equipped[0] else "Backup gun",15,AQUA,true)
+	right(785,623,gear.PATTERNS[gear.equipped[0].model] if gear.equipped[0] else "Backup gun",15,AQUA,true)
 	line(68,638,786,638,LINE)
 	for i in 8:
 		var x = 69+(i%4)*184
@@ -394,7 +533,7 @@ func hangar():
 		label(x,y,gear.STATS[i],15,DIM)
 		label(x,y+26,str(stats[i])+gear.UNITS[i],22,ICE,true)
 	for i in 32:
-		draw_cargo(i,hover)
+		draw_cargo(i+bay*Gear.RESERVE,hover)
 	draw_details()
 	box(0,799,1440,101,Color("060e19fc"))
 	line(0,799,1440,799,LINE)
@@ -431,6 +570,9 @@ func route_rect(i):
 	return Rect2(235+i*283,815,265,64)
 
 func hud():
+	if drill.active:
+		drill.hud(self)
+		return
 	for b in banners:
 		var x = clampf(b.pos.x,115,1325)
 		middle(x,b.pos.y+1,b.caption,17,INK,true)
@@ -512,13 +654,13 @@ func results():
 	if gear.pending_rewards.is_empty():
 		middle(720,626,"Equipment, XP and scrap retained",16,GREEN)
 	else:
-		middle(720,626,"Free a cargo slot to receive your legendary gear",16,ORANGE)
+		middle(720,626,"Free a slot to receive your legendary gear",16,ORANGE)
 	if gear.maps[sector]:
 		button(SECRET_MENU,"Secret missions   [Tab]")
 	button(SECRET_SHIP if gear.maps[sector] else RETURN_SHIP,"Return to ship   [Enter]",true)
 
 func _draw():
-	if front.visible and front.page!=Frontend.Page.ABORT:
+	if workshop.visible or (front.visible and front.page!=Frontend.Page.ABORT):
 		return
 	if dock:
 		hangar()
