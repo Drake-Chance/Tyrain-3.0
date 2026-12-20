@@ -633,7 +633,7 @@ func salvage_selected():
 		if gear.builds.holds(part):
 			message("Clear this part from saved ships first    [K]")
 		elif part.has("chip"):
-			message("Equip this part and remove its chip first    [K]")
+			message("Recover the chip in Manage storage    [R]")
 		elif gear.protected_item(part):
 			message("Unpin this part before salvaging")
 		elif confirm:
@@ -1181,7 +1181,7 @@ func results():
 		if gear.pending_rewards.is_empty():
 			middle(720,626,"Equipment, XP and scrap retained",16,GREEN)
 		else:
-			middle(720,626,"Free a slot to receive your legendary gear",16,ORANGE)
+			middle(720,626,"Free a slot to receive your queued gear",16,ORANGE)
 	if recorder.session:
 		button(flight_log.report_button(),"Flight log    [Y]" if controls.pad else "Flight log    [D]")
 	if gear.maps[sector]:

@@ -303,7 +303,7 @@ func deliver_rewards():
 func collect(item):
 	var index = free_slot()
 	if index<0:
-		if item.tier==3:
+		if item.tier==3 or item.has("chip"):
 			pending_rewards.append(item)
 			return true
 		scrap += price(item)

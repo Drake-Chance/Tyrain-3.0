@@ -223,7 +223,7 @@ func button_press(index,down):
 	elif game.storage.visible:
 		send({JOY_BUTTON_A:KEY_ENTER,JOY_BUTTON_B:KEY_ESCAPE,JOY_BUTTON_X:KEY_E,
 			JOY_BUTTON_Y:KEY_G,JOY_BUTTON_START:KEY_DELETE,JOY_BUTTON_LEFT_SHOULDER:KEY_TAB,
-			JOY_BUTTON_RIGHT_SHOULDER:KEY_C,LT:KEY_X}.get(index,0))
+			JOY_BUTTON_RIGHT_SHOULDER:KEY_C,JOY_BUTTON_RIGHT_STICK:KEY_U,LT:KEY_X}.get(index,0))
 	elif game.workshop.visible and index==JOY_BUTTON_RIGHT_SHOULDER:
 		game.workshop.hide()
 		game.tuning.open()

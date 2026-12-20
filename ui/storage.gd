@@ -2,6 +2,7 @@ extends "res://ui/canvas.gd"
 
 const Gear = preload("res://gear.gd")
 const MOUNT = Rect2(74,153,296,50)
+const RECOVER = Rect2(1113,280,219,46)
 const RARITY = Rect2(383,153,296,50)
 const GROUP = Rect2(756,651,265,55)
 const MARK = Rect2(1035,651,331,55)
@@ -177,11 +178,27 @@ func clear_marks():
 	status = ""
 	game.sfx("tick")
 
+func recover():
+	if display.is_empty() or confirm:
+		return
+	var index = display[focus]
+	var gear = game.gear
+	var part = gear.at(index)
+	if not part or not part.has("chip") or gear.builds.holds(part) or gear.protected_item(part):
+		return
+	var chip = part.chip
+	if gear.builds.install(gear,index,-1):
+		game.update_gear()
+		status = gear.builds.NAMES[chip]+" returned to stock."
+		game.sfx("equip")
+
 func handle(event):
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
 			KEY_ESCAPE,KEY_R:
 				leave()
+			KEY_U:
+				recover()
 			KEY_E:
 				leave(true)
 			KEY_DELETE:
@@ -222,6 +239,8 @@ func handle(event):
 			return
 		if BACK.has_point(p):
 			leave()
+		elif RECOVER.has_point(p):
+			recover()
 		elif OPEN.has_point(p):
 			leave(true)
 		elif MARK.has_point(p):
@@ -299,6 +318,10 @@ func show_item(gear,index):
 	label(956,266,gear.title(item),30,tint,true)
 	label(957,301,"Relic" if item.has("relic") else gear.RARITY[item.tier],18,ICE)
 	label(957,337,why+"   /   Protected" if why!="" else "Salvage for %d scrap"%gear.price(item),17,AQUA if why!="" else ORANGE,true)
+	if item.has("chip"):
+		gear.builds.icon(self,item.chip,Vector2(904,341),52)
+		if why=="Chip fitted":
+			button(RECOVER,"Recover chip  [RS]" if game.controls.pad else "Recover chip   [U]",false,confirm)
 	line(787,381,1334,381,STEEL)
 	var values = gear.bonuses(item)
 	var row = 0

@@ -19,6 +19,7 @@ var hive = Hive.new()
 const Commanders = preload("res://world/commanders.gd")
 var command = Commanders.new()
 var signatures = Gear.Signature.new()
+var specialists = preload("res://world/specialists.gd").new()
 var traits = Gear.Affix.new()
 const Reactions = preload("res://world/reactions.gd")
 var reactions = Reactions.new()
@@ -327,6 +328,7 @@ func launch():
 	story.begin(self,pending_story and not secret and not drill.active and sector<=Story.unlocked(gear))
 	pending_story = false
 	command.begin(self)
+	specialists.reset()
 	field.convoy.deploy(self)
 	signatures.reset()
 	traits.reset()
@@ -551,6 +553,7 @@ func dispatch():
 				fleet.encounter(self)
 			rivals.encounter(self)
 			command.intercept(self)
+			specialists.dispatch(self)
 		beat += 1
 
 func spawn_enemy(kind="dart", x=720, offset=0, side=1):
@@ -674,7 +677,7 @@ func take_drop(drop):
 	if not kept:
 		message("Storage full    +%d scrap" % gear.price(item))
 	elif gear.pending_rewards.size()>waiting:
-		message("Legendary waiting  /  Free a slot")
+		message("Gear waiting    /    Free a slot")
 	else:
 		var label = "Reserve    " if gear.locate(item)>=Gear.RESERVE else "+  "
 		var name = Gear.Affix.NAMES[item.affix]+"   /   " if item.has("affix") else gear.RARITY[item.tier]+" "
@@ -722,6 +725,8 @@ func destroy(e):
 		frontier.count(self)
 	if e.kind in ["officer","auxiliary"]:
 		command.down(self,e)
+	if e.kind=="specialist":
+		specialists.down(self,e)
 	if e.kind=="hive":
 		hive.defeated(self,e)
 	fleet.defeated(self,e)
@@ -742,7 +747,7 @@ func destroy(e):
 		shield = minf(shield+5,stats[4])
 	if gear.legendary(5) and hive.corrosion<=0:
 		hull = minf(hull+2,stats[5])
-	base_xp += 22 if e.kind=="rival" else 60 if e.boss else 30 if e.elite else 12 if e.kind=="pod" else 8 if e.kind in ["heavy","rail","guard","bomber"] else 3
+	base_xp += 22 if e.kind=="rival" else 60 if e.boss else 30 if e.elite else 15 if e.kind=="specialist" else 12 if e.kind=="pod" else 8 if e.kind in ["heavy","rail","guard","bomber"] else 3
 	var xp = roundi(base_xp*Challenge.XP[difficulty])-earned_xp
 	earned_xp += xp
 	var leveled = gear.reward(xp)
@@ -756,7 +761,7 @@ func destroy(e):
 		refresh()
 	elif not e.elite:
 		sfx("blast")
-	if e.elite or e.kind=="officer" or kills == 1 or randf()<.052:
+	if e.kind!="specialist" and (e.elite or e.kind=="officer" or kills == 1 or randf()<.052):
 		var chance = [0.025,0.06,0.13,0.21][difficulty]
 		var item = gear.graft(randi_range(0,9)) if e.elite and randf()<chance else gear.roll(-1,3 if e.boss else 2 if e.elite or e.kind=="officer" else -1)
 		drops.append({"pos":e.pos,"item":Gear.Affix.mark(item)})
@@ -869,6 +874,9 @@ func pursuit(e,aim,speed):
 			shoot(e.pos,Vector2.DOWN.rotated(aim+.42*e.side)*234,12,true,false,"seeker")
 
 func move_enemy(e,dt):
+	if e.kind=="specialist":
+		specialists.move(self,e,dt)
+		return
 	if e.has("deck") or e.has("vault") or e.kind in ["officer","auxiliary"]:
 		return
 	e.age += dt
@@ -980,6 +988,8 @@ func strike(e,amount,channel=Logbook.GUN,socket=-2):
 		amount = reactions.react(self,e,amount,channel,socket)
 	if drill.active:
 		drill.hit(self,e,amount)
+	elif e.kind=="specialist":
+		specialists.disrupt(self,e,amount,channel)
 	recorder.hit(e,amount,channel)
 	e.hp -= amount
 	e.flash = .065
@@ -1255,7 +1265,9 @@ func battlefield():
 	for e in enemies:
 		if e.has("deck") or e.has("vault") or e.kind in ["officer","auxiliary"]:
 			continue
-		if e.kind=="hive":
+		if e.kind=="specialist":
+			specialists.paint(self,e)
+		elif e.kind=="hive":
 			hive.paint(self,e)
 		elif e.kind=="rival":
 			rivals.draw(self,e)

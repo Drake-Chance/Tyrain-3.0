@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 29
+# Tyrain 3.0 · Windows Playtest 30
 
 [Download the latest Windows x64 build](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip) · [Previous builds](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
@@ -15,6 +15,25 @@ Start in the Kestrel and unlock three more ships in a single-player scrolling sh
 | 1 · The Rift | Orbital stations, a jungle river delta and crossing squadrons | Warden fires sweeping fans |
 | 2 · Ember Fault | Volcanic canyons, a geothermal foundry and diving wings | Furnace splits its fire around you |
 | 3 · Neon Reach | Neon rooftops, flooded streets and rail batteries | Archon launches rotating rings |
+
+## Six enemy specialists
+
+Specialists make two attack runs before retreating. Watch for a gold countdown around their ship. Fill the gold bar to interrupt the attack and stun the specialist. Any weapon can interrupt. The weapon shown above the target fills the bar three times faster.
+
+Open **Flight manual → Specialists** for the six silhouettes, evasive maneuvers and rewards. The flight log records kills and interrupts. Standard sector and story flights have two specialists on Pilot, four on Veteran and six on Ace. Overrun sends all six. Cadet skips specialists.
+
+| Specialist | Threat | Best counter | Epic drop on interrupt and kill |
+| --- | --- | --- | --- |
+| Kite | Four seeking rockets | Main gun | Salvo missiles with Ember |
+| Siphon | Steals shield energy in a circle | Missiles | Reprieve shield with Bastion |
+| Prism | Three angled beams | Wings or rear gun | Cull sidekick with Storm |
+| Razorbill | Dives down a marked lane | Missiles | Lunge main gun with Ember |
+| Locust | Two offset rings of spines | Main gun | Wildfire reactor with Vortex |
+| Pulsar | Rotating barrage | Wings or rear gun | Slipstream rear gun with Storm |
+
+Interrupt and then destroy a specialist to make it drop the listed epic. Fly over the part to collect it. The part starts at level four with a fitted chip. Overrun adds one level per rank.
+
+Socketed drops now wait for a free slot if both bays are full. In **Manage storage**, select a stored part and click **Recover chip**, press **U** or click the right stick to return its chip to stock. This keeps the item and its trait. Pins and saved loadouts protect their chips.
 
 ## Weapon links
 
@@ -125,7 +144,7 @@ For the scripted encounter test, run `godot --headless --script tests/survival.g
 
 ## Flight log
 
-Press **D** in outfitting or on the result screen. During flight pause with **I** first. Select a recovered part to compare stats with the fitted part. **L** toggles the pin. **Enter** or a double click locates the actual part even after sorting or moving it to reserve. Use **Page Up** and **Page Down** or the mouse wheel for hauls over 24 items. A legendary part marked **Queued** will be delivered when space opens up. **Sold** indicates salvage.
+Press **D** in outfitting or on the result screen. During flight pause with **I** first. Select a recovered part to compare stats with the fitted part. **L** toggles the pin. **Enter** or a double click locates the actual part even after sorting or moving it to reserve. Use **Page Up** and **Page Down** or the mouse wheel for hauls over 24 items. A legendary or socketed part marked **Queued** will be delivered when space opens up. **Sold** indicates salvage.
 
 Press **Tab** to compare damage per second with your last flight of at least ten seconds on the same route and difficulty. The log counts damage after armor and caps it at each target’s remaining health. It includes splash damage and chain hits. Passive buffs count toward the firing weapon. Extra shots from relics, living parts and flight cores have their own rows. If you change weapon models in flight the row reads **Mixed**. A dash through fire can keep a ship alive while lowering its damage output, so check the shield and hull losses too.
 
@@ -271,7 +290,7 @@ Press **R** or click **Manage storage** in outfitting. The grid groups both bays
 | Review and confirm salvage | Delete twice | Start twice |
 | Inspect or return | E or Esc | X or B |
 
-The total includes parts marked under other filters. **Esc** cancels confirmation. Bulk actions here protect legendary parts, pins, socketed parts and saved loadouts. You can still salvage an unprotected legendary individually in outfitting. When both bays are full, pending legendary items arrive as room opens.
+The total includes parts marked under other filters. **Esc** cancels confirmation. Bulk actions here protect legendary parts, pins, socketed parts and saved loadouts. You can still salvage an unprotected legendary individually in outfitting. When both bays are full, pending legendary or socketed items arrive as room opens.
 
 ## Airframes
 
@@ -381,9 +400,9 @@ Eleven mounts control main fire, homing missiles, targeting, reactor output, shi
 
 Each part rolls a primary stat. Rare parts add a random bonus, epic parts get two, and legendary parts also have a perk specific to their mount. Defeating the flagship guarantees a legendary. Each equipped part gains 3 XP for a light ship, 8 for a heavy, rail ship, guard or bomber, 12 for a flagship weapon, 30 for an interceptor and 60 for a flagship. A part keeps its level and XP when moved. Levels improve its primary stat up to level 10.
 
-Spend scrap to buy the next level or select Salvage twice to recycle unwanted cargo. Use **Pin** to protect your favorites. Parts in saved loadouts and parts with fitted chips also have salvage protection. **Sort** puts pins first and groups by mount, rarity and level. **Salvage common** previews the total, then recycles unprotected common parts in the current bay on confirmation. When both bays are full, new legendary pickups wait for the next free slot. Other overflow converts to scrap. Parts that drift off screen are lost. Drops still on screen at the end of a flight are recovered.
+Spend scrap to buy the next level or select Salvage twice to recycle unwanted cargo. Use **Pin** to protect your favorites. Parts in saved loadouts and parts with fitted chips also have salvage protection. **Sort** puts pins first and groups by mount, rarity and level. **Salvage common** previews the total, then recycles unprotected common parts in the current bay on confirmation. When both bays are full, new legendary and socketed pickups wait for the next free slot. Other overflow converts to scrap. Parts that drift off screen are lost. Drops still on screen at the end of a flight are recovered.
 
-Equipment, XP, scrap and pending legendary rewards persist through defeat. Closing the game ends the sortie. When no current profile exists the game checks for earlier profiles, starting with the save shared by Playtests 13–17. This build writes to `user://hangar-v7.json` and keeps a backup from the start of the last session. The old files stay unchanged. Playtests 1–17 continue to use their own saves. On Windows, the files are in `%APPDATA%\Godot\app_userdata\Tyrain 3.0`.
+Equipment, XP, scrap and pending rewards persist through defeat. Closing the game ends the sortie. When no current profile exists the game checks for earlier profiles, starting with the save shared by Playtests 13–17. This build writes to `user://hangar-v7.json` and keeps a backup from the start of the last session. The old files stay unchanged. Playtests 1–17 continue to use their own saves. On Windows, the files are in `%APPDATA%\Godot\app_userdata\Tyrain 3.0`.
 
 ## Chip sockets and saved ships
 

@@ -272,6 +272,7 @@ func test_all():
 	test_charged()
 	test_vault(path)
 	test_links(path)
+	test_specialists(path)
 	DirAccess.remove_absolute(game.options.path)
 	DirAccess.remove_absolute(path)
 	print(checks-failures," of ",checks," checks passed")
@@ -3491,3 +3492,114 @@ func test_links(path):
 	game.finish(false)
 	var copy = Gear.new()
 	check(copy.restore(path) and fx.read(copy.equipped+copy.supports)==fx.socket,"Links derive from saved equipment")
+
+func test_specialists(path):
+	game.gear = Gear.new()
+	game.gear.initial()
+	game.refresh()
+	game.front.open(game.Frontend.Page.GUIDEBOOK)
+	for i in 4:
+		press(KEY_TAB)
+	check(game.front.selection==4,"Specialists accessible by keyboard")
+	press(KEY_TAB)
+	check(game.front.selection==0,"Manual wraps")
+	mouse(game.front.manual_tab(4).get_center(),true)
+	check(game.front.selection==4,"Specialists accessible by pointer")
+	game.front.hide()
+	var s = game.specialists
+	game.sector = 0
+	for difficulty in 4:
+		game.set_option("difficulty",difficulty)
+		game.launch()
+		for wave in range(1,7):
+			game.wave = wave
+			for beat in 8:
+				game.beat = beat
+				s.dispatch(game)
+		check(s.sent==2*difficulty,"Specialist count at difficulty %d"%difficulty)
+		game.finish(false)
+	game.set_option("difficulty",1)
+	game.command.pending = 3
+	game.launch()
+	game.beat = 5
+	s.dispatch(game)
+	check(s.sent==1 and game.enemies.size()==1,"Overrun calls first specialist")
+	game.finish(false)
+	var saved = game.Gear.new()
+	for n in 6:
+		game.launch()
+		var e = s.spawn(game,n)
+		for tick in 76:
+			game.move_enemy(e,1.0/60)
+		check(e.phase=="lock" and e.stagger==0,"Specialist opens with warning")
+		var attack = [game.Logbook.GUN,game.Logbook.MISSILES,game.Logbook.RIGHT][s.WEAK[n]]
+		game.strike(e,e.limit*.20,game.Logbook.POWERS)
+		check(e.phase=="lock" and e.stagger<e.limit*.21,"Ordinary damage builds partial stagger")
+		game.strike(e,e.limit*.28,attack)
+		check(e.phase=="stunned" and s.breaks==1 and e.disrupted,"Matching counter interrupts %d"%n)
+		game.strike(e,99999)
+		check(game.drops.size()==1 and game.drops[0].has("item") and s.wins==1,"Specialist pays out one part")
+		var item = game.drops[0].item
+		check(item.tier==2 and item.affix==s.TRAIT[n] and item.chip==s.CHIPS[n] and item.level==4,"Socketed trait payout")
+		game.finish(false)
+		check(saved.restore(path) and saved.cargo.any(func(p): return p and p.get("affix",-1)==s.TRAIT[n] and p.get("chip",-1)==s.CHIPS[n]),"Specialist reward survives restart")
+		game.launch()
+		game.pilot = Vector2(720,617)
+		e = s.spawn(game,n)
+		e.pos = Vector2(720,196)
+		s.prepare(game,e)
+		game.move_enemy(e,1.5)
+		for i in 66:
+			game.move_enemy(e,1.0/60)
+		match n:
+			0: check(game.shots.filter(func(b): return b.fx=="seeker").size()==4,"Kite seeker volley")
+			1: check(game.shield==game.stats[4]-34,"Siphon drains shield in marked zone")
+			2: check(game.shield==game.stats[4]-32,"Prism strikes only once")
+			3: check(game.shield==game.stats[4]-33,"Razorbill crossing strike")
+			4: check(game.shots.size()==28,"Two Locust rings")
+			5:
+				for i in 32:
+					game.move_enemy(e,1.0/60)
+				check(game.shots.size()==36,"Nine spiraling Pulsar salvos")
+		for i in 900:
+			if not e in game.enemies:
+				break
+			game.move_enemy(e,1.0/60)
+		check(not e in game.enemies and s.routed==1 and game.drops.is_empty(),"Specialist retreats after two attacks")
+		game.finish(false)
+	game.launch()
+	var e = s.spawn(game,2)
+	e.pos = Vector2(720,205)
+	s.prepare(game,e)
+	game.pilot = Vector2(811,735)
+	game.move_enemy(e,1.5)
+	game.move_enemy(e,.2)
+	check(game.shield==game.stats[4],"Dodge between sight lines")
+	game.strike(e,99999)
+	check(game.drops.is_empty() and s.wins==1,"No socketed part without interruption")
+	game.finish(false)
+	game.change_view()
+	var gear = game.gear
+	while gear.free_slot()!=-1:
+		gear.collect(gear.roll(5,1))
+	var spare = gear.roll(1,2)
+	spare.affix = 4
+	spare.chip = 0
+	spare.level = 4
+	check(gear.collect(spare) and gear.pending_rewards.size()==1,"Chipped epic waits in full storage")
+	game.persist()
+	check(saved.restore(path) and saved.pending_rewards.size()==1 and saved.pending_rewards.front().chip==0,"Pending chip preserved on disk")
+	gear.put(0,null)
+	gear.deliver_rewards()
+	game.selected = 0
+	game.storage.open()
+	var count = gear.builds.stock[0]
+	spare.locked = true
+	press(KEY_U)
+	check(spare.has("chip"),"Pin protects chip from storage removal")
+	spare.locked = false
+	mouse(game.storage.RECOVER.get_center(),true)
+	check(not spare.has("chip") and gear.builds.stock[0]==count+1 and gear.can_recycle(spare),"Remove a stored chip without equipping")
+	tap(JOY_BUTTON_RIGHT_STICK)
+	check(saved.restore(path) and not saved.cargo[0].has("chip") and saved.builds.stock[0]==count+1,"No double recovery and stock saved")
+	press(KEY_ESCAPE)

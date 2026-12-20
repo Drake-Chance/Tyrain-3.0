@@ -44,7 +44,7 @@ static func special(parts):
 
 func install(gear,index,kind):
 	var part = gear.at(index)
-	if not part or part.level<4 or not gear.mounted(index) or kind not in range(-1,4) or part.get("chip",-1)==kind:
+	if not part or part.level<4 or (kind!=-1 and not gear.mounted(index)) or kind not in range(-1,4) or part.get("chip",-1)==kind:
 		return false
 	if kind>=0:
 		if stock[kind]>0:

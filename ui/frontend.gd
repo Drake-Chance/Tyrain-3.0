@@ -50,8 +50,19 @@ const TACTICS = [
 	["Rewards","CHIPS","Cripple a flagship weapon or clear a secret mission to earn a chip."],
 	["Chains","5 SECONDS","Keep scoring kills without taking damage to reach ×5 points."]
 ]
-const MANUAL_PAGES = [GUIDE,GEAR_HELP,TACTICS]
-const MANUAL_TABS = ["Flight","Equipment","Tactics"]
+const ADVANCED = [
+	["Shipyard","O","Compare gear on all eleven mounts. I opens the 3D view."],
+	["Build preview","R","In the Shipyard, test the preview for free. Tab tries a full Brood."],
+	["Tuning","V","In outfitting, replace one bonus. R tests the changes first."],
+	["Epic traits","PURPLE DROPS","Each trait grows at levels 4, 7 and 10. Only the best copy applies."],
+	["Weapon links","K THEN L","Mix chip colors on weapons and hit one target within 1.65 seconds."],
+	["Flight log","D","After a flight, compare damage and inspect the parts you found."],
+	["Overrun","G","At mission select, cycle five ranks. Beat two commanders and win."],
+	["Deep vaults","V","In a secret mission destroy all six targets and fly through the ring."],
+	["The Hive","V AT TITLE","Choose a living part, then fight or extract at each chamber gate."]
+]
+const MANUAL_PAGES = [GUIDE,GEAR_HELP,TACTICS,ADVANCED,[]]
+const MANUAL_TABS = ["Flight","Equipment","Tactics","Upgrades","Specialists"]
 const Field = preload("res://world/field.gd")
 const LEVEL = Rect2(589,784,228,54)
 const SWITCH = Rect2(270,784,300,54)
@@ -520,7 +531,7 @@ func routes():
 		var vault_label = "Secret missions" if vault_page else "Vaults    %d / 3"%pilot.gear.vaults.count(true)
 		button(VAULTS,vault_label+("   [RS]" if pilot.controls.pad else "   [V]"),vault_page)
 	elif not hunts:
-		right(1366,105,["No commanders","One commander in wave 4","Commanders in waves 4 and 6","Commanders in waves 1, 4 and 6"][pilot.difficulty],16,ICE,true)
+		right(1366,105,["No commanders or specialists","1 commander    /    2 specialists","2 commanders    /    4 specialists","3 commanders    /    6 specialists"][pilot.difficulty],16,ICE,true)
 	var hotkey = "    [LB]" if pilot.controls.pad else "    [C]"
 	button(HUNTS,("Main sectors" if hunts else "Carrier hunts")+hotkey,hunts)
 	difficulty_button()
@@ -660,10 +671,12 @@ func options():
 	button(pilot.keys.EDIT,"Flight keys    [X]" if pilot.controls.pad else "Flight keys    [K]")
 
 func manual_tab(i):
-	return Rect2(456+i*270,784,252,54)
+	return Rect2(434+i*189,784,177,54)
 
 func manual():
 	subpage("Flight manual",MANUAL_TABS[selection]+"    /    "+pilot.Hull.NAMES[pilot.gear.airframe])
+	if selection==4:
+		pilot.specialists.manual(self)
 	var rows = MANUAL_PAGES[selection]
 	for i in rows.size():
 		var y = 181+66*i
@@ -676,7 +689,7 @@ func manual():
 			mapping = pilot.keys.name(10)+" IN FLIGHT"
 		middle(172,y+8,mapping,15 if mapping.length()>13 else 18,AQUA,true)
 		label(309,y+8,rows[i][0],23,ICE,true)
-		var description = rows[i][2]%pilot.keys.name(9) if selection==2 and i==1 else rows[i][2]
+		var description = rows[i][2]%pilot.keys.name(9) if selection==2 and i==2 else rows[i][2]
 		label(540,y+7,description,19,SILVER)
 	label(270,817,"Switch with RB" if pilot.controls.pad else "Switch with Tab",17,DIM)
 	for i in MANUAL_PAGES.size():
