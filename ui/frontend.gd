@@ -57,7 +57,9 @@ const LEVEL = Rect2(589,784,228,54)
 const SWITCH = Rect2(270,784,300,54)
 var secret_page = false
 const Hunt = preload("res://world/siege.gd")
-const HUNTS = Rect2(524,71,247,53)
+const HUNTS = Rect2(479,71,235,53)
+const RANK = Rect2(728,71,197,53)
+var rank = 0
 var hunts = false
 const BACK = Rect2(74,784,159,54)
 const ACTION = Rect2(1102,777,266,65)
@@ -127,6 +129,7 @@ func open(view, via_hangar=false):
 			selection = pilot.sector
 			secret_page = false
 			hunts = false
+			rank = 0
 		_:
 			selection = 0
 	show()
@@ -155,7 +158,16 @@ func change_level():
 func difficulty_button():
 	button(LEVEL,pilot.Challenge.NAMES[pilot.difficulty]+("    [Y]" if pilot.controls.pad else "    [H]"))
 
+func overrun():
+	secret_page = false
+	hunts = false
+	rank = (rank+1)%pilot.Commanders.LEVELS.size()
+	if rank:
+		Textures.request([pilot.Commanders.ART])
+	pilot.sfx("equip")
+
 func toggle_hunts():
+	rank = 0
 	hunts = not hunts
 	secret_page = false
 	if hunts:
@@ -163,6 +175,7 @@ func toggle_hunts():
 	pilot.sfx("equip")
 
 func toggle_chart():
+	rank = 0
 	hunts = false
 	secret_page = not secret_page
 	if secret_page and not pilot.gear.maps[selection] and pilot.gear.maps.has(true):
@@ -176,6 +189,7 @@ func open_hangar():
 	if page==Page.CHART and not pilot.frontier.unlocked(pilot.gear,selection):
 		pilot.sfx("alarm")
 		return
+	pilot.command.pending = rank if page==Page.ROUTES else 0
 	pilot.hive.pending = page==Page.HIVE
 	if pilot.hive.pending:
 		pilot.hive.sample = selection
@@ -221,6 +235,7 @@ func confirm_choice():
 			pilot.hive.pending = false
 			pilot.frontier.pending = -1
 			pilot.siege.pending = -1
+			pilot.command.pending = 0
 			pilot.pending_story = true
 			pilot.pending_secret = false
 			pilot.sector = selection
@@ -233,6 +248,7 @@ func confirm_choice():
 			pilot.hive.pending = false
 			pilot.frontier.pending = -1
 			pilot.pending_story = false
+			pilot.command.pending = rank
 			pilot.pending_secret = secret_page
 			pilot.siege.pending = selection if hunts else -1
 			pilot.sector = selection
@@ -305,6 +321,8 @@ func menu_input(ev):
 			change_level()
 		elif page==Page.GUIDEBOOK and ev.keycode==KEY_TAB:
 			choose((selection+1)%MANUAL_PAGES.size())
+		elif page==Page.ROUTES and ev.keycode==KEY_G:
+			overrun()
 		elif page==Page.ROUTES and ev.keycode==KEY_C:
 			toggle_hunts()
 		elif page==Page.ROUTES and ev.keycode==KEY_TAB:
@@ -361,6 +379,8 @@ func menu_input(ev):
 					return
 			if click and LEVEL.has_point(p):
 				change_level()
+			elif page==Page.ROUTES and click and RANK.has_point(p):
+				overrun()
 			elif page==Page.ROUTES and click and HUNTS.has_point(p):
 				toggle_hunts()
 			elif page==Page.ROUTES and click and SWITCH.has_point(p):
@@ -457,7 +477,18 @@ func subpage(title, subtitle):
 
 func routes():
 	var heading = "Carrier hunts" if hunts else "Secret missions" if secret_page else "Mission select"
-	subpage(heading,"Endgame    /    Disable engines, turrets and bridge in 3:30" if hunts else pilot.Challenge.HINT[pilot.difficulty])
+	var subtitle = "Endgame    /    Disable engines, turrets and bridge in 3:30" if hunts else pilot.Challenge.HINT[pilot.difficulty]
+	if rank:
+		subtitle = "Rank %d of 5    /    +%d%% fighter hull    /    +%d%% incoming damage    /    Clear bonus   +%d scrap, +%d spores"%[rank,28*rank,roundi(rank*11.5),pilot.command.payout(rank),rank]
+	subpage(heading,"")
+	right(1366,52,subtitle,16,SILVER)
+	var next = pilot.Commanders.LEVELS[rank] if rank else "Overrun"
+	button(RANK,next+("   [LS]" if pilot.controls.pad else "   [G]"),rank>0)
+	if rank:
+		right(1366,92,"Down 2 commanders and win for the bonus weapon",16,ORANGE,true)
+		right(1366,117,("Flank fire     /     " if rank>=3 else "")+"+%d%% flagship hull"%(46*rank),15,SILVER)
+	elif not hunts and not secret_page:
+		right(1366,105,["No commanders","One commander in wave 4","Commanders in waves 4 and 6","Commanders in waves 1, 4 and 6"][pilot.difficulty],16,ICE,true)
 	var hotkey = "    [LB]" if pilot.controls.pad else "    [C]"
 	button(HUNTS,("Main sectors" if hunts else "Carrier hunts")+hotkey,hunts)
 	difficulty_button()
@@ -469,7 +500,10 @@ func routes():
 		var hover = r.has_point(get_local_mouse_position())
 		var found = pilot.gear.maps[i]
 		var best = pilot.gear.records.get(pilot.Challenge.record(("hunt-" if hunts else "secret-" if secret_page else "")+str(i),pilot.difficulty),{})
-		if hunts:
+		if rank:
+			best = pilot.gear.records.get(pilot.Challenge.record(pilot.command.record(i,rank),pilot.difficulty),{})
+			c = pilot.Commanders.COLORS[i]
+		elif hunts:
 			c = Hunt.TINT[i]
 		elif secret_page:
 			c = Field.AMBER if found else DIM
@@ -491,7 +525,11 @@ func routes():
 				middle(x+207,355,"?",72,SILVER,true)
 		else:
 			sector_image(i,art,tint)
-			if found:
+			if rank:
+				draw_rect(art,Color("080c2a75"))
+				pilot.command.sprite(self,i,art.get_center()+Vector2(12,23),250,Color("00071ccc"))
+				pilot.command.sprite(self,i,art.get_center(),250,tint)
+			elif found:
 				cut_panel(Rect2(x+20,429,213,39),INK,6)
 				caption(x+34,455,"SECRET ROUTE FOUND",19,Field.AMBER)
 		cut_panel(Rect2(x+18,193,63,43),INK,6)
@@ -501,7 +539,12 @@ func routes():
 			caption(x+288,218,"CLEARED",18,GREEN)
 			caption(x+369,218,str(best.wins),18,GREEN)
 		box(x,488,416,3,c)
-		if hunts:
+		if rank:
+			label(x+25,539,Routes.NAMES[i],32,ICE,true)
+			caption(x+26,572,"FIRST CONTACT    /    "+pilot.Commanders.NAMES[i].to_upper(),19,c)
+			label(x+26,607,"Lv. %d   %s    /    %s"%[rank+5,pilot.gear.Signature.NAMES[i],pilot.gear.SLOTS[pilot.gear.Signature.SLOTS[i]]],17,c,true)
+			label(x+26,635,pilot.gear.Signature.EFFECTS[i],16,SILVER)
+		elif hunts:
 			label(x+25,539,Hunt.NAMES[i],32,ICE,true)
 			caption(x+26,572,Routes.NAMES[i].to_upper()+"    /    "+Hunt.SIGNS[i].to_upper(),18,c)
 			label(x+26,608,Hunt.HINTS[i],17,SILVER)

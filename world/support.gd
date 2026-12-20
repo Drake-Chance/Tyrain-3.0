@@ -104,7 +104,7 @@ func command(game,i):
 	if charge[i]<1:
 		game.message("%s recharging    /    %d%%"%[game.gear.title(gear),floori(charge[i]*100)])
 		return
-	if gear.model==1 and game.shield>=game.stats[4] and game.siege.sweep.jam<=0:
+	if gear.model==1 and game.shield>=game.stats[4] and game.siege.sweep.jam<=0 and not gear.has('signature'):
 		game.message("Shields full")
 		return
 	charge[i] = 0.0
@@ -120,7 +120,11 @@ func command(game,i):
 		1:
 			game.siege.sweep.jam = 0
 			game.shield = minf(game.stats[4],game.shield+power*2.8*game.Challenge.REPAIR[game.difficulty])
-			game.popup(game.pilot,"SHIELD TRANSFER",game.GREEN)
+			if gear.has("signature"):
+				game.signatures.screens[i] = 3.0
+				game.popup(game.pilot,"SENTRY ACTIVE",game.AQUA)
+			else:
+				game.popup(game.pilot,"SHIELD TRANSFER",game.GREEN)
 			game.arsenal.trace(origin,game.pilot,false)
 		2:
 			for n in range(-1,2):

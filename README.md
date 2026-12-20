@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 22
+# Tyrain 3.0 · Windows Playtest 23
 
 [Download the latest Windows x64 build](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip) · [Previous builds](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
@@ -15,6 +15,19 @@ Start in the Kestrel and unlock three more ships in a single-player scrolling sh
 | 1 · The Rift | Orbital stations, a jungle river delta and crossing squadrons | Warden fires sweeping fans |
 | 2 · Ember Fault | Volcanic canyons, a geothermal foundry and diving wings | Furnace splits its fire around you |
 | 3 · Neon Reach | Neon rooftops, flooded streets and rail batteries | Archon launches rotating rings |
+
+## New squadrons and five Overrun ranks
+
+Open **Fly mission** and press **G** or click the left stick to cycle through five Overrun ranks and back to standard. Each rank keeps separate scores by sector and difficulty.
+
+* Commanders also patrol standard sectors and campaign chapters. Pilot has one on wave four. Veteran adds another on wave six. Ace and Overrun also get one in wave one. Standard Cadet has none.
+* Blast Bastion’s shield drones, shoot Howitzer’s mines before their rings close and destroy either of Lattice’s prisms to break the moving beam. Each commander retreats after 21 seconds.
+* Overrun increases enemy hull and incoming damage. At rank three and above, flank batteries mark horizontal lanes. Move once the chevrons appear or intercept the rounds with a pulse.
+* Take down at least two commanders and finish an Overrun sector to claim a pinned weapon alongside the regular relic. **Sentry** in The Rift creates a wing shield. **Backdraft** in Ember Fault fires explosive missiles every second volley. **Stormglass** in Neon Reach branches into three lightning arcs every third volley.
+
+Each rank adds 28% to standard fighter hull, 46% to flagship hull, 11.5% to incoming damage, 150 scrap and one spore to the clear bonus. Weapons arrive at levels 6 through 10. Sentry’s active shield follows its wing for three seconds and intercepts rounds within 122 pixels. Beams and contact damage still get through.
+
+For the automated flight, run `godot --headless --script tests/overrun.gd -- 3 1 5 2`. The arguments select difficulty (0–3), loadout (0–5), rank (0–5), and sector (0–2). Use loadout 2 for all living gear and 5 for a missile build with Sentry and Backdraft. Append `ignore` to ignore flanking warnings or `park` to use only automatic fire.
 
 ## Tune the equipment you actually fly
 

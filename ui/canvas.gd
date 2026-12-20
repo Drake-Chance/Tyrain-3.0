@@ -103,6 +103,8 @@ const TROPHIES = ["res://assets/relics.png","res://assets/rare.png"]
 
 func icon(item,center,size,_tint=Color.WHITE):
 	draw_part(item,center,size)
+	if item.has("signature"):
+		Hardware.Signature.emblem(self,item,center,size)
 	if item.has("tune"):
 		Hardware.Tune.facets(self,item,center+Vector2(.27,-.25)*size,clampf(size*.093,3.2,7))
 

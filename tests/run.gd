@@ -260,6 +260,7 @@ func test_all():
 	test_logbook(path)
 	test_hive(path)
 	test_tuning(path)
+	test_overrun(path)
 	DirAccess.remove_absolute(game.options.path)
 	DirAccess.remove_absolute(path)
 	print(checks-failures," of ",checks," checks passed")
@@ -2721,3 +2722,163 @@ func test_tuning(path):
 	press(KEY_ESCAPE)
 	press(KEY_I)
 	game.finish(false)
+
+func test_overrun(path):
+	seed(251)
+	game.gear = Gear.new()
+	var gear = game.gear
+	gear.initial()
+	game.dock = true
+	game.set_option("difficulty",1)
+	game.front.open(game.Frontend.Page.TITLE)
+	press(KEY_ENTER)
+	var battle = game.command
+	var front = game.front
+	var signature = Gear.Signature
+	check(front.rank==0 and not front.hunts,"Normal sectors by default")
+	tap(JOY_BUTTON_LEFT_STICK)
+	check(front.rank==1,"Controller opens Overrun")
+	press(KEY_C)
+	check(front.rank==0 and front.hunts,"Hunts cancel Overrun")
+	mouse(front.RANK.get_center(),true)
+	check(front.rank==1 and not front.hunts,"Rank button returns to regular sectors")
+	press(KEY_TAB)
+	check(front.rank==0 and front.secret_page,"Secret missions cancel Overrun")
+	for i in 5:
+		press(KEY_G)
+		check(front.rank==i+1 and not front.secret_page,"Overrun rank %d"%(i+1))
+	press(KEY_2)
+	press(KEY_I)
+	check(battle.pending==5 and not front.visible,"Refit before Overrun")
+	press(KEY_1)
+	check(battle.pending==0,"Number key selects standard patrol")
+	press(KEY_ESCAPE)
+	press(KEY_ENTER)
+	for i in 6:
+		press(KEY_G)
+	check(front.rank==0,"Cycle back to standard")
+	for level in 4:
+		for wave in [1,4,6]:
+			game.options.values.difficulty = level
+			battle.rank = 0
+			game.story.active = false
+			battle.begin(game)
+			game.wave = wave
+			game.beat = 1
+			battle.intercept(game)
+			var expect = (level>0 and wave==4) or (level>=2 and wave==6) or level==3
+			check((battle.approach>0)==expect,"Commander schedule difficulty %d wave %d"%[level,wave])
+	game.options.values.difficulty = 1
+	press(KEY_1)
+	press(KEY_G)
+	press(KEY_ENTER)
+	check(battle.rank==1 and game.record_id()=="overrun-0-1" and game.recorder.session.name.contains("Overrun"),"Separate score and log for rank")
+	game.wave = 1
+	game.beat = 1
+	battle.intercept(game)
+	check(battle.approach>0 and not battle.leader,"Arrival warning")
+	battle.tick(game,1.7)
+	check(battle.leader and battle.pattern==0 and battle.satellites.size()==2,"Shield group enters")
+	var unit = battle.leader
+	var hp = unit.hp
+	game.strike(unit,100)
+	check(is_equal_approx(unit.hp,hp-12.0),"Two drones absorb 88 percent")
+	game.strike(battle.satellites[0],99999)
+	game.strike(unit,100)
+	check(is_equal_approx(unit.hp,hp-58.0),"Single drone absorbs 54 percent")
+	game.strike(battle.satellites[0],99999)
+	game.strike(unit,100)
+	check(is_equal_approx(unit.hp,hp-158.0),"Both drones down")
+	game.strike(unit,99999)
+	check(not battle.leader and battle.defeated==1 and battle.satellites.is_empty(),"Captain death clears escort")
+	game.wave = 4
+	battle.intercept(game)
+	battle.tick(game,1.7)
+	battle.shoot(game)
+	check(battle.pattern==1 and battle.satellites.size()==2,"Howitzer deploys two mines")
+	var mine = battle.satellites.back()
+	game.strike(battle.satellites.front(),99999)
+	check(battle.satellites.size()==1,"Mine can be disarmed")
+	game.pilot = mine.target
+	game.immune = 0
+	var health = game.hull+game.shield
+	battle.support(game,2.61)
+	check(battle.satellites.is_empty() and game.hull+game.shield<health,"Undisarmed mine detonates")
+	game.strike(battle.leader,99999)
+	game.wave = 6
+	battle.intercept(game)
+	battle.tick(game,1.7)
+	battle.leader.age = 5
+	battle.link_clock = 2.14
+	battle.support(game,.02)
+	check(battle.pattern==2 and not battle.linked,"Link warns before energizing")
+	game.pilot = (battle.satellites[0].pos+battle.satellites[1].pos)*.5
+	game.immune = 0
+	health = game.hull+game.shield
+	battle.support(game,.45)
+	check(battle.linked and game.hull+game.shield<health,"Hot link causes damage")
+	game.strike(battle.satellites.front(),99999)
+	check(not battle.linked,"Destroy one prism to sever link")
+	battle.leader.age = battle.TIME+1
+	battle.leader.pos.y = -161
+	battle.tick(game,.1)
+	check(not battle.leader and not battle.satellites and battle.escaped==1 and battle.defeated==2,"Surviving squad escapes, no free kill")
+	var previous = gear.scrap
+	var gained = gear.spores
+	game.finish(true)
+	var reward = gear.cargo.filter(func(part): return part and part.has("signature"))
+	check(reward.size()==1 and reward[0].level==6 and reward[0].locked and gear.title(reward[0])=="Sentry","Two of three wins pinned signature")
+	check(game.prize.relic==0 and gear.spores==gained+2 and gear.scrap==previous+150,"Sector relic and extra rewards")
+	check(gear.records["overrun-0-1"].wins==1 and not gear.records.has("0"),"Keep Overrun records independent")
+	press(KEY_ENTER)
+	check(front.visible and front.rank==1 and front.selection==0,"Return to chosen rank")
+	for j in 4:
+		press(KEY_G)
+	press(KEY_3)
+	press(KEY_ENTER)
+	check(battle.rank==5 and game.sector==2 and battle.defeated==0,"Fresh ranked sortie")
+	game.elapsed = 15
+	battle.flank_attack(game,.01)
+	var lanes = battle.flanks.duplicate()
+	check(lanes.size()==3 and game.shots.is_empty(),"Twelve rounds telegraphed by three lanes")
+	game.pilot.y = 175
+	battle.flank_attack(game,1.8)
+	check(game.shots.size()==12 and game.shots[0].pos==lanes.front() and game.shots[0].bad and game.shots[0].v.y==0,"Flank locks cannot track evasive input")
+	game.pulse()
+	check(game.shots.is_empty(),"Pulse intercepts flanking shots")
+	game.finish(true)
+	check(not game.debrief.contains("Stormglass"),"Clearing without two commanders awards no bonus weapon")
+	press(KEY_ENTER)
+	press(KEY_G)
+	press(KEY_ENTER)
+	check(battle.rank==0 and not battle.flanks and game.record_id()=="2","No leaked modifiers on retry")
+	gear.supports[0] = signature.weapon(gear,0,5)
+	gear.equipped[1] = signature.weapon(gear,1,5)
+	gear.equipped[0] = signature.weapon(gear,2,5)
+	game.refresh()
+	game.shield = game.stats[4]
+	game.support.command(game,0)
+	check(game.signatures.screens[0]==3 and game.support.charge[0]==0,"Sentry can deploy at full shield")
+	game.shoot(game.support.position[0],Vector2.DOWN*90,19,true)
+	check(game.signatures.block(game,game.shots.back()) and game.shots.is_empty(),"Wing screen catches hostile shots")
+	game.signatures.tick(game,3.01)
+	check(game.signatures.screens[0]<=0,"Screens expire")
+	game.arsenal.missiles(game,1)
+	check(game.shots.all(func(b): return b.fx=="rocket"),"Backdraft normal first salvo")
+	game.shots.clear()
+	game.arsenal.missiles(game,1)
+	check(game.shots.all(func(b): return b.fx=="bomb" and b.radius==198),"Backdraft explosive second salvo")
+	game.shots.clear()
+	game.arsenal.volley = 2
+	game.fire()
+	check(game.shots.filter(func(b): return b.fx=="arc").size()==3,"Stormglass splits third volley")
+	game.finish(false)
+	var save = Gear.new()
+	check(save.restore(path) and save.equipped[0].signature==2 and save.equipped[1].signature==1 and save.supports[0].signature==0,"All three weapon types persist")
+	var bad = gear.graft(0)
+	bad.signature = 2
+	check(not signature.valid(bad),"Reject a living item bearing another weapon's mark")
+	for v in [-1,3,1,2.5,"2",true]:
+		var copy = gear.equipped[0].duplicate(true)
+		copy.signature = v
+		check(not signature.valid(copy),"Reject invalid signature")

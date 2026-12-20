@@ -53,6 +53,7 @@ func shoot(game,mode):
 	game.reload = RATE[mode]/(1.0+game.stats[3]*.01)
 	if game.overdrive>0:
 		game.reload *= .58
+	game.gear.Signature.split(game)
 	game.relics.volley(game)
 	game.biology.volley(game)
 	game.gear.Core.volley(game)
@@ -72,6 +73,9 @@ func missiles(game,model):
 		var p = game.muzzle(minf(22,68.0/count)*side,-15,-2)
 		var ray = Vector2.UP.rotated(side*minf(.27,1.48/count)) if stage>0 else Vector2.UP
 		game.shoot(p,ray*620,power,false,true,"bomb" if model==2 else "rocket",game.Logbook.MISSILES)
+		if game.gear.Signature.fitted(game.gear.equipped[1],1) and salvos%2==1:
+			game.shots.back().fx = "bomb"
+			game.shots.back().radius = 126+stage*24
 		if model==2:
 			game.shots.back().radius = 155+stage*40
 			game.shots.back().brood = game.Gear.Bio.alien(game.gear.equipped[1])

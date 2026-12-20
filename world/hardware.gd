@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Signature = preload("res://world/trophies.gd")
 const Tune = preload("res://world/tuning.gd")
 const Textures = preload("res://world/textures.gd")
 const Bio = preload("res://world/biology.gd")
@@ -105,6 +106,8 @@ static func paint(c,parts,id,center,scale_factor,frame,flight,selected=-1,t=0.0,
 						c.draw_line(root,barb,c.INK,width*2.25,true)
 						c.draw_line(root,barb,Color("ffd67c"),width,true)
 						c.draw_circle(barb,width,Bio.BIO)
+				if item.has("signature"):
+					Signature.emblem(c,item,p,d.x*1.30)
 				if item.has("tune"):
 					var tip = p+Vector2(d.x*.24,d.y*.13)
 					Tune.facets(c,item,tip,maxf(1.25,4*scale_factor),flight)

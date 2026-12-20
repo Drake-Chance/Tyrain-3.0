@@ -14,6 +14,9 @@ const Siege = preload("res://world/siege.gd")
 var siege = Siege.new()
 const Hive = preload("res://world/hive.gd")
 var hive = Hive.new()
+const Commanders = preload("res://world/commanders.gd")
+var command = Commanders.new()
+var signatures = Gear.Signature.new()
 var fleet = preload("res://world/fleet.gd").new()
 var difficulty:
 	get: return clampi(options.values.difficulty,0,3)
@@ -288,6 +291,8 @@ func steer(dt, movement, boost):
 	bank = move_toward(bank,target,dt*(9.8 if target*bank<0 else 6.9))
 
 func record_id():
+	if command.rank:
+		return Challenge.record(Commanders.record(sector,command.rank),difficulty)
 	if hive.active:
 		return Challenge.record('hive',difficulty)
 	if siege.active>=0:
@@ -306,6 +311,8 @@ func launch():
 	field.begin(sector,secret)
 	story.begin(self,pending_story and not secret and not drill.active and sector<=Story.unlocked(gear))
 	pending_story = false
+	command.begin(self)
+	signatures.reset()
 	refresh()
 	release_controls()
 	hull = stats[5]
@@ -420,6 +427,18 @@ func finish(success):
 			debrief += "    +150 scrap    /    "+gear.builds.NAMES[frontier.PAYOUT[n]]+" chip"
 	if siege.active>=0:
 		debrief = "Hybrid recovered    /    "+Gear.Relics.NAMES[prize.relic]+"   +   "+Gear.Bio.NAMES[prize.slot] if success else "%d of 6 sections destroyed"%siege.destroyed.size()
+	if command.rank>0:
+		debrief = "%d / 3 commanders down"%command.defeated
+		if victory:
+			var bonus = Commanders.payout(command.rank)
+			gear.scrap += bonus
+			recover_spores(command.rank)
+			debrief += "    /    +%d scrap"%bonus
+			if command.defeated>=2:
+				var special_part = Gear.Signature.weapon(gear,sector,command.rank)
+				recorder.collect(gear,special_part,gear.collect(special_part))
+				loot_count += 1
+				debrief += "    /    Lv %d "%special_part.level+gear.title(special_part)
 	var locked = [1,2,3].filter(func(i): return not Hull.unlocked(gear,i))
 	var previous = gear.records.get(record_id(),{"score":0,"wins":0})
 	new_record = score>previous.score
@@ -501,6 +520,7 @@ func dispatch():
 			if beat==3:
 				fleet.encounter(self)
 			rivals.encounter(self)
+			command.intercept(self)
 		beat += 1
 
 func spawn_enemy(kind="dart", x=720, offset=0, side=1):
@@ -518,6 +538,7 @@ func spawn_enemy(kind="dart", x=720, offset=0, side=1):
 		e.planet = frontier.active
 		e.hp = roundi(e.hp*(1.15+frontier.active*.12))
 		e.max = e.hp
+	command.enhance(e)
 	enemies.append(e)
 	if kind=="ace":
 		message("Interceptor   /   "+Routes.ELITES[sector])
@@ -573,7 +594,7 @@ func burst(p,tint,count=14):
 		sparks.append({"pos":p,"v":Vector2.from_angle(randf()*TAU)*randf_range(60,345),"life":randf_range(.15,.52),"c":tint})
 
 func damage(amount,normal=Vector2.UP):
-	amount *= Challenge.DAMAGE[difficulty]
+	amount *= Challenge.DAMAGE[difficulty]*(1+.115*command.rank)
 	if hive.active:
 		amount = hive.incoming(amount)
 	if immune > 0:
@@ -661,6 +682,8 @@ func destroy(e):
 		story.on_kill(e)
 	if frontier.active>=0 and e.kind==frontier.TYPES[frontier.active]:
 		frontier.count(self)
+	if e.kind in ["officer","auxiliary"]:
+		command.down(self,e)
 	if e.kind=="hive":
 		hive.defeated(self,e)
 	fleet.defeated(self,e)
@@ -695,13 +718,13 @@ func destroy(e):
 		refresh()
 	elif not e.elite:
 		sfx("blast")
-	if e.elite or kills == 1 or randf()<.052:
+	if e.elite or e.kind=="officer" or kills == 1 or randf()<.052:
 		var chance = [0.025,0.06,0.13,0.21][difficulty]
-		var item = gear.graft(randi_range(0,9)) if e.elite and randf()<chance else gear.roll(-1,3 if e.boss else 2 if e.elite else -1)
+		var item = gear.graft(randi_range(0,9)) if e.elite and randf()<chance else gear.roll(-1,3 if e.boss else 2 if e.elite or e.kind=="officer" else -1)
 		drops.append({"pos":e.pos,"item":item})
 	if kills%10==0 and not e.boss and (difficulty==0 or kills%40!=0):
 		drops.append({"pos":e.pos+Vector2(37,0),"power":"repair" if kills%20==0 else "boost"})
-	if e.elite or e.kind=="pod" or leveled>0:
+	if e.elite or e.kind in ["pod","officer"] or leveled>0:
 		persist()
 	else:
 		queue_rewards()
@@ -808,7 +831,7 @@ func pursuit(e,aim,speed):
 			shoot(e.pos,Vector2.DOWN.rotated(aim+.42*e.side)*234,12,true,false,"seeker")
 
 func move_enemy(e,dt):
-	if e.has("deck"):
+	if e.has("deck") or e.kind in ["officer","auxiliary"]:
 		return
 	e.age += dt
 	e.cd -= dt*Challenge.RATE[difficulty]
@@ -897,7 +920,9 @@ func update_beams(dt):
 func strike(e,amount,channel=Logbook.GUN):
 	if e.hp<=0 or fleet.ending:
 		return
-	if e.kind=="hive":
+	if e.kind=="officer":
+		amount = command.guard(amount)
+	elif e.kind=="hive":
 		amount = hive.outgoing(amount,channel,e.species)
 		if amount<=0:
 			return
@@ -954,7 +979,7 @@ func update_shots(dt):
 		if b.age>5 or not Rect2(-40,45,1520,865).has_point(b.pos):
 			shots.erase(b)
 		elif b.bad:
-			if special.reflect(self,b):
+			if signatures.block(self,b) or special.reflect(self,b):
 				continue
 			var radius = 19 if b.fx in ["torpedo","seeker"] else 17
 			if Hull.hit(gear.airframe,b.pos-pilot,radius):
@@ -1035,6 +1060,7 @@ func step(dt):
 		recorder.session.duration = elapsed
 	relics.tick(dt)
 	biology.tick(dt)
+	signatures.tick(self,dt)
 	leg_time += dt
 	dash -= dt
 	burst_time -= dt
@@ -1069,6 +1095,8 @@ func step(dt):
 			siege.tick(self,dt)
 		elif story.operation=="":
 			dispatch()
+		if command.enabled:
+			command.tick(self,dt)
 		story.tick(self,dt)
 		fleet.tick(self,dt)
 		field.tick(self,dt)
@@ -1162,7 +1190,7 @@ func battlefield():
 		beam_art(beam)
 	fleet.links(self)
 	for e in enemies:
-		if e.has("deck"):
+		if e.has("deck") or e.kind in ["officer","auxiliary"]:
 			continue
 		if e.kind=="hive":
 			hive.paint(self,e)
@@ -1176,6 +1204,8 @@ func battlefield():
 			story.hazard_art(self,e)
 		else:
 			enemy_art(e,sector)
+	if command.enabled:
+		command.draw(self)
 	if not hive.active:
 		fleet.alerts(self)
 	impacts.draw_marks(self)
@@ -1186,6 +1216,7 @@ func battlefield():
 	draw_set_transform(Vector2.ZERO)
 	arsenal.draw(self)
 	support.draw(self)
+	signatures.draw(self)
 	special.draw(self)
 	relics.draw(self)
 	for b in shots:

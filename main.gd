@@ -257,7 +257,10 @@ func change_view():
 	elif not dock:
 		dock = true
 		choose_bay(0)
-		if hive.active:
+		if command.rank:
+			front.open(Frontend.Page.ROUTES)
+			front.rank = command.rank
+		elif hive.active:
 			front.open(Frontend.Page.HIVE)
 		elif siege.active>=0:
 			front.open(Frontend.Page.ROUTES)
@@ -469,6 +472,7 @@ func dispatch_input(event):
 					frontier.pending = -1
 					pending_secret = false
 					pending_story = false
+					command.pending = 0
 					hive.pending = false
 					siege.pending = -1
 					sector = event.keycode-KEY_1
@@ -499,6 +503,10 @@ func dispatch_input(event):
 		if DIFFICULTY.has_point(p):
 			front.change_level()
 			return
+		if command.pending and Rect2(46,808,1036,80).has_point(p):
+			front.open(Frontend.Page.ROUTES)
+			front.rank = command.pending
+			return
 		if hive.pending and Rect2(46,808,1036,80).has_point(p):
 			front.open(Frontend.Page.HIVE)
 			return
@@ -516,6 +524,7 @@ func dispatch_input(event):
 				frontier.pending = -1
 				pending_secret = false
 				pending_story = false
+				command.pending = 0
 				hive.pending = false
 				siege.pending = -1
 				sector = j
@@ -723,7 +732,9 @@ func draw_details():
 		category = gear.PATTERNS[item.model]
 	elif item.slot==1:
 		category = gear.PAYLOADS[item.model]
-	if Gear.Bio.alien(item):
+	if item.has("signature"):
+		label(956,537,"Overrun   /   "+category,15,Gear.Signature.TINT[item.signature])
+	elif Gear.Bio.alien(item):
 		if item.has("relic"):
 			label(956,534,"Living relic   /   "+gear.PERKS[item.slot],14,Gear.Bio.BIO)
 		else:
@@ -766,7 +777,9 @@ func draw_details():
 			label(872,679,Gear.Bio.describe(item),14,Gear.Bio.BIO,true)
 		else:
 			label(872,679,gear.PERKS[item.slot],15,ORANGE,true)
-	if item.has("relic"):
+	if item.has("signature"):
+		label(872,696,Gear.Signature.EFFECTS[item.signature],14,Gear.Signature.TINT[item.signature],true)
+	elif item.has("relic"):
 		var relic = item.relic
 		label(872,696,Gear.Relics.HOOKS[relic]+"   /   "+Gear.Relics.detail(relic,gear.rank(item)),14,Gear.Relics.HUE,true)
 		frame(RELIC_TAB,Color("213954") if RELIC_TAB.has_point(get_local_mouse_position()) else INK,LINE)
@@ -908,6 +921,13 @@ func route_bar():
 		label(261,840,frontier.NAMES[destination_id].to_upper(),16,tint,true)
 		label(261,864,frontier.TITLES[destination_id],18,ICE,true)
 		right(1050,854,frontier.ORDERS[destination_id],18,ICE,true)
+	elif command.rank if flying else command.pending:
+		var tier = command.rank if flying else command.pending
+		label(46,839,"Flight paused" if flying else "Overrun",18,ICE,true)
+		label(46,864,"Refit your ship" if flying else "1–3   Free flight",15,DIM)
+		frame(Rect2(235,815,846,64),Color(ORANGE,.13),ORANGE)
+		label(258,854,Routes.NAMES[sector]+"   /   "+Commanders.LEVELS[tier],21,ICE,true)
+		right(1055,854,"Down %d/2 and win   /   "%[mini(2,command.defeated) if flying else 0]+Gear.Signature.NAMES[sector],17,ORANGE,true)
 	elif hive.active if flying else hive.pending:
 		front.hive_menu.bar(self)
 	elif (siege.active if flying else siege.pending)>=0:
@@ -1001,9 +1021,12 @@ func hud():
 			middle(684,32,"%s     /     %02d   %s"%[frontier.NAMES[n].to_upper(),wave,leg_name()],17,ICE,true)
 			middle(684,72,frontier.ORDERS[n]+"    •    "+progress,15,GREEN if frontier.earned else c,true)
 		else:
-			middle(684,31,"%s     /     %02d   %s"%[Routes.NAMES[sector].to_upper(),wave,leg_name()],17,ICE,true)
+			var route_name = Commanders.LEVELS[command.rank].to_upper() if command.rank else Routes.NAMES[sector].to_upper()
+			middle(684,31,"%s     /     %02d   %s"%[route_name,wave,leg_name()],17,ICE,true)
 		for i in 6:
 			meter(460+i*76,45,68,1 if i+1<wave else leg_time/duration() if i+1==wave else 0,c,6)
+	if command.rank and not fleet.ending and commander<0 and not rivals.active:
+		middle(684,73,"%d / 2 COMMANDERS    •    %s"%[mini(command.defeated,2),Gear.Signature.NAMES[sector].to_upper()],14,GREEN if command.defeated>=2 else ORANGE,true)
 	label(987,33,"PULSE",14,GREEN if pulse_charge==pulse_cost else DIM,true)
 	meter(1057,24,132,float(pulse_charge)/pulse_cost,GREEN,7)
 	label(987,58,"DASH",14,AQUA if dash<=0 else DIM,true)
@@ -1072,7 +1095,9 @@ func results():
 	box(339,143,762,164,Color("01091660"))
 	box(339,305,762,3,c)
 	var heading = "SECTOR  0%d    /    %s"%[sector+1,Routes.NAMES[sector].to_upper()]
-	if hive.active:
+	if command.rank:
+		heading = Commanders.LEVELS[command.rank].to_upper()+"   /   "+Routes.NAMES[sector].to_upper()
+	elif hive.active:
 		heading = "THE HIVE    /    "+Hive.NAMES[hive.chamber].to_upper()
 	elif siege.active>=0:
 		heading = "CARRIER HUNT    /    "+Siege.NAMES[siege.active].to_upper()
@@ -1120,7 +1145,7 @@ func results():
 		button(flight_log.report_button(),"Flight log    [Y]" if controls.pad else "Flight log    [D]")
 	if gear.maps[sector]:
 		button(SECRET_MENU,"Secret missions   [RB]" if controls.pad else "Secret missions   [Tab]")
-	var action = "Hive    [Enter]" if hive.active else "Hunts    [Enter]" if siege.active>=0 else "Star chart    [Enter]" if frontier.active>=0 else "Chapters   [Enter]" if story.active else "Return to ship   [Enter]"
+	var action = "Overrun   [Enter]" if command.rank else "Hive    [Enter]" if hive.active else "Hunts    [Enter]" if siege.active>=0 else "Star chart    [Enter]" if frontier.active>=0 else "Chapters   [Enter]" if story.active else "Return to ship   [Enter]"
 	button(SECRET_SHIP if gear.maps[sector] else RETURN_SHIP,action.replace("[Enter]","[A]") if controls.pad else action,true)
 
 func _draw():

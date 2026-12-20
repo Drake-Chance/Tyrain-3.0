@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Signature = preload("res://world/trophies.gd")
 const Tune = preload("res://world/tuning.gd")
 const Core = preload("res://world/cores.gd")
 var core = -1
@@ -134,6 +135,8 @@ func hybrid(index):
 	return part
 
 func title(item):
+	if item.has("signature"):
+		return Signature.NAMES[item.signature]
 	if Bio.alien(item) and item.has("relic"):
 		return Bio.HYBRIDS[Bio.PARENTS.find(item.relic)]
 	if Bio.alien(item):
@@ -439,7 +442,7 @@ func restore(path):
 			return false
 		if item.base<1 or item.xp<0 or item.get("locked",false) is not bool:
 			return false
-		if not Relics.valid(item) or not Bio.valid(item):
+		if not Relics.valid(item) or not Bio.valid(item) or not Signature.valid(item):
 			return false
 		if item.has("relic"):
 			item.relic = int(item.relic)
