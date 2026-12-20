@@ -283,6 +283,8 @@ func volume(key):
 		trim = -25
 	elif key in ["fire","twin","drone","tick","aftershock"]:
 		trim = -21
+	elif key in ["clamp","ignition","cutter"]:
+		trim = -16 if key=="clamp" else -13
 	elif key in ["scatter","arc","rail","rocket","blast","reform","install","graft","turret","lock","detonate","plasma","hail","fork","swarm"]:
 		trim = -17
 	elif key in ["secret","rupture","nova","sunder"]:
@@ -1504,8 +1506,14 @@ func battlefield():
 		reactions.draw(self)
 	special.draw(self)
 	relics.draw(self)
+	# Friendly volleys should never obscure hostile projectiles or a lock timer.
 	for b in shots:
-		round_art(b,options.values.reduced_motion,options.values.low_flash)
+		if not b.bad:
+			round_art(b,options.values.reduced_motion,options.values.low_flash)
+	cutters.countdown(self)
+	for b in shots:
+		if b.bad:
+			round_art(b,options.values.reduced_motion,options.values.low_flash)
 	for s in sparks:
 		draw_line(s.pos,s.pos-s.v*.045,Color(s.c,minf(.41 if options.values.low_flash else 1.0,s.life*4)),3)
 	if pulse_time>0 and not options.values.low_flash:

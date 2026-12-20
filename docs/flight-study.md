@@ -385,3 +385,11 @@ The second picture uses different steering on the two attempts. It demonstrates 
 ### Practice reentry
 
 Run `godot --script tests/practice_reentry.gd` on a graphical display. It opens the seven exercises eight times each, switching saved gear, changing objectives and simulating focus loss. It checks the pilot file after every exit. The 56 attempts used the same three 3D renderers and 154 child nodes in every pass on the Linux test machine. This check can detect a growing scene tree. It does not measure graphics driver memory.
+
+## Cutter artwork and timing
+
+The new drone's lens stays at the end of the collision segment during the live beam. Only the approach and departure move the sprite. The timer sits above friendly projectiles, and enemy ammunition stays visible over both. Reduced motion keeps the sprite still on entry and exit. Low flash suppresses the moving electric filaments.
+
+The lead-in consists of two actuator clicks and an accelerating motor. The next cue begins 520 ms before ignition and lasts 470 ms. A low electrical rasp marks the first dangerous frame. An interrupted lock skips subsequent cues. Try all three in the Jukebox. The exercise and the main sector use the same emitter code.
+
+Run `godot --script tests/vanguard_art.gd` to check the warning, beam and screen edges in all three sectors. The captures use low flash over the foundry and reduced motion over the city. Run `godot --script tests/mount_art.gd` for the matching gear and wing-selection screens.

@@ -2,6 +2,9 @@ extends RefCounted
 
 # A pair of drone emitters triangulates a fixed diagonal. Keeping the beam
 # stationary after the warning lets pilots steer an enemy through it.
+const DRONE = "res://assets/cutter.png"
+const EXIT = .52
+const FINAL_WARNING = .52
 const HEAT = Color("ff395b")
 const AIM = Color("ffc046")
 const WIDTH = 41.0
@@ -16,6 +19,7 @@ var dwell = .0
 var interval = .0
 var wake = 9.
 var age = .0
+var departure = .0
 var warning = .0
 var level = 0
 var active = false
@@ -31,6 +35,7 @@ var next_arc = .0
 var can_hit = .0
 
 func reset():
+	departure = 0
 	dwell = 0
 	interval = 0
 	wake = 9.
@@ -51,6 +56,7 @@ func distance(p):
 	return (delta-axis*clampf(delta.dot(axis),-SPAN,SPAN)).length()
 
 func target(g):
+	departure = 0
 	level = 3 if g.command.rank else g.difficulty
 	lock_level = mini(2,lock_level+1) if previous_hit and origin.distance_to(g.pilot)<=92 else 0
 	previous_hit = false
@@ -69,7 +75,7 @@ func target(g):
 	dwell = 0
 	if bursts==1:
 		g.field.radio("Cutters    /    Leave the striped lane or pulse to disable it")
-	g.sfx("lock",g.pilot.x,.67)
+	g.sfx("clamp",origin.x,1+.055*lock_level)
 
 func clear(g):
 	active = false
@@ -90,6 +96,7 @@ func pulse(g):
 	clear(g)
 
 func tick(g,dt):
+	departure = maxf(0,departure-dt)
 	if not permitted(g):
 		if active:
 			clear(g)
@@ -112,12 +119,15 @@ func tick(g,dt):
 	var prior = age
 	age += dt
 	if age<0:
+		if prior< -FINAL_WARNING and age>= -FINAL_WARNING:
+			g.sfx("ignition")
 		return
 	if age>=LIVE:
 		clear(g)
+		departure = EXIT
 		return
 	if prior<0:
-		g.sfx("laser",origin.x,.78)
+		g.sfx("cutter",origin.x,1-.045*lock_level)
 	if age>=can_hit and g.immune<=0 and distance(g.pilot)<=WIDTH:
 		hits += 1
 		can_hit = age+.82
@@ -136,34 +146,61 @@ func tick(g,dt):
 			friendly += 1
 
 
-func emitter(g,p,heading,light,opening,calm):
-	# Pairs of hinged coils unfold behind a ceramic nose.
-	g.draw_set_transform(p,heading)
-	g.poly([-48,-6,-38,-18,-14,-23,7,-14,11,0,7,14,-14,23,-38,18,-48,6],g.INK)
-	g.poly([-45,-5,-34,-16,-10,-19,5,0,-10,19,-34,16,-45,5],Color("4b5570"))
-	g.poly([-40,-4,-27,-11,-1,-6,7,0,-5,6,-29,11],Color("899fbe"))
-	for sign_y in [-1,1]:
-		var y = (15+13*opening)*sign_y
-		var joint = Vector2(-19,y)
-		g.draw_line(Vector2(-34,0),joint,g.INK,14,true)
-		g.draw_line(Vector2(-34,0),joint,g.SILVER,7,true)
-		g.poly([-35,y,-24,y-10,12,y-6,19,y,10,y+7,-24,y+10],g.INK)
-		g.poly([-30,y,-22,y-7,9,y-4,16,y,4,y+3,-21,y+6],Color("be4751"))
-		g.draw_line(Vector2(-18,y-4),Vector2(8,y-2),Color("ffe2bc"),2,true)
-		g.draw_circle(joint,6,g.INK)
-		g.draw_circle(joint,4,Color("a9c6e6"))
-		var tip = Vector2(12,y)
-		g.draw_line(tip,Vector2.ZERO,Color(light,.61),1.5,true)
-		g.draw_circle(tip,4,light)
-	g.draw_circle(Vector2(-4,0),13,g.INK)
-	g.ring(-4,0,11,g.STEEL,2)
-	g.halo(Vector2.ZERO,21+18*opening,Color(light,.44 if calm else .91))
-	g.draw_circle(Vector2(-4,0),8,light)
-	g.draw_circle(Vector2(-4,0),5,g.ICE)
+# Art faces down. The painted lens is 43.3% down the sprite. Its location
+# stays fixed at the end of the dangerous segment while the beam is live.
+func emitter(g,p,heading,charge,live,calm,fade=1.0):
+	var color = HEAT if live else AIM
+	var tilt = heading-PI*.5
+	var scale_factor = .95+.07*lock_level
+	var texture = g.Textures.fetch(DRONE)
+	var rect = Rect2(-52,-45,104,104)
+	g.draw_set_transform(p+Vector2(7,11),tilt,Vector2.ONE*scale_factor)
+	g.draw_texture_rect(texture,rect,false,Color("010414a8")*Color(1,1,1,fade))
+	g.draw_set_transform(p,tilt,Vector2.ONE*scale_factor)
+	var thrust = 1.0 if calm else .91+.09*sin(39*age)
+	for side in [-1,1]:
+		var flame = Vector2(14*side,-34)
+		var tip = flame+Vector2.UP*(10+13*(1-charge))*thrust
+		g.halo(flame,18,Color(AIM,.4*fade))
+		g.draw_line(flame,tip,Color("e52b0c",.42*fade),8,true)
+		g.draw_line(flame,flame.lerp(tip,.82),Color("ff9b41",.88*fade),4,true)
+		g.draw_line(flame,flame.lerp(tip,.57),Color("fff0cc",fade),2,true)
+	g.draw_texture_rect(texture,rect,false,Color(1,1,1,fade))
+	var shine = fade*(.46 if calm else .84)
+	var fill = smoothstep(.0,1.0,charge)
+	var radius = 7+8*fill
+	g.halo(Vector2.ZERO,radius*2.7,Color(color,shine))
+	for side in [-1,1]:
+		var prong = Vector2(23.5*side,45)
+		if fill>0:
+			g.draw_line(Vector2.ZERO,prong,Color(color,.45*shine*fill),2,true)
+			g.halo(prong,8+10*fill,Color(color,shine*fill))
+			g.draw_circle(prong,1.5+1.7*fill,Color(g.ICE,fade*fill))
+	if live:
+		g.draw_line(Vector2.ZERO,Vector2(0,46),Color(color,.62*fade),15,true)
+		g.draw_line(Vector2.ZERO,Vector2(0,46),Color("fff3ca",fade),5,true)
+	else:
+		for i in 4:
+			var a = i*TAU/4
+			g.draw_arc(Vector2.ZERO,17,a,a+fill*1.42,10,Color(g.ICE,fade),1.7,true)
+	g.draw_circle(Vector2.ZERO,4+4*fill,Color(g.ICE,fade))
 	g.draw_set_transform(Vector2.ZERO)
+
+func withdraw(g):
+	if departure<=0:
+		return
+	var t = 1.0-departure/EXIT
+	var still = g.options.values.reduced_motion
+	for side in [-1,1]:
+		var p = origin+side*axis*SPAN
+		if not still:
+			p += side*(axis*215*t*t+axis.orthogonal()*125*t)
+		var heading = (-side*axis).angle()-(0.0 if still else t*2.45)
+		emitter(g,p,heading,0,false,true,1-smoothstep(.0 if still else .2,1,t))
 
 func draw(g):
 	if not active:
+		withdraw(g)
 		return
 	var still = g.options.values.reduced_motion
 	var calm = still or g.options.values.low_flash
@@ -218,9 +255,15 @@ func draw(g):
 				var arrow = PackedVector2Array([base-axis*13,p,base+axis*13])
 				g.draw_polyline(arrow,back,7,true)
 				g.draw_polyline(arrow,AIM,3,true)
-	var shift = 69*(1.0-open)*axis
-	emitter(g,head-shift,axis.angle(),tint,open,calm)
-	emitter(g,tail+shift,axis.angle()+PI,tint,open,calm)
+	var shift = 142*(1.0-open)*axis
+	emitter(g,head-shift,axis.angle(),progress,live,calm)
+	emitter(g,tail+shift,axis.angle()+PI,progress,live,calm)
+
+func countdown(g):
+	if not active:
+		return
+	var live = age>=0
+	var tint = HEAT if live else AIM
 	var point = origin+axis*(-213 if origin.x>720 else 213)
 	if point.y<146 or point.y>791:
 		point = origin-axis*(-213 if origin.x>720 else 213)

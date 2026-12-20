@@ -612,7 +612,7 @@ func test_flight_feel():
 	game.launch()
 	check(game.music.current==2 and game.music.gain>0,"Flight music follows sector")
 	check(game.music.TRACKS.all(func(track): return track.loop and track.get_length()>39),"Looping music loaded")
-	check(game.sounds.size()==49 and game.sounds.values().all(func(s): return s.stream and s.stream.get_length()>0),"Playable effects bank")
+	check(game.sounds.size()==52 and game.sounds.values().all(func(s): return s.stream and s.stream.get_length()>0),"Playable effects bank")
 	check(game.volume("twin")<game.volume("blast") and game.volume("blast")<game.volume("alarm"),"Combat mix priorities")
 	game.set_option("music",false)
 	check(game.music.gain==0 and not game.muted,"Music can be silenced separately")
@@ -5957,6 +5957,9 @@ func test_install(_path):
 func test_vanguard(_path):
 	var g = game
 	var fx = g.cutters
+	var art = load(fx.DRONE)
+	check(art!=null and art.get_width()==art.get_height() and art.get_width()>=384,"Detailed cutter sprite")
+	check(g.sounds.ignition.stream.get_length()<fx.FINAL_WARNING,"Countdown completes before the laser fires")
 	g.front.hide()
 	g.gear = Gear.new()
 	g.gear.initial()
@@ -6028,6 +6031,16 @@ func test_vanguard(_path):
 		g.pilot = center
 		fx.target(g)
 		check(fx.lock_level==0,"Leaving the targeted area breaks successive locks")
+		g.pilot = center+fx.axis.orthogonal()*145
+		hurt = fx.hits
+		fx.tick(g,fx.warning+.11)
+		fx.tick(g,fx.LIVE)
+		check(not fx.active and fx.departure>0 and fx.hits==hurt,"Emitter turns away after its final burst")
+		g.pilot = center
+		fx.tick(g,.14)
+		check(fx.hits==hurt,"No lingering invisible damage during departure")
+		fx.target(g)
+		check(fx.departure==0,"Subsequent lock clears departing art")
 		g.wave = 7
 		fx.tick(g,.1)
 		check(not fx.active and not fx.permitted(g),"No crossfire during the flagship fight")
