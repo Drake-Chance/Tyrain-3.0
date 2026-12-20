@@ -269,6 +269,7 @@ func test_all():
 	test_convoy(path)
 	test_inspection(path)
 	test_affixes(path)
+	test_charged()
 	DirAccess.remove_absolute(game.options.path)
 	DirAccess.remove_absolute(path)
 	print(checks-failures," of ",checks," checks passed")
@@ -470,7 +471,7 @@ func test_flight_feel():
 	game.launch()
 	check(game.music.current==2 and game.music.gain>0,"Flight music follows sector")
 	check(game.music.TRACKS.all(func(track): return track.loop and track.get_length()>39),"Looping music loaded")
-	check(game.sounds.size()==35 and game.sounds.values().all(func(s): return s.stream and s.stream.get_length()>0),"Playable effects bank")
+	check(game.sounds.size()==40 and game.sounds.values().all(func(s): return s.stream and s.stream.get_length()>0),"Playable effects bank")
 	check(game.volume("twin")<game.volume("blast") and game.volume("blast")<game.volume("alarm"),"Combat mix priorities")
 	game.set_option("music",false)
 	check(game.music.gain==0 and not game.muted,"Music can be silenced separately")
@@ -3171,3 +3172,80 @@ func test_affixes(path):
 	check(numbers[0]>0 and absf(numbers[1]/numbers[0]-1.75)<.01,"Measured Lunge bonus in range")
 	check(numbers[2]/numbers[0]>1.5 and numbers[2]/numbers[0]<1.65,"Anchor includes the time to hold position")
 	check(absf(numbers[3]-numbers[1]-numbers[2]+numbers[0])<.1,"Distinct effects combine additively over a ten second trial")
+
+func test_charged():
+	game.gear = Gear.new()
+	var gear = game.gear
+	gear.initial()
+	game.front.hide()
+	game.sector = 0
+	game.set_option("difficulty",1)
+	var charge = game.charged
+	for mode in 6:
+		gear.equipped[0] = gear.roll(0,2,mode)
+		game.launch()
+		check(charge.reserve==0 and charge.traces.is_empty(),"No charge on launch")
+		for i in 6:
+			var target = game.spawn_enemy("heavy")
+			target.pos = Vector2(720,190+83*i)
+			target.max = 8000
+			target.hp = 8000
+		charge.tick(game,7.79)
+		check(floori(charge.reserve)==2,"Two whole cells")
+		charge.tick(game,.03)
+		check(charge.reserve==3,"Full level one charge")
+		mouse(game.support.COMMANDS[2].get_center(),true)
+		check(not charge.requested,"Clicking another command preserves reserve")
+		match mode:
+			0,3: press(KEY_SPACE)
+			1,4: mouse(Vector2(510,395),true)
+			2: tap(JOY_BUTTON_A)
+			5:
+				axis(JOY_AXIS_TRIGGER_RIGHT,.81)
+				axis(JOY_AXIS_TRIGGER_RIGHT,0)
+		charge.tick(game,.01)
+		check(charge.last==mode and charge.paid==3 and charge.reserve==0 and not charge.requested,"Spend charge on mode %d"%mode)
+		match mode:
+			0: check(charge.traces.size()==1 and game.enemies.all(func(e):return e.hp<e.max),"Plasma pierces rows")
+			1: check(charge.traces.size()==2 and charge.traces[0].points[0].x<720 and charge.traces[0].points[1].x>720,"Twin beams converge")
+			2: check(game.shots.size()==17 and game.shots[0].v.x<0 and game.shots.back().v.x>0,"Full fan body and angles")
+			3: check(charge.traces.size()==6 and game.enemies.all(func(e):return e.hp<e.max),"Cascade hits each target once")
+			4: check(charge.traces.size()==7 and game.recorder.session.total>0,"Sunrail broadside")
+			5: check(game.shots.size()==8 and game.shots.all(func(b):return b.guided and b.channel==game.Logbook.GUN),"Guided drone swarm attributed to gun")
+		charge.tick(game,.31)
+		check(charge.traces.is_empty() and charge.flash<=0,"Burst marks fade")
+		game.finish(false)
+	gear.equipped[0] = gear.roll(0,2,0)
+	gear.equipped[0].level = 10
+	game.launch()
+	charge.tick(game,5.8)
+	check(charge.reserve==3,"Faster at max level")
+	game.damage(4)
+	check(charge.reserve==2,"Take a hit to lose one cell")
+	game.damage(4)
+	check(charge.reserve==2,"Immunity also protects charge")
+	press(KEY_SPACE)
+	press(KEY_I)
+	check(game.dock and not charge.requested,"Pause drops queued discharge")
+	gear.equipped[0] = gear.roll(0,2,2)
+	game.refresh()
+	press(KEY_I)
+	var old_keys = game.keys.codes.duplicate()
+	game.keys.codes[4] = KEY_J
+	press(KEY_SPACE)
+	check(not charge.requested,"Reassigned fire key no longer discharges")
+	press(KEY_J)
+	charge.tick(game,.1)
+	check(charge.paid==2 and charge.last==2 and charge.reserve>0 and charge.reserve<.1,"Refit keeps partial charge and remapped input")
+	game.keys.codes = old_keys
+	gear.equipped[0] = null
+	charge.tick(game,12)
+	check(charge.reserve<.1,"No charging on backup fire")
+	game.finish(false)
+	game.drill.begin(game,0,1)
+	charge.tick(game,10)
+	mouse(Vector2(620,620),true)
+	game.step(1.0/60)
+	check(charge.paid==3 and game.drill.damage>0,"Full discharge in the range")
+	game.drill.stop(game)
+	game.workshop.hide()

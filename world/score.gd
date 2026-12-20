@@ -25,7 +25,8 @@ const EFFECTS = {
 	"fracture":"Shield depleted", "hit":"Hull impact", "reform":"Shield reforming", "blast":"Fighter explosion",
 	"detonate":"Fuel tank", "aftershock":"Secondary blast", "rupture":"Core rupture", "dash":"Thrusters", "nova":"Pulse",
 	"charge":"Wing command", "firestorm":"Firestorm", "mirror":"Mirror", "thunder":"Thunderhead", "recover":"Recovery",
-	"loot":"Pickup", "up":"Level up", "alarm":"Incoming", "secret":"Discovery", "tick":"Selection", "equip":"Confirm"
+	"loot":"Pickup", "up":"Level up", "alarm":"Incoming", "secret":"Discovery", "tick":"Selection", "equip":"Confirm",
+	"primed":"Charge full", "plasma":"Plasma lance", "hail":"Flechette fan", "fork":"Arc cascade", "swarm":"Drone swarm"
 }
 const NAMES = ["Daybreak","Updraft","Crucible","Nightfall","Siege","Shelter","Pursuit",
 	"Whitewater","Switchyard","Pollination","Redshift","Undertow","Magnetite","Lights Out","Chitin","Coronation"]

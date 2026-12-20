@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 26
+# Tyrain 3.0 · Windows Playtest 27
 
 [Download the latest Windows x64 build](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip) · [Previous builds](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
@@ -15,6 +15,15 @@ Start in the Kestrel and unlock three more ships in a single-player scrolling sh
 | 1 · The Rift | Orbital stations, a jungle river delta and crossing squadrons | Warden fires sweeping fans |
 | 2 · Ember Fault | Volcanic canyons, a geothermal foundry and diving wings | Furnace splits its fire around you |
 | 3 · Neon Reach | Neon rooftops, flooded streets and rail batteries | Archon launches rotating rings |
+
+## A charged attack for each gun
+
+Watch the three cells under **Shield**. Tap **left mouse**, **Space** or the remapped Fire key to spend every full cell. On a controller tap **A** or **RT**. Automatic fire keeps working while you save up. With auto-fire off, hold for normal volleys and press again to discharge.
+
+* A direct hit costs one full cell. Fractional progress carries over when you fire, take damage or refit. Main guns recharge faster at levels 4, 7 and 10.
+* **Pulse cannon** fires a wide penetrating spear. **Twin lance** crosses two beams. **Scattergun** throws a fan of up to 17 flechettes.
+* **Arc emitter** jumps between up to seven targets. **Sunrail** fires up to seven parallel rails. **Wing drones** launch a guided swarm.
+* Try all six attacks in the firing range. The jukebox has five new effects, including the soft rising cue for three full cells.
 
 ## Eight traits for epic drops
 
@@ -285,7 +294,7 @@ To customize flight keys, open **Settings → Flight keys** or press **K** in Se
 | N from the title or hangar | Open the Frontier star chart |
 | H before launch | Cycle flight difficulty |
 | F | Toggle automatic gunfire |
-| Space or left mouse | Fire manually |
+| Space or left mouse | Tap for charged attack, hold for manual fire |
 | I or Esc during combat | Pause for inventory or resume. Losing focus also pauses the flight. |
 | Tab on a mission card, in the hangar or after a flight | Open secret missions |
 | F11 | Switch fullscreen or windowed mode |
@@ -326,7 +335,7 @@ Use an Xbox-style controller recognized by Godot. The game follows the last acti
 | Menus | D-pad or stick to move, A to confirm, B to go back, View for controls |
 | Mission selection | X to refit, Y for difficulty, LB for carrier hunts and RB for secret routes in free flight |
 | Flying | Left stick for proportional speed, D-pad for full speed, B or LT to dash |
-| Weapons | A or RT for manual fire, X for pulse, Y for special, LB and RB for sidekicks, press right stick for rear aim |
+| Weapons | Tap A or RT for charged attacks, hold for manual fire, X for pulse, Y for special, LB and RB for sidekicks, press right stick for rear aim |
 | Outfitting | Start to pause, launch or resume. B returns to the title or asks before ending a paused sortie. |
 | Parts | A to equip or remove, X to pin, Y to level, LT to change bays, RT to transfer |
 | Storage | Press left stick to sort. Press right stick twice to salvage. |
@@ -418,7 +427,7 @@ Run `godot --headless --script tests/balance.gd -- 1` with sector 1, 2 or 3 to c
 
 To regenerate the four 13-pose airframe sheets from the 3D models, run `godot --script tools/poses.gd` with a display, then `godot --headless --import`. The checked-in sheets let players fly without rendering the 3D models at startup. `godot --script tests/controls.gd` captures customized controls and training prompts. `godot --audio-driver Dummy --script tests/performance.gd` measures the time from script startup to first draw and 180 gameplay frames. Use the same display size, graphics driver and machine load for comparisons.
 
-The included art and music are ready to use. The title illustration, sector paintings, landscapes, character portraits, spacecraft, explosion frames and structure sprites are original AI-generated art. For the procedural backdrops, tools/sky.py and tools/worlds.py use Python, NumPy, Pillow and SciPy. The 16 music cues and 35 effects are already rendered. To reproduce them with NumPy, SciPy and FFmpeg, run `python3 tools/score.py`, `python3 tools/frontier.py`, `python3 tools/raids.py`, `python3 tools/hive.py` and `python3 tools/effects.py`. Use `python3 tests/audio.py` to decode and check levels and loop boundaries. The earlier single-loop composition remains in tools/soundtrack.py.
+The included art and music are ready to use. The title illustration, sector paintings, landscapes, character portraits, spacecraft, explosion frames and structure sprites are original AI-generated art. For the procedural backdrops, tools/sky.py and tools/worlds.py use Python, NumPy, Pillow and SciPy. The 16 music cues and 40 effects are already rendered. To reproduce them with NumPy, SciPy and FFmpeg, run `python3 tools/score.py`, `python3 tools/frontier.py`, `python3 tools/raids.py`, `python3 tools/hive.py` and `python3 tools/effects.py`. Use `python3 tests/audio.py` to decode and check levels and loop boundaries. The earlier single-loop composition remains in tools/soundtrack.py.
 
 Install matching Godot export templates before building releases.
 

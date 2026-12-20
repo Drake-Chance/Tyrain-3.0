@@ -328,6 +328,11 @@ func dispatch_input(event):
 				return
 			if (not drill.active or drill.airframe>=0) and event.button_index==MOUSE_BUTTON_LEFT and support.click(self,event.position):
 				return
+	if flying and not dock and not school.active and not front.visible:
+		if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_SPACE:
+			charged.requested = true
+		if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT and event.position.y>80 and event.position.y<854:
+			charged.requested = true
 	if drill.active:
 		if drill.duel>=0 and ((event is InputEventKey and event.pressed and event.keycode==KEY_Q) or (event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_RIGHT)):
 			pulse()
@@ -972,6 +977,7 @@ func route_rect(i):
 func hud():
 	if drill.active:
 		drill.hud(self)
+		charged.meter(self,true)
 		return
 	for b in banners:
 		var x = clampf(b.pos.x,115,1325)
@@ -988,6 +994,7 @@ func hud():
 	label(37,58,"SHIELD",14,ICE,true)
 	meter(101,47,169,shield/maxi(1,stats[4]),AQUA,10)
 	label(285,58,"%d / %d"%[ceili(shield),stats[4]],14)
+	charged.meter(self)
 	var commander = enemies.find_custom(func(e): return e.elite)
 	var c = Routes.COLORS[sector]
 	if hive.active:

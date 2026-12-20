@@ -22,7 +22,7 @@ const GUIDE = [
 	["Manual flight","WASD","Use movement keys or arrows to take over from the mouse."],
 	["Dash","SHIFT","Boost while moving to slip through a volley. Watch the blue bar."],
 	["Pulse","RMB  /  Q","Clear shots and lasers. Destroy 12 ships to recharge, 8 with Oriel."],
-	["Fire","LMB  /  SPACE","Hold to fire manually. Press F to switch auto-fire on or off."],
+	["Fire","LMB  /  SPACE","Tap to spend charge. Hold to fire. F switches auto-fire."],
 	["Sidekicks","Z   /   X","Use the charged ability on the left or right wing. Watch the bars below."],
 	["Rear gun","V   /   MMB","Switch the turret between tracking enemies and firing behind you."],
 	["Refit","I  /  ESC","Pause and swap gear. Right-click an item or drag it to a mount."],

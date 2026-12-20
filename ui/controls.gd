@@ -195,7 +195,7 @@ func button_press(index,down):
 	if flight():
 		if index in [JOY_BUTTON_B,LT]:
 			dash_requested = true
-		send({JOY_BUTTON_X:KEY_Q,JOY_BUTTON_Y:KEY_E,JOY_BUTTON_START:KEY_I,
+		send({JOY_BUTTON_A:KEY_SPACE,RT:KEY_SPACE,JOY_BUTTON_X:KEY_Q,JOY_BUTTON_Y:KEY_E,JOY_BUTTON_START:KEY_I,
 			JOY_BUTTON_RIGHT_STICK:KEY_V,JOY_BUTTON_LEFT_SHOULDER:KEY_Z,JOY_BUTTON_RIGHT_SHOULDER:KEY_X}.get(index,0))
 	elif game.hive.choice:
 		send({JOY_BUTTON_A:KEY_ENTER,JOY_BUTTON_B:KEY_ESCAPE}.get(index,0))
@@ -274,7 +274,7 @@ const PAGES = ["Flight","Outfitting","Menus & tools"]
 const GUIDE = [
 	[
 		["Steer","Mouse or WASD","Left stick or D-pad"],
-		["Fire when auto is off","Left mouse or Space","A or RT"],
+		["Fire / charged shot","Left mouse or Space","A or RT"],
 		["Dash while moving","Shift","B or LT"],
 		["Clear shots with a pulse","Right mouse or Q","X"],
 		["Activate six-chip special","E","Y"],

@@ -18,6 +18,7 @@ const Commanders = preload("res://world/commanders.gd")
 var command = Commanders.new()
 var signatures = Gear.Signature.new()
 var traits = Gear.Affix.new()
+var charged = preload("res://world/charged.gd").new()
 var fleet = preload("res://world/fleet.gd").new()
 var difficulty:
 	get: return clampi(options.values.difficulty,0,3)
@@ -231,17 +232,18 @@ func volume(key):
 	var trim = -11
 	if key in ["ping","impact"]:
 		trim = -26
-	elif key in ["wing","aft"]:
+	elif key in ["wing","aft","primed"]:
 		trim = -25
 	elif key in ["fire","twin","drone","tick","aftershock"]:
 		trim = -21
-	elif key in ["scatter","arc","rail","rocket","blast","reform","turret","lock","detonate"]:
+	elif key in ["scatter","arc","rail","rocket","blast","reform","turret","lock","detonate","plasma","hail","fork","swarm"]:
 		trim = -17
 	elif key in ["secret","rupture","nova"]:
 		trim = -8
 	return -80 if level<=0 else trim+linear_to_db(level)
 
 func release_controls():
+	charged.requested = false
 	controls.reset()
 	following = false
 	velocity = Vector2.ZERO
@@ -318,6 +320,7 @@ func launch():
 	field.convoy.deploy(self)
 	signatures.reset()
 	traits.reset()
+	charged.reset()
 	refresh()
 	release_controls()
 	hull = stats[5]
@@ -620,6 +623,7 @@ func damage(amount,normal=Vector2.UP):
 	if key=="fracture":
 		relics.fracture(self)
 		biology.fracture(self)
+	charged.lose()
 	traits.hit(self)
 	relics.rescue(self)
 	burst(pilot,AQUA if shield>0 else RED)
@@ -1116,6 +1120,7 @@ func step(dt):
 		special.tick(self,dt)
 		if fleet.ending:
 			return
+	charged.tick(self,dt)
 	var trigger = auto_fire or controls.firing() or keys.pressed(4) or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 	if school.active and (school.stage<2 or school.stage==3 or school.delay>0):
 		trigger = false
@@ -1227,6 +1232,7 @@ func battlefield():
 		poly([-1,0,1,-.7,.7,.6,-.6,.5],Color("734f41",minf(1,part.life*4)))
 		line(-1,0,1,-.7,Color(ORANGE,minf(1,part.life*4)),.5)
 	draw_set_transform(Vector2.ZERO)
+	charged.paint(self)
 	arsenal.draw(self)
 	support.draw(self)
 	signatures.draw(self)

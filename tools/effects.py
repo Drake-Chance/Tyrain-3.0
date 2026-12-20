@@ -84,3 +84,10 @@ write("ping",.14,decay(tone(887,478,39,2.42,1.41),39)+snap,.019)
 write("impact",.24,decay(tone(370,126,32,3.84,2.62),28)*.83+decay(hiss(420,3100),31)+punch*.32,.022)
 write("lock",.59,chime([74,81,74],.084)*.58+decay(tone(425,843,4,2,1.63),6,.049),.051)
 write("aftershock",.39,decay(hiss(87,850),16)*2.65+decay(hiss(370,3600),15)+decay(tone(86,39,45),11),.061)
+# Three stored cells use a quiet ready signal. The discharge cue sits over
+# the smaller one-shot sound of each actual weapon.
+write("primed",.39,chime([74,81,86],.048)*.76+decay(tone(358,988,6,.5,1.18),11,.015),.046)
+write("plasma",.89,decay(tone(386,62,12,.5,2.45),5.7)+decay(tone(1198,153,17,2.3,3),11)*.34+punch+decay(hiss(80,970),9.5),.078)
+write("hail",.75,decay(hiss(80,840),10)*2.6+decay(hiss(500,7000),11)*.84+decay(tone(345,67,22,3,4),9)+snap*.68,.063)
+write("fork",.72,decay(tone(690,217,8,.504,2.8),6.5,.015)+decay(tone(552,1750,3,3.04,2.3),8.1)*.62+decay(hiss(770,3900),10)*.44,.091)
+write("swarm",.84,chime([50,57,62,74,77],.074)*.56+decay(tone(148,566,11,3.9,2.1),8.9)+decay(hiss(235,2650),4.8,.11)*1.1,.072)

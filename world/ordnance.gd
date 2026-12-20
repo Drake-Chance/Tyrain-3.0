@@ -84,6 +84,8 @@ func round_art(b,reduced,dim=false):
 func ammo_color(b):
 	if b.bad:
 		return Color("ff298a") if b.fx=="shard" else Color("ff8c35") if b.fx=="flak" else HOT
+	if b.has("charged"):
+		return preload("res://world/charged.gd").COLORS[b.charged]
 	if b.fx in ["spore","spine","larva"] or b.get("brood",false):
 		return Color("c3ff48")
 	if b.guided:
