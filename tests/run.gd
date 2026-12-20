@@ -777,7 +777,7 @@ func test_flight_feel():
 	game.launch()
 	check(game.music.current==2 and game.music.gain>0,"Flight music follows sector")
 	check(game.music.TRACKS.all(func(track): return track.loop and track.get_length()>39),"Looping music loaded")
-	check(game.sounds.size()==57 and game.sounds.values().all(func(s): return s.stream and s.stream.get_length()>0),"Playable effects bank")
+	check(game.sounds.size()==58 and game.sounds.has("centered") and game.sounds.values().all(func(s): return s.stream and s.stream.get_length()>0),"Playable effects bank")
 	check(game.volume("twin")<game.volume("blast") and game.volume("blast")<game.volume("alarm"),"Combat mix priorities")
 	game.set_option("music",false)
 	check(game.music.gain==0 and not game.muted,"Music can be silenced separately")
