@@ -119,12 +119,12 @@ func tick(dt):
 	cooldown = maxf(0,cooldown-dt)
 	shell = maxf(0,shell-dt)
 
-func hatch(game,origin,count,damage):
+func hatch(game,origin,count,damage,channel=-1):
 	if game.fleet.ending:
 		return
 	for i in count:
 		var dir = Vector2.UP.rotated((i-.5*(count-1))*.49)
-		game.shoot(origin,dir*515,damage,false,true,"larva")
+		game.shoot(origin,dir*515,damage,false,true,"larva",game.Logbook.LIVING if channel<0 else channel)
 	game.sfx("wing")
 
 func volley(game):
@@ -162,7 +162,7 @@ func on_kill(game):
 			game.hull = minf(game.stats[5],game.hull+12)
 
 func mine(game,p,dir,rank):
-	game.shoot(p,dir*145,35+10*rank,false,false,"spore")
+	game.shoot(p,dir*145,35+10*rank,false,false,"spore",game.Logbook.LIVING)
 	game.shots.back().drifting = true
 	game.shots.back().radius = 140+rank*18
 
@@ -191,4 +191,4 @@ func scatter(game,shot,p):
 	if not shot.get("brood",false):
 		return
 	for i in 6:
-		game.shoot(p,Vector2.from_angle(i*TAU/6)*759,shot.damage*.29,false,false,"spine")
+		game.shoot(p,Vector2.from_angle(i*TAU/6)*759,shot.damage*.29,false,false,"spine",game.Logbook.LIVING)

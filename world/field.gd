@@ -138,13 +138,14 @@ func hit(game,shot):
 			if shot.get("crit",false):
 				game.relics.critical(game)
 				game.biology.critical(game)
-			strike(game,target,shot.damage)
+			strike(game,target,shot.damage,shot.get("channel",game.Logbook.GUN))
 			game.arsenal.impact(game,shot,target)
 			return
 
-func strike(game,target,damage):
+func strike(game,target,damage,channel=0):
 	if target.hp<=0:
 		return
+	game.recorder.hit(target,damage,channel)
 	target.hp -= damage
 	target.flash = .07
 	if target.hp>0:
@@ -176,10 +177,10 @@ func strike(game,target,damage):
 		# One tank can ignite its partner and catch passing aircraft.
 		for nearby in targets.duplicate():
 			if nearby.hp>0 and nearby.pos.distance_to(target.pos)<180:
-				strike(game,nearby,110)
+				strike(game,nearby,110,game.Logbook.SURFACE)
 		for ship in game.enemies.duplicate():
 			if ship.pos.distance_to(target.pos)<210:
-				game.strike(ship,85)
+				game.strike(ship,85,game.Logbook.SURFACE)
 	elif target.kind=="gun":
 		game.drops.append({"pos":target.pos,"power":"repair"})
 	game.persist()

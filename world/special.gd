@@ -54,7 +54,7 @@ func tick(game,dt):
 		volley += 1
 		for i in [-2,-1,0,1,2]:
 			var origin = game.muzzle(13*i,-21,2)
-			game.shoot(origin,Vector2.UP.rotated(.37*i)*720,game.stats[1]*.78,false,true,"rocket")
+			game.shoot(origin,Vector2.UP.rotated(.37*i)*720,game.stats[1]*.78,false,true,"rocket",game.Logbook.POWERS)
 		game.sfx("rocket")
 	elif active==2 and volley<3 and elapsed>=volley*.7:
 		volley += 1
@@ -63,7 +63,7 @@ func tick(game,dt):
 		for e in game.enemies.duplicate():
 			if e.hp>0 and e.pos.y>=80 and e.pos.y<854:
 				game.arsenal.trace(start,e.pos,false)
-				game.strike(e,game.stats[0]*2.9)
+				game.strike(e,game.stats[0]*2.9,game.Logbook.POWERS)
 				start = e.pos
 				if game.fleet.ending:
 					break
@@ -79,6 +79,7 @@ func reflect(game,shot):
 		ray = Vector2.UP
 	shot.v = ray*960
 	shot.bad = false
+	shot.channel = game.Logbook.POWERS
 	shot.age = 0
 	shot.fx = "needle"
 	shot.damage = game.stats[0]*1.75

@@ -29,7 +29,7 @@ static func pulse(game):
 		return
 	game.shield = minf(game.stats[4],game.shield+40)
 	for i in 8:
-		game.shoot(game.pilot,Vector2.UP.rotated(TAU*i/8)*693,game.stats[0]*2,false,false,"arc")
+		game.shoot(game.pilot,Vector2.UP.rotated(TAU*i/8)*693,game.stats[0]*2,false,false,"arc",game.Logbook.CORE)
 		game.shots.back().jumps = 1
 	game.popup(game.pilot,"REBOUND",game.AQUA)
 
@@ -37,15 +37,15 @@ static func dash(game):
 	if game.gear.core!=1:
 		return
 	for side in [-1,1]:
-		game.arsenal.rail(game,game.muzzle(side*26,-9,2),game.stats[0]*1.7)
+		game.arsenal.rail(game,game.muzzle(side*26,-9,2),game.stats[0]*1.7,game.Logbook.CORE)
 	game.sfx("rail")
 
 static func volley(game):
 	if game.gear.core==4 and game.arsenal.volley%4==0:
 		for i in [-1,0,1]:
-			game.shoot(game.muzzle(i*24,-18),Vector2.UP.rotated(i*.22)*954,game.stats[0]*.96,false,false,"arc")
+			game.shoot(game.muzzle(i*24,-18),Vector2.UP.rotated(i*.22)*954,game.stats[0]*.96,false,false,"arc",game.Logbook.CORE)
 			game.shots.back().jumps = 2
 		game.sfx("arc")
 	if game.gear.core==5 and game.arsenal.volley%5==0:
 		var brood = game.biology.active[3]
-		game.biology.hatch(game,game.pilot,2,game.stats[0]*(1+.12*brood))
+		game.biology.hatch(game,game.pilot,2,game.stats[0]*(1+.12*brood),game.Logbook.CORE)

@@ -55,7 +55,7 @@ func tick(game,dt,trigger):
 		var power = game.gear.power(gear)
 		var interval = INTERVAL[gear.model+3*int(i==2)]
 		if i<2:
-			wing(game,origin,ray,power,gear.model)
+			wing(game,origin,ray,power,gear.model,i)
 		else:
 			turret_angle = Vector2.UP.angle_to(ray)
 			turret(game,origin,ray,power,gear.model)
@@ -64,27 +64,27 @@ func tick(game,dt,trigger):
 		cooldown[i] = interval/(1.55 if game.gear.core==3 else 1.0)
 		flare[i] = .084
 
-func wing(game,origin,ray,power,model):
+func wing(game,origin,ray,power,model,i):
 	match model:
 		0:
 			for s in [-1,1]:
-				game.shoot(origin+ray.orthogonal()*s*6,ray*922,power*.65,false,false,"needle")
+				game.shoot(origin+ray.orthogonal()*s*6,ray*922,power*.65,false,false,"needle",game.Logbook.LEFT+i)
 		1:
-			game.shoot(origin,ray*786,power*.90,false,false,"repair")
+			game.shoot(origin,ray*786,power*.90,false,false,"repair",game.Logbook.LEFT+i)
 		2:
-			game.shoot(origin,ray*962,power*1.40,false,false,"arc")
+			game.shoot(origin,ray*962,power*1.40,false,false,"arc",game.Logbook.LEFT+i)
 	game.sfx("wing")
 
 func turret(game,origin,ray,power,model):
 	match model:
 		0:
 			for s in [-1,1]:
-				game.shoot(origin+ray.orthogonal()*s*5,ray*1002,power*.65,false,false,"slug")
+				game.shoot(origin+ray.orthogonal()*s*5,ray*1002,power*.65,false,false,"slug",game.Logbook.AFT)
 		1:
 			for n in range(-1,2):
-				game.shoot(origin,ray.rotated(n*(.48 if backward else .21))*805,power*.60,false,false,"buck")
+				game.shoot(origin,ray.rotated(n*(.48 if backward else .21))*805,power*.60,false,false,"buck",game.Logbook.AFT)
 		2:
-			game.shoot(origin,ray*(131 if backward else 736),power*2.4,false,false,"spore")
+			game.shoot(origin,ray*(131 if backward else 736),power*2.4,false,false,"spore",game.Logbook.AFT)
 			game.shots.back().drifting = backward
 	game.sfx("aft")
 
@@ -116,7 +116,7 @@ func command(game,i):
 	match gear.model:
 		0:
 			for n in range(-3,4):
-				game.shoot(origin,ray.rotated(n*.37)*630,power*1.25,false,true,"rocket")
+				game.shoot(origin,ray.rotated(n*.37)*630,power*1.25,false,true,"rocket",game.Logbook.LEFT+i)
 		1:
 			game.siege.sweep.jam = 0
 			game.shield = minf(game.stats[4],game.shield+power*2.8*game.Challenge.REPAIR[game.difficulty])
@@ -124,7 +124,7 @@ func command(game,i):
 			game.arsenal.trace(origin,game.pilot,false)
 		2:
 			for n in range(-1,2):
-				game.shoot(origin,ray.rotated(n*.38)*950,power*3.25,false,false,"arc")
+				game.shoot(origin,ray.rotated(n*.38)*950,power*3.25,false,false,"arc",game.Logbook.LEFT+i)
 	game.relics.command(game,i)
 	game.biology.command(game,i)
 	game.sfx("charge")

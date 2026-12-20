@@ -238,6 +238,7 @@ func confirm_choice():
 			else:
 				pilot.finish(false)
 				pilot.outcome = "Flight ended"
+				pilot.recorder.session.outcome = pilot.outcome
 				hide()
 
 func choose(i):

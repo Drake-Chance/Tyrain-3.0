@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 19
+# Tyrain 3.0 · Windows Playtest 20
 
 [Download the latest Windows x64 build](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip) · [Previous builds](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
@@ -15,6 +15,14 @@ Start in the Kestrel and unlock three more ships in a single-player scrolling sh
 | 1 · The Rift | Orbital stations, a jungle river delta and crossing squadrons | Warden fires sweeping fans |
 | 2 · Ember Fault | Volcanic canyons, a geothermal foundry and diving wings | Furnace splits its fire around you |
 | 3 · Neon Reach | Neon rooftops, flooded streets and rail batteries | Archon launches rotating rings |
+
+## Flight log
+
+Press **D** in outfitting or on the result screen. During flight pause with **I** first. Select a recovered part to compare stats with the fitted part. **L** toggles the pin. **Enter** or a double click locates the actual part even after sorting or moving it to reserve. Use **Page Up** and **Page Down** or the mouse wheel for hauls over 24 items. A legendary part marked **Queued** will be delivered when space opens up. **Sold** indicates salvage.
+
+Press **Tab** to compare damage per second with your last flight of at least ten seconds on the same route and difficulty. The log counts damage after armor and caps it at each target’s remaining health. It includes splash damage and chain hits. Passive buffs count toward the firing weapon. Extra shots from relics, living parts and flight cores have their own rows. If you change weapon models in flight the row reads **Mixed**. A dash through fire can keep a ship alive while lowering its damage output, so check the shield and hull losses too.
+
+Training and the firing range leave your flight history intact. The log lasts until you close the game. Inventory, records and pins stay saved.
 
 ## Rival pilots and flight cores
 
@@ -54,7 +62,7 @@ In **Ship outfitting**, hover over cargo to preview a swap. The brackets show wh
 * **E** or **A** fits a stored part. To build a missing model, confirm a second time. A mechanical blueprint costs 180 scrap. The previous part goes to storage. Each blueprint displays the exact stats you’ll get.
 * **R** or **X** tries the preview in the firing range. For an all-alien trial, press **Tab** or **Y** first. **Esc** or **Start** returns you to the preview. You keep your original ship, currency and inventory. Trials and paid builds are available between flights.
 * Living equipment can drop from an interceptor or flagship. The chance per elite is 2.5%, 6%, 13% or 21% from Cadet through Ace. Living parts start pinned. You can also grow one for **4 spores and 240 scrap**. Each victory awards 1 spore on Cadet or Pilot, 2 on Veteran or 3 on Ace. A secret mission awards an extra spore.
-* More living parts change the color of the hull and spread veins across the wings. They work with all four airframes, chips, item XP and saved loadouts. Earlier pilot saves load directly. Playtests 18 and 19 import older equipment and spores on first launch.
+* More living parts change the color of the hull and spread veins across the wings. They work with all four airframes, chips, item XP and saved loadouts. Earlier pilot saves load directly. Playtest 18 and later import older equipment and spores on first launch.
 
 Targeting, reactor, shield, hull, thrusters and collector models have different tradeoffs. A Titan shell adds 55 hull and costs 68 speed. Carbon weave adds 70 speed and costs 30 hull. Check the bonuses before replacing a matching piece.
 
@@ -249,7 +257,7 @@ Use an Xbox-style controller recognized by Godot. The game follows the last acti
 | Where | Controls |
 | --- | --- |
 | Menus | D-pad or stick to move, A to confirm, B to go back, View for controls |
-| Mission selection | X to refit, Y for difficulty, either bumper for secret routes in free flight |
+| Mission selection | X to refit, Y for difficulty, LB for carrier hunts and RB for secret routes in free flight |
 | Flying | Left stick for proportional speed, D-pad for full speed, B or LT to dash |
 | Weapons | A or RT for manual fire, X for pulse, Y for special, LB and RB for sidekicks, press right stick for rear aim |
 | Outfitting | Start to pause, launch or resume. B returns to the title or asks before ending a paused sortie. |
@@ -257,6 +265,8 @@ Use an Xbox-style controller recognized by Godot. The game follows the last acti
 | Storage | Press left stick to sort. Press right stick twice to salvage. |
 | Foundry and builds | Open with LB or RB from outfitting. Y changes tabs, X enters the range, removes a chip or overwrites a loadout. |
 | Firing range | Left stick to fly. D-pad up, down, left or right for levels 1, 4, 7 or 10. Start returns to the foundry. |
+
+Open the **Flight log** with **Y** on the result screen or press the right stick on the **Chip sockets** page in Builds. Use the D-pad for parts, bumpers for pages, **X** to pin, **A** to inspect, **Y** for DPS and **B** to return.
 
 ## Equipment and progression
 
@@ -331,7 +341,7 @@ godot --headless --script tests/run.gd
 godot
 ```
 
-Use `godot --headless --script tests/duels.gd -- 3 4` to compare aiming at a rival’s center and aiming at the marked port on Ace with level 4 equipment. Use `godot --script tests/rivals.gd` with a display to capture the six pilots and their attacks.
+Use `godot --script tests/logbook.gd` with a display to check flight comparisons and paginated recovery. Use `godot --headless --script tests/duels.gd -- 3 4` to compare aiming at a rival’s center and aiming at the marked port on Ace with level 4 equipment. Use `godot --script tests/rivals.gd` with a display to capture the six pilots and their attacks.
 
 Use `godot --headless --script tests/hunts.gd -- 3 1` to fly all three carrier hunts on Ace with the Mender build. Append `tank` to ignore plasma gaps. The second number selects a level 10 build, from 0 for starter gear through 1 for Twin lance, 2 for Brood, 3 for a missile gunship and 4 for a Sunrail interceptor. Use `godot --script tests/carriers.gd` with a display to capture hunt menus, phases, attacks and rewards.
 

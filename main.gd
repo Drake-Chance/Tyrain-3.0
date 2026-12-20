@@ -4,6 +4,7 @@ const Frontend = preload("res://ui/frontend.gd")
 const RIVAL_PAGE = Rect2(429,449,149,43)
 const STORAGE = Rect2(545,109,263,44)
 const RELIC_TAB = Rect2(1242,675,127,26)
+var flight_log = preload("res://ui/flight_log.gd").new()
 var yard = preload("res://ui/shipyard.gd").new()
 var storage = preload("res://ui/storage.gd").new()
 const SHIP_SELECT = Rect2(46,109,219,44)
@@ -21,9 +22,9 @@ var workshop = preload("res://ui/workshop.gd").new()
 var bay = 0
 var bulk = false
 const MENU = Rect2(722,23,173,43)
-const SECRET_MENU = Rect2(373,650,298,58)
-const SECRET_SHIP = Rect2(695,650,362,58)
-const RETURN_SHIP = Rect2(564,650,312,58)
+const SECRET_MENU = Rect2(363,650,231,58)
+const SECRET_SHIP = Rect2(796,650,281,58)
+const RETURN_SHIP = Rect2(666,650,312,58)
 var front = Frontend.new()
 const GRID = Vector2(850,173)
 const CELL = 68
@@ -55,6 +56,8 @@ func _ready():
 	storage.hide()
 	add_child(yard)
 	yard.hide()
+	add_child(flight_log)
+	flight_log.hide()
 	add_child(controls)
 	Textures.request([SECTORS,Airframe.POSES[gear.airframe],WORLDS[sector],FLEET,MUNITIONS,
 		SUPPORT_ART,impacts.ATLAS,SCENERY,SKY,Hull.LIVERY[gear.airframe]]+Hardware.ATLAS)
@@ -243,6 +246,8 @@ func change_view():
 	toast_time = 0
 	if flying:
 		dock = not dock
+		if not dock:
+			recorder.refit(self)
 		release_controls()
 		set_music()
 		persist()
@@ -332,6 +337,9 @@ func dispatch_input(event):
 		elif event is InputEventMouseMotion and event.relative!=Vector2.ZERO:
 			point_ship(event.position)
 		return
+	if flight_log.visible:
+		flight_log.handle(event)
+		return
 	if yard.visible:
 		yard.handle(event)
 		return
@@ -347,6 +355,12 @@ func dispatch_input(event):
 	if front.visible:
 		front.menu_input(event)
 		return
+	if (dock or not flying) and recorder.session:
+		var hotkey = event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_D
+		var clicked = event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT
+		if hotkey or (clicked and (flight_log.ENTRY if dock else flight_log.report_button()).has_point(event.position)):
+			flight_log.open()
+			return
 	if event is InputEventMouseMotion:
 		if event.relative != Vector2.ZERO:
 			point_ship(event.position)
@@ -591,14 +605,18 @@ func draw_brand():
 	button(FOUNDRY,"Foundry   [LB]" if controls.pad else "Foundry   [G]")
 	button(SETTINGS,"Settings")
 	button(MENU,"End flight" if flying else "Main menu  [B]" if controls.pad else "Main menu  [Esc]")
-	draw_set_transform(Vector2(990,44))
+	if recorder.session:
+		button(flight_log.ENTRY,"Log   [RB › RS]" if controls.pad else "Flight log   [D]")
+	var x = 1068 if recorder.session else 990
+	draw_set_transform(Vector2(x,44))
 	for k in 3:
 		poly([0,-10+k*5,12,-4+k*5,0,2+k*5,-12,-4+k*5],ORANGE)
 		line(-12,-4+k*5,0,2+k*5,INK)
 		line(12,-4+k*5,0,2+k*5,INK)
 	draw_set_transform(Vector2.ZERO)
-	label(1014,52,gear.scrap,20,ICE,true)
-	right(1195,51,"SCRAP",15,DIM,true)
+	label(x+22,52,gear.scrap,20,ICE,true)
+	if not recorder.session:
+		right(1195,51,"SCRAP",15,DIM,true)
 	line(1224,25,1224,65,LINE)
 	label(1260,51,"SOUND   " + ("OFF" if muted else "ON"),15,DIM,true)
 	for i in 4:
@@ -1053,6 +1071,8 @@ func results():
 			middle(720,626,"Equipment, XP and scrap retained",16,GREEN)
 		else:
 			middle(720,626,"Free a slot to receive your legendary gear",16,ORANGE)
+	if recorder.session:
+		button(flight_log.report_button(),"Flight log    [Y]" if controls.pad else "Flight log    [D]")
 	if gear.maps[sector]:
 		button(SECRET_MENU,"Secret missions   [RB]" if controls.pad else "Secret missions   [Tab]")
 	var action = "Hunts    [Enter]" if siege.active>=0 else "Star chart    [Enter]" if frontier.active>=0 else "Chapters   [Enter]" if story.active else "Return to ship   [Enter]"
@@ -1066,7 +1086,7 @@ func _draw():
 	if school.report:
 		school.panel(self,true)
 		return
-	if yard.visible or storage.visible or loadout.visible or workshop.visible or (front.visible and front.page!=Frontend.Page.ABORT):
+	if flight_log.visible or yard.visible or storage.visible or loadout.visible or workshop.visible or (front.visible and front.page!=Frontend.Page.ABORT):
 		return
 	if dock:
 		hangar()

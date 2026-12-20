@@ -1,5 +1,7 @@
 extends "res://combat_art.gd"
 
+const Logbook = preload("res://world/recorder.gd")
+var recorder = Logbook.new()
 const Gear = preload("res://gear.gd")
 const Routes = preload("res://routes.gd")
 const Field = preload("res://world/field.gd")
@@ -355,6 +357,7 @@ func launch():
 	if secret:
 		field.radio(Field.ORDERS[sector]+"    /    Survive 78 seconds")
 		message("Secret mission    /    "+Field.NAMES[sector])
+	recorder.begin(self)
 	set_music()
 	sfx("dash")
 
@@ -381,7 +384,7 @@ func finish(success):
 			prize = gear.hybrid(siege.active) if siege.active>=0 else gear.relic(source)
 			if secret:
 				gear.add_xp(prize,260)
-			gear.collect(prize)
+			recorder.collect(gear,prize,gear.collect(prize))
 			loot_count += 1
 	if secret and victory:
 		gear.scrap += 120
@@ -429,6 +432,7 @@ func finish(success):
 		outcome = "Chapter cleared" if sector<2 else "Campaign complete"
 	if secret:
 		outcome = "Mission complete" if success else "Objective missed" if hull>0 else "Ship disabled"
+	recorder.finish(self)
 	set_music()
 	persist()
 
@@ -516,13 +520,13 @@ func pulse():
 	beams.clear()
 	for e in enemies.duplicate():
 		if e.pos.y>76:
-			strike(e,120 if e.elite else 65)
+			strike(e,120 if e.elite else 65,Logbook.POWERS)
 	for target in field.targets.duplicate():
-		field.strike(self,target,35)
+		field.strike(self,target,35,Logbook.POWERS)
 	Gear.Core.pulse(self)
 	sfx("nova")
 
-func shoot(p,v,damage,hostile=false,missile=false,effect=""):
+func shoot(p,v,damage,hostile=false,missile=false,effect="",channel=Logbook.GUN):
 	var multiplier = 3 if gear.legendary(2) else 2
 	var crit = not hostile and randf()*100 < stats[2]
 	if hostile:
@@ -532,7 +536,7 @@ func shoot(p,v,damage,hostile=false,missile=false,effect=""):
 	var start = .50 if missile else .66 if effect in ["torpedo","seeker"] else 1.0
 	var speed = (670 if effect=="bomb" else 796) if missile else v.length()
 	shots.append({"pos":p,"origin":p,"v":v*start,"damage":damage*(multiplier if crit else 1),
-		"bad":hostile,"guided":missile,"crit":crit,"fx":effect,"age":0.0,
+		"channel":channel,"bad":hostile,"guided":missile,"crit":crit,"fx":effect,"age":0.0,
 		"speed":speed,"tail":[],"sampling":0.0})
 
 func muzzle(x,y,z=0.0):
@@ -558,6 +562,7 @@ func damage(amount,normal=Vector2.UP):
 		return
 	chain = 0
 	chain_window = 0
+	recorder.incoming(self,amount)
 	regen_delay = Challenge.RECOVERY[difficulty]
 	damage_flash = .2
 	immune = .55
@@ -592,7 +597,9 @@ func take_drop(drop):
 	biology.collect(self)
 	loot_count += 1
 	var waiting = gear.pending_rewards.size()
-	if not gear.collect(item):
+	var kept = gear.collect(item)
+	recorder.collect(gear,item,kept)
+	if not kept:
 		message("Storage full    +%d scrap" % gear.price(item))
 	elif gear.pending_rewards.size()>waiting:
 		message("Legendary waiting  /  Free a slot")
@@ -865,7 +872,7 @@ func update_beams(dt):
 			if absf(pilot.x-beam.x)<23 and pilot.y>beam.owner.pos.y+18:
 				damage(34 if beam.owner.elite or beam.owner.kind=="pod" else 25,Vector2.UP)
 
-func strike(e,amount):
+func strike(e,amount,channel=Logbook.GUN):
 	if e.hp<=0 or fleet.ending:
 		return
 	if e.boss:
@@ -877,6 +884,7 @@ func strike(e,amount):
 			guard.flash = .05
 	if drill.active:
 		drill.hit(self,e,amount)
+	recorder.hit(e,amount,channel)
 	e.hp -= amount
 	e.flash = .065
 	if e.hp<=0:
@@ -954,7 +962,7 @@ func update_shots(dt):
 					if b.crit and options.values.damage_numbers:
 						popup(b.pos,"%d!"%roundi(b.damage),GREEN)
 					shots.erase(b)
-					strike(e,b.damage)
+					strike(e,b.damage,b.channel)
 					arsenal.impact(self,b,e)
 					contacted = true
 					break
@@ -995,6 +1003,8 @@ func step(dt):
 			fleet.finale(self,dt)
 		return
 	elapsed += dt
+	if recorder.recording:
+		recorder.session.duration = elapsed
 	relics.tick(dt)
 	biology.tick(dt)
 	leg_time += dt

@@ -103,7 +103,7 @@ func dash(game):
 	var count = power(game,0)
 	if count:
 		for i in count:
-			game.shoot(game.pilot,Vector2.UP.rotated((i-(count-1)*.5)*.67)*675,game.stats[0]*.72,false,true,"rocket")
+			game.shoot(game.pilot,Vector2.UP.rotated((i-(count-1)*.5)*.67)*675,game.stats[0]*.72,false,true,"rocket",game.Logbook.RELICS)
 		signal_event(game,0)
 		game.sfx("rocket")
 
@@ -112,7 +112,7 @@ func detonate(game,shot,point):
 	if count and not game.fleet.ending:
 		for i in count:
 			var direction = Vector2.from_angle(TAU*i/count+shot.age)
-			game.shoot(point+direction*25,direction*662,shot.damage*.16,false,false,"buck")
+			game.shoot(point+direction*25,direction*662,shot.damage*.16,false,false,"buck",game.Logbook.RELICS)
 		game.sfx("scatter")
 
 func critical(game):
@@ -141,7 +141,7 @@ func switch_mode(game):
 		cooldown = 3.0
 		for i in count:
 			var ray = Vector2.DOWN.rotated((i-(count-1)*.5)*.21)
-			game.shoot(game.pilot,ray*820,game.gear.power(game.gear.supports[2])*.67,false,false,"buck")
+			game.shoot(game.pilot,ray*820,game.gear.power(game.gear.supports[2])*.67,false,false,"buck",game.Logbook.RELICS)
 		signal_event(game,4)
 		game.sfx("aft")
 
@@ -161,7 +161,7 @@ func pickup(game):
 func volley(game):
 	var amount = power(game,7)
 	if amount and game.arsenal.volley%4==0:
-		game.shoot(game.muzzle(0,-34),Vector2.UP*1030,game.stats[0]*.86,false,false,"arc")
+		game.shoot(game.muzzle(0,-34),Vector2.UP*1030,game.stats[0]*.86,false,false,"arc",game.Logbook.RELICS)
 		game.shots.back().jumps = amount
 		game.sfx("arc")
 

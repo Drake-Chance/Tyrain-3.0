@@ -71,7 +71,7 @@ func missiles(game,model):
 		var side = i-(count-1)*.5
 		var p = game.muzzle(minf(22,68.0/count)*side,-15,-2)
 		var ray = Vector2.UP.rotated(side*minf(.27,1.48/count)) if stage>0 else Vector2.UP
-		game.shoot(p,ray*620,power,false,true,"bomb" if model==2 else "rocket")
+		game.shoot(p,ray*620,power,false,true,"bomb" if model==2 else "rocket",game.Logbook.MISSILES)
 		if model==2:
 			game.shots.back().radius = 155+stage*40
 			game.shots.back().brood = game.Gear.Bio.alien(game.gear.equipped[1])
@@ -79,18 +79,18 @@ func missiles(game,model):
 	salvos += 1
 	if game.gear.airframe==2 and salvos%3==0:
 		for side in [-1,1]:
-			game.shoot(game.muzzle(side*24,-22,3),Vector2.UP.rotated(side*.35)*728,game.stats[1]*.7,false,true,"rocket")
+			game.shoot(game.muzzle(side*24,-22,3),Vector2.UP.rotated(side*.35)*728,game.stats[1]*.7,false,true,"rocket",game.Logbook.MISSILES)
 	game.missile_timer = [.86,1.05,1.42][model]/(1.6 if game.gear.core==2 else 1.0)
 
-func apply_hit(game,target,damage):
+func apply_hit(game,target,damage,channel):
 	if target.hp<=0:
 		return
 	if target.has("local"):
-		game.field.strike(game,target,damage)
+		game.field.strike(game,target,damage,channel)
 	else:
-		game.strike(target,damage)
+		game.strike(target,damage,channel)
 
-func rail(game,origin,damage):
+func rail(game,origin,damage,channel=0):
 	var end = Vector2(origin.x,79)
 	trace(origin,end,true)
 	for target in game.enemies+game.field.targets:
@@ -107,7 +107,7 @@ func rail(game,origin,damage):
 			power *= 3 if game.gear.legendary(2) else 2
 			if game.options.values.damage_numbers:
 				game.popup(target.pos,"%d!"%roundi(power),game.GREEN)
-		apply_hit(game,target,power)
+		apply_hit(game,target,power,channel)
 		game.burst(target.pos,RAIL,7)
 
 func impact(game,shot,first):
@@ -129,7 +129,7 @@ func impact(game,shot,first):
 			struck.append(next)
 			trace(position,next.pos,false)
 			position = next.pos
-			apply_hit(game,next,shot.damage*maxf(.3,.75-.22*n))
+			apply_hit(game,next,shot.damage*maxf(.3,.75-.22*n),shot.get("channel",game.Logbook.GUN))
 			game.burst(position,BOLT,5)
 	elif shot.fx=="repair" and game.siege.sweep.jam<=0:
 		game.shield = minf(game.stats[4],game.shield+(2 if game.difficulty==0 else 1))
@@ -140,7 +140,7 @@ func impact(game,shot,first):
 		game.biology.scatter(game,shot,position)
 		for target in game.enemies.duplicate():
 			if target.hp>0 and not is_same(target,first) and position.distance_to(target.pos)<radius:
-				game.strike(target,shot.damage*.65)
+				game.strike(target,shot.damage*.65,shot.get("channel",game.Logbook.MISSILES))
 
 func trace(a,b,is_rail):
 	var points = PackedVector2Array([a])

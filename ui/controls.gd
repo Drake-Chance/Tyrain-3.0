@@ -196,6 +196,12 @@ func button_press(index,down):
 			JOY_BUTTON_RIGHT_STICK:KEY_V,JOY_BUTTON_LEFT_SHOULDER:KEY_Z,JOY_BUTTON_RIGHT_SHOULDER:KEY_X}.get(index,0))
 	elif game.school.active or game.school.report:
 		send({JOY_BUTTON_A:KEY_ENTER,JOY_BUTTON_START:KEY_ENTER,JOY_BUTTON_B:KEY_ESCAPE}.get(index,0))
+	elif game.flight_log.visible:
+		send({JOY_BUTTON_A:KEY_ENTER,JOY_BUTTON_X:KEY_L,JOY_BUTTON_Y:KEY_TAB,JOY_BUTTON_B:KEY_ESCAPE,
+			JOY_BUTTON_LEFT_SHOULDER:KEY_PAGEUP,JOY_BUTTON_RIGHT_SHOULDER:KEY_PAGEDOWN}.get(index,0))
+	elif game.loadout.visible and game.loadout.page==0 and index==JOY_BUTTON_RIGHT_STICK and game.recorder.session:
+		game.loadout.hide()
+		game.flight_log.open()
 	elif game.yard.visible:
 		send({JOY_BUTTON_A:KEY_E,JOY_BUTTON_X:KEY_R,JOY_BUTTON_Y:KEY_TAB,JOY_BUTTON_B:KEY_ESCAPE}.get(index,0))
 	elif game.loadout.visible and index==JOY_BUTTON_LEFT_SHOULDER:
@@ -211,6 +217,8 @@ func button_press(index,down):
 			JOY_BUTTON_Y:KEY_TAB,JOY_BUTTON_RIGHT_STICK:KEY_DELETE}.get(index,0))
 	elif game.front.visible and game.front.page==game.Frontend.Page.ROUTES and index==JOY_BUTTON_LEFT_SHOULDER:
 		send(KEY_C)
+	elif not game.front.visible and not game.dock and index==JOY_BUTTON_Y:
+		send(KEY_D)
 	elif game.front.visible or not game.dock:
 		send({JOY_BUTTON_A:KEY_ENTER,JOY_BUTTON_B:KEY_ESCAPE,JOY_BUTTON_X:KEY_I,
 			JOY_BUTTON_Y:KEY_T if game.front.visible and game.front.page==game.Frontend.Page.TITLE else KEY_H,JOY_BUTTON_LEFT_SHOULDER:KEY_TAB,JOY_BUTTON_RIGHT_SHOULDER:KEY_TAB}.get(index,0))
