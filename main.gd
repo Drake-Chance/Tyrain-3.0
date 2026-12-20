@@ -232,7 +232,11 @@ func change_view():
 	elif not dock:
 		dock = true
 		choose_bay(0)
-		if story.active:
+		if frontier.active>=0:
+			front.open(Frontend.Page.CHART)
+			if not victory:
+				front.selection = frontier.active
+		elif story.active:
 			front.open(Frontend.Page.STORY)
 			front.selection = mini(2,sector+int(victory))
 	else:
@@ -303,6 +307,9 @@ func _input(event):
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
+			KEY_N:
+				if not flying:
+					front.open(Frontend.Page.CHART)
 			KEY_H:
 				if dock and not flying:
 					front.change_level()
@@ -341,6 +348,7 @@ func _input(event):
 				pulse()
 			KEY_1, KEY_2, KEY_3:
 				if dock and not flying:
+					frontier.pending = -1
 					pending_secret = false
 					pending_story = false
 					sector = event.keycode-KEY_1
@@ -371,8 +379,13 @@ func _input(event):
 		if DIFFICULTY.has_point(p):
 			front.change_level()
 			return
+		if frontier.pending>=0 and Rect2(46,808,1036,80).has_point(p):
+			front.open(Frontend.Page.CHART)
+			front.selection = frontier.pending
+			return
 		for j in Routes.NAMES.size():
 			if route_rect(j).has_point(p):
+				frontier.pending = -1
 				pending_secret = false
 				pending_story = false
 				sector = j
@@ -672,7 +685,16 @@ func hangar():
 		icon(item,get_local_mouse_position(),54,Color(gear.COLORS[item.tier]))
 
 func route_bar():
-	if flying:
+	var destination_id = frontier.active if flying else frontier.pending
+	if destination_id>=0:
+		var tint = frontier.LIGHTS[destination_id]
+		label(46,839,"Flight paused" if flying else "Star chart    [N]",19,ICE,true)
+		label(46,864,"Refit your ship" if flying else "1–3   Free flight",15,DIM)
+		frame(Rect2(235,815,846,64),Color(tint,.15),tint)
+		label(261,840,frontier.NAMES[destination_id].to_upper(),16,tint,true)
+		label(261,864,frontier.TITLES[destination_id],18,ICE,true)
+		right(1050,854,frontier.ORDERS[destination_id],18,ICE,true)
+	elif flying:
 		label(46,839,"Flight paused    /    Swap equipment here",18,ICE,true)
 		label(46,865,"Mouse or WASD to steer     •     Right-click for pulse     •     Shift to dash",15,DIM)
 		right(1081,839,"CHAPTER  0%d"%(sector+1) if story.active else "SECRET MISSION" if secret else "SECTOR  0%d"%(sector+1),14,ORANGE,true)
@@ -729,7 +751,7 @@ func hud():
 		meter(460,46,448,elapsed/Field.RAID_TIME,GREEN if field.cleared else Field.AMBER,7)
 	elif commander>=0:
 		var e = enemies[commander]
-		var nameplate = Routes.BOSSES[sector] if e.boss else Routes.ELITES[sector]
+		var nameplate = leg_name() if e.boss else Routes.ELITES[sector]
 		middle(684,33,"%s   /   %s   •   %d%%" % [nameplate.to_upper(),"PHASE II" if e.hp<e.max*.5 else "PHASE I",ceili(100.0*e.hp/e.max)],17,RED,true)
 		meter(460,42,448,float(e.hp)/e.max,RED,7)
 		if e.boss:
@@ -740,10 +762,16 @@ func hud():
 				caption(x,69,fleet.PODS[sector][i].to_upper() if pod.hp>0 else "OFFLINE",15,color if pod.hp>0 else DIM)
 				meter(x+81,60,124,float(pod.hp)/pod.max,color,5)
 	else:
-		var leg = Routes.LEGS[sector][wave-1] if wave<Routes.BOSS_WAVE else Routes.BOSSES[sector]
-		middle(684,31,"%s     /     %02d   %s"%[Routes.NAMES[sector].to_upper(),wave,leg],17,ICE,true)
+		if frontier.active>=0:
+			var n = frontier.active
+			c = frontier.LIGHTS[n]
+			var progress = "%d / %d"%[mini(frontier.score,frontier.GOAL[n]),frontier.GOAL[n]]
+			middle(684,32,"%s     /     %02d   %s"%[frontier.NAMES[n].to_upper(),wave,leg_name()],17,ICE,true)
+			middle(684,72,frontier.ORDERS[n]+"    •    "+progress,15,GREEN if frontier.earned else c,true)
+		else:
+			middle(684,31,"%s     /     %02d   %s"%[Routes.NAMES[sector].to_upper(),wave,leg_name()],17,ICE,true)
 		for i in 6:
-			meter(460+i*76,45,68,1 if i+1<wave else leg_time/Routes.duration(sector) if i+1==wave else 0,c,6)
+			meter(460+i*76,45,68,1 if i+1<wave else leg_time/duration() if i+1==wave else 0,c,6)
 	label(987,33,"PULSE",14,GREEN if pulse_charge==PULSE_COST else DIM,true)
 	meter(1057,24,132,float(pulse_charge)/PULSE_COST,GREEN,7)
 	label(987,58,"DASH",14,AQUA if dash<=0 else DIM,true)
@@ -787,11 +815,16 @@ func results():
 	box(0,0,1440,900,Color("010813ca"))
 	var c = GREEN if victory else ORANGE
 	frame(Rect2(338,142,764,605),PANEL,STEEL)
-	sector_image(sector,Rect2(339,143,762,164),Color(.52,.6,.7))
+	if frontier.active>=0:
+		draw_texture_rect_region(frontier.MAPS[frontier.active],Rect2(339,143,762,164),Rect2(0,649,941,202),Color(.65,.69,.77))
+	else:
+		sector_image(sector,Rect2(339,143,762,164),Color(.52,.6,.7))
 	box(339,143,762,164,Color("01091660"))
 	box(339,305,762,3,c)
 	var heading = "SECTOR  0%d    /    %s"%[sector+1,Routes.NAMES[sector].to_upper()]
-	if story.active:
+	if frontier.active>=0:
+		heading = "FRONTIER   /   "+frontier.TITLES[frontier.active].to_upper()
+	elif story.active:
 		heading = "CHAPTER  0%d    /    %s"%[sector+1,Story.TITLES[sector].to_upper()]
 	elif secret:
 		heading = "SECRET MISSION    /    "+Field.NAMES[sector].to_upper()
@@ -827,7 +860,7 @@ func results():
 			middle(720,626,"Free a slot to receive your legendary gear",16,ORANGE)
 	if gear.maps[sector]:
 		button(SECRET_MENU,"Secret missions   [Tab]")
-	var action = "Chapters   [Enter]" if story.active else "Return to ship   [Enter]"
+	var action = "Star chart    [Enter]" if frontier.active>=0 else "Chapters   [Enter]" if story.active else "Return to ship   [Enter]"
 	button(SECRET_SHIP if gear.maps[sector] else RETURN_SHIP,action,true)
 
 func _draw():

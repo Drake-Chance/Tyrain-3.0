@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 10
+# Tyrain 3.0 · Windows Playtest 11
 
 [Download the latest Windows x64 build](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip) · [Previous builds](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
@@ -16,9 +16,24 @@ Pilot the Kestrel in a single-player scrolling shooter built in Godot 4.7.2. Cho
 | 2 · Ember Fault | Volcanic canyons, a geothermal foundry and diving wings | Furnace splits its fire around you |
 | 3 · Neon Reach | Neon rooftops, flooded streets and rail batteries | Archon launches rotating rings |
 
+## Star chart · Frontier
+
+Press **N** on the title screen or in outfitting. Click a planet to read the briefing, or choose **1–4**. Use **Enter** or double-click to launch. **I** takes you to outfitting with the destination selected. **H** changes difficulty.
+
+Iona opens two routes. Clear either Red Mesa or Nacre to reach the Boneyard. You can go back for the other route. Each planet has six legs, a flagship and a music track of its own. Allow 3–5 minutes per planet. Unlocks carry across all four difficulties. High scores are separate.
+
+| Planet | Bonus target | Chip | Flagship |
+| --- | --- | --- | --- |
+| Iona | Shatter 12 ice mines before the red rings close | Bastion | Whitecap fires paired shard volleys |
+| Red Mesa | Destroy 8 striped freight cars on the canyon railway | Ember | Iron Marshal fires volleys of torpedoes and seekers |
+| Nacre | Break 14 bloom pods before or after they cast spores | Vortex | Orchid grows new blooms during combat |
+| The Boneyard | Destroy 7 power coils in the lunar drydock | Storm | Sundown loses two beam lanes at 3 coils and another two at 7 |
+
+Each bonus pays one chip, 150 scrap and 6,500 points once per flight. You keep it after a defeat. On Red Mesa, you can fly over the train safely. Watch the blue arc at the locomotive’s nose. Fire across it from the side or wait for the shield to drop. Only the striped cars count for the bonus.
+
 ## Difficulty and flagships
 
-Before launching, press **H** or click the difficulty button in mission select, the story campaign or outfitting. The game saves the choice and locks it for that flight. Each setting tracks its own best scores and clears. Chapter unlocks, medals, gear and secret missions carry across settings.
+Before launching, press **H** or click the difficulty button in mission select, the story campaign, the star chart or outfitting. The game saves the choice and locks it for that flight. Each setting tracks its own best scores and clears. Chapter unlocks, medals, gear and secret missions carry across settings.
 
 | Setting | What changes |
 | --- | --- |
@@ -77,6 +92,7 @@ In The Rift, look left of the first bridge around 20 seconds into the flight. Li
 | E in flight | Activate a six-chip special |
 | Z / X | Use the left or right sidekick’s charged ability |
 | V or middle mouse | Switch the rear gun between tracking and firing behind you |
+| N from the title or hangar | Open the Frontier star chart |
 | H before launch | Cycle flight difficulty |
 | F | Toggle automatic gunfire |
 | Space or left mouse | Fire manually |
@@ -179,7 +195,7 @@ godot --headless --script tests/run.gd
 godot
 ```
 
-Run `godot --headless --script tests/balance.gd -- 1` with sector 1, 2 or 3 to compare parked and steered flights at each difficulty with the same seed and starter gear. The tests use isolated saves and fly through all three sectors, three secret missions and three story chapters using mouse targets. With a display, `godot --script tests/screens.gd` captures menu, hangar, flight, boss and result images under user://. The included art and music are ready to use. The title illustration, sector paintings, landscapes, character portraits, spacecraft and structure sprites are original AI-generated art. For the procedural backdrops, tools/sky.py and tools/worlds.py use Python, NumPy, Pillow and SciPy. The seven music cues and 27 effects are already rendered. To reproduce them with NumPy, SciPy and FFmpeg, run `python3 tools/score.py` and `python3 tools/effects.py`. Use `python3 tests/audio.py` to decode and check levels and loop boundaries. The earlier single-loop composition remains in tools/soundtrack.py.
+Run `godot --headless --script tests/balance.gd -- 1` with sector 1, 2 or 3 to compare parked and steered flights at each difficulty with the same seed and starter gear. The tests use isolated saves and fly through all three sectors, three secret missions, three story chapters and four planets using mouse targets. With a display, `godot --script tests/screens.gd` captures menu, hangar, flight, boss and result images under user://. Use `godot --script tests/chart.gd` to capture the planets, armored train and four flagships. The included art and music are ready to use. The title illustration, sector paintings, landscapes, character portraits, spacecraft and structure sprites are original AI-generated art. For the procedural backdrops, tools/sky.py and tools/worlds.py use Python, NumPy, Pillow and SciPy. The eleven music cues and 27 effects are already rendered. To reproduce them with NumPy, SciPy and FFmpeg, run `python3 tools/score.py`, `python3 tools/frontier.py` and `python3 tools/effects.py`. Use `python3 tests/audio.py` to decode and check levels and loop boundaries. The earlier single-loop composition remains in tools/soundtrack.py.
 
 Install matching Godot export templates before building releases.
 

@@ -6,6 +6,7 @@ const LEVELS = [1,4,7,10]
 const TARGETS = [Vector2(268,253),Vector2(500,290),Vector2(720,223),Vector2(720,420),Vector2(940,290),Vector2(1172,253)]
 
 var profile
+var previous_chart = -1
 var secret_selected = false
 var story_selected = false
 var active = false
@@ -19,6 +20,7 @@ func begin(game,recipe,tier):
 	# Swap in an isolated ship. No score, loot, skill or inventory changes cross
 	# from the range to the pilot, even if the window closes mid-session.
 	profile = game.gear
+	previous_chart = game.frontier.pending
 	story_selected = game.pending_story
 	secret_selected = game.pending_secret
 	game.pending_secret = false
@@ -63,6 +65,7 @@ func stop(game):
 	game.gear = profile
 	profile = null
 	game.pending_secret = secret_selected
+	game.frontier.pending = previous_chart
 	game.pending_story = story_selected
 	active = false
 	game.refresh()

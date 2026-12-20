@@ -69,6 +69,12 @@ The port's [special-action switch](https://github.com/KScl/opentyrian2000/blob/a
 
 Tyrain ties its four original specials to sets of six chips fitted across the eleven mounts. Firestorm launches from the ship's changing wing positions. Mirror redirects nearby rounds and changes which targets they can hit. Thunderhead strikes three times, so a new formation can enter between discharges. Recovery pulls existing and newly dropped loot toward the pilot. The ship always carries the recharge timer through a refit. Swapping away from a set ends the ongoing effect. Four short FM phrases identify each command against the music.
 
+## Navigating the frontier in Playtest 11
+
+The port [draws the origin, destinations and dotted routes](https://github.com/KScl/opentyrian2000/blob/aad5aca01af139c0b089237c38ef765f7a84355d/src/game_menu.c#L1993-L2041) before it puts the interface on top. When the pilot selects a destination, the camera approaches the midpoint of the two planet sprites. The [two passes of the background grid](https://github.com/KScl/opentyrian2000/blob/aad5aca01af139c0b089237c38ef765f7a84355d/src/game_menu.c#L2126-L2163) shift at half the map speed. Together they show where a route starts and how it relates to the other choices. The port comments flag uncertainty about the timing in the original release.
+
+Our chart keeps the four selectable planets in place so they stay under the mouse. Rotating spheres, a star field and moving dots identify the connected routes. Reduced motion freezes all three. Selecting a locked destination still shows the landscape and its objective. Each planet takes a different approach to secondary targets. The ore train is a moving line of targets along an unbroken railway. The Boneyard ties the last fight to the pilot’s destruction of ground installations earlier in the flight.
+
 ## Playtest protocol
 
 1. Sweep left, stop, then dash right. Compare the nose to a vertical line through the blue center dot. Observe the canopy and exhausts. Hold against the edge and check that the ship levels.

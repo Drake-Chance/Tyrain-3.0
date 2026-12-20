@@ -3,7 +3,7 @@ extends "res://ui/canvas.gd"
 const Routes = preload("res://routes.gd")
 const TITLE_ART = preload("res://assets/title.png")
 const Story = preload("res://world/campaign.gd")
-const MENU = ["Fly mission","Ship outfitting","Story campaign","Flight manual","Settings","Quit"]
+const MENU = ["Fly mission","Ship outfitting","Story campaign","Star chart","Flight manual","Settings","Quit"]
 const SETTINGS = [
 	["fullscreen","Fullscreen","F11"],
 	["mouse","Mouse steering",""],
@@ -60,7 +60,8 @@ const LOADOUT = Rect2(837,777,248,65)
 const DECLINE = Rect2(456,514,250,56)
 const ACCEPT = Rect2(732,514,250,56)
 
-enum Page { TITLE, ROUTES, GUIDEBOOK, OPTIONS, QUIT, ABORT, STORY }
+enum Page { TITLE, ROUTES, GUIDEBOOK, OPTIONS, QUIT, ABORT, STORY, CHART }
+var chart = preload("res://ui/chart.gd").new()
 var page = Page.TITLE
 var selection = 0
 var menu_memory = 0
@@ -74,6 +75,7 @@ var title_gradient = GradientTexture2D.new()
 
 func _ready():
 	pilot = get_parent()
+	chart.place(self)
 	title_gradient.width = 128
 	title_gradient.height = 32
 	title_gradient.gradient = Gradient.new()
@@ -91,12 +93,15 @@ func _process(dt):
 
 func open(view, via_hangar=false):
 	page = view
+	chart.set_visible(page==Page.CHART)
 	from_dock = via_hangar
 	slider_index = -1
 	entered = 0.0
 	match page:
 		Page.TITLE:
 			selection = menu_memory
+		Page.CHART:
+			selection = pilot.frontier.next(pilot.gear)
 		Page.STORY:
 			selection = mini(2,Story.unlocked(pilot.gear))
 		Page.ROUTES:
@@ -116,7 +121,7 @@ func back():
 	pilot.sfx("equip")
 
 func title_rect(i):
-	return Rect2(92,390+i*65,345,56)
+	return Rect2(92,390+i*57,345,52)
 
 func card_rect(i):
 	return Rect2(74+i*438,172,416,556)
@@ -140,6 +145,12 @@ func open_hangar():
 	if page==Page.STORY and selection>Story.unlocked(pilot.gear):
 		pilot.sfx("alarm")
 		return
+	if page==Page.CHART and not pilot.frontier.unlocked(pilot.gear,selection):
+		pilot.sfx("alarm")
+		return
+	pilot.frontier.pending = selection if page==Page.CHART else -1
+	if page==Page.CHART:
+		pilot.sector = pilot.frontier.BASE[selection]
 	pilot.pending_story = page==Page.STORY
 	if page in [Page.STORY,Page.ROUTES]:
 		pilot.sector = selection
@@ -158,13 +169,21 @@ func confirm_choice():
 				0: open(Page.ROUTES)
 				1: open_hangar()
 				2: open(Page.STORY)
-				3: open(Page.GUIDEBOOK)
-				4: open(Page.OPTIONS)
-				5: open(Page.QUIT)
+				3: open(Page.CHART)
+				4: open(Page.GUIDEBOOK)
+				5: open(Page.OPTIONS)
+				6: open(Page.QUIT)
+		Page.CHART:
+			if not pilot.frontier.unlocked(pilot.gear,selection):
+				pilot.sfx("alarm")
+				return
+			open_hangar()
+			pilot.launch()
 		Page.STORY:
 			if selection>Story.unlocked(pilot.gear):
 				pilot.sfx("alarm")
 				return
+			pilot.frontier.pending = -1
 			pilot.pending_story = true
 			pilot.pending_secret = false
 			pilot.sector = selection
@@ -174,6 +193,7 @@ func confirm_choice():
 			if secret_page and not pilot.gear.maps[selection]:
 				pilot.sfx("alarm")
 				return
+			pilot.frontier.pending = -1
 			pilot.pending_story = false
 			pilot.pending_secret = secret_page
 			pilot.sector = selection
@@ -216,22 +236,26 @@ func menu_input(ev):
 			back()
 		elif ev.keycode in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE]:
 			confirm_choice()
+		elif page==Page.CHART and ev.keycode in [KEY_1,KEY_2,KEY_3,KEY_4]:
+			choose(ev.keycode-KEY_1)
+		elif page==Page.TITLE and ev.keycode==KEY_N:
+			open(Page.CHART)
 		elif page in [Page.STORY,Page.ROUTES] and ev.keycode in [KEY_1,KEY_2,KEY_3]:
 			choose(ev.keycode-KEY_1)
-		elif page in [Page.ROUTES,Page.STORY] and ev.keycode==KEY_H:
+		elif page in [Page.ROUTES,Page.STORY,Page.CHART] and ev.keycode==KEY_H:
 			change_level()
 		elif page==Page.GUIDEBOOK and ev.keycode==KEY_TAB:
 			choose((selection+1)%MANUAL_PAGES.size())
 		elif page==Page.ROUTES and ev.keycode==KEY_TAB:
 			toggle_chart()
-		elif page in [Page.ROUTES,Page.STORY] and ev.keycode==KEY_I:
+		elif page in [Page.ROUTES,Page.STORY,Page.CHART] and ev.keycode==KEY_I:
 			open_hangar()
 		elif ev.keycode in [KEY_UP,KEY_W,KEY_DOWN,KEY_S,KEY_LEFT,KEY_A,KEY_RIGHT,KEY_D]:
 			var delta = -1 if ev.keycode in [KEY_UP,KEY_W,KEY_A,KEY_LEFT] else 1
 			if page==Page.OPTIONS and ev.keycode in [KEY_LEFT,KEY_RIGHT,KEY_A,KEY_D]:
 				adjust(delta)
 			else:
-				var counts = [MENU.size(),3,MANUAL_PAGES.size(),SETTINGS.size(),2,2,3]
+				var counts = [MENU.size(),3,MANUAL_PAGES.size(),SETTINGS.size(),2,2,3,4]
 				choose(posmod(selection+delta,counts[page]))
 		return
 	if ev is not InputEventMouseMotion and ev is not InputEventMouseButton:
@@ -246,7 +270,7 @@ func menu_input(ev):
 			slide(p.x)
 			return
 		slider_index = -1
-	if click and page in [Page.GUIDEBOOK,Page.OPTIONS,Page.ROUTES,Page.STORY] and BACK.has_point(p):
+	if click and page in [Page.GUIDEBOOK,Page.OPTIONS,Page.ROUTES,Page.STORY,Page.CHART] and BACK.has_point(p):
 		back()
 		return
 	match page:
@@ -257,9 +281,9 @@ func menu_input(ev):
 					if click:
 						confirm_choice()
 					return
-		Page.ROUTES,Page.STORY:
-			for i in 3:
-				var rect = chapter_rect(i) if page==Page.STORY else card_rect(i)
+		Page.ROUTES,Page.STORY,Page.CHART:
+			for i in 4 if page==Page.CHART else 3:
+				var rect = chart.region(i) if page==Page.CHART else chapter_rect(i) if page==Page.STORY else card_rect(i)
 				if rect.has_point(p) and click:
 					choose(i)
 					if ev.double_click:
@@ -470,6 +494,7 @@ func _draw():
 		Page.TITLE: title_screen()
 		Page.ROUTES: routes()
 		Page.STORY: chapters()
+		Page.CHART: chart.draw(self)
 		Page.GUIDEBOOK: manual()
 		Page.OPTIONS: options()
 		Page.ABORT,Page.QUIT: confirm_dialog()

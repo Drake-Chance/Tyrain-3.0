@@ -68,7 +68,7 @@ func test_all():
 	press(KEY_ESCAPE)
 	check(game.front.page==game.Frontend.Page.QUIT,"Confirm quit")
 	press(KEY_ESCAPE)
-	mouse(game.front.title_rect(4).get_center(),true)
+	mouse(game.front.title_rect(5).get_center(),true)
 	mouse(game.front.setting_rect(1).get_center(),true)
 	check(game.front.page==game.Frontend.Page.OPTIONS and not game.options.values.mouse,"Mouse opt out")
 	var config = preload("res://ui/options.gd").new()
@@ -246,6 +246,7 @@ func test_all():
 	test_fleet(path)
 	test_loadouts(path)
 	test_specials(path)
+	test_frontier(path)
 	DirAccess.remove_absolute(game.options.path)
 	DirAccess.remove_absolute(path)
 	print(checks-failures," of ",checks," checks passed")
@@ -1057,3 +1058,112 @@ func test_specials(path):
 	var loaded = Gear.new()
 	check(loaded.restore(path) and loaded.builds.stock[game.sector]==chips[game.sector]+1,"Destroying a pod banks a chip immediately")
 	game.finish(false)
+
+func test_frontier(path):
+	var f = game.frontier
+	var chart = game.front.chart
+	var saved = Gear.new()
+	seed(714)
+	game.gear = Gear.new()
+	game.gear.initial()
+	game.options.values.mouse = true
+	game.options.values.auto_fire = true
+	game.options.values.difficulty = 1
+	game.front.open(game.Frontend.Page.TITLE)
+	press(KEY_N)
+	check(game.front.page==game.Frontend.Page.CHART and game.front.selection==0 and chart.spheres[0].visible,"First arrival at chart")
+	mouse(chart.POINTS[3],true)
+	press(KEY_ENTER)
+	press(KEY_I)
+	check(game.front.selection==3 and game.front.visible and not game.flying,"Locked chart stops both launch and refit")
+	press(KEY_H)
+	check(game.difficulty==2,"Chart difficulty switch")
+	press(KEY_1)
+	press(KEY_I)
+	check(f.pending==0 and game.dock and not game.front.visible,"Outfitting on Iona")
+	press(KEY_G)
+	press(KEY_R)
+	check(game.drill.active and f.active<0 and not game.story.active,"No planet in weapon trial")
+	press(KEY_ESCAPE)
+	press(KEY_ESCAPE)
+	check(f.pending==0 and not game.drill.active,"Trial restores itinerary")
+	press(KEY_ENTER)
+	check(game.flying and f.active==0 and game.record_id()=="veteran-frontier-0","Launch on Veteran")
+	for i in f.GOAL[0]+2:
+		f.count(game)
+	check(game.chips_earned==[f.PAYOUT[0]] and saved.restore(path) and saved.builds.stock[1]==2,"Exactly one bonus immediately banked")
+	game.finish(false)
+	press(KEY_ENTER)
+	check(game.front.visible and game.front.selection==0 and not f.unlocked(game.gear,1),"Bonus survives defeat, progression requires a clear")
+	var test_profile = Gear.new()
+	test_profile.records["cadet-frontier-0"] = {"wins":1}
+	test_profile.records["ace-frontier-2"] = {"wins":1}
+	check(f.unlocked(test_profile,1) and f.unlocked(test_profile,3),"Nacre branch opens final destination across settings")
+	game.options.values.difficulty = 1
+	for n in 4:
+		seed(305)
+		press(KEY_1+n)
+		press(KEY_ENTER)
+		check(f.active==n and game.flying and not game.story.active and not game.secret and f.score==0 and not f.earned,"Launch fresh planet %d"%n)
+		check(game.music.current==game.music.FRONTIER+n and game.field.planes.all(func(plane):return plane.planet==n),"Dedicated artwork and score %d"%n)
+		fly_planet(n)
+		print("Chart ",n+1," / ",game.outcome," / ",int(game.elapsed)," s / ",f.score," targets / ",game.debrief)
+		check(game.victory and game.elapsed>140 and game.elapsed<300,"Planet %d full flight"%n)
+		check(f.earned and f.score>=f.GOAL[n] and game.chips_earned.has(f.PAYOUT[n]),"Optional bonus %d"%n)
+		check(saved.restore(path) and saved.records.get(f.record(n),{}).get("wins")==1,"Persist record for "+f.NAMES[n])
+		press(KEY_ENTER)
+		check(game.front.visible and game.front.page==game.Frontend.Page.CHART,"Return to chart")
+		if n==0:
+			check(f.unlocked(saved,1) and f.unlocked(saved,2) and not f.unlocked(saved,3),"Both branching destinations available")
+		elif n==1:
+			check(f.unlocked(saved,3),"Red Mesa also unlocks final destination")
+	press(KEY_4)
+	press(KEY_ENTER)
+	var engine = game.spawn_enemy("engine",720,400)
+	var nose = engine.pos+Vector2.DOWN*63
+	check(f.hit_train(engine,nose,0) and not f.hit_train(engine,nose+Vector2(47,0),0),"Capsule collision for train")
+	var shot = {"pos":nose,"v":Vector2.UP}
+	check(f.blocked(engine,shot) and not f.blocked(engine,{"pos":nose,"v":Vector2.RIGHT}),"Front armor allows flanking fire")
+	engine.age = 2
+	check(not f.blocked(engine,shot),"Engine shield cycles off")
+	var boss = game.spawn_enemy("boss")
+	for amount in [0,3,7]:
+		f.score = amount
+		f.earned = amount>=f.GOAL[3]
+		game.beams.clear()
+		boss.cycle = 2
+		f.boss_attack(game,boss)
+		check(game.beams.size()==(7 if amount==0 else 5 if amount==3 else 3),"Destroyed coils weaken Sundown at %d"%amount)
+	game.finish(false)
+	press(KEY_ENTER)
+	press(KEY_ESCAPE)
+	check(not chart.spheres[0].visible,"Planet sprites hidden outside chart")
+	mouse(game.front.title_rect(0).get_center(),true)
+	press(KEY_1)
+	press(KEY_ENTER)
+	check(game.flying and f.active<0 and f.pending<0 and game.record_id()=="0","Leave planet selection for standard flight")
+	game.finish(false)
+
+func fly_planet(n):
+	for tick in 60*360:
+		if not game.flying:
+			break
+		if tick%6==0:
+			var target = game.nearest(game.pilot)
+			for e in game.enemies+game.field.targets:
+				if e.kind==game.frontier.TYPES[n] and e.pos.y>=80 and e.pos.y<780:
+					target = e
+					break
+			if target:
+				var x = target.pos.x
+				if target.get("elite",false):
+					x += cos(target.age*(.68+game.sector*.13))*110
+				for beam in game.beams:
+					if absf(x-beam.x)<64:
+						x += 90 if x<720 else -90
+				game.point_ship(Vector2(x,700+sin(game.elapsed*2.2)*96))
+			if game.shots.filter(func(b):return b.bad).size()>7:
+				game.pulse()
+			if game.shield<22:
+				game.support.command(game,1)
+		game.step(1.0/60)

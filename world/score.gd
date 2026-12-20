@@ -7,8 +7,13 @@ const TRACKS = [
 	preload("res://assets/score/nightfall.ogg"),
 	preload("res://assets/score/siege.ogg"),
 	preload("res://assets/score/shelter.ogg"),
-	preload("res://assets/score/pursuit.ogg")
+	preload("res://assets/score/pursuit.ogg"),
+	preload("res://assets/score/whitewater.ogg"),
+	preload("res://assets/score/switchyard.ogg"),
+	preload("res://assets/score/pollination.ogg"),
+	preload("res://assets/score/redshift.ogg")
 ]
+const FRONTIER = 7
 const SHELTER = 5
 const PURSUIT = 6
 var resume_at = {}

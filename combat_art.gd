@@ -1,5 +1,6 @@
 extends "res://world/ordnance.gd"
 
+const Frontier = preload("res://world/frontier.gd")
 const WORLDS = [preload("res://assets/orbit.webp"),preload("res://assets/fault.webp"),preload("res://assets/city.webp")]
 const ACCENTS = [Color("51caff"),Color("fca74c"),Color("3df7d0")]
 
@@ -62,6 +63,9 @@ func draw_surface(field):
 		if plane.y>1050 or plane.y+field.HEIGHT< -160:
 			continue
 		var texture = LANDMARKS[zone] if plane.get("campaign",false) else TERRAIN[zone]
+		if plane.has("planet"):
+			texture = Frontier.MAPS[plane.planet]
+			tint = [Color(.47,.6,.70),Color(.72,.62,.57),Color(.63,.6,.72),Color(.7,.7,.79)][plane.planet]
 		var size = Vector2(texture.get_size())
 		var y = floor(plane.y)
 		draw_set_transform(Vector2(1440 if plane.flip else 0,y),0,Vector2(-1 if plane.flip else 1,1))
@@ -82,6 +86,11 @@ func draw_surface(field):
 				var local = boundary+i*band if dir==0 else boundary-(i+1)*band
 				var f = smoothstep(0.0,.93,(i+.5)/41.0)
 				draw_texture_rect_region(texture,Rect2(0,local,1440,band),Rect2(0,local*size.y/field.HEIGHT,size.x,band*size.y/field.HEIGHT),Color(tint,f))
+			if not outside and plane.get("planet",-1)==1:
+				# Preserve the two running rails across joins in the canyon.
+				var top = boundary-edge if dir==1 else boundary
+				var source = Rect2(size.x*.462,top*size.y/field.HEIGHT,size.x*.076,cut)
+				draw_texture_rect_region(texture,Rect2(665.28,top,109.44,edge),source,tint)
 			if not outside and dir==1:
 				continue
 			for i in 42:
@@ -91,7 +100,10 @@ func draw_surface(field):
 		for site in plane.sites:
 			if site.pos.y>990 or site.pos.y< -100:
 				continue
-			draw_site(site,field)
+			if site.kind=="coil" and site.hp>0:
+				Frontier.art(self,site)
+			else:
+				draw_site(site,field)
 
 const FLEET = preload("res://assets/fleet.png")
 # Each ship pivots around the engine core. Coordinates are in atlas pixels.
@@ -110,7 +122,8 @@ const CARRIERS = [
 ]
 
 func enemy_art(e,zone):
-	var design = CARRIERS[zone] if e.boss else FIGHTERS[e.kind]
+	var texture = Frontier.FLEET if e.has("planet") else FLEET
+	var design = Frontier.ARMADA[e.planet] if e.has("planet") else CARRIERS[zone] if e.boss else FIGHTERS[e.kind]
 	var region = design[0]
 	var center = design[1]
 	var scale_factor = design[2]/region.size.x
@@ -123,7 +136,7 @@ func enemy_art(e,zone):
 	var damaged = e.flash>0
 	halo(p,radius*1.85,Color(color,.32))
 	draw_set_transform(p+Vector2(9,13),angle)
-	draw_texture_rect_region(FLEET,dest,region,Color("01020a98"))
+	draw_texture_rect_region(texture,dest,region,Color("01020a98"))
 	draw_set_transform(p,angle)
 	if not e.elite:
 		var width = 5 if e.kind=="dive" else 8
@@ -133,7 +146,7 @@ func enemy_art(e,zone):
 			draw_line(exhaust,exhaust+Vector2.UP*length,Color(color,.61),width,true)
 			draw_line(exhaust,exhaust+Vector2.UP*length*.84,Color(ICE,.82),width*.4,true)
 			halo(exhaust,radius,Color(color,.68))
-	draw_texture_rect_region(FLEET,dest,region,Color(2.3,2.3,2.3) if damaged else Color.WHITE)
+	draw_texture_rect_region(texture,dest,region,Color(2.3,2.3,2.3) if damaged else Color.WHITE)
 	var firing = clampf(1-e.cd/.45,0,1)
 	var light = radius*(.55+firing*.64)
 	halo(Vector2.ZERO,light,Color(color,.64))
@@ -187,7 +200,7 @@ const PADS = [
 ]
 
 func draw_site(site,field):
-	var sprite = PADS[field.KEYS.find(site.kind)]
+	var sprite = PADS[maxi(0,field.KEYS.find(site.kind))]
 	var source = sprite[0]
 	var k = sprite[2]/source.size.x
 	var dest = Rect2((source.position-sprite[1])*k,source.size*k)
