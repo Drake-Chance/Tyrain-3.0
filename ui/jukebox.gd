@@ -97,7 +97,7 @@ func update(game,dt):
 
 func region(i):
 	var width = 262 if fx else 654
-	var height = 48 if fx else 54
+	var height = 45 if fx else 54
 	return Rect2(74+i%columns()*width,332+floori(float(i)/columns())*height,width-12,height-6)
 
 func columns():

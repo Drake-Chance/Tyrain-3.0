@@ -1,5 +1,6 @@
 extends "res://world/ordnance.gd"
 
+var wear = preload("res://world/battle_damage.gd").new()
 var options = preload("res://ui/options.gd").new()
 const Frontier = preload("res://world/frontier.gd")
 const WORLDS = ["res://assets/orbit.webp","res://assets/fault.webp","res://assets/city.webp"]
@@ -175,6 +176,8 @@ func enemy_art(e,zone):
 	if damaged:
 		halo(Vector2.ZERO,radius*.95,Color(ICE,.68))
 	draw_set_transform(Vector2.ZERO)
+	if e.elite:
+		wear.hostile(self,e,angle)
 	if e.kind=="dive" and not e.locked and p.y>=192:
 		ring(p.x,p.y,24+e.cd*26,ORANGE,2)
 	if e.hp<e.max and not e.elite and not e.get("marked",false):

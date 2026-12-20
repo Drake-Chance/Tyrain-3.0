@@ -315,3 +315,11 @@ Run `godot --headless --script tests/wyrm_flights.gd -- all` to compare five lev
 All three stationary living builds defeated the Veteran creature. To isolate how much their own repairs mattered, run `godot --headless --script tests/wyrm_repairs.gd`. This restores the pre-heal hull value immediately after living critical-hit and kill effects. The unchanged build finished The Rift with 93 hull and Neon Reach with 127. Removing those repairs left 74 and 90 respectively. In Ember Fault the living pilot won with 13 hull. Without the repairs it lost after 8.5 seconds. Gear and targeting both affect this result. These runs cover one set of rolls and begin with no damage from the first five waves.
 
 The moving eyes and armor share a curve sampled by distance. Overlapping plates, jaws and fins use local meshes. The shape between the eyes lets shots through. Check the beam, delayed blast and sight lines at full speed using `tests/wyrm_art.gd` for reference frames.
+
+## Damage that a pilot can read
+
+In the [warning loop](https://github.com/KScl/opentyrian2000/blob/aad5aca01af139c0b089237c38ef765f7a84355d/src/tyrian2.c#L1988-L2045), low armor changes the sound interval, animates bars around the playfield and periodically requests a new aircraft with a randomized death event. The loop itself does not specify what each of those events gives the player.
+
+Tyrain uses four bands of remaining hull. Damage follows left and right mounting points in the rolling pose and on the paused ship. The final warning starts at 24% and rearms above 32%. This avoids a repeating siren when a living hull repairs a few points at a time. The emergency drone arrives after 0.65 seconds of sustained danger. Its 7.6-second flight gives a pilot time to recharge a dash. The shrinking ring and the prompt stay visible with reduced motion. The drone can be missed and never respawns in the same flight.
+
+Run `godot --headless --script tests/run.gd` to check both sides of the four airframes, sustained fire, short-lived emergencies, cooldown, high-speed catches on every difficulty, missed passes, training and Overrun exclusions, and damaged flagship mounts. Use `tests/damage_art.gd` to capture the rolled, paused and repaired ship and a flagship with its left weapon destroyed.

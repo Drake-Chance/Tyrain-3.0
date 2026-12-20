@@ -248,6 +248,8 @@ func refresh():
 	special.fit(gear)
 	shield = minf(shield,stats[4])
 	hull = minf(hull,stats[5])
+	if flying and wear.scars:
+		wear.mend(self)
 
 func set_music():
 	var level = options.values.music_level*.1
@@ -272,7 +274,7 @@ func set_music():
 func volume(key):
 	var level = options.values.effects_level*.1
 	var trim = -11
-	if key in ["falls","furnace","crossing"]:
+	if key in ["falls","furnace","crossing","weld"]:
 		trim = -23
 	elif key in ["ping","impact"]:
 		trim = -26
@@ -369,9 +371,12 @@ func restore_hull(source,value):
 	var before = maxf(0,hull)
 	hull = value
 	defense.health(source,hull-before)
+	if hull>before:
+		wear.mend(self)
 
 func launch():
 	defense = Defense.new()
+	wear.reset()
 	gauntlet.begin(self)
 	vault.begin(self)
 	hive.begin(self)
@@ -734,6 +739,8 @@ func damage(amount,normal=Vector2.UP):
 	hull -= maxf(0,amount-shield)
 	if school.active:
 		hull = stats[5]
+	if amount>shield and not school.active:
+		wear.add_hit(self,normal)
 	var absorbed = shield>0
 	var paid = minf(shield,amount)
 	shield = maxf(0,shield-amount)
@@ -1292,6 +1299,7 @@ func step(dt):
 	steer(dt,move,controls.consume_dash() or keys.pressed(5))
 	razor.tick(self,dt)
 	flight_fx.tick(self,dt)
+	wear.tick(self,dt)
 	fractures.tick(self,dt)
 	traits.tick(self,dt)
 	mastery.tick(self,dt)
@@ -1405,6 +1413,7 @@ func battlefield():
 			frontier.weather(self)
 		if story.active:
 			story.draw(self)
+	wear.trails(self)
 	flight_fx.draw_trails(self)
 	fleet.wreckage(self)
 	impacts.draw(self)
@@ -1477,6 +1486,7 @@ func battlefield():
 	if meteor.live:
 		meteor.draw(self)
 	field.battery.draw(self)
+	wear.courier.paint(self)
 	fractures.draw(self)
 	set_power.draw(self)
 	charged.paint(self)
@@ -1500,11 +1510,13 @@ func battlefield():
 	if overdrive>0:
 		halo(pilot,83,Color(ORANGE,.62))
 	ship(pilot,flight_fx.SCALE,0 if options.values.reduced_motion else bank,2.8 if burst_time>0 else 1.2,gear.airframe,gear.equipped+gear.supports)
+	wear.plate(self,pilot,flight_fx.SCALE,flight_fx.pose(self))
 	flight_fx.draw(self)
 	support.draw_turret(self)
 	if shield>0 or immune>0:
 		ring(pilot.x,pilot.y,45,AQUA if immune>0 else Color("58caff66"),2)
 	impacts.shield_art(self)
+	wear.hud(self)
 	razor.draw(self)
 	strains.draw(self)
 	# The center dot is the hit point, with an outer reticle at the mouse destination.

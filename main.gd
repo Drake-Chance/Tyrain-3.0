@@ -955,6 +955,8 @@ func hangar():
 		line(arm,p.y,tip.x,tip.y,c)
 		draw_circle(tip,3,c)
 	ship(origin,.79,0.0,1.0,gear.airframe,preview,focus)
+	if flying:
+		wear.plate(self,origin,.79,0)
 	for i in 8:
 		draw_mount(32+i,hover)
 	for i in 3:
@@ -988,7 +990,10 @@ func hangar():
 	for i in 8:
 		var x = 69+(i%4)*184
 		var y = 663+floori(i/4.0)*58
-		label(x,y,gear.STATS[i],15,DIM)
+		var title_stat = gear.STATS[i]
+		if flying and i in [4,5]:
+			title_stat += "    /    %d left"%ceili(shield if i==4 else hull)
+		label(x,y,title_stat,15,RED if flying and i==5 and hull<stats[5]*.25 else DIM)
 		label(x,y+26,str(projected[i])+gear.UNITS[i],22,ICE,true)
 		var delta = refit.difference[i] if changed else projected[i]-stats[i]
 		if delta:
@@ -1088,7 +1093,7 @@ func hud():
 	box(0,0,1440,80,Color("06101df5"))
 	box(0,79,1440,1,LINE)
 	label(37,33,"HULL",14,ICE,true)
-	meter(101,22,169,hull/stats[5],ORANGE,10)
+	meter(101,22,169,hull/stats[5],RED if hull/stats[5]<=.24 else ORANGE,10)
 	label(285,33,"%d / %d"%[maxi(0,ceili(hull)),stats[5]],14)
 	label(37,58,"SHIELD",14,ICE,true)
 	meter(101,47,169,shield/maxi(1,stats[4]),AQUA,10)

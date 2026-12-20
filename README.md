@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 49
+# Tyrain 3.0 · Windows Playtest 50
 
 [Download the latest Windows x64 build](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip) · [Previous builds](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
@@ -17,6 +17,15 @@ Start in the Kestrel and unlock three more ships in a single-player scrolling sh
 | 1 · The Rift | Orbital stations, a jungle river delta and crossing squadrons | Warden fires sweeping fans |
 | 2 · Ember Fault | Volcanic canyons, a geothermal foundry and diving wings | Furnace splits its fire around you |
 | 3 · Neon Reach | Neon rooftops, flooded streets and rail batteries | Archon launches rotating rings |
+
+## Battle damage and emergency repairs
+
+Watch the wings and see the damage up close in **Ship outfitting** during a flight. Heavy hits scorch the side that took the impact. Mechanical armor burns amber and living carapaces glow green. Restoring hull seals the burns. Your equipment keeps its stats, levels and upgrades.
+
+* At **24% hull** or less, listen for the warning and watch for a green cross. Steer toward the drone and dash through its ring with **Shift** or **LT**. Crossing it in normal flight leaves the repair available. The green arc shows how much time remains.
+* The drone can make one pass per regular sector or Frontier flight. It delivers 46 hull on Cadet, 39 on Pilot, 32 on Veteran or 25 on Ace. Check its contribution under **Flight log → Defense**. Overrun and standalone challenges receive no drone.
+* A destroyed flagship gun now leaves a burning socket. Interceptors and flagships show more damage at 48% and 21% health.
+* **Reduced motion** disables smoke and flying sparks. **Low flash** keeps the burn marks steady. The Jukebox includes the new hull warning and repair sounds.
 
 ## See what kept your ship alive
 
@@ -735,7 +744,7 @@ Run `godot --headless --script tests/balance.gd -- 1` with sector 1, 2 or 3 to c
 
 To regenerate the four 13-pose airframe sheets from the 3D models, run `godot --script tools/poses.gd` with a display, then `godot --headless --import`. The checked-in sheets let players fly without rendering the 3D models at startup. `godot --script tests/controls.gd` captures customized controls and training prompts. `godot --audio-driver Dummy --script tests/performance.gd` measures the time from script startup to first draw and 180 gameplay frames. Use the same display size, graphics driver and machine load for comparisons.
 
-The included art and music are ready to use. The title illustration, sector paintings, landscapes, character portraits, spacecraft, explosion frames and structure sprites are original AI-generated art. For the procedural backdrops, tools/sky.py and tools/worlds.py use Python, NumPy, Pillow and SciPy. The 16 music cues and 45 effects are already rendered. To reproduce them with NumPy, SciPy and FFmpeg, run `python3 tools/score.py`, `python3 tools/frontier.py`, `python3 tools/raids.py`, `python3 tools/hive.py` and `python3 tools/effects.py`. Use `python3 tests/audio.py` to decode and check levels and loop boundaries. The earlier single-loop composition remains in tools/soundtrack.py.
+The included art and music are ready to use. The title illustration, sector paintings, landscapes, character portraits, spacecraft, explosion frames and structure sprites are original AI-generated art. For the procedural backdrops, tools/sky.py and tools/worlds.py use Python, NumPy, Pillow and SciPy. The 16 music cues and 47 effects are already rendered. To reproduce them with NumPy, SciPy and FFmpeg, run `python3 tools/score.py`, `python3 tools/frontier.py`, `python3 tools/raids.py`, `python3 tools/hive.py` and `python3 tools/effects.py`. Use `python3 tests/audio.py` to decode and check levels and loop boundaries. The earlier single-loop composition remains in tools/soundtrack.py.
 
 Install matching Godot export templates before building releases.
 

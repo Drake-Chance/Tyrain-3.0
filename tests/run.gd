@@ -296,6 +296,7 @@ func test_all():
 	test_manual(path)
 	test_wyrm(path)
 	test_defense(path)
+	test_damage(path)
 	DirAccess.remove_absolute(game.options.path)
 	DirAccess.remove_absolute(path)
 	print(checks-failures," of ",checks," checks passed")
@@ -497,7 +498,7 @@ func test_flight_feel():
 	game.launch()
 	check(game.music.current==2 and game.music.gain>0,"Flight music follows sector")
 	check(game.music.TRACKS.all(func(track): return track.loop and track.get_length()>39),"Looping music loaded")
-	check(game.sounds.size()==45 and game.sounds.values().all(func(s): return s.stream and s.stream.get_length()>0),"Playable effects bank")
+	check(game.sounds.size()==47 and game.sounds.values().all(func(s): return s.stream and s.stream.get_length()>0),"Playable effects bank")
 	check(game.volume("twin")<game.volume("blast") and game.volume("blast")<game.volume("alarm"),"Combat mix priorities")
 	game.set_option("music",false)
 	check(game.music.gain==0 and not game.muted,"Music can be silenced separately")
@@ -5665,3 +5666,123 @@ func test_defense(path):
 	game.drill.stop(game)
 	game.loadout.hide()
 	check(book.session.defense==previous and previous.rounds==27,"Practice shots cannot rewrite a report")
+
+func test_damage(path):
+	game.gear = Gear.new()
+	var inv = game.gear
+	inv.initial()
+	game.front.hide()
+	game.gear.core = -1
+	game.options.values.reduced_motion = false
+	game.options.values.low_flash = false
+	game.sector = 0
+	game.options.values.difficulty = 1
+	for model in 4:
+		inv.airframe = model
+		game.launch()
+		var wear = game.wear
+		var d = wear.courier
+		var equipment = (inv.equipped+inv.supports).duplicate(true)
+		check(not d.sent and not wear.scars and not wear.smoke,"Fresh airframe")
+		game.immune = 0
+		game.damage(1)
+		check(wear.scars.is_empty(),"Shield hit leaves paint intact")
+		game.shield = 0
+		game.immune = 0
+		game.damage(game.stats[5]*.17,Vector2.LEFT)
+		check(wear.scars.size()==1 and wear.scars[0].side==-1,"Hit the matching wing")
+		game.bank = -.89
+		var one = wear.port(game,wear.scars[0])
+		game.bank = .89
+		check(absf(one.x-wear.port(game,wear.scars[0]).x)>1,"Scorch follows rolling hardpoint")
+		game.immune = 0
+		game.damage(game.stats[5]*.64,Vector2.RIGHT)
+		check(wear.scars.size()==4 and wear.warning and wear.alert>1.5,"Four stages to critical warning")
+		var occupied = []
+		for mark in wear.scars:
+			var id = mark.mount*mark.side
+			check(not id in occupied,"Distinct scar anchors")
+			occupied.append(id)
+		for i in 36:
+			wear.tick(game,1./60)
+		check(not d.active and wear.smoke.size() in range(10,wear.MAX_SMOKE+1),"Bounded smoke follows sustained damage")
+		for i in 90:
+			wear.tick(game,1./60)
+		check(d.active and d.sent and not d.caught,"Emergency drone debounces low health")
+		game.pilot = d.p
+		var hull = game.hull
+		wear.tick(game,.01)
+		check(not d.caught and game.hull==hull,"Automatic flight cannot claim a repair")
+		game.steer(.016,Vector2.RIGHT,true)
+		wear.tick(game,.016)
+		check(d.caught and not d.active and game.hull==hull+d.AMOUNT[1],"Dash through drone for exactly one repair")
+		check(game.defense.sources["Repair drone"].hull==d.AMOUNT[1],"Credit the precise repair")
+		game.restore_hull("Test",game.stats[5])
+		check(wear.welding.size()==4 and not wear.scars and not wear.warning and not wear.alert,"Restoring hull closes each burn")
+		check(equipment==inv.equipped+inv.supports,"Hull damage never alters actual equipment")
+		game.hull = 12
+		game.options.values.reduced_motion = true
+		wear.add_hit(game,Vector2.RIGHT)
+		wear.tick(game,1.)
+		check(not d.active and not wear.smoke and not wear.welding and wear.scars.size()==4,"No respawn after repairs, no smoke under reduced motion")
+		game.options.values.reduced_motion = false
+		game.start_wave(7)
+		var pod = game.fleet.stations[model%2]
+		var hull_sites = wear.breaches(game,pod.host)
+		check(not hull_sites,"New flagship arrives unscarred")
+		pod.hp = 0
+		hull_sites = wear.breaches(game,pod.host)
+		check(hull_sites.size()==1 and signf(hull_sites[0].x)==pod.side,"Lost weapon burns matching anchor")
+		pod.host.hp *= .2
+		check(wear.breaches(game,pod.host).size()==3,"Two more burns mark exposed armor")
+		game.finish(false)
+	game.command.pending = 1
+	game.launch()
+	var d = game.wear.courier
+	game.hull = 5
+	d.tick(game,2)
+	check(not d.sent,"Overrun stays dangerous")
+	game.finish(false)
+	game.launch()
+	game.hull = 5
+	d.tick(game,2)
+	d.tick(game,d.LIFE)
+	d.tick(game,2)
+	check(not d.active and not d.caught and d.sent and game.hull==5,"Missing the pass consumes the opportunity")
+	game.finish(false)
+	var before = FileAccess.get_file_as_bytes(path)
+	game.dock = true
+	game.drill.begin(game,0,0,0)
+	game.hull = 5
+	d.tick(game,2)
+	check(not d.sent,"No emergency in practice")
+	game.drill.stop(game)
+	game.loadout.hide()
+	check(before==FileAccess.get_file_as_bytes(path),"No saved damage flags")
+	for rank in 4:
+		game.options.values.difficulty = rank
+		game.launch()
+		game.pilot = Vector2(319 if rank%2 else 1010,729)
+		game.hull = 23
+		d.tick(game,.53)
+		game.hull = game.stats[5]
+		d.tick(game,.24)
+		check(not d.sent and d.delay==0,"Quick repair cancels emergency dispatch")
+		game.hull = 23
+		d.tick(game,.72)
+		check(d.side==(1 if rank%2 else -1),"Drone enters from the far side")
+		for tick in 140:
+			d.tick(game,1./60)
+		check(d.active and d.p.y>406,"Stay below the flagship and its guns")
+		game.pilot = d.p+Vector2(0,159)
+		game.dash = .1
+		game.steer(1./60,Vector2.UP,true)
+		d.tick(game,1./60)
+		check(not d.caught,"Dash on cooldown cannot trigger a transfer")
+		game.dash = 0
+		for i in 7:
+			game.steer(1./60,Vector2.UP,i==0)
+			d.tick(game,1./60)
+			game.burst_time -= 1./60
+		check(d.caught and game.hull==23+[46,39,32,25][rank],"Fast crossing restores the right amount for this rank")
+		game.finish(false)

@@ -130,3 +130,14 @@ crossing = passage*(motor+hiss(56,350)*1.54+hiss(510,3100)*approach*.61)
 for i in range(10):
     crossing += timed(decay(hiss(264,5800)+tone(292,116,26,3.4,1.62)*.34,31,.004)*.46,.47+i*.113)
 write("crossing",1.98,crossing,.036)
+
+# Short warning a fifth apart, followed by a descending lower operator.
+warn = decay(tone(590,554,75,3.0,1.3,18),16,.005)
+warn += timed(decay(tone(410,370,48,3.0,1.4,21),12,.004),.138)
+warn += timed(decay(tone(208,171,16,1.5,1.76,15),9,.011)*.8,.268)
+write("critical",.81,warn,.069)
+# A rising glissando settles into a fifth as a plate closes.
+weld = decay(tone(170,494,9,2.0,2.1,19),6,.03)*.55
+weld += timed(decay(tone(742,740,18,3.0,.84,17),8,.008),.115)*.63
+weld += timed(decay(hiss(2200,6700),28,.002)*.17,.05)
+write("weld",.73,weld,.045)
