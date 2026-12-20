@@ -186,7 +186,12 @@ func test_all():
 		print("Reward updates saved ",game.save_count-writes," times for ",game.kills," kills")
 		check(game.save_count-writes<game.kills/2,"Flight batches routine reward saves")
 		check(game.outcome=="Sector cleared" and game.wave==7,"Finish boss wave in sector %d"%i)
-		check(before_boss>=180 and saw_midboss and saw_beam and seen.size()==12 and seen.has("rival"),"Full encounter sequence")
+		var expected = ["dart","weaver","dive","heavy","rail","ace","boss","pod","lancer","guard","bomber","rival","officer"]
+		check(before_boss>=180 and saw_midboss and saw_beam and expected.all(func(kind): return seen.has(kind)),"Full encounter sequence in sector %d"%i)
+		# Howitzer can fall before launching its first mine. The other officers
+		# always arrive with their satellites.
+		if i!=1:
+			check(seen.has("auxiliary"),"Commander escort in sector %d"%i)
 		check(game.loot_count>0 and game.gear.equipped[0].level>1,"Combat rewards")
 		check(saved.restore(path) and saved.record>=game.kills and saved.cargo==game.gear.cargo,"Persist rewards")
 		check(game.new_record and saved.records[str(i)].wins==1 and saved.records[str(i)].score==game.score,"Persist win and score")
@@ -2725,6 +2730,8 @@ func test_tuning(path):
 
 func test_overrun(path):
 	seed(251)
+	game.front.menu_memory = 0
+	game.sector = 0
 	game.gear = Gear.new()
 	var gear = game.gear
 	gear.initial()
