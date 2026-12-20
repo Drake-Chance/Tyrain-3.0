@@ -102,6 +102,7 @@ func choose(n):
 	proposed = current.duplicate()
 	if copies:
 		proposed[mount] = game.gear.at(copies[selected])
+		game.field_loot.forget(proposed[mount])
 	values = [totals(current),totals(proposed)]
 	changes.clear()
 	page = 0
@@ -130,7 +131,6 @@ func apply():
 		return
 	game.bay = int(address>=Gear.RESERVE)
 	game.swap(address,Ports[mount])
-	game.message(game.gear.title(proposed[mount])+" fitted    /    "+game.yard.mount_title(mount))
 	hide()
 
 func card(i):

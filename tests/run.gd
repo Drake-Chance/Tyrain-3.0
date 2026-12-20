@@ -285,6 +285,7 @@ func test_all():
 	test_planets(path)
 	test_showcase(path)
 	test_gauntlet(path)
+	test_salvage(path)
 	DirAccess.remove_absolute(game.options.path)
 	DirAccess.remove_absolute(path)
 	print(checks-failures," of ",checks," checks passed")
@@ -4727,3 +4728,103 @@ func test_gauntlet(path):
 	gear.cargo[0].crown = 6
 	gear.cargo[0].affix = Gear.Affix.ANCHOR
 	check(gear.save_game(path) and not saved.restore(path),"Crowned parts have fixed traits")
+
+func test_salvage(path):
+	var gear = Gear.new()
+	game.gear = gear
+	gear.initial()
+	game.front.hide()
+	game.sector = 0
+	game.launch()
+	var loot = game.field_loot
+	var c = game.comparison
+	press(KEY_TAB)
+	check(not game.dock and not c.visible and not loot.active(),"Empty quick compare does not pause")
+	for slot in 10:
+		for tier in 4:
+			var item = gear.roll(slot,tier)
+			var before = gear.equipped+gear.supports
+			var after = before.duplicate()
+			var port = Gear.Loadouts.MOUNTS.find(gear.destination(item))
+			after[port] = item
+			loot.preview(gear,item)
+			var index = loot.target if loot.target<8 else port
+			check(loot.port==port and c.totals(after)[index]-c.totals(before)[index]==loot.delta,"Pickup delta includes all bonuses on mount %d"%port)
+	var a = gear.roll(4,1)
+	var b = a.duplicate(true)
+	game.take_drop({"item":a})
+	game.take_drop({"item":b})
+	check(loot.new_part(a) and loot.new_part(b) and is_same(b,loot.latest(gear)) and loot.active(),"Duplicated rolls retain individual identity")
+	gear.move_item(gear.locate(b),Gear.RESERVE+18)
+	gear.sort_bay(1)
+	game.refresh()
+	press(KEY_TAB)
+	check(game.dock and game.bay==1 and c.visible and is_same(c.proposed[4],b) and not loot.new_part(b) and loot.new_part(a),"Select exact reserve item through transfer and sort")
+	check(not loot.active() and is_same(loot.latest(gear),a),"Next unread pickup")
+	press(KEY_E)
+	check(game.dock and not c.visible and is_same(gear.equipped[4],b),"Fit from reserve without restarting flight")
+	press(KEY_I)
+	tap(JOY_BUTTON_LEFT_STICK)
+	check(game.bay==0 and game.dock and c.visible and is_same(c.proposed[4],a),"Gamepad selects next pickup in cargo")
+	tap(JOY_BUTTON_B)
+	tap(JOY_BUTTON_START)
+	check(not game.dock and not loot.latest(gear),"No duplicate notifications")
+	var graft = gear.graft(8)
+	game.take_drop({"item":graft})
+	game.shield = 0
+	game.charged.reserve = 1
+	mouse(loot.BAR.get_center(),true)
+	check(not game.charged.requested and game.dock and c.visible and is_same(c.proposed[8],graft),"Click pickup for wing comparison without discharging")
+	press(KEY_ESCAPE)
+	press(KEY_I)
+	var epic = gear.roll(6,2)
+	epic.affix = Gear.Affix.SLIPSTREAM
+	game.take_drop({"item":epic})
+	loot.tick(5)
+	check(not loot.active() and is_same(loot.latest(gear),epic),"Review after card expires")
+	gear.auto_salvage = 1
+	game.take_drop({"item":gear.roll(0,0)})
+	check(is_same(loot.latest(gear),epic),"Salvaging common gear leaves newest kept item intact")
+	gear.put(gear.locate(epic),null)
+	check(not loot.latest(gear),"Skip salvaged items")
+	gear.cargo.fill(a)
+	gear.reserve.fill(a)
+	game.take_drop({"item":gear.roll(7,3)})
+	check(gear.pending_rewards.size()==1 and not loot.active() and loot.recent.is_empty(),"Full storage never offers an inaccessible item")
+	game.finish(false)
+	gear.initial()
+	game.launch()
+	check(not loot.active() and not loot.latest(gear),"Reset cards at launch")
+	game.finish(false)
+	gear = Gear.new()
+	game.gear = gear
+	gear.initial()
+	game.dock = true
+	var fx = game.refit
+	for model in 4:
+		gear.airframe = model
+		fx.begin(game)
+		for port in 11:
+			var spot = gear.builds.MOUNTS[port]
+			var kind = gear.mount_type(spot)
+			var part = gear.roll(kind,3)
+			var original = gear.stats()
+			gear.put(spot,part)
+			fx.commit(game)
+			var after = gear.stats()
+			check(fx.mounts==[port] and fx.still and fx.timer>0,"Highlight one physical mount on model %d"%model)
+			for n in 8:
+				check(fx.difference[n]==after[n]-original[n],"Fitted total delta")
+			var origin = Vector2(427,317)
+			for side in [-1,1]:
+				var p = fx.anchor(game,origin,port,side)
+				check(Rect2(240,160,380,319).has_point(p),"Highlight inside hangar diagram")
+			gear.put(spot,part.duplicate(true))
+			fx.commit(game)
+			check(is_same(fx.installed[port],gear.at(spot)),"Detect equal copies fitted")
+			fx.tick(game,3)
+			check(fx.timer==0,"Complete short mount effect")
+			game.selected = 1 if game.selected!=1 else 2
+			fx.tick(game,.01)
+			check(not fx.still,"Resume previews on selection change")
+	game.refresh()

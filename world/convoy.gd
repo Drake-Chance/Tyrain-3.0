@@ -108,7 +108,7 @@ func down(game,site):
 		if secured==4:
 			var graft = game.gear.graft(REWARD[zone])
 			game.gear.add_xp(graft,320)
-			game.recorder.collect(game.gear,graft,game.gear.collect(graft))
+			game.store_drop(graft)
 			game.loot_count += 1
 			game.field.radio("Four intact shipments    /    "+game.gear.title(graft)+" recovered")
 		return

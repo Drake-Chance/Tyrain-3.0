@@ -26,7 +26,7 @@ const GUIDE = [
 	["Sidekicks","Z   /   X","Use the charged ability on the left or right wing. Watch the bars below."],
 	["Rear gun","V   /   MMB","Switch the turret between tracking enemies and firing behind you."],
 	["Refit","I  /  ESC","Pause and swap gear. Right-click an item or drag it to a mount."],
-	["Collect","FLY NEAR","Grab a green cross for repairs or a lightning bolt for overdrive."]
+	["Collect","FLY NEAR","Cross repairs, bolt boosts. Tab compares your latest pickup."]
 ]
 const GEAR_HELP = [
 	["Fit gear","E","Equip the selected part. Drag a sidekick to either wing."],

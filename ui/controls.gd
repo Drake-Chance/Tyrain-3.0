@@ -196,7 +196,7 @@ func button_press(index,down):
 		if index in [JOY_BUTTON_B,LT]:
 			dash_requested = true
 		send({JOY_BUTTON_A:KEY_SPACE,RT:KEY_SPACE,JOY_BUTTON_X:KEY_Q,JOY_BUTTON_Y:KEY_E,JOY_BUTTON_START:KEY_I,
-			JOY_BUTTON_RIGHT_STICK:KEY_V,JOY_BUTTON_LEFT_SHOULDER:KEY_Z,JOY_BUTTON_RIGHT_SHOULDER:KEY_X}.get(index,0))
+			JOY_BUTTON_LEFT_STICK:KEY_TAB,JOY_BUTTON_RIGHT_STICK:KEY_V,JOY_BUTTON_LEFT_SHOULDER:KEY_Z,JOY_BUTTON_RIGHT_SHOULDER:KEY_X}.get(index,0))
 	elif game.hive.choice or game.gauntlet.choice:
 		send({JOY_BUTTON_A:KEY_ENTER,JOY_BUTTON_B:KEY_ESCAPE}.get(index,0))
 	elif game.front.visible and game.front.page==game.Frontend.Page.TITLE and index==JOY_BUTTON_LEFT_STICK:

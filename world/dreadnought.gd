@@ -152,7 +152,7 @@ func down(game,target):
 		prize.level = mini(10,4+game.difficulty+game.command.rank)
 		prize.locked = true
 		game.score += 7500
-		game.recorder.collect(gear,prize,gear.collect(prize))
+		game.store_drop(prize)
 		game.loot_count += 1
 		game.sfx("up")
 		var pending = gear.locate(prize)<0

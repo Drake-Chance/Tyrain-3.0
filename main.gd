@@ -4,6 +4,7 @@ const Frontend = preload("res://ui/frontend.gd")
 const RIVAL_PAGE = Rect2(429,449,149,43)
 const STORAGE = Rect2(545,109,263,44)
 const RELIC_TAB = Rect2(1242,675,127,26)
+var refit = preload("res://ui/refit.gd").new()
 var comparison = preload("res://ui/compare.gd").new()
 var flight_log = preload("res://ui/flight_log.gd").new()
 var master_panel = preload("res://ui/mastery_menu.gd").new()
@@ -50,6 +51,7 @@ func _ready():
 	load_profile([AIRFRAME_SAVE,AIRFRAME_SAVE+".bak",BUILDS_SAVE,WING_SAVE,CAMPAIGN_SAVE,RESERVE_SAVE,PREVIOUS] if default_profile else [],default_profile)
 	refresh()
 	choose_bay(0)
+	refit.begin(self)
 	add_child(front)
 	add_child(workshop)
 	workshop.hide()
@@ -102,6 +104,8 @@ func _process(dt):
 	Textures.update()
 	clock += dt
 	toast_time -= dt
+	if dock and not (front.visible or loadout.visible or yard.visible or comparison.visible or tuning.visible or master_panel.visible or storage.visible or workshop.visible):
+		refit.tick(self,dt)
 	queue_redraw()
 
 func _physics_process(dt):
@@ -135,6 +139,7 @@ func slot_at(p):
 	return -1
 
 func update_gear():
+	refit.commit(self)
 	bulk = false
 	held = -1
 	refresh()
@@ -255,13 +260,16 @@ func change_view():
 	toast_time = 0
 	if flying:
 		dock = not dock
-		if not dock:
+		if dock:
+			refit.begin(self)
+		else:
 			recorder.refit(self)
 		release_controls()
 		set_music()
 		persist()
 	elif not dock:
 		dock = true
+		refit.begin(self)
 		choose_bay(0)
 		if gauntlet.active:
 			front.open(Frontend.Page.GAUNTLET)
@@ -494,6 +502,8 @@ func dispatch_input(event):
 			KEY_TAB:
 				if not flying:
 					open_secrets()
+				else:
+					field_loot.inspect(self)
 			KEY_Q:
 				pulse()
 			KEY_1, KEY_2, KEY_3:
@@ -519,7 +529,9 @@ func dispatch_input(event):
 			pulse()
 		if event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
 			if flying:
-				if (special.INVENTORY if special.kind>=0 else Rect2(1227,18,172,44)).has_point(p):
+				if field_loot.active() and field_loot.BAR.has_point(p):
+					field_loot.inspect(self)
+				elif (special.INVENTORY if special.kind>=0 else Rect2(1227,18,172,44)).has_point(p):
 					change_view()
 			elif gear.maps[sector] and SECRET_MENU.has_point(p):
 				open_secrets()
@@ -756,6 +768,9 @@ func draw_cargo(i,hover):
 		if part.level>1:
 			box(p.x+9,p.y-30,21,17,INK)
 			middle(p.x+19,p.y-17,part.level,12,c,true)
+		if field_loot.new_part(part):
+			box(p.x-12,p.y+19,24,11,INK)
+			middle(p.x,p.y+29,"NEW",11,GREEN,true)
 		if selected==i:
 			draw_rect(r.grow(1),ICE,false,2)
 	elif hover!=i:
@@ -899,6 +914,8 @@ func hangar():
 	var center = Vector2(427,317)
 	var hover = slot_at(get_local_mouse_position())
 	var inspecting = held if held>=0 else hover if hover>=0 and gear.at(hover) and not controls.keyboard_focus else selected
+	if refit.still and (refit.timer>0 or gear.mounted(selected)):
+		inspecting = selected if gear.mounted(selected) else Gear.Loadouts.MOUNTS[refit.mounts[0]]
 	var fit = gear.at(inspecting)
 	var preview = gear.equipped+gear.supports
 	var previewing = fit!=null and not gear.mounted(inspecting)
@@ -912,17 +929,18 @@ func hangar():
 	for i in 72:
 		var u = Vector2.from_angle(TAU*i/72)
 		draw_line(center+u*149,center+u*(159 if i%6==0 else 154),Color("87caed75"),1,true)
+	var origin = center+Vector2(0,0 if options.values.reduced_motion else 4*sin(clock*1.8))
 	for i in 8:
 		var p = slot_rect(32+i).get_center()
 		var side = -1 if i<4 else 1
 		var start = p.x-side*99
-		var end = 427+side*[64,122,90,53][i%4]
-		var y = p.y+[53,21,-14,-70][i%4]
-		var c = AQUA if focus==i else Color("5481a7")
-		line(start,p.y,end+side*24,p.y,c)
-		line(end+side*24,p.y,end,y,c)
-		draw_circle(Vector2(end,y),3,c)
-	ship(center+Vector2(0,0 if options.values.reduced_motion else 4*sin(clock*1.8)),.79,0.0,1.0,gear.airframe,preview,focus)
+		var tip = refit.anchor(self,origin,i,side)
+		var arm = 427+side*(153 if i%4==0 else 138)
+		var c = AQUA if focus==i else Color("5481a77a")
+		line(start,p.y,arm,p.y,c)
+		line(arm,p.y,tip.x,tip.y,c)
+		draw_circle(tip,3,c)
+	ship(origin,.79,0.0,1.0,gear.airframe,preview,focus)
 	for i in 8:
 		draw_mount(32+i,hover)
 	for i in 3:
@@ -932,6 +950,9 @@ func hangar():
 			if focus==8+i:
 				ring(x,414,32,AQUA,2)
 		draw_mount(Gear.SUPPORT+i,hover)
+	var changed = refit.timer>0 and not previewing
+	if changed:
+		refit.draw(self,origin)
 	button(yard.ENTRY,"Shipyard" if controls.pad else "Shipyard   [O]")
 	button(RIVAL_PAGE,"Rivals   %d / 6"%gear.cores.count(true) if controls.pad else "Rivals   [Y]")
 	frame(Rect2(46,589,762,189),Color("0b1626eb"))
@@ -944,16 +965,20 @@ func hangar():
 	var summary = gear.PATTERNS[preview[0].model] if preview[0] else "Backup gun"
 	if gear.core>=0:
 		summary = Gear.Core.NAMES[gear.core]+" core"
-	right(785,623,"Preview   /   "+gear.title(fit) if previewing else summary,15,AQUA if previewing or gear.core<0 else Rivals.COLORS[gear.core],true)
+	if changed:
+		var which = refit.mounts[0]
+		var equipment = gear.at(Gear.Loadouts.MOUNTS[which])
+		summary = ("Fitted    /    "+gear.title(equipment) if equipment else yard.mount_title(which)+" empty") if refit.mounts.size()==1 else "%d mounts updated"%refit.mounts.size()
+	right(785,623,"Preview   /   "+gear.title(fit) if previewing else summary,15,GREEN if changed else AQUA if previewing or gear.core<0 else Rivals.COLORS[gear.core],true)
 	line(68,638,786,638,LINE)
 	for i in 8:
 		var x = 69+(i%4)*184
 		var y = 663+floori(i/4.0)*58
 		label(x,y,gear.STATS[i],15,DIM)
 		label(x,y+26,str(projected[i])+gear.UNITS[i],22,ICE,true)
-		var delta = projected[i]-stats[i]
+		var delta = refit.difference[i] if changed else projected[i]-stats[i]
 		if delta:
-			label(x+72,y+24,"%+d"%delta,18,GREEN if delta>0 else RED,true)
+			label(x+72,y+24,"%+d"%delta+gear.UNITS[i],18,GREEN if delta>0 else RED,true)
 	for i in 32:
 		draw_cargo(i+bay*Gear.RESERVE,hover)
 	draw_details()
@@ -1123,7 +1148,10 @@ func hud():
 	box(0,854,1440,46,Color("06101df4"))
 	var parts = "1 part" if loot_count==1 else "%d parts"%loot_count
 	var tally = "1 kill" if kills==1 else "%d kills"%kills
-	label(29,883,"%02d:%02d    •    %s    •    %s    •    %d scrap"%[int(elapsed)/60,int(elapsed)%60,tally,parts,gear.scrap],15,ICE,true)
+	if flying and field_loot.active() and not drill.active and not gauntlet.choice and not hive.choice and not fleet.ending:
+		field_loot.draw(self)
+	else:
+		label(29,883,"%02d:%02d    •    %s    •    %s    •    %d scrap"%[int(elapsed)/60,int(elapsed)%60,tally,parts,gear.scrap],15,ICE,true)
 	support.hud(self)
 	var notice = ""
 	var ink = c

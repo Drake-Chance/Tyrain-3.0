@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 38
+# Tyrain 3.0 · Windows Playtest 39
 
 [Download the latest Windows x64 build](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip) · [Previous builds](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
@@ -17,6 +17,15 @@ Start in the Kestrel and unlock three more ships in a single-player scrolling sh
 | 1 · The Rift | Orbital stations, a jungle river delta and crossing squadrons | Warden fires sweeping fans |
 | 2 · Ember Fault | Volcanic canyons, a geothermal foundry and diving wings | Furnace splits its fire around you |
 | 3 · Neon Reach | Neon rooftops, flooded streets and rail batteries | Archon launches rotating rings |
+
+## Compare a pickup in flight
+
+A new part appears in the bottom left for 4½ seconds. The colored number shows the change to its main stat if fitted, including set bonuses. If that stat stays the same, the card shows another stat that would change. Compare to see all changes and special effects.
+
+* Click the card, press **Tab** in combat or click the **left stick** to pause and compare the newest unreviewed part. The shortcuts work after the card fades. Compare uses the exact copy, even if you sorted the reserve or have two identical rolls.
+* Use **E** or **A** on a controller to fit the part. Use **Esc** or **B** to leave it in storage. Both return to outfitting. Press **I** or **Start** to resume flight.
+* Look for **NEW** on other pickups from this flight. Comparing a copy or fitting it removes its marker. The card skips automatically salvaged items and parts still waiting for a free slot.
+* After a swap, watch the corresponding sockets on your ship and the numbers beside your ship totals. Green shows gains and red shows losses. Moving the pointer over another part previews it. **Reduced motion** keeps the socket markers still.
 
 ## Flagship gauntlet
 
@@ -493,7 +502,8 @@ To customize flight keys, open **Settings → Flight keys** or press **K** in Se
 | F | Toggle automatic gunfire |
 | Space or left mouse | Tap for charged attack, hold for manual fire |
 | I or Esc during combat | Pause for inventory or resume. Losing focus also pauses the flight. |
-| Tab on a mission card, in the hangar or after a flight | Open secret missions |
+| Tab during a flight | Compare the newest unreviewed pickup |
+| Tab on a mission card, in the hangar before launch or after a flight | Open secret missions |
 | F11 | Switch fullscreen or windowed mode |
 | Esc in hangar | Cancel a salvage request or return to the main menu |
 | M / B | Mute all audio / toggle music |

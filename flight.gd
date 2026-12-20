@@ -101,6 +101,7 @@ var stats = []
 var enemies = []
 var shots = []
 var drops = []
+var field_loot = preload("res://ui/field_loot.gd").new()
 var sparks = []
 var elapsed = 0.0
 var kills = 0
@@ -222,6 +223,11 @@ func save_tick(dt):
 
 func refresh():
 	stats = gear.stats()
+	if field_loot.active():
+		if field_loot.stored(gear,field_loot.featured):
+			field_loot.preview(gear,field_loot.featured)
+		else:
+			field_loot.forget(field_loot.featured)
 	traits.fit(gear.equipped+gear.supports)
 	mastery.fit(gear.equipped+gear.supports)
 	reactions.fit(gear.equipped+gear.supports)
@@ -378,6 +384,7 @@ func launch():
 	victory = false
 	loot_count = 0
 	random_drops = 0
+	field_loot.reset()
 	elapsed = 0
 	immune = 0
 	reload = 0
@@ -700,6 +707,13 @@ func field_part(tier=-1):
 	var slot = gear.priority_slot if random_drops%3==0 else -1
 	return Gear.Affix.mark(gear.roll(slot,tier))
 
+func store_drop(item):
+	var kept = gear.collect(item)
+	recorder.collect(gear,item,kept)
+	if kept and recorder.recording:
+		field_loot.found(gear,item)
+	return kept
+
 func take_drop(drop):
 	if drop.has("power"):
 		if drop.power=="repair":
@@ -725,16 +739,11 @@ func take_drop(drop):
 		sfx("loot")
 		return
 	var waiting = gear.pending_rewards.size()
-	var kept = gear.collect(item)
-	recorder.collect(gear,item,kept)
+	var kept = store_drop(item)
 	if not kept:
 		message("Storage full    +%d scrap" % gear.price(item))
 	elif gear.pending_rewards.size()>waiting:
 		message("Gear waiting    /    Free a slot")
-	else:
-		var label = "Reserve    " if gear.locate(item)>=Gear.RESERVE else "+  "
-		var name = Gear.Affix.NAMES[item.affix]+"   /   " if item.has("affix") else gear.RARITY[item.tier]+" "
-		message(label+name+gear.title(item))
 	sfx("loot")
 
 func multiplier():
@@ -1188,6 +1197,7 @@ func step(dt):
 			fleet.finale(self,dt)
 		return
 	elapsed += dt
+	field_loot.tick(dt)
 	if recorder.recording:
 		recorder.session.duration = elapsed
 	relics.tick(dt)

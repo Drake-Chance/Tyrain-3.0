@@ -98,15 +98,15 @@ static func paint(c,parts,id,center,scale_factor,frame,flight,selected=-1,t=0.0,
 			var tint = Bio.Strain.color(item) if living else c.AQUA
 			if item:
 				var rect = Rect2(p-d*.5,d)
+				# Godot flips pixels in place for negative extents. Keep the
+				# top-left fixed so the rear gun and left plate stay centered.
+				var shadow = Rect2(rect.position-d*.025+Vector2(2.5,4.0)*scale_factor,d*1.05)
 				if index==5:
-					rect.position.x += d.x if side<0 else 0
 					rect.size.x *= side
+					shadow.size.x *= side
 				if index==10:
-					rect.position.y += d.y
 					rect.size.y *= -1
-				var shadow = rect
-				shadow.position += Vector2(2.5,4.0)*scale_factor
-				shadow = Rect2(shadow.position-shadow.size*.025,shadow.size*1.05)
+					shadow.size.y *= -1
 				sprite(c,item,shadow,Color("010412cd"))
 				var lit = 1.0+.14*sin(t*4+index) if living else 1.0
 				if selected_item:
