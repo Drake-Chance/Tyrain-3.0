@@ -1,6 +1,7 @@
 extends "res://ui/canvas.gd"
 
 const Gear = preload("res://gear.gd")
+const GROUPS = [Rect2(391,75,235,48),Rect2(639,75,236,48)]
 const BACK = Rect2(74,789,229,54)
 const TEST = Rect2(664,775,244,68)
 const BUILD = Rect2(926,775,441,68)
@@ -22,8 +23,11 @@ func _process(_dt):
 	if visible:
 		queue_redraw()
 
+func entries():
+	return range(9) if recipe<9 else range(9,Gear.RECIPES.size())
+
 func entry(i):
-	return Rect2(75,167+i*65,461,58)
+	return Rect2(75,167+(i%9)*65,461,58)
 
 func tier(i):
 	return Rect2(QUALITY.position+Vector2(226*(i-1),0),QUALITY.size)
@@ -74,6 +78,8 @@ func handle(event):
 		match event.keycode:
 			KEY_ESCAPE,KEY_G:
 				cancel()
+			KEY_TAB:
+				select(9 if recipe<9 else 0)
 			KEY_UP,KEY_W:
 				select(posmod(recipe-1,Gear.RECIPES.size()))
 			KEY_DOWN,KEY_S:
@@ -96,7 +102,11 @@ func handle(event):
 			pilot.drill.begin(pilot,recipe,quality)
 		else:
 			armed = false
-			for i in Gear.RECIPES.size():
+			for page in 2:
+				if GROUPS[page].has_point(p):
+					select(page*9)
+					return
+			for i in entries():
 				if entry(i).has_point(p):
 					select(i)
 			for i in range(1,4):
@@ -110,7 +120,14 @@ func _draw():
 	label(72,117,"Foundry",46,ICE,true)
 	right(1367,109,"%d   SCRAP"%pilot.gear.scrap,22,ORANGE,true)
 	line(75,140,1367,140,STEEL)
-	for i in Gear.RECIPES.size():
+	for page in 2:
+		button(GROUPS[page],["Weapons","Support gear"][page],(recipe>=9)==(page==1))
+	if recipe>=9:
+		caption(76,606,"FLIGHT COMMANDS",18,ORANGE)
+		label(75,649,"Z  /  X     Discharge left or right wing",18,ICE,true)
+		label(75,680,"V             Switch rear gun mode",18,ICE,true)
+		label(75,727,"Drag any sidekick to either wing in outfitting.",16,SILVER)
+	for i in entries():
 		var r = entry(i)
 		var row = Gear.RECIPES[i]
 		var item = {"slot":row[0],"model":row[1]}
@@ -122,7 +139,7 @@ func _draw():
 		var y = r.get_center().y
 		icon(item,Vector2(118,y),49)
 		label(167,y+7,Gear.NAMES[item.slot][item.model],21,ICE,true)
-		right(510,y+5,"PRIMARY" if item.slot==0 else "MISSILES",14,AQUA if hot else DIM,true)
+		right(510,y+5,Gear.SLOTS[item.slot].to_upper() if item.slot>=8 else "PRIMARY" if item.slot==0 else "MISSILES",14,AQUA if hot else DIM,true)
 	var spec = Gear.RECIPES[recipe]
 	var part = {"slot":spec[0],"model":spec[1]}
 	var nameplate = Gear.NAMES[part.slot][part.model]

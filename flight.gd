@@ -4,6 +4,7 @@ const Gear = preload("res://gear.gd")
 const Routes = preload("res://routes.gd")
 const Field = preload("res://world/field.gd")
 var field = Field.new()
+var support = preload("res://world/support.gd").new()
 var arsenal = preload("res://world/arsenal.gd").new()
 var drill = preload("res://world/drill.gd").new()
 var secret = false
@@ -70,7 +71,8 @@ var toast_time = 0.0
 var auto_fire:
 	get: return options.values.auto_fire
 var loot_count = 0
-const SAVE = "user://hangar-v3.json"
+const SAVE = "user://hangar-v4.json"
+const CAMPAIGN_SAVE = "user://hangar-v3.json"
 const RESERVE_SAVE = "user://hangar-v2.json"
 const PREVIOUS = "user://hangar-v1.json"
 var save_path = SAVE
@@ -94,7 +96,7 @@ func quit_game():
 		return
 	closing = true
 	persist()
-	music.stop()
+	stop_audio()
 	await get_tree().create_timer(.25).timeout
 	get_tree().quit()
 
@@ -104,7 +106,7 @@ func sound_bank():
 	# Short samples are authored separately from music, with quiet gunfire
 	# and extra polyphony for overlapping impacts.
 	for key in ["fire","twin","scatter","drone","arc","rail","rocket","laser","hit","shield",
-			"blast","rupture","dash","nova","tick","equip","loot","up","alarm","secret"]:
+			"blast","rupture","dash","nova","tick","equip","loot","up","alarm","secret","wing","aft","charge"]:
 		var player = AudioStreamPlayer.new()
 		player.stream = load("res://assets/effects/"+key+".wav")
 		player.volume_db = volume(key)
@@ -112,8 +114,13 @@ func sound_bank():
 		add_child(player)
 		sounds[key] = player
 
-func _exit_tree():
+func stop_audio():
 	music.stop()
+	for sound in sounds.values():
+		sound.stop()
+
+func _exit_tree():
+	stop_audio()
 
 func sfx(key):
 	if not muted and options.values.effects_level>0 and DisplayServer.get_name()!="headless":
@@ -148,7 +155,9 @@ func set_music():
 func volume(key):
 	var level = options.values.effects_level*.1
 	var trim = -11
-	if key in ["fire","twin","drone","tick"]:
+	if key in ["wing","aft"]:
+		trim = -25
+	elif key in ["fire","twin","drone","tick"]:
 		trim = -21
 	elif key in ["scatter","arc","rail","rocket","blast"]:
 		trim = -17
@@ -239,6 +248,8 @@ func launch():
 	overdrive = 0
 	damage_flash = 0
 	pilot = Vector2(720,735)
+	arsenal.volley = 0
+	support.begin(self)
 	for group in [enemies,shots,sparks,drops,blasts,beams,banners,fragments,arsenal.traces]:
 		group.clear()
 	start_wave(1)
@@ -640,6 +651,8 @@ func advance_round(b,dt):
 		var thrust = 1980 if b.guided else 265
 		var speed = move_toward(b.v.length(),b.speed,dt*thrust)
 		b.v = heading.rotated(turn)*speed
+	if b.fx=="spore" and b.drifting:
+		b.v *= exp(-2.4*dt)
 	b.sampling -= dt
 	if b.sampling<=0 and not options.values.reduced_motion:
 		b.tail.append(b.pos)
@@ -665,7 +678,7 @@ func update_shots(dt):
 		else:
 			var contacted = false
 			for e in enemies:
-				if e.pos.y>76 and b.pos.distance_to(e.pos)<e.radius+6:
+				if e.pos.y>76 and b.pos.distance_to(e.pos)<e.radius+(45 if b.fx=="spore" and b.drifting else 6):
 					burst(b.pos,AQUA,4)
 					if b.crit and options.values.damage_numbers:
 						popup(b.pos,"%d!"%roundi(b.damage),GREEN)
@@ -732,9 +745,10 @@ func step(dt):
 		story.tick(self,dt)
 		field.tick(self,dt)
 	var trigger = auto_fire or Input.is_key_pressed(KEY_SPACE) or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
-	var preview_rack = drill.active and drill.part.slot==1
+	var preview_rack = drill.active and drill.part.slot!=0
 	if reload <= 0 and trigger and not preview_rack:
 		fire()
+	support.tick(self,dt,trigger)
 	if missile_timer <= 0 and gear.equipped[1] and nearest(pilot):
 		arsenal.missiles(self,gear.equipped[1].model)
 	if not drill.active:
@@ -814,6 +828,7 @@ func battlefield():
 		line(-1,0,1,-.7,Color(ORANGE,minf(1,part.life*4)),.5)
 	draw_set_transform(Vector2.ZERO)
 	arsenal.draw(self)
+	support.draw(self)
 	for b in shots:
 		round_art(b,options.values.reduced_motion)
 	for s in sparks:
@@ -825,6 +840,7 @@ func battlefield():
 	if overdrive>0:
 		halo(pilot,83,Color(ORANGE,.62))
 	ship(pilot,.252,0 if options.values.reduced_motion else bank,2.8 if burst_time>0 else 1.2)
+	support.draw_turret(self)
 	if shield>0 or immune>0:
 		ring(pilot.x,pilot.y,45,AQUA if immune>0 else Color("58caff66"),2)
 	# The center dot is the hit point, with an outer reticle at the mouse destination.

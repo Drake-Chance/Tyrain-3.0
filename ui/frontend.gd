@@ -21,6 +21,8 @@ const GUIDE = [
 	["Dash","SHIFT","Boost while moving to slip through a volley. Watch the blue bar."],
 	["Pulse","RMB  /  Q","Clear shots and lasers. Destroy 12 ships to recharge."],
 	["Fire","LMB  /  SPACE","Hold to fire manually. Press F to switch auto-fire on or off."],
+	["Sidekicks","Z   /   X","Use the charged ability on the left or right wing. Watch the bars below."],
+	["Rear gun","V   /   MMB","Switch the turret between tracking enemies and firing behind you."],
 	["Refit","I  /  ESC","Pause and swap gear. Right-click an item or drag it to a mount."],
 	["Collect","FLY NEAR","Grab a green cross for repairs or a lightning bolt for overdrive."]
 ]
@@ -396,8 +398,8 @@ func options():
 func manual():
 	subpage("Flight manual","Kestrel    /    MK I")
 	for i in GUIDE.size():
-		var y = 211+79*i
-		line(75,y+40,1366,y+40,LINE)
+		var y = 181+66*i
+		line(75,y+33,1366,y+33,LINE)
 		cut_panel(Rect2(80,y-21,185,44),Color("15334d"),6)
 		middle(172,y+8,GUIDE[i][1],18,AQUA,true)
 		label(309,y+8,GUIDE[i][0],23,ICE,true)

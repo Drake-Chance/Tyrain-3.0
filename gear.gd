@@ -1,6 +1,6 @@
 extends RefCounted
 
-const SLOTS = ["Main gun", "Missiles", "Targeting", "Reactor", "Shield", "Hull", "Thrusters", "Collector"]
+const SLOTS = ["Main gun", "Missiles", "Targeting", "Reactor", "Shield", "Hull", "Thrusters", "Collector", "Sidekick", "Rear gun"]
 const NAMES = [
 	["Pulse cannon", "Twin lance", "Scattergun", "Arc emitter", "Sunrail", "Wing drones"],
 	["Wasp rack", "Talon pod", "Hornet bay"],
@@ -9,7 +9,9 @@ const NAMES = [
 	["Arc barrier", "Aegis field", "Halo shield"],
 	["Alloy plate", "Titan shell", "Carbon weave"],
 	["Vector jets", "Warp drive", "Helix drive"],
-	["Salvage rig", "Void magnet", "Tractor coil"]
+	["Salvage rig", "Void magnet", "Tractor coil"],
+	["Comet", "Mender", "Prism"],
+	["Tail lance", "Buckshot", "Spore pod"]
 ]
 const PATTERNS = ["Single shot","Twin shot","Spread shot","Chain lightning","Piercing rail","Drone wing"]
 const PAYLOADS = ["Homing missile","Split volley","Blast radius"]
@@ -24,19 +26,26 @@ const RECIPES = [
 	[0,5,"Escort","Two drones flank the Kestrel.","The center cannon still hits ground sites.","3 × 56%","0.235 s"],
 	[1,0,"Homing","A single missile tracks the nearest foe.","The light rack reloads quickly.","1 × 100%","0.860 s"],
 	[1,1,"Swarm","A pair of fast seeking darts.","Both can lock on to the same ship.","2 × 68%","1.050 s"],
-	[1,2,"Demolition","Heavy warhead with a blast radius.","Nearby air targets take splash damage.","1 × 150%","1.420 s"]
+	[1,2,"Demolition","Heavy warhead with a blast radius.","Nearby air targets take splash damage.","1 × 150%","1.420 s"],
+	[8,0,"Interceptor","A pair of shots tracks nearby ships.","Discharge for a burst of guided darts.","2 × 65%","0.61 s"],
+	[8,1,"Shield tender","Fires a bolt and restores shields on hit.","Discharge to repair your shield.","1 × 90%","0.88 s"],
+	[8,2,"Arc drone","Lightning leaps between enemies.","Discharge to arc in three directions.","1 × 140%","1.05 s"],
+	[9,0,"Rotary cannon","An aimed burst tracks the closest foe.","Switch to two fixed aft streams.","2 × 65%","0.44 s"],
+	[9,1,"Shrapnel","Three short-range flechettes.","Switch to a wide rear-facing fan.","3 × 60%","0.65 s"],
+	[9,2,"Demolition","Launch a volatile charge at a target.","Switch to a trail of drifting mines.","1 × 240%","1.12 s"]
 ]
 const RARITY = ["Common", "Rare", "Epic", "Legendary"]
 const COLORS = ["b4c5d5", "51b9ff", "c288ff", "ffb446"]
-const STATS = ["Damage", "Missile power", "Crit chance", "Fire rate", "Shield", "Hull", "Speed", "Pickup range"]
-const UNITS = ["", "", "%", "%", "", "", "", ""]
+const STATS = ["Damage", "Missile power", "Crit chance", "Fire rate", "Shield", "Hull", "Speed", "Pickup range", "Wing power", "Rear power"]
+const UNITS = ["", "", "%", "%", "", "", "", "", "", ""]
 const BASE = [7, 0, 3, 0, 0, 80, 325, 72]
-const POWER = [9, 18, 9, 15, 40, 40, 55, 100]
+const POWER = [9, 18, 9, 15, 40, 40, 55, 100, 12, 15]
 const PERKS = ["Extra side shots", "Double salvo", "Triple crit damage", "Kills restore 5 shield",
-	"Faster shield regen", "Kills repair 2 hull", "Half dash cooldown", "Double kill scrap"]
+	"Faster shield regen", "Kills repair 2 hull", "Half dash cooldown", "Double kill scrap", "Faster wing charge", "Faster rear fire"]
 const MAX_LEVEL = 10
 const CAPACITY = 32
 var equipped = []
+var supports = [null,null,null]
 var cargo = []
 var reserve = []
 var scrap = 0
@@ -48,7 +57,7 @@ var pending_rewards = []
 
 func roll(slot = -1, quality = -1, model = -1):
 	if slot == -1:
-		slot = randi_range(0, 7)
+		slot = randi_range(0, SLOTS.size()-1)
 	if quality == -1:
 		var chance = randf()
 		quality = 3 if chance < 0.045 else 2 if chance < 0.2 else 1 if chance < 0.55 else 0
@@ -56,7 +65,8 @@ func roll(slot = -1, quality = -1, model = -1):
 		model = randi_range(0, NAMES[slot].size()-1)
 	var mods = {}
 	var pool = range(8)
-	pool.erase(slot)
+	if slot<8:
+		pool.erase(slot)
 	pool.shuffle()
 	for i in mini(2,quality):
 		var stat = pool[i]
@@ -64,7 +74,15 @@ func roll(slot = -1, quality = -1, model = -1):
 	return {"slot":slot, "tier":quality, "model":model, "level":1, "xp":0,
 		"base":roundi(POWER[slot] * (1 + quality * 0.16) * randf_range(0.95, 1.1)), "mods":mods}
 
+func support_kit():
+	# Standard hardware for new pilots and older saves. No random bonuses.
+	for i in 3:
+		var slot = 8 if i<2 else 9
+		supports[i] = {"slot":slot,"tier":0,"model":1 if i==1 else 0,
+			"level":1,"xp":0,"base":POWER[slot],"mods":{}}
+
 func initial():
+	support_kit()
 	cargo.resize(CAPACITY)
 	reserve.resize(CAPACITY)
 	for i in 8:
@@ -79,11 +97,30 @@ func title(item):
 func need(item):
 	return 40 + 20 * item.level
 
+static func rank(item):
+	return floori((item.level-1)/3.0) if item else 0
+
+static func pattern(item):
+	var stage = rank(item)
+	if item.slot==1:
+		if item.model==2:
+			return "Blast radius %d"%(155+stage*40)
+		return "%d missiles per volley"%((item.model+1+stage)*(2 if item.tier==3 else 1))
+	if stage==0:
+		return "New pattern at level 4"
+	match item.model:
+		0: return ["","Pulse fan every 3rd shot","Pulse fan every 2nd shot","Continuous pulse fan"][stage]
+		1: return ["","Quad every 3rd shot","Quad every 2nd shot","Continuous quad shot"][stage]
+		2: return "%d shells per volley"%(5+stage*2)
+		3: return "%d arc jumps"%(stage+2)
+		4: return "Side rails at ±%d"%(stage*28+32)
+		_: return ["","Drone burst every 3rd shot","Drone burst every 2nd shot","Continuous drone burst"][stage]
+
 func power(item):
 	return item.base + (item.level - 1) * maxi(1, roundi(POWER[item.slot] * 0.12))
 
 func bonuses(item):
-	var result = [0,0,0,0,0,0,0,0]
+	var result = [0,0,0,0,0,0,0,0,0,0]
 	if item:
 		result[item.slot] = power(item)
 		for key in item.mods:
@@ -95,7 +132,7 @@ func legendary(slot):
 
 func stats():
 	var result = BASE.duplicate()
-	for item in equipped:
+	for item in equipped+supports:
 		var values = bonuses(item)
 		for i in 8:
 			result[i] += values[i]
@@ -113,7 +150,7 @@ func add_xp(item, amount):
 
 func reward(amount):
 	var count = 0
-	for item in equipped:
+	for item in equipped+supports:
 		if item and add_xp(item, amount) > 0:
 			count += 1
 	return count
@@ -133,20 +170,38 @@ func upgrade(item):
 
 # Preserve the original slot addresses. Cargo 0–31, mounts 32–39, reserve 40–71.
 const RESERVE = CAPACITY+8
-const END = RESERVE+CAPACITY
+const SUPPORT = RESERVE+CAPACITY
+const END = SUPPORT+3
+const SUPPORT_LABELS = ["Left wing","Right wing","Rear gun"]
+
+func mount_type(index):
+	if index>=SUPPORT:
+		return 9 if index==SUPPORT+2 else 8
+	return index-CAPACITY
+
+func destination(item):
+	if item.slot==8:
+		return SUPPORT+1 if supports[0] and not supports[1] else SUPPORT
+	if item.slot==9:
+		return SUPPORT+2
+	return CAPACITY+item.slot
 
 func mounted(index):
-	return index>=CAPACITY and index<RESERVE
+	return (index>=CAPACITY and index<RESERVE) or (index>=SUPPORT and index<END)
 
 func at(index):
 	if index<0 or index>=END:
 		return null
+	if index>=SUPPORT:
+		return supports[index-SUPPORT]
 	if index>=RESERVE:
 		return reserve[index-RESERVE]
 	return cargo[index] if index < CAPACITY else equipped[index-CAPACITY]
 
 func put(index, item):
-	if index>=RESERVE:
+	if index>=SUPPORT:
+		supports[index-SUPPORT] = item
+	elif index>=RESERVE:
 		reserve[index-RESERVE] = item
 	elif index<CAPACITY:
 		cargo[index] = item
@@ -183,9 +238,9 @@ func move_item(src, dst):
 		return false
 	var a = at(src)
 	var b = at(dst)
-	if not a or (mounted(dst) and a.slot != dst - CAPACITY):
+	if not a or (mounted(dst) and a.slot != mount_type(dst)):
 		return false
-	if b and mounted(src) and b.slot != src - CAPACITY:
+	if b and mounted(src) and b.slot != mount_type(src):
 		return false
 	put(src,b)
 	put(dst,a)
@@ -257,7 +312,7 @@ func save_game(path):
 	var file = FileAccess.open(path + ".new", FileAccess.WRITE)
 	if not file:
 		return false
-	file.store_string(JSON.stringify({"version":3, "gear":equipped, "reserve":reserve, "cargo":cargo, "scrap":scrap, "record":record,"records":records,"maps":maps,"badges":badges,"pending":pending_rewards}))
+	file.store_string(JSON.stringify({"version":4, "gear":equipped, "supports":supports, "reserve":reserve, "cargo":cargo, "scrap":scrap, "record":record,"records":records,"maps":maps,"badges":badges,"pending":pending_rewards}))
 	file.flush()
 	if file.get_error() != OK:
 		return false
@@ -274,7 +329,7 @@ func restore(path):
 	if not data is Dictionary or typeof(data.get("version")) not in [TYPE_FLOAT,TYPE_INT]:
 		return false
 	# JSON parses version numbers as floats. Avoid strict integer array membership.
-	if data.version!=1 and data.version!=2 and data.version!=3:
+	if data.version!=1 and data.version!=2 and data.version!=3 and data.version!=4:
 		return false
 	for field in ["scrap","record"]:
 		if typeof(data.get(field,0)) not in [TYPE_INT,TYPE_FLOAT] or data.get(field,0)<0:
@@ -291,11 +346,14 @@ func restore(path):
 		stored.resize(CAPACITY)
 	if stored.size()!=CAPACITY:
 		return false
-	var all_items = data.gear + data.cargo + stored + pending
+	var extras = data.get("supports",[]) if data.version==4 else [null,null,null]
+	if not extras is Array or extras.size()!=3:
+		return false
+	var all_items = data.gear + extras + data.cargo + stored + pending
 	for i in all_items.size():
 		var item = all_items[i]
 		if item == null:
-			if i>=data.gear.size()+data.cargo.size()+stored.size():
+			if i>=all_items.size()-pending.size():
 				return false
 			continue
 		if not item is Dictionary or not item.get("mods") is Dictionary:
@@ -304,7 +362,11 @@ func restore(path):
 			if typeof(item.get(key)) not in [TYPE_INT,TYPE_FLOAT]:
 				return false
 			item[key] = int(item[key])
-		if item.slot not in range(8) or (i < 8 and item.slot != i) or item.tier not in range(4) or item.model not in range(NAMES[item.slot].size()) or item.level < 1 or item.level > MAX_LEVEL:
+		if i<8 and item.slot!=i:
+			return false
+		if i>=8 and i<11 and item.slot!=mount_type(SUPPORT+i-8):
+			return false
+		if item.slot not in range(SLOTS.size()) or item.tier not in range(4) or item.model not in range(NAMES[item.slot].size()) or item.level < 1 or item.level > MAX_LEVEL:
 			return false
 		if item.base<1 or item.xp<0 or item.get("locked",false) is not bool:
 			return false
@@ -314,6 +376,9 @@ func restore(path):
 			item.mods[key] = int(item.mods[key])
 	pending_rewards = pending
 	equipped = data.gear
+	supports = extras
+	if data.version!=4:
+		support_kit()
 	cargo = data.cargo
 	reserve = stored
 	deliver_rewards()

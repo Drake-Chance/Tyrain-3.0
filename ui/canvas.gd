@@ -97,13 +97,14 @@ func meter(x,y,w,f,c,h=5):
 	box(x,y,w*clampf(f,0,1),h,c)
 
 const PARTS = preload("res://assets/parts.png")
+const SUPPORT_ART = preload("res://assets/auxiliary.png")
 const WEAPONS = preload("res://assets/weapons.png")
 
 func icon(item,center,size,_tint=Color.WHITE):
 	var guns = item.slot==0
-	var atlas = WEAPONS if guns else PARTS
-	var columns = 3 if guns else 4
-	var index = item.model if guns else item.slot
+	var atlas = SUPPORT_ART if item.slot>=8 else WEAPONS if guns else PARTS
+	var columns = 3 if guns or item.slot>=8 else 4
+	var index = (item.slot-8)*3+item.model if item.slot>=8 else item.model if guns else item.slot
 	var unit = Vector2(atlas.get_size())/Vector2(columns,2)
 	var origin = Vector2(index%columns,floori(float(index)/columns))*unit
 	var dest = Rect2(center-Vector2.ONE*size*.5,Vector2.ONE*size)

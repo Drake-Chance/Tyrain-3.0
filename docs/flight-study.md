@@ -39,13 +39,21 @@ The new score uses original phrases and a two-operator FM synthesis routine, wit
 
 The reference [scrolls layers independently](https://github.com/KScl/opentyrian2000/blob/aad5aca01af139c0b089237c38ef765f7a84355d/src/backgrnd.c#L165-L250), [separates ground encounters from airborne enemies](https://github.com/KScl/opentyrian2000/blob/aad5aca01af139c0b089237c38ef765f7a84355d/src/tyrian2.c#L1272-L1390), and [can change the next destination on a pickup](https://github.com/KScl/opentyrian2000/blob/aad5aca01af139c0b089237c38ef765f7a84355d/src/mainint.c#L4954-L4965). Discovery gets a musical response. The control guide also gives the rear weapon and sidekicks independent controls.
 
-In Tyrain, scenery, moving enemies and the surface travel at different rates. Wrecks stay on their platforms. Destroying a gold dish triggers a unique musical signal and writes a new destination immediately. The pilot chooses when to fly it. The eight equipment mounts keep independent item XP. The current drone wing and missile rack fire automatically. Separately controlled side weapons and power-dependent firing patterns remain opportunities for deeper equipment progression.
+In Tyrain, scenery, moving enemies and the surface travel at different rates. Wrecks stay on their platforms. Destroying a gold dish triggers a unique musical signal and writes a new destination immediately. The pilot chooses when to fly it. Each equipped part has its own level and XP. The original eight mounts are joined by three support positions in Playtest 8.
 
 ## Event pacing in Playtest 7
 
 The reference [changes the speed of three scrolling layers and can pause the map](https://github.com/KScl/opentyrian2000/blob/aad5aca01af139c0b089237c38ef765f7a84355d/src/tyrian2.c#L4308-L4358). It also [changes the color filter during a level](https://github.com/KScl/opentyrian2000/blob/aad5aca01af139c0b089237c38ef765f7a84355d/src/tyrian2.c#L4836-L4848). An event can change how the world moves and feels underneath the pilot.
 
 In the story campaign, clearing a formation can start a rescue, a minefield, an escort or a generator attack. Each operation has a new low-altitude landscape and weather. A slow pass gives the pilot time to read the central landmark. The camera speeds up as the landmark passes. Once the second operation ends, the next descent starts relative to the actual clear time. This prevents faster or slower players from losing the last part of the level. Two original FM pieces play during these sections. The sector music continues from its previous phrase afterward.
+
+## Controlling a loadout in Playtest 8
+
+The port [cycles modes on a single button press](https://github.com/KScl/opentyrian2000/blob/aad5aca01af139c0b089237c38ef765f7a84355d/src/mainint.c#L4288-L4355). A rear weapon can have two banks of firing patterns with eleven power entries each. The [sidekick update](https://github.com/KScl/opentyrian2000/blob/aad5aca01af139c0b089237c38ef765f7a84355d/src/mainint.c#L4554-L4657) tracks the two devices separately. Some use a finite ammunition supply and refill over time. Others build a charge, use it to select a shot type, and reset after firing. Separate gauges explain when to press each button.
+
+In Tyrain the two wings fire normally with the primary trigger. Each wing also holds one command charge. A pilot can spend it on a guided salvo, shield transfer or lightning fan. The charge stays with the physical wing during a refit to prevent repeated free shots. The rear weapon switches between tracking aircraft and fixed aft fire. This helps a mouse pilot target a formation behind the ship while strafing structures ahead. The two sidekick positions accept the same gear. The drone-wing primary is separate.
+
+The level-10 cap in this project predates the study. Levels 4, 7 and 10 are now milestones that change the firing pattern in addition to ordinary damage growth. The cargo card shows the current pattern and the test range uses the real firing implementation for all four preview levels. Comparing trials from the same starting position helps distinguish damage per shot, rate and coverage.
 
 ## Playtest protocol
 

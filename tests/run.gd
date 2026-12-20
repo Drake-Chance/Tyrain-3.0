@@ -41,7 +41,7 @@ func test_all():
 	check(gear.move_item(0,32) and gear.cargo[0]==mounted,"Swap equipped gun")
 	check(gear.stats()[0]==old[0]-gear.power(mounted)+gear.power(part),"Recalculate damage")
 	var power = gear.power(part)
-	check(gear.reward(67)==8 and part.level==2 and part.xp==7 and mounted.xp==0,"XP belongs to equipped parts only")
+	check(gear.reward(67)==11 and part.level==2 and part.xp==7 and mounted.xp==0,"XP belongs to equipped parts only")
 	check(gear.power(part)>power,"Level adds power")
 	check(gear.move_item(32,31) and gear.equipped[0]==null,"Unequip")
 	check(gear.move_item(31,32) and part.xp==7,"XP persists on re-equip")
@@ -239,6 +239,7 @@ func test_all():
 	test_flight_feel()
 	test_campaign(path)
 	test_profile(path)
+	test_support(path)
 	DirAccess.remove_absolute(game.options.path)
 	DirAccess.remove_absolute(path)
 	print(checks-failures," of ",checks," checks passed")
@@ -301,7 +302,7 @@ func test_surfaces(path):
 		print("Secret ",zone+1," / ",game.outcome," / targets ",field.progress," / ",game.debrief)
 		check(game.victory and field.progress>=field.QUOTA[zone] and game.elapsed>=field.RAID_TIME,"Complete secret %d in real flight"%zone)
 		check(saved.restore(path) and saved.records[game.record_id()].wins==1,"Independent secret record")
-		var all_parts = saved.cargo+saved.pending_rewards
+		var all_parts = saved.cargo+saved.reserve+saved.pending_rewards
 		check(all_parts.any(func(part): return part and part.slot==field.PAYOUT[zone] and part.tier==3 and part.level>=4),"Receive leveled legendary")
 		press(KEY_ENTER)
 		press(KEY_ESCAPE)
@@ -440,7 +441,7 @@ func test_flight_feel():
 	game.launch()
 	check(game.music.current==2 and game.music.gain>0,"Flight music follows sector")
 	check(game.music.TRACKS.all(func(track): return track.loop and track.get_length()>39),"Looping music loaded")
-	check(game.sounds.size()==20 and game.sounds.values().all(func(s): return s.stream and s.stream.get_length()>0),"Playable effects bank")
+	check(game.sounds.size()==23 and game.sounds.values().all(func(s): return s.stream and s.stream.get_length()>0),"Playable effects bank")
 	check(game.volume("twin")<game.volume("blast") and game.volume("blast")<game.volume("alarm"),"Combat mix priorities")
 	game.set_option("music",false)
 	check(game.music.gain==0 and not game.muted,"Music can be silenced separately")
@@ -608,13 +609,13 @@ func test_profile(path):
 	var file = FileAccess.open(legacy,FileAccess.WRITE)
 	file.store_string(JSON.stringify(data))
 	file.close()
-	game.save_path = path+".v3"
+	game.save_path = path+".v4"
 	var pilot = game.save_path
 	game.gear = Gear.new()
 	game.load_profile([legacy,path],true)
 	check(game.gear.scrap==7739 and game.gear.badges==[0,0,0],"V2 pilot preferred and badges initialized")
 	check(original==FileAccess.get_file_as_bytes(path) and JSON.parse_string(FileAccess.get_file_as_string(legacy)).version==2,"Legacy saves untouched")
-	check(FileAccess.get_file_as_bytes(pilot)==FileAccess.get_file_as_bytes(pilot+".bak"),"First v3 session protected")
+	check(FileAccess.get_file_as_bytes(pilot)==FileAccess.get_file_as_bytes(pilot+".bak"),"First v4 session protected")
 	game.gear.scrap = 8501
 	game.gear.badges[1] = 3
 	game.persist()
@@ -636,3 +637,128 @@ func test_profile(path):
 	for item in [pilot,pilot+".bak",legacy]:
 		DirAccess.remove_absolute(item)
 	game.save_path = path
+
+func test_support(path):
+	var inventory = Gear.new()
+	inventory.initial()
+	var left = Gear.SUPPORT
+	var right = left+1
+	var rear = left+2
+	check(inventory.supports.size()==3 and inventory.at(left).model==0 and inventory.at(right).model==1 and inventory.at(rear).slot==9,"Starter sidekicks and rear turret")
+	check(inventory.move_item(left,right) and inventory.at(left).model==1,"Swap both wings")
+	check(not inventory.move_item(rear,right) and not inventory.move_item(left,32) and not inventory.move_item(0,left),"Mount type safety")
+	check(inventory.move_item(left,41) and inventory.destination(inventory.at(41))==left,"First empty wing")
+	check(inventory.move_item(41,left) and not inventory.salvage(left) and not inventory.salvage(rear),"Mounted weapons protected")
+	inventory.scrap = 6*Gear.COST[3]
+	for i in range(9,15):
+		var part = inventory.at(inventory.craft(i,3))
+		check(part and part.slot==Gear.RECIPES[i][0] and part.model==Gear.RECIPES[i][1],"Craft support gear %d"%i)
+	inventory.reward(68)
+	inventory.at(left).locked = true
+	check(inventory.scrap==0 and inventory.craft(14,3)==-1,"Six legendary builds consume exactly six recipe costs")
+	check(inventory.save_game(path),"V4 profile written")
+	var copy = Gear.new()
+	check(copy.restore(path) and copy.supports==inventory.supports and copy.at(left).level==2 and copy.at(left).locked,"V4 mounts, XP and pins round trip")
+	var data = JSON.parse_string(FileAccess.get_file_as_string(path))
+	data.supports[0] = data.supports[2]
+	var broken = FileAccess.open(path,FileAccess.WRITE)
+	broken.store_string(JSON.stringify(data))
+	broken.close()
+	check(not copy.restore(path) and copy.supports==inventory.supports,"Reject a rear gun saved to the wing")
+	data.erase("supports")
+	data.cargo.fill(null)
+	data.version = 3
+	data.badges = [3,1,2]
+	var legacy = FileAccess.open(path,FileAccess.WRITE)
+	legacy.store_string(JSON.stringify(data))
+	legacy.close()
+	check(copy.restore(path) and copy.badges==[3,1,2] and copy.at(right).model==1,"V3 story medals and new starter kit")
+	while copy.free_slot()>=0:
+		copy.collect(copy.roll(2,1))
+	var deferred = copy.roll(8,3,2)
+	copy.add_xp(deferred,260)
+	copy.collect(deferred)
+	check(copy.save_game(path) and inventory.restore(path) and inventory.pending_rewards==[deferred],"Full bays retain wing reward")
+	check(inventory.salvage(41) and inventory.at(41)==deferred and inventory.pending_rewards.is_empty(),"Delivery into first free reserve slot")
+	game.gear = Gear.new()
+	game.gear.initial()
+	game.gear.scrap = 2700
+	game.gear.cargo[1] = game.gear.roll(8,3,2)
+	game.front.hide()
+	game.dock = true
+	game.choose_bay(0)
+	game.refresh()
+	for i in range(left,rear+1):
+		check(game.slot_at(game.slot_rect(i).get_center())==i,"Mount is clickable")
+	mouse(game.slot_rect(1).get_center(),true)
+	mouse(game.slot_rect(right).get_center(),false)
+	check(game.gear.at(right).model==2 and game.gear.at(1).model==1,"Drag to right wing")
+	press(KEY_E)
+	check(not game.gear.at(right),"Unequip wing")
+	mouse(game.slot_rect(1).get_center(),true,MOUSE_BUTTON_RIGHT)
+	check(game.gear.at(right) and game.gear.at(right).model==1,"Equip to free right wing")
+	game.launch()
+	press(KEY_Z)
+	press(KEY_Z)
+	check(game.shots.size()==7 and game.support.charge==[0.0,1.0],"Comet discharges once")
+	game.shield = 0
+	mouse(game.support.COMMANDS[1].get_center(),true)
+	check(game.shield>30 and game.support.charge[1]==0,"Mender restores shields on click")
+	game.support.tick(game,1.0,false)
+	check(game.support.charge[0]>0 and game.support.charge[0]<1,"Wing recharge")
+	press(KEY_I)
+	var fraction = game.support.charge[0]
+	press(KEY_Z)
+	game.swap(left,right)
+	press(KEY_I)
+	check(game.support.charge[0]==fraction,"Refit and pause preserve charge")
+	press(KEY_V)
+	game.shots.clear()
+	game.support.tick(game,.1,true)
+	check(game.support.backward and game.shots.size()==2 and game.shots[0].v.y>0,"Aft streams")
+	mouse(Vector2(456,280),true,MOUSE_BUTTON_MIDDLE)
+	check(not game.support.backward,"Middle button switches to tracking")
+	game.gear.supports = [null,null,game.gear.roll(9,2,2)]
+	game.shots.clear()
+	game.support.cooldown.fill(0)
+	game.support.command(game,2)
+	game.support.tick(game,.1,true)
+	check(game.shots.size()==1 and game.shots[0].fx=="spore" and game.shots[0].drifting,"Rear mine launched")
+	var mine = game.shots[0]
+	game.advance_round(mine,.5)
+	check(mine.v.length()<50,"Mine decelerates")
+	game.finish(false)
+	game.change_view()
+	press(KEY_G)
+	game.workshop.select(0)
+	press(KEY_TAB)
+	check(game.workshop.recipe==9 and game.workshop.entries().size()==6,"Foundry support page")
+	press(KEY_TAB)
+	game.workshop.select(2)
+	var disk = FileAccess.get_file_as_bytes(path)
+	press(KEY_R)
+	for i in 4:
+		press(KEY_1+i)
+		game.fire()
+		check(game.drill.part.level==1+i*3 and game.shots.size()==5+2*i,"Scatter evolution level %d"%(1+3*i))
+	mouse(game.drill.tier_button(0).get_center(),true)
+	check(game.drill.part.level==1 and game.shots.is_empty() and game.drill.damage==0,"Reset range by mouse")
+	press(KEY_ESCAPE)
+	for recipe in 9:
+		game.workshop.select(recipe)
+		press(KEY_R)
+		press(KEY_4)
+		if recipe<6:
+			game.fire()
+			check(game.shots.size()==[3,4,11,1,0,5][recipe],"Evolved primary %d"%recipe)
+			if recipe==3:
+				check(game.shots.front().jumps==5,"Maximum arc depth")
+			if recipe==4:
+				check(game.arsenal.traces.size()==3,"Triple rail")
+		else:
+			game.arsenal.missiles(game,recipe-6)
+			check(game.shots.size()==[4,5,1][recipe-6],"Evolved launcher %d"%recipe)
+			if recipe==8:
+				check(game.shots[0].radius==275,"Hornet blast growth")
+		press(KEY_ESCAPE)
+	check(disk==FileAccess.get_file_as_bytes(path),"Evolution tests leave save untouched")

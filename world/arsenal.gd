@@ -5,24 +5,36 @@ const RAIL = Color("ff7947")
 const DRONE = Color("97ff89")
 const RATE = [.155,.18,.265,.295,.48,.235]
 var traces = []
+var volley = 0
 
 func shoot(game,mode):
 	var origin = game.pilot
 	var damage = game.stats[0]
+	var stage = game.gear.rank(game.gear.equipped[0])
+	volley += 1
+	var extra = stage>0 and volley%(4-stage)==0
 	match mode:
 		0,1,2:
-			var count = [1,2,5][mode]
+			var count = [1,2,5+stage*2][mode]
 			for i in count:
 				var x = i-(count-1)*.5
-				var velocity = Vector2.UP.rotated(x*(.125 if mode==2 else 0.0))*890
+				var velocity = Vector2.UP.rotated(x*(.125-.014*stage if mode==2 else 0.0))*890
 				var barrel = game.muzzle(x*24,-14,3.6) if mode==1 else game.muzzle(0,-34)
 				if mode==2:
 					barrel.x += x*5
-				game.shoot(barrel,velocity,damage*[1.0,.64,.45][mode],false,false,"pellet" if mode==2 else "bolt")
+				game.shoot(barrel,velocity,damage*[1.0,.64,.45/(1+.20*stage)][mode],false,false,"pellet" if mode==2 else "bolt")
+			if extra and mode!=2:
+				for side in [-1,1]:
+					var angle = .124 if mode==0 else .048
+					game.shoot(game.muzzle(23*side,-12,2),Vector2.UP.rotated(side*angle)*904,damage*.22,false,false,"bolt")
 		3:
 			game.shoot(origin+Vector2(0,-34),Vector2.UP*1030,damage*1.6,false,false,"arc")
+			game.shots.back().jumps = 2+stage
 		4:
 			rail(game,origin,damage)
+			if stage>0:
+				for side in [-1,1]:
+					rail(game,origin+Vector2(side*(32+28*stage),0),damage*(.18+stage*.04))
 		5:
 			game.shoot(origin+Vector2(0,-34),Vector2.UP*910,damage*.56,false,false,"drone")
 			for d in [-1,1]:
@@ -32,6 +44,8 @@ func shoot(game,mode):
 				if enemy and enemy.pos.y<drone.y:
 					angle = clampf(Vector2.UP.angle_to(drone.direction_to(enemy.pos)),-.44,.44)
 				game.shoot(drone,Vector2.UP.rotated(angle)*965,damage*.56,false,false,"drone")
+				if extra:
+					game.shoot(drone,Vector2.UP.rotated(angle+.15*d)*840,damage*.32,false,false,"needle")
 	if game.gear.legendary(0):
 		for d in [-1,1]:
 			game.shoot(game.muzzle(25*d,-10,2),Vector2.UP.rotated(.26*d)*890,damage*.55)
@@ -42,10 +56,20 @@ func shoot(game,mode):
 
 func missiles(game,model):
 	game.sfx("rocket")
-	var count = (2 if model==1 else 1)*(2 if game.gear.legendary(1) else 1)
+	var stage = game.gear.rank(game.gear.equipped[1])
+	var base = 2 if model==1 else 1
+	var salvo = base+stage if model!=2 else 1
+	var count = salvo*(2 if game.gear.legendary(1) else 1)
+	var power = game.stats[1]*[1.0,.68,1.5][model]
+	if model!=2:
+		power *= (base+stage*.24)/salvo
 	for i in count:
-		var p = game.muzzle(22*(i-(count-1)*.5),-15,-2)
-		game.shoot(p,Vector2.UP*620,game.stats[1]*[1.0,.68,1.5][model],false,true,"bomb" if model==2 else "rocket")
+		var side = i-(count-1)*.5
+		var p = game.muzzle(minf(22,68.0/count)*side,-15,-2)
+		var ray = Vector2.UP.rotated(side*minf(.27,1.48/count)) if stage>0 else Vector2.UP
+		game.shoot(p,ray*620,power,false,true,"bomb" if model==2 else "rocket")
+		if model==2:
+			game.shots.back().radius = 155+stage*40
 	game.missile_timer = [.86,1.05,1.42][model]
 
 func apply_hit(game,target,damage):
@@ -76,7 +100,7 @@ func impact(game,shot,first):
 	var position = first.pos
 	if shot.fx=="arc":
 		var struck = [first]
-		for n in 2:
+		for n in shot.get("jumps",2):
 			var closest = 264*264
 			var next = null
 			for target in game.enemies+game.field.targets:
@@ -91,12 +115,15 @@ func impact(game,shot,first):
 			struck.append(next)
 			trace(position,next.pos,false)
 			position = next.pos
-			apply_hit(game,next,shot.damage*(.75 if n==0 else .5))
+			apply_hit(game,next,shot.damage*maxf(.3,.75-.22*n))
 			game.burst(position,BOLT,5)
-	elif shot.fx=="bomb":
-		game.explode(position,146)
+	elif shot.fx=="repair":
+		game.shield = minf(game.stats[4],game.shield+2)
+	elif shot.fx in ["bomb","spore"]:
+		var radius = shot.get("radius",155)
+		game.explode(position,radius*.95)
 		for target in game.enemies.duplicate():
-			if target.hp>0 and not is_same(target,first) and position.distance_to(target.pos)<155:
+			if target.hp>0 and not is_same(target,first) and position.distance_to(target.pos)<radius:
 				game.strike(target,shot.damage*.65)
 
 func trace(a,b,is_rail):
@@ -132,8 +159,5 @@ func draw(game):
 			var p = drone_pos(game,d)
 			game.draw_set_transform(p)
 			game.halo(Vector2.DOWN*10,20,Color(DRONE,.7))
-			game.poly([-15,10,0,-17,15,10,0,6],game.INK)
-			game.poly([-12,7,0,-14,12,7,0,2],game.ICE)
-			game.poly([-6,10,0,-8,6,10,0,6],Color("136551"))
-			game.line(0,-5,0,6,DRONE,3)
+			game.draw_texture_rect_region(game.SUPPORT_ART,Rect2(-15,-15,30,30),Rect2(0,0,512,512),Color(.61,1.5,.76))
 			game.draw_set_transform(Vector2.ZERO)

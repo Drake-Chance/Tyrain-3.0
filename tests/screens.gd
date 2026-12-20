@@ -23,10 +23,17 @@ func run():
 	await capture("user://hangar.png")
 	game.toggle_foundry()
 	await capture("user://foundry.png")
+	game.workshop.select(9)
+	await capture("user://wings.png")
+	game.workshop.select(3)
 	game.drill.begin(game,3,2)
 	for tick in 19:
 		game.step(1.0/60)
 	await capture("user://drill.png")
+	game.drill.change_level(game,3)
+	for tick in 21:
+		game.step(1.0/60)
+	await capture("user://drillmax.png")
 	game.drill.stop(game)
 	game.workshop.hide()
 	for i in 3:
@@ -106,6 +113,6 @@ func run():
 	game.front.entered = 1
 	await capture("user://finale.png")
 	DirAccess.remove_absolute(game.save_path)
-	game.music.stop()
+	game.stop_audio()
 	await create_timer(.35).timeout
 	quit()

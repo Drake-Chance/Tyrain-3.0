@@ -2,6 +2,7 @@ extends RefCounted
 
 const Gear = preload("res://gear.gd")
 const RETURN = Rect2(1152,17,247,46)
+const LEVELS = [1,4,7,10]
 const TARGETS = [Vector2(268,253),Vector2(500,290),Vector2(720,223),Vector2(720,420),Vector2(940,290),Vector2(1172,253)]
 
 var profile
@@ -32,10 +33,22 @@ func begin(game,recipe,tier):
 	part = test.roll(spec[0],tier,spec[1])
 	part.mods.clear()
 	part.base = roundi(Gear.POWER[part.slot]*(1+part.tier*.16))
-	test.equipped[part.slot] = part
-	test.equipped[1-part.slot] = null
+	test.equipped[0] = null
+	test.equipped[1] = null
+	test.put(test.destination(part),part)
 	game.gear = test
 	game.workshop.hide()
+	change_level(game,0)
+
+func tier_button(i):
+	return Rect2(327+i*86,858,76,38)
+
+func change_level(game,stage):
+	if not active or stage<0 or stage>=LEVELS.size():
+		return
+	part.level = LEVELS[stage]
+	damage = 0
+	respawns.clear()
 	game.launch()
 	game.field.planes.clear()
 	for i in TARGETS.size():
@@ -95,4 +108,14 @@ func hud(game):
 	game.right(1082,48,"%.1f DPS"%rate,21,game.GREEN,true)
 	game.button(RETURN,"Back to foundry    [Esc]",true)
 	game.box(0,854,1440,46,game.INK)
-	game.middle(720,883,"Test weapon only    /    Level 1    •    Base weapon roll    •    No scrap spent    •    %s"%("Auto-seeking" if part.slot==1 else "F   Auto-fire on" if game.auto_fire else "F   Auto-fire off"),16,game.SILVER,true)
+	var hint = "F   Auto-fire on" if game.auto_fire else "F   Auto-fire off"
+	match part.slot:
+		1: hint = "Auto-seeking"
+		8: hint = "Z   Wing command"
+		9: hint = "V   Rear fire" if game.support.backward else "V   Tracking"
+	game.caption(41,884,"TEST LEVEL    /    KEYS  1–4",19,game.SILVER)
+	for i in 4:
+		game.button(tier_button(i),"Lv. %d"%LEVELS[i],part.level==LEVELS[i])
+	var pattern = game.gear.pattern(part) if part.slot<2 else "No scrap spent"
+	game.label(707,883,pattern,17,game.AQUA,true)
+	game.right(1392,883,hint,16,game.SILVER,true)

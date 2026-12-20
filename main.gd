@@ -31,7 +31,7 @@ func _ready():
 	options.apply_display()
 	init_art()
 	sound_bank()
-	load_profile([RESERVE_SAVE,PREVIOUS] if default_profile else [],default_profile)
+	load_profile([CAMPAIGN_SAVE,RESERVE_SAVE,PREVIOUS] if default_profile else [],default_profile)
 	refresh()
 	choose_bay(0)
 	add_child(front)
@@ -75,14 +75,19 @@ func _physics_process(dt):
 		step(dt)
 
 func slot_rect(i):
+	if i>=Gear.SUPPORT:
+		return Rect2([46,611,328][i-Gear.SUPPORT],501,197,76)
 	if i>=Gear.RESERVE:
 		i -= Gear.RESERVE
 	if i<32:
 		return Rect2(GRID.x+(i%8)*CELL,GRID.y+floori(i/8.0)*CELL,62,62)
 	var k = i-32
-	return Rect2(46 if k<4 else 611,185+(k%4)*95,197,78)
+	return Rect2(46 if k<4 else 611,173+(k%4)*82,197,76)
 
 func slot_at(p):
+	for i in range(Gear.SUPPORT,Gear.END):
+		if slot_rect(i).has_point(p):
+			return i
 	for i in 40:
 		if slot_rect(i).has_point(p):
 			return i+bay*Gear.RESERVE if i<32 else i
@@ -108,7 +113,7 @@ func swap(a,b):
 func toggle_item(i):
 	if i<0 or not gear.at(i):
 		return
-	var dest = gear.free_slot(bay==1) if gear.mounted(i) else 32+gear.at(i).slot
+	var dest = gear.free_slot(bay==1) if gear.mounted(i) else gear.destination(gear.at(i))
 	if dest < 0:
 		message("Cargo full   /   Swap or salvage a part")
 	else:
@@ -230,11 +235,30 @@ func _input(event):
 			var setting = shortcuts[event.keycode]
 			set_option(setting,not options.values[setting])
 			return
+	if flying and not dock and not front.visible:
+		if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_Z,KEY_X,KEY_V]:
+			support.command(self,[KEY_Z,KEY_X,KEY_V].find(event.keycode))
+			return
+		if event is InputEventMouseButton and event.pressed:
+			if event.button_index==MOUSE_BUTTON_MIDDLE:
+				support.command(self,2)
+				return
+			if not drill.active and event.button_index==MOUSE_BUTTON_LEFT and support.click(self,event.position):
+				return
 	if drill.active:
-		if event is InputEventKey and event.pressed and event.keycode in [KEY_ESCAPE,KEY_I,KEY_G,KEY_R,KEY_ENTER]:
-			drill.stop(self)
-		elif event is InputEventMouseButton and event.pressed and drill.RETURN.has_point(event.position):
-			drill.stop(self)
+		if event is InputEventKey and event.pressed and not event.echo:
+			if event.keycode in [KEY_ESCAPE,KEY_I,KEY_G,KEY_R,KEY_ENTER]:
+				drill.stop(self)
+			elif event.keycode in [KEY_1,KEY_2,KEY_3,KEY_4]:
+				drill.change_level(self,event.keycode-KEY_1)
+		elif event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
+			if drill.RETURN.has_point(event.position):
+				drill.stop(self)
+			else:
+				for i in 4:
+					if drill.tier_button(i).has_point(event.position):
+						drill.change_level(self,i)
+						return
 		elif event is InputEventMouseMotion and event.relative!=Vector2.ZERO:
 			point_ship(event.position)
 		return
@@ -380,7 +404,7 @@ func _input(event):
 			if gear.at(selected):
 				message("Legendary delivered to cargo")
 			else:
-				selected = 32+part.slot
+				selected = gear.destination(part)
 		else:
 			confirm = true
 	else:
@@ -412,26 +436,28 @@ func draw_brand():
 	for i in 4:
 		box(1366+i*6,53-[9,17,12,21][i],3,[9,17,12,21][i],STEEL if muted else GREEN)
 
-func draw_mount(i,hover):
-	var r = slot_rect(i+32)
+func draw_mount(index,hover):
+	var r = slot_rect(index)
 	var x = r.position.x
 	var y = r.position.y
-	var item = gear.equipped[i]
+	var item = gear.at(index)
+	var kind = gear.mount_type(index)
+	var title = Gear.SUPPORT_LABELS[index-Gear.SUPPORT] if index>=Gear.SUPPORT else gear.SLOTS[kind]
 	var c = Color(gear.COLORS[item.tier]) if item else STEEL
-	var focus = selected==i+32 or hover==i+32
-	var compatible = held>=0 and gear.at(held) and gear.at(held).slot==i
+	var focus = selected==index or hover==index
+	var compatible = held>=0 and gear.at(held) and gear.at(held).slot==kind
 	frame(r,Color("172638") if focus else PANEL,c if focus or compatible else LINE.lightened(.07))
-	box(x,y,3,78,c)
+	box(x,y,3,r.size.y,c)
 	if item:
 		halo(Vector2(x+33,y+39),32,Color(c,.24))
 		icon(item,Vector2(x+33,y+39),42,c)
-		label(x+62,y+23,gear.SLOTS[i].to_upper(),12,DIM,true)
+		label(x+62,y+23,title.to_upper(),12,DIM,true)
 		label(x+62,y+46,gear.title(item),16,ICE,true)
 		label(x+62,y+66,"Lv. %d"%item.level,13,c,true)
 		meter(x+104,y+59,78,1.0 if item.level==10 else float(item.xp)/gear.need(item),c,3)
 	else:
 		middle(x+33,y+48,"+",28,STEEL)
-		label(x+62,y+36,gear.SLOTS[i],16,DIM,true)
+		label(x+62,y+36,title,16,DIM,true)
 		label(x+62,y+57,"Empty",14,DIM)
 
 func draw_cargo(i,hover):
@@ -481,12 +507,15 @@ func draw_details():
 	right(1366,529,("%d / %d XP" % [item.xp,gear.need(item)]) if item.level<10 else "MAX",13,DIM)
 	meter(1270,539,96,1.0 if item.level==10 else float(item.xp)/gear.need(item),c,4)
 	line(870,557,1368,557,LINE)
-	var mounted = gear.equipped[item.slot]
+	var mounted = gear.at(gear.destination(item))
 	var values = gear.bonuses(item)
 	var old = gear.bonuses(mounted)
 	var row = 0
 	label(872,581,"PART STATS",13,DIM,true)
-	label(1121,581,"EQUIPPED" if gear.mounted(selected) else "CHANGE IF EQUIPPED",13,DIM,true)
+	var hint = "CHANGE IF EQUIPPED"
+	if item.slot==8:
+		hint = "CHANGE ON "+Gear.SUPPORT_LABELS[gear.destination(item)-Gear.SUPPORT].to_upper()
+	label(1121,581,"EQUIPPED" if gear.mounted(selected) else hint,13,DIM,true)
 	for i in [item.slot]+range(8):
 		if values[i]==0:
 			continue
@@ -495,17 +524,26 @@ func draw_details():
 		row += 1
 	if item.tier==3:
 		label(872,679,gear.PERKS[item.slot],15,ORANGE,true)
+	if item.slot in [0,1]:
+		right(1363,692,gear.pattern(item),15,AQUA,true)
 	if gear.mounted(selected):
-		label(1121,607,"Gains XP on kills",16,GREEN)
-		label(1121,631,"3–8 XP  /  30–60 for elites",15,DIM)
+		if item.slot==8:
+			label(1121,607,"Wing command    ["+("Z" if selected==Gear.SUPPORT else "X")+"]",16,GREEN)
+			label(1121,631,["Guided salvo","Shield transfer","Lightning fan"][item.model],15,DIM)
+		elif item.slot==9:
+			label(1121,607,"Switch aim    [V]",16,GREEN)
+			label(1121,631,"Tracking or rear fire",15,DIM)
+		else:
+			label(1121,607,"Gains XP on kills",16,GREEN)
+			label(1121,631,"3–8 XP  /  30–60 for elites",15,DIM)
 	else:
 		row = 0
 		values = gear.bonuses(item)
-		for i in 8:
+		for i in values.size():
 			var delta = values[i]-old[i]
 			if delta!=0:
 				var col = row/4
-				label(1121+col*129,607+row%4*24,"%+d%s %s"%[delta,gear.UNITS[i],["DMG","Missile","Crit","Rate","Shield","Hull","Speed","Range"][i]],15,GREEN if delta>0 else RED)
+				label(1121+col*129,607+row%4*24,"%+d%s %s"%[delta,gear.UNITS[i],["DMG","Missile","Crit","Rate","Shield","Hull","Speed","Range","Wing","Rear"][i]],15,GREEN if delta>0 else RED)
 				row += 1
 		if row==0:
 			label(1121,607,"Same stats",16,DIM)
@@ -524,15 +562,15 @@ func hangar():
 	draw_brand()
 	label(46,146,"Kestrel",30,ICE,true)
 	label(164,145,"/   MK I",19,DIM,true)
-	right(808,143,"EQUIPMENT   %d / 8"%(8-gear.equipped.count(null)),14,DIM,true)
+	right(808,143,"EQUIPMENT   %d / 11"%(11-gear.equipped.count(null)-gear.supports.count(null)),14,DIM,true)
 	bay_tabs()
-	var center = Vector2(427,365)
+	var center = Vector2(427,327)
 	halo(center,237,Color("1f7cbe38"))
-	for radius in [135,173]:
+	for radius in [119,154]:
 		ring(center.x,center.y,radius,Color("5795c040"))
 	for i in 72:
 		var u = Vector2.from_angle(TAU*i/72)
-		draw_line(center+u*168,center+u*(178 if i%6==0 else 173),Color("87caed75"),1,true)
+		draw_line(center+u*149,center+u*(159 if i%6==0 else 154),Color("87caed75"),1,true)
 	for i in 8:
 		var p = slot_rect(32+i).get_center()
 		var side = -1 if i<4 else 1
@@ -543,10 +581,15 @@ func hangar():
 		line(start,p.y,end+side*24,p.y,c)
 		line(end+side*24,p.y,end,y,c)
 		draw_circle(Vector2(end,y),3,c)
-	ship(center+Vector2(0,0 if options.values.reduced_motion else 4*sin(clock*1.8)),1.01)
+	ship(center+Vector2(0,0 if options.values.reduced_motion else 4*sin(clock*1.8)),.86)
 	var hover = slot_at(get_local_mouse_position())
 	for i in 8:
-		draw_mount(i,hover)
+		draw_mount(32+i,hover)
+	for i in 3:
+		if i<2 and gear.supports[i]:
+			var x = 427+(-147 if i==0 else 147)
+			icon(gear.supports[i],Vector2(x,435),56)
+		draw_mount(Gear.SUPPORT+i,hover)
 	frame(Rect2(46,589,762,189),Color("0b1626eb"))
 	label(68,623,"SHIP STATS",15,DIM,true)
 	right(785,623,gear.PATTERNS[gear.equipped[0].model] if gear.equipped[0] else "Backup gun",15,AQUA,true)
@@ -639,14 +682,22 @@ func hud():
 	var parts = "1 part" if loot_count==1 else "%d parts"%loot_count
 	var tally = "1 kill" if kills==1 else "%d kills"%kills
 	label(29,883,"%02d:%02d    •    %s    •    %s    •    %d scrap"%[int(elapsed)/60,int(elapsed)%60,tally,parts,gear.scrap],15,ICE,true)
+	support.hud(self)
+	var notice = ""
+	var ink = c
 	if field.alert>0:
-		middle(720,883,field.notice,17,Field.AMBER,true)
+		notice = field.notice
+		ink = Field.AMBER
 	elif toast_time>0:
-		middle(720,883,toast,16,c,true)
+		notice = toast
 	elif overdrive>0:
-		middle(720,883,"OVERDRIVE   %.1fs"%overdrive,16,ORANGE,true)
-	else:
-		middle(720,883,"Mouse / WASD   Move      •      Shift   Dash      •      RMB   Pulse",15,DIM)
+		notice = "OVERDRIVE   %.1fs"%overdrive
+		ink = ORANGE
+	if notice!="":
+		var width = bold.get_string_size(notice,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x+46
+		var y = 115 if pilot.y>245 else 818
+		frame(Rect2(720-width*.5,y-23,width,34),Color("06101de0"),Color(ink,.45))
+		middle(720,y,notice,16,ink,true)
 	if chain>0:
 		caption(1062,883,"%d CHAIN"%chain,18,ORANGE)
 		meter(1062,890,89,chain_window/5.0,ORANGE,2)

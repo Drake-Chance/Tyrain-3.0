@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 7
+# Tyrain 3.0 · Windows Playtest 8
 
 [Download the latest Windows x64 build](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip) · [Previous builds](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
@@ -59,6 +59,8 @@ In The Rift, look left of the first bridge around 20 seconds into the flight. Li
 | WASD or arrows | Take over steering until you move the mouse again |
 | Shift while moving | Dash with brief invulnerability |
 | Right-click or Q in flight | Fire a pulse to clear incoming shots and beams, and damage enemies |
+| Z / X | Use the left or right sidekick’s charged ability |
+| V or middle mouse | Switch the rear gun between tracking and firing behind you |
 | F | Toggle automatic gunfire |
 | Space or left mouse | Fire manually |
 | I or Esc during combat | Pause for inventory or resume. Losing focus also pauses the flight. |
@@ -69,7 +71,9 @@ In The Rift, look left of the first bridge around 20 seconds into the flight. Li
 | 1, 2, 3 in hangar | Select a sector |
 | Left click on a part | Inspect its stats and compare with the installed part |
 | G in the hangar | Open the foundry |
+| Tab in the foundry | Switch between weapons and support gear |
 | R in the foundry | Try a weapon in the firing range while docked |
+| 1–4 in the range | Restart a trial at level 1, 4, 7 or 10 |
 | C | Switch cargo and reserve |
 | L | Pin or unpin the selected part |
 | T or Shift-click | Transfer a stored part to the other bay |
@@ -85,13 +89,28 @@ Use **Settings** in the main menu or hangar to adjust volume, mouse steering, au
 
 ## Equipment and progression
 
-Eight mounts control main fire, homing missiles, targeting, reactor output, shields, hull, thrust and collection. The cargo bay starts with 14 spare parts. When its 32 slots fill up, another 32 slots open in reserve. You can switch between bays at any time while outfitting. Damage is the base value before the weapon's shot multiplier. A backup gun works if the main mount is empty. Missiles require a launcher.
+Eleven mounts control main fire, homing missiles, targeting, reactor output, shields, hull, thrust, collection, two sidekicks and a rear turret. The cargo bay starts with 14 spare parts. When its 32 slots fill up, another 32 slots open in reserve. You can switch between bays at any time while outfitting. Damage is the base value before the weapon's shot multiplier. A backup gun works if the main mount is empty. Missiles require a launcher.
 
 Each part rolls a primary stat. Rare parts add a random bonus, epic parts get two, and legendary parts also have a perk specific to their mount. Defeating the flagship guarantees a legendary. Each equipped part gains 3 XP for a light ship, 8 for a heavy or rail ship, 30 for an interceptor and 60 for a flagship. A part keeps its level and XP when moved. Levels improve its primary stat up to level 10.
 
 Spend scrap to buy the next level or select Salvage twice to recycle unwanted cargo. Use **Pin** to protect your favorites. **Sort** puts pins first and groups by mount, rarity and level. **Salvage common** previews the total, then recycles unpinned common parts in the current bay on confirmation. When both bays are full, new legendary pickups wait for the next free slot. Other overflow converts to scrap. Parts that drift off screen are lost. Drops still on screen at the end of a flight are recovered.
 
-Equipment, XP, scrap and pending legendary rewards persist through defeat. Closing the game ends the sortie. On first launch, the campaign imports your Playtest 5–6 profile or, if unavailable, your Playtest 1–4 profile. This version writes to `user://hangar-v3.json` and keeps a backup from the start of the last session. The old files stay unchanged. Older builds continue to use their own saves. On Windows, the files are in `%APPDATA%\Godot\app_userdata\Tyrain 3.0`.
+Equipment, XP, scrap and pending legendary rewards persist through defeat. Closing the game ends the sortie. On first launch, the game imports your most recent supported profile, starting with Playtest 7. This build writes to `user://hangar-v4.json` and keeps a backup from the start of the last session. The old files stay unchanged. Older builds continue to use their own saves. On Windows, the files are in `%APPDATA%\Godot\app_userdata\Tyrain 3.0`.
+
+## Sidekicks and rear guns
+
+All pilots start with Comet on the left, Mender on the right and a Tail lance. The wings and turret fire with the main trigger. Click the three buttons at the bottom of the flight screen or use the shortcuts below.
+
+| Part | Standard fire | Special command |
+| --- | --- | --- |
+| Comet | Paired darts | Launch seven guided missiles |
+| Mender | Restore 2 shield points per hit | Transfer shield energy |
+| Prism | Chain lightning | Fire three arcs in a fan |
+| Tail lance | Track targets with twin barrels | Fire directly aft |
+| Buckshot | Fire a three-round spread | Cover a wide rear cone |
+| Spore pod | Fire an explosive charge | Leave proximity mines behind |
+
+**Z** uses the left wing and **X** the right. Each wing has its own charge meter. Swapping equipment keeps the remaining charge. Drag a sidekick onto either wing or swap the wings directly. **V** or middle mouse toggles the rear gun. The Wing drones primary works alongside both sidekicks.
 
 ## Foundry and firing range
 
@@ -108,7 +127,9 @@ Press **G** from outfitting. Pick a weapon and rarity, then confirm the scrap co
 
 The Wasp rack launches single homing missiles. Talon fires a pair. Hornet spreads damage to aircraft near the impact.
 
-While docked, try any recipe for free with **R**. The range uses your non-weapon equipment and a level 1 test weapon without random bonuses. Its damage readout counts actual target damage, capped at remaining target health. Press **Esc** to return. No purchases, loot or XP carry out of the range.
+At levels **4, 7 and 10**, primary guns and missile racks gain new firing patterns. Watch the pulse fan or quad salvo become more frequent, gain extra shells, jump lightning farther through a formation, fire secondary rails, or widen missile coverage. The Hornet gains blast radius.
+
+While docked, try any recipe for free with **R**. The range uses your non-weapon equipment and one test weapon without random bonuses. Use **1–4** to preview levels 1, 4, 7 and 10. Each change resets the targets and damage meter. Its damage readout counts actual target damage, capped at remaining target health. Press **Esc** to return. No purchases, loot or XP carry out of the range.
 
 ## Develop
 
@@ -120,7 +141,7 @@ godot --headless --script tests/run.gd
 godot
 ```
 
-The tests use isolated saves and fly through all three sectors, three secret missions and three story chapters using mouse targets. With a display, `godot --script tests/screens.gd` captures menu, hangar, flight, boss and result images under user://. The included art and music are ready to use. The title illustration, sector paintings, landscapes, character portraits, spacecraft and structure sprites are original AI-generated art. For the procedural backdrops, tools/sky.py and tools/worlds.py use Python, NumPy, Pillow and SciPy. The seven music cues and 20 effects are already rendered. To reproduce them with NumPy, SciPy and FFmpeg, run `python3 tools/score.py` and `python3 tools/effects.py`. Use `python3 tests/audio.py` to decode and check levels and loop boundaries. The earlier single-loop composition remains in tools/soundtrack.py.
+The tests use isolated saves and fly through all three sectors, three secret missions and three story chapters using mouse targets. With a display, `godot --script tests/screens.gd` captures menu, hangar, flight, boss and result images under user://. The included art and music are ready to use. The title illustration, sector paintings, landscapes, character portraits, spacecraft and structure sprites are original AI-generated art. For the procedural backdrops, tools/sky.py and tools/worlds.py use Python, NumPy, Pillow and SciPy. The seven music cues and 23 effects are already rendered. To reproduce them with NumPy, SciPy and FFmpeg, run `python3 tools/score.py` and `python3 tools/effects.py`. Use `python3 tests/audio.py` to decode and check levels and loop boundaries. The earlier single-loop composition remains in tools/soundtrack.py.
 
 Install matching Godot export templates before building releases.
 

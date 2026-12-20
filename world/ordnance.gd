@@ -36,6 +36,23 @@ func round_art(b,reduced):
 		draw_texture_rect_region(MUNITIONS,dest,spec[0])
 		halo(fore,11+2*sin(31*b.age),Color(color,.84))
 		line(0,fore.y-2,0,fore.y+1,Color("fff6d7"),2)
+	elif b.fx=="spore":
+		draw_set_transform(b.pos,b.age*5 if not reduced else 0)
+		poly([-6,-11,6,-11,10,-5,10,5,6,11,-6,11,-10,5,-10,-5],INK)
+		for x in [-1,1]:
+			line(x*7,-5,x*7,5,Color("77a44e"),3)
+		line(-4,-8,4,-8,ICE,2)
+		line(-4,8,4,8,STEEL,2)
+		line(0,-4,0,4,color,6)
+		halo(Vector2.ZERO,16,Color(color,.76))
+	elif b.fx in ["needle","slug","buck"]:
+		var n = 10 if b.fx=="needle" else 14
+		poly([0,-n,-4,-n+8,-4,n,4,n,4,-n+8],INK)
+		poly([0,1-n,-3,-n+8,-2,n-2,2,n-2,3,-n+8],Color("91a9bd"))
+		line(0,-n+4,0,n-3,color,3)
+		line(-1,-n+4,-1,0,Color.WHITE,1)
+		halo(Vector2(0,-n+3),10,color)
+		line(0,n,0,n+6,color,2)
 	else:
 		var length = 12 if b.fx=="pellet" else 23
 		poly([0,-11,-5,-1,-3,length,0,length+8,3,length,5,-1],Color(color,.6))
@@ -52,6 +69,12 @@ func ammo_color(b):
 		return Color("ff298a") if b.fx=="shard" else Color("ff8c35") if b.fx=="flak" else HOT
 	if b.guided:
 		return Color("ffb04f")
+	if b.fx=="spore":
+		return Color("c3ff48")
+	if b.fx=="repair":
+		return GREEN
+	if b.fx=="needle":
+		return Color("ffe990")
 	if b.fx=="arc":
 		return INDIGO
 	if b.fx=="drone":
