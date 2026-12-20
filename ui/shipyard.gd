@@ -311,7 +311,9 @@ func details():
 	right(1360,327,"Lv. %d"%part.level,17,ICE,true)
 	var family = Bio.family(part)
 	var subtitle = "Living relic" if living and part.has("relic") else "Living tech" if living else Gear.RARITY[part.tier]
-	if part.has("signature"):
+	if part.has("mastery"):
+		subtitle += "    /    "+Gear.Mastery.name(part)
+	elif part.has("signature"):
 		subtitle += "     /     Overrun"
 	elif family>=0:
 		subtitle += "     /     "+Bio.LINES[family]

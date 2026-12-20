@@ -273,6 +273,7 @@ func test_all():
 	test_vault(path)
 	test_links(path)
 	test_specialists(path)
+	test_mastery(path)
 	DirAccess.remove_absolute(game.options.path)
 	DirAccess.remove_absolute(path)
 	print(checks-failures," of ",checks," checks passed")
@@ -3603,3 +3604,134 @@ func test_specialists(path):
 	tap(JOY_BUTTON_RIGHT_STICK)
 	check(saved.restore(path) and not saved.cargo[0].has("chip") and saved.builds.stock[0]==count+1,"No double recovery and stock saved")
 	press(KEY_ESCAPE)
+
+func test_mastery(path):
+	game.gear = Gear.new()
+	var gear = game.gear
+	gear.initial()
+	game.refresh()
+	game.front.hide()
+	game.dock = true
+	game.sector = 0
+	game.set_option("difficulty",1)
+	var menu = game.master_panel
+	var skills = game.mastery
+	var copy = Gear.new()
+	var part = gear.equipped[0]
+	part.level = 10
+	game.selected = 32
+	gear.scrap = 230
+	game.persist()
+	var raw = FileAccess.get_file_as_string(path)
+	press(KEY_U)
+	check(menu.visible and menu.option==0,"Open mastery for maxed weapon")
+	tap(JOY_BUTTON_DPAD_RIGHT)
+	tap(JOY_BUTTON_X)
+	check(game.drill.mastering and game.drill.active and game.gear!=gear and skills.branch[0]==1,"Controller starts mastery trial")
+	press(KEY_1)
+	check(game.drill.stage_id==0 and skills.branch[0]==0,"Compare first branch")
+	mouse(game.drill.comparison(1).get_center(),true)
+	check(skills.branch[0]==1,"Compare second branch by pointer")
+	press(KEY_ESCAPE)
+	check(menu.visible and not game.drill.mastering and game.gear==gear and not part.has("mastery") and FileAccess.get_file_as_string(path)==raw,"Trial spends nothing")
+	tap(JOY_BUTTON_A)
+	check(not menu.visible and part.mastery==1 and gear.scrap==230 and part.locked,"First branch choice is free and pinned")
+	mouse(Vector2(1100,728),true)
+	mouse(menu.card(0).get_center(),true)
+	mouse(menu.APPLY.get_center(),true)
+	check(menu.armed and gear.scrap==230 and part.mastery==1,"Paid change requests confirmation")
+	press(KEY_ESCAPE)
+	check(menu.visible and not menu.armed,"Cancel branch switch")
+	press(KEY_ENTER)
+	press(KEY_ENTER)
+	check(part.mastery==0 and not menu.visible and gear.scrap==110,"Change branch for 120 scrap")
+	check(copy.restore(path) and copy.equipped[0].mastery==0,"Mastery on disk")
+	press(KEY_U)
+	press(KEY_2)
+	press(KEY_ENTER)
+	check(not menu.armed and part.mastery==0 and gear.scrap==110,"Insufficient scrap keeps current branch")
+	press(KEY_ESCAPE)
+	var bad = part.duplicate(true)
+	bad.level = 9
+	check(not Gear.Mastery.valid(bad),"Reject mastery below level 10")
+	bad.level = 10
+	bad.mastery = 2
+	check(not Gear.Mastery.valid(bad),"Reject unknown branch")
+	game.selected = 0
+	gear.cargo[0].level = 10
+	press(KEY_U)
+	press(KEY_ENTER)
+	check(gear.cargo[0].mastery==0 and skills.branch[0]==0,"Stored item keeps its own branch")
+	for choice in [0,1]:
+		for item in gear.equipped+gear.supports:
+			item.level = 10
+			item.mastery = choice
+		game.launch()
+		check(skills.branch.count(choice)==11 and skills.guard==0,"All eleven mastery slots active")
+		var e = game.spawn_enemy("heavy")
+		e.pos = Vector2(720,240)
+		e.max = 6000
+		e.hp = 6000
+		e.elite = true
+		game.stats[2] = 0
+		game.stats[3] = 0
+		game.fire()
+		var seconds = game.arsenal.RATE[0]*(.8 if choice==0 else 1.0)
+		check(is_equal_approx(game.reload,seconds),"Rapid fire")
+		game.shots.clear()
+		game.arsenal.missiles(game,0)
+		check(game.shots.size()==(7 if choice==0 else 4),"Cluster rockets")
+		game.shots.clear()
+		game.strike(e,100,game.Logbook.MISSILES)
+		check(is_equal_approx(float(6000-e.hp),125.0 if choice==0 else 145.0),"Siege and first strike")
+		e.hp = 1200
+		game.strike(e,100)
+		check(e.hp==(1100 if choice==0 else 1065),"Execution bonus in final third")
+		game.shield = 0
+		e.elite = false
+		e.hp = 3200
+		game.charged.tick(game,1.91)
+		check(is_equal_approx(game.charged.reserve,1.40 if choice==0 else 1.0),"Fast charge")
+		game.charged.unleash(game)
+		var spent = game.stats[0]*game.charged.SCALE[1]*1.14*(1.5 if choice else 1)
+		check(game.charged.paid==1,"Exactly one nominal charge period discharges a whole cell")
+		check(game.shield==(0 if choice else 8) and is_equal_approx(3200-e.hp,spent),"Charged damage and shielding")
+		game.charged.reserve = 0
+		game.pulse()
+		check(game.charged.reserve==choice*2,"Pulse fills two cells with Reserve")
+		game.shield = 20
+		game.immune = 0
+		game.shoot(game.pilot+Vector2(100,122),Vector2.DOWN,10,true)
+		game.shoot(game.pilot+Vector2(312,0),Vector2.DOWN,10,true)
+		game.damage(50)
+		check(game.shots.size()==(1 if choice else 2),"Shield break clears only nearby shots")
+		check(game.hull==game.stats[5]-(30 if choice else 24),"Plating only reduces hull damage")
+		var hp = game.hull
+		skills.tick(game,4.9)
+		check(game.hull==hp,"No early regeneration")
+		skills.tick(game,.25)
+		check(game.hull==hp+choice,"Regrowth after a safe interval")
+		game.shots.clear()
+		game.immune = 0
+		game.steer(.01,Vector2.RIGHT,true)
+		check(is_equal_approx(game.immune,.65 if choice else .35) and game.overdrive==(.8 if not choice else 0.0),"Dash branch")
+		var scrap = gear.scrap
+		game.charged.reserve = 0
+		game.take_drop({"item":gear.roll(4,1),"pos":game.pilot})
+		check(gear.scrap==scrap+(0 if choice else 20) and game.charged.reserve==choice,"Collector branch")
+		game.support.charge[1] = 0
+		game.support.command(game,0)
+		check(game.shots.size()==(7 if choice else 11) and game.support.charge[1]==(.4 if choice else 0.0),"Wing command branch")
+		game.shots.clear()
+		game.support.cooldown = [1.0,1.0,0.0]
+		game.support.tick(game,.01,true)
+		check(game.shots.size()==(2 if choice else 4),"Crossfire turret")
+		game.shots.clear()
+		for i in 2:
+			game.shoot(game.pilot+Vector2(0,78),Vector2.UP*100,18,true)
+		game.update_shots(.01)
+		check(game.shots.size()==(1 if choice else 2),"Tail guard intercepts at most one")
+		game.refresh()
+		check((skills.guard>0)==bool(choice),"Refit cannot reset guard cooldown")
+		game.finish(false)
+	check(copy.restore(path) and (copy.equipped+copy.supports).all(func(item): return item.mastery==1),"Complete mastered ship restored")

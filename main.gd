@@ -5,6 +5,7 @@ const RIVAL_PAGE = Rect2(429,449,149,43)
 const STORAGE = Rect2(545,109,263,44)
 const RELIC_TAB = Rect2(1242,675,127,26)
 var flight_log = preload("res://ui/flight_log.gd").new()
+var master_panel = preload("res://ui/mastery_menu.gd").new()
 var tuning = preload("res://ui/tuning_menu.gd").new()
 var yard = preload("res://ui/shipyard.gd").new()
 var storage = preload("res://ui/storage.gd").new()
@@ -55,6 +56,8 @@ func _ready():
 	loadout.hide()
 	add_child(storage)
 	storage.hide()
+	add_child(master_panel)
+	master_panel.hide()
 	add_child(tuning)
 	tuning.hide()
 	add_child(yard)
@@ -344,14 +347,14 @@ func dispatch_input(event):
 		if event is InputEventKey and event.pressed and not event.echo:
 			if event.keycode in [KEY_ESCAPE,KEY_I,KEY_G,KEY_R,KEY_ENTER]:
 				drill.stop(self)
-			elif drill.tuning and event.keycode in [KEY_1,KEY_2]:
+			elif (drill.tuning or drill.mastering) and event.keycode in [KEY_1,KEY_2]:
 				drill.compare(self,event.keycode-KEY_1)
 			elif not drill.tuning and event.keycode in [KEY_1,KEY_2,KEY_3,KEY_4]:
 				drill.change_level(self,event.keycode-KEY_1)
 		elif event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
 			if drill.RETURN.has_point(event.position):
 				drill.stop(self)
-			elif drill.tuning:
+			elif drill.tuning or drill.mastering:
 				for i in 2:
 					if drill.comparison(i).has_point(event.position):
 						drill.compare(self,i)
@@ -366,6 +369,9 @@ func dispatch_input(event):
 		return
 	if flight_log.visible:
 		flight_log.handle(event)
+		return
+	if master_panel.visible:
+		master_panel.handle(event)
 		return
 	if tuning.visible:
 		tuning.handle(event)
@@ -619,12 +625,14 @@ func dispatch_input(event):
 func upgrade_selected():
 	var part = gear.at(selected)
 	if part:
-		if gear.upgrade(part):
+		if part.level==gear.MAX_LEVEL:
+			master_panel.open()
+		elif gear.upgrade(part):
 			update_gear()
 			sfx("up")
 			message("Level %d   /   %s" % [part.level,gear.title(part)])
 		else:
-			message("Maximum level" if part.level==gear.MAX_LEVEL else "Earn scrap from kills or salvage")
+			message("Earn scrap from kills or salvage")
 
 func salvage_selected():
 	var part = gear.at(selected)
@@ -834,7 +842,14 @@ func draw_details():
 	var prompt = "Unequip" if gear.mounted(selected) else "Equip"
 	button(Rect2(870,706,155,48),prompt+("  [A]" if controls.pad else "  [E]"),true)
 	var cost = gear.upgrade_cost(item)
-	button(Rect2(1036,706,157,48),"Max level" if item.level==10 else ("Level   [Y]  ·  %d" if controls.pad else "Level up · %d")%cost,false,gear.scrap<cost or item.level==10)
+	if item.level==10:
+		var r = Rect2(1036,706,157,48)
+		var title = Gear.Mastery.name(item) if item.has("mastery") else "Mastery"+("  [Y]" if controls.pad else "  [U]")
+		var hue = Gear.Mastery.TINT[item.mastery] if item.has("mastery") else GREEN
+		frame(r,Color(hue,.25 if r.has_point(get_local_mouse_position()) else .11),hue)
+		middle(r.get_center().x,736,title,16,hue,true)
+	else:
+		button(Rect2(1036,706,157,48),("Level   [Y]  ·  %d" if controls.pad else "Level up · %d")%cost,false,gear.scrap<cost)
 	var locked = not gear.can_recycle(item)
 	var status = "Saved ship" if gear.builds.holds(item) else "Chip fitted" if item.has("chip") else "Pinned"
 	button(Rect2(1204,706,167,48),status if locked else "Confirm?" if confirm else "Salvage +%d"%gear.price(item),confirm,gear.mounted(selected) or locked)
@@ -1197,7 +1212,7 @@ func _draw():
 	if school.report:
 		school.panel(self,true)
 		return
-	if flight_log.visible or tuning.visible or yard.visible or storage.visible or loadout.visible or workshop.visible or (front.visible and front.page!=Frontend.Page.ABORT):
+	if master_panel.visible or flight_log.visible or tuning.visible or yard.visible or storage.visible or loadout.visible or workshop.visible or (front.visible and front.page!=Frontend.Page.ABORT):
 		return
 	if dock:
 		hangar()

@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 30
+# Tyrain 3.0 · Windows Playtest 31
 
 [Download the latest Windows x64 build](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip) · [Previous builds](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
@@ -15,6 +15,27 @@ Start in the Kestrel and unlock three more ships in a single-player scrolling sh
 | 1 · The Rift | Orbital stations, a jungle river delta and crossing squadrons | Warden fires sweeping fans |
 | 2 · Ember Fault | Volcanic canyons, a geothermal foundry and diving wings | Furnace splits its fire around you |
 | 3 · Neon Reach | Neon rooftops, flooded streets and rail batteries | Archon launches rotating rings |
+
+## Equipment mastery
+
+At level 10 every part gets a choice of two specializations. Select a part in **Ship outfitting** and press **U** or click **Mastery**. Press **R** before launch to test both in the firing range. Swap with **1** and **2** while watching damage per second. Leaving the range keeps your original equipment and scrap.
+
+The first choice is free and pins the part. Each change costs 120 scrap and asks for confirmation. An orange triangle or cyan diamond marks your selection on the part, including in the shipyard. The choice travels with the part across saved builds. Both wings specialize independently.
+
+| Part | Orange triangle | Cyan diamond |
+| --- | --- | --- |
+| Main gun | Rapid fire increases firing speed by 25% | Heavy charge adds 50% charged damage |
+| Missiles | Cluster adds three rockets at 48% damage per rocket | Siege deals 45% more damage to large targets |
+| Targeting | First strike adds 25% damage above 70% enemy health | Execution adds 35% damage below 35% enemy health |
+| Reactor | Fast charge fills cells 40% faster | Reserve restores two cells per pulse |
+| Shield | Rebound restores 8 shield per cell fired | Shockwave clears nearby rounds when the shield breaks |
+| Hull | Plating reduces hull damage by 20% | Regrowth repairs 4 hull per second after five safe seconds |
+| Thrusters | Afterburn grants 0.8 seconds of overdrive on dash | Phase extends dash protection to 0.65 seconds |
+| Collector | Salvager grants 20 extra scrap per part collected | Fuel cell restores a cell per part collected |
+| Each wing | Echo adds four rockets to each command | Relay recharges the other wing by 40% |
+| Rear gun | Crossfire adds a weaker burst in the opposite direction | Tail guard stops a round from behind every two seconds |
+
+Try Heavy charge, Fast charge and Rebound together. Watch the cell meter and fire a burst to repair a failing shield. A level 10 gun also fills a cell reliably at the exact charge interval.
 
 ## Six enemy specialists
 

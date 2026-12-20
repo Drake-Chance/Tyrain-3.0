@@ -107,6 +107,8 @@ func icon(item,center,size,_tint=Color.WHITE):
 		Hardware.Affix.emblem(self,item,center+Vector2(-.29,.12)*size,maxf(5.1,size*.17))
 	if item.has("signature"):
 		Hardware.Signature.emblem(self,item,center,size)
+	if item.has("mastery"):
+		Hardware.Mastery.seal(self,center+Vector2(.28,.23)*size,item.mastery,clampf(size*.13,4.5,14.0))
 	if item.has("tune"):
 		Hardware.Tune.facets(self,item,center+Vector2(.27,-.25)*size,clampf(size*.093,3.2,7))
 

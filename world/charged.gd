@@ -47,7 +47,12 @@ func tick(game,dt):
 		return
 	var gun = game.gear.equipped[0]
 	var old = reserve
-	reserve = minf(MAXIMUM,reserve+dt/(2.6-.23*game.gear.rank(gun)))
+	var speed = 1.4 if game.mastery.branch[3]==0 else 1.0
+	reserve = minf(MAXIMUM,reserve+dt*speed/(2.6-.23*game.gear.rank(gun)))
+	# One nominal charge interval can accumulate to 0.9999999999999999.
+	# Snap the floating-point tail so the meter and trigger agree.
+	if absf(roundf(reserve)-reserve)<1e-9:
+		reserve = roundf(reserve)
 	if pressed and reserve>=1:
 		unleash(game)
 	elif old<MAXIMUM and reserve==MAXIMUM:
@@ -63,6 +68,10 @@ func unleash(game):
 	reserve -= paid
 	last = gun.model
 	var damage = game.stats[0]*SCALE[paid]
+	if game.mastery.branch[0]==1:
+		damage *= 1.50
+	if game.mastery.branch[4]==0 and game.siege.sweep.jam<=0 and game.hive.corrosion<=0:
+		game.shield = minf(game.stats[4],game.shield+8*paid)
 	var muzzle = game.muzzle(0,-38)
 	flash = .3
 	game.sfx(SFX[last])

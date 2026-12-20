@@ -59,6 +59,8 @@ func tick(game,dt,trigger):
 		else:
 			turret_angle = Vector2.UP.angle_to(ray)
 			turret(game,origin,ray,power,gear.model)
+			if game.mastery.branch[10]==0:
+				turret(game,origin,-ray,power*.60,gear.model)
 			if gear.tier==3:
 				interval *= .71
 		cooldown[i] = interval/(1.55 if game.gear.core==3 else 1.0)
@@ -129,6 +131,7 @@ func command(game,i):
 		2:
 			for n in range(-1,2):
 				game.shoot(origin,ray.rotated(n*.38)*950,power*3.25,false,false,"arc",game.Logbook.LEFT+i)
+	game.mastery.command(game,i)
 	game.relics.command(game,i)
 	game.biology.command(game,i)
 	game.sfx("charge")

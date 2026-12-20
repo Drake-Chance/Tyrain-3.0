@@ -21,6 +21,7 @@ var command = Commanders.new()
 var signatures = Gear.Signature.new()
 var specialists = preload("res://world/specialists.gd").new()
 var traits = Gear.Affix.new()
+var mastery = Gear.Mastery.new()
 const Reactions = preload("res://world/reactions.gd")
 var reactions = Reactions.new()
 var charged = preload("res://world/charged.gd").new()
@@ -210,6 +211,7 @@ func save_tick(dt):
 func refresh():
 	stats = gear.stats()
 	traits.fit(gear.equipped+gear.supports)
+	mastery.fit(gear.equipped+gear.supports)
 	reactions.fit(gear.equipped+gear.supports)
 	biology.active = Gear.Bio.counts(gear.equipped+gear.supports)
 	special.fit(gear)
@@ -286,6 +288,7 @@ func steer(dt, movement, boost):
 		biology.dash(self)
 		Gear.Core.dash(self)
 		traits.dash(self)
+		mastery.dash(self)
 		burst(pilot,AQUA)
 		sfx("dash")
 	if following:
@@ -332,6 +335,7 @@ func launch():
 	field.convoy.deploy(self)
 	signatures.reset()
 	traits.reset()
+	mastery.reset()
 	reactions.reset()
 	charged.reset()
 	refresh()
@@ -593,6 +597,8 @@ func pulse():
 			strike(e,120 if e.elite else 65,Logbook.POWERS)
 	for target in field.targets.duplicate():
 		field.strike(self,target,35,Logbook.POWERS)
+	if mastery.branch[3]==1:
+		mastery.bank(self,2)
 	Gear.Core.pulse(self)
 	sfx("nova")
 
@@ -634,6 +640,7 @@ func damage(amount,normal=Vector2.UP):
 		return
 	chain = 0
 	chain_window = 0
+	amount = mastery.hit(self,amount)
 	recorder.incoming(self,amount)
 	regen_delay = Challenge.RECOVERY[difficulty]
 	damage_flash = .2
@@ -670,6 +677,7 @@ func take_drop(drop):
 	relics.pickup(self)
 	biology.collect(self)
 	traits.collect(self)
+	mastery.pickup(self)
 	loot_count += 1
 	var waiting = gear.pending_rewards.size()
 	var kept = gear.collect(item)
@@ -967,6 +975,7 @@ func strike(e,amount,channel=Logbook.GUN,socket=-2):
 	if e.hp<=0 or fleet.ending:
 		return
 	amount = traits.damage(self,e,amount,channel)
+	amount = mastery.damage(self,e,amount,channel)
 	if e.has("vault"):
 		amount = vault.adjust(e,amount)
 		if amount<=0:
@@ -1030,12 +1039,14 @@ func update_shots(dt):
 	for b in shots.duplicate():
 		if fleet.ending:
 			break
+		if b.get("dispelled",false):
+			continue
 		var rate = reactions.speed(b.pos) if b.bad and reactions.zones else 1.0
 		advance_round(b,dt*rate)
 		if b.age>5 or not Rect2(-40,45,1520,865).has_point(b.pos):
 			shots.erase(b)
 		elif b.bad:
-			if signatures.block(self,b) or special.reflect(self,b):
+			if signatures.block(self,b) or special.reflect(self,b) or mastery.intercept(self,b):
 				continue
 			var radius = 19 if b.fx in ["torpedo","seeker"] else 17
 			if Hull.hit(gear.airframe,b.pos-pilot,radius):
@@ -1141,6 +1152,7 @@ func step(dt):
 		move = controls.direction()
 	steer(dt,move,controls.consume_dash() or keys.pressed(5))
 	traits.tick(self,dt)
+	mastery.tick(self,dt)
 	reactions.tick(self,dt)
 	if fleet.ending:
 		return
@@ -1294,6 +1306,7 @@ func battlefield():
 	support.draw(self)
 	signatures.draw(self)
 	traits.draw(self)
+	mastery.draw(self)
 	if reactions.enabled or reactions.zones or reactions.bursts or reactions.arcs:
 		reactions.draw(self)
 	special.draw(self)

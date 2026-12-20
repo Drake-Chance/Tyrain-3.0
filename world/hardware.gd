@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Mastery = preload("res://world/mastery.gd")
 const Affix = preload("res://world/affixes.gd")
 const Signature = preload("res://world/trophies.gd")
 const Tune = preload("res://world/tuning.gd")
@@ -117,6 +118,13 @@ static func paint(c,parts,id,center,scale_factor,frame,flight,selected=-1,t=0.0,
 						c.draw_circle(gem,radius*.40,c.ICE)
 				if item.has("affix") and not flight:
 					Affix.emblem(c,item,p+Vector2(-.29*d.x,-.11*d.y),maxf(4.2,6*scale_factor))
+				if item.has("mastery"):
+					var side_color = Mastery.TINT[item.mastery]
+					for wing in [-1,1]:
+						var source = p+Vector2(wing*d.x*.28,d.y*.12)
+						var end = p+Vector2(wing*d.x*.49,d.y*(.39 if item.mastery==0 else -.20))
+						c.draw_line(source,end,c.INK,maxf(1.8,4.8*scale_factor),true)
+						c.draw_line(source,end,side_color,maxf(1,2.4*scale_factor),true)
 				if item.has("signature"):
 					Signature.emblem(c,item,p,d.x*1.30)
 				if item.has("tune"):

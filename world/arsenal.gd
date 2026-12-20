@@ -51,6 +51,8 @@ func shoot(game,mode):
 		for d in [-1,1]:
 			game.shoot(game.muzzle(25*d,-10,2),Vector2.UP.rotated(.26*d)*890,damage*.55)
 	game.reload = RATE[mode]/(1.0+game.stats[3]*.01)
+	if game.mastery.branch[0]==0:
+		game.reload *= .8
 	if game.overdrive>0:
 		game.reload *= .58
 	game.gear.Signature.split(game)
@@ -80,6 +82,7 @@ func missiles(game,model):
 			game.shots.back().radius = 155+stage*40
 			game.shots.back().brood = game.Gear.Bio.alien(game.gear.equipped[1])
 			game.shots.back().fragments = game.relics.power(game,1)
+	game.mastery.salvo(game)
 	salvos += 1
 	if game.gear.airframe==2 and salvos%3==0:
 		for side in [-1,1]:

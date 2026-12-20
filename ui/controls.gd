@@ -211,6 +211,8 @@ func button_press(index,down):
 	elif game.loadout.visible and game.loadout.page==0 and index==JOY_BUTTON_RIGHT_STICK and game.recorder.session and not game.loadout.links.shown:
 		game.loadout.hide()
 		game.flight_log.open()
+	elif game.master_panel.visible:
+		send({JOY_BUTTON_A:KEY_ENTER,JOY_BUTTON_B:KEY_ESCAPE,JOY_BUTTON_X:KEY_R}.get(index,0))
 	elif game.tuning.visible:
 		send({JOY_BUTTON_A:KEY_ENTER,JOY_BUTTON_B:KEY_ESCAPE,JOY_BUTTON_X:KEY_R,
 			JOY_BUTTON_Y:KEY_TAB,JOY_BUTTON_LEFT_SHOULDER:KEY_PAGEUP,
