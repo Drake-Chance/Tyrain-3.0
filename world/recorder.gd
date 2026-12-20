@@ -18,7 +18,9 @@ func begin(game):
 	var route = game.record_id()
 	last = history.get(route,{})
 	var title = game.Routes.NAMES[game.sector]
-	if game.siege.active>=0:
+	if game.hive.active:
+		title = "The Hive"
+	elif game.siege.active>=0:
 		title = game.siege.NAMES[game.siege.active]
 	elif game.frontier.active>=0:
 		title = game.frontier.NAMES[game.frontier.active]

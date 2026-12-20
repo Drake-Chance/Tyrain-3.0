@@ -236,7 +236,7 @@ func pause_on_blur():
 	held = -1
 	if drill.active:
 		drill.stop(self)
-	elif flying and not dock and not fleet.ending:
+	elif flying and not dock and not fleet.ending and not hive.choice:
 		change_view()
 
 func change_view():
@@ -254,7 +254,9 @@ func change_view():
 	elif not dock:
 		dock = true
 		choose_bay(0)
-		if siege.active>=0:
+		if hive.active:
+			front.open(Frontend.Page.HIVE)
+		elif siege.active>=0:
 			front.open(Frontend.Page.ROUTES)
 			front.toggle_hunts()
 			front.selection = siege.active
@@ -283,13 +285,16 @@ func _input(event):
 		return
 	if closing or fleet.ending or controls.handle(event):
 		return
-	if flying and not dock and event is InputEventKey:
+	if flying and not dock and not hive.choice and event is InputEventKey:
 		event = keys.translate(event)
 		if not event:
 			return
 	dispatch_input(event)
 
 func dispatch_input(event):
+	if hive.choice:
+		front.hive_menu.decision(self,event)
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if front.visible and keys.active:
 			front.menu_input(event)
@@ -448,6 +453,7 @@ func dispatch_input(event):
 					frontier.pending = -1
 					pending_secret = false
 					pending_story = false
+					hive.pending = false
 					siege.pending = -1
 					sector = event.keycode-KEY_1
 					sfx("equip")
@@ -477,6 +483,9 @@ func dispatch_input(event):
 		if DIFFICULTY.has_point(p):
 			front.change_level()
 			return
+		if hive.pending and Rect2(46,808,1036,80).has_point(p):
+			front.open(Frontend.Page.HIVE)
+			return
 		if siege.pending>=0 and Rect2(46,808,1036,80).has_point(p):
 			front.open(Frontend.Page.ROUTES)
 			front.toggle_hunts()
@@ -491,6 +500,7 @@ func dispatch_input(event):
 				frontier.pending = -1
 				pending_secret = false
 				pending_story = false
+				hive.pending = false
 				siege.pending = -1
 				sector = j
 				sfx("equip")
@@ -875,6 +885,8 @@ func route_bar():
 		label(261,840,frontier.NAMES[destination_id].to_upper(),16,tint,true)
 		label(261,864,frontier.TITLES[destination_id],18,ICE,true)
 		right(1050,854,frontier.ORDERS[destination_id],18,ICE,true)
+	elif hive.active if flying else hive.pending:
+		front.hive_menu.bar(self)
 	elif (siege.active if flying else siege.pending)>=0:
 		var n = siege.active if flying else siege.pending
 		frame(Rect2(235,815,846,64),Color(Siege.TINT[n],.12),Siege.TINT[n])
@@ -933,7 +945,9 @@ func hud():
 	label(285,58,"%d / %d"%[ceili(shield),stats[4]],14)
 	var commander = enemies.find_custom(func(e): return e.elite)
 	var c = Routes.COLORS[sector]
-	if siege.active>=0:
+	if hive.active:
+		hive.hud(self)
+	elif siege.active>=0:
 		siege.hud(self)
 	elif fleet.ending:
 		middle(684,46,"FLAGSHIP DESTROYED",22,GREEN,true)
@@ -1003,18 +1017,20 @@ func hud():
 		caption(1070,883,"AUTO" if auto_fire else "MANUAL",17,DIM)
 	caption(1238,883,"SCORE",17,DIM)
 	right(1410,883,"%08d"%score,21,ICE,true)
-	if not flying:
+	if hive.choice:
+		front.hive_menu.options(self)
+	elif not flying:
 		results()
 
 func results():
 	box(0,0,1440,900,Color("010813ca"))
 	if prize:
-		var tint = Gear.Bio.BIO if siege.active>=0 else Gear.Relics.HUE
+		var tint = Gear.Bio.BIO if hive.active or siege.active>=0 else Gear.Relics.HUE
 		frame(Rect2(414,39,612,82),INK,tint)
 		icon(prize,Vector2(474,80),76)
-		caption(535,72,("HYBRID RECOVERED     /     " if siege.active>=0 else "RELIC RECOVERED     /     ")+gear.SLOTS[prize.slot].to_upper(),17,tint)
+		caption(535,72,("BROOD RECOVERED    /    " if hive.active else "HYBRID RECOVERED     /     " if siege.active>=0 else "RELIC RECOVERED     /     ")+gear.SLOTS[prize.slot].to_upper(),17,tint)
 		label(534,104,gear.title(prize),25,ICE,true)
-		right(1002,75,"Living relic" if siege.active>=0 else "Foundry    /    Relics",16,SILVER)
+		right(1002,75,"Level %d"%prize.level if hive.active else "Living relic" if siege.active>=0 else "Foundry    /    Relics",16,SILVER)
 		right(1002,103,("+1 spore" if spores_earned==1 else "+%d spores"%spores_earned)+"    /    Shipyard",16,Gear.Bio.BIO,true)
 	if unlocked_ship>=0:
 		var tone = Hull.COLORS[unlocked_ship]
@@ -1024,14 +1040,18 @@ func results():
 		label(513,820,"Choose Airframes in Builds to take it for a spin.",17,ICE)
 	var c = GREEN if victory else ORANGE
 	frame(Rect2(338,142,764,605),PANEL,STEEL)
-	if frontier.active>=0:
+	if hive.active:
+		draw_texture_rect_region(Textures.fetch(Hive.Terrain),Rect2(339,143,762,164),Rect2(0,580,1024,220))
+	elif frontier.active>=0:
 		draw_texture_rect_region(Textures.fetch(frontier.MAPS[frontier.active]),Rect2(339,143,762,164),Rect2(0,649,941,202),Color(.65,.69,.77))
 	else:
 		sector_image(sector,Rect2(339,143,762,164),Color(.52,.6,.7))
 	box(339,143,762,164,Color("01091660"))
 	box(339,305,762,3,c)
 	var heading = "SECTOR  0%d    /    %s"%[sector+1,Routes.NAMES[sector].to_upper()]
-	if siege.active>=0:
+	if hive.active:
+		heading = "THE HIVE    /    "+Hive.NAMES[hive.chamber].to_upper()
+	elif siege.active>=0:
 		heading = "CARRIER HUNT    /    "+Siege.NAMES[siege.active].to_upper()
 	elif frontier.active>=0:
 		heading = "FRONTIER   /   "+frontier.TITLES[frontier.active].to_upper()
@@ -1052,7 +1072,9 @@ func results():
 			gear.builds.icon(self,chips_earned[i],Vector2(x,396),64)
 	line(389,440,1051,440,STEEL)
 	var rows = [["Ships down",kills],["Best chain",longest_chain],["Parts found",loot_count],["Item XP",earned_xp],["Levels gained",levels_gained],["Wins",gear.records[record_id()].wins]]
-	if siege.active>=0:
+	if hive.active:
+		rows[1] = ["Chambers",hive.cleared]
+	elif siege.active>=0:
 		rows[1] = ["Gaps cleared",siege.sweep.passes]
 	for i in rows.size():
 		var x = 390+(i%3)*233
@@ -1075,7 +1097,7 @@ func results():
 		button(flight_log.report_button(),"Flight log    [Y]" if controls.pad else "Flight log    [D]")
 	if gear.maps[sector]:
 		button(SECRET_MENU,"Secret missions   [RB]" if controls.pad else "Secret missions   [Tab]")
-	var action = "Hunts    [Enter]" if siege.active>=0 else "Star chart    [Enter]" if frontier.active>=0 else "Chapters   [Enter]" if story.active else "Return to ship   [Enter]"
+	var action = "Hive    [Enter]" if hive.active else "Hunts    [Enter]" if siege.active>=0 else "Star chart    [Enter]" if frontier.active>=0 else "Chapters   [Enter]" if story.active else "Return to ship   [Enter]"
 	button(SECRET_SHIP if gear.maps[sector] else RETURN_SHIP,action.replace("[Enter]","[A]") if controls.pad else action,true)
 
 func _draw():

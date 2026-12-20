@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 20
+# Tyrain 3.0 · Windows Playtest 21
 
 [Download the latest Windows x64 build](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip) · [Previous builds](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
@@ -15,6 +15,19 @@ Start in the Kestrel and unlock three more ships in a single-player scrolling sh
 | 1 · The Rift | Orbital stations, a jungle river delta and crossing squadrons | Warden fires sweeping fans |
 | 2 · Ember Fault | Volcanic canyons, a geothermal foundry and diving wings | Furnace splits its fire around you |
 | 3 · Neon Reach | Neon rooftops, flooded streets and rail batteries | Archon launches rotating rings |
+
+## The Hive
+
+Press **V** on the title screen or click the left stick. Pick one of ten living parts and enter with your own ship. Level 7 or better is a good starting point.
+
+* Survive four chambers over a living chasm. Open gold cocoons for spores. Green eggs hatch moths and pink thorns fire a ring of spines. Acid pools block passive repairs for five seconds.
+* At each exit, take one of two mutations and risk your spores, or extract and bank them. Mutations last one run. Losing the ship or aborting costs the unbanked spores. Your other loot, item XP and scrap stay with you.
+* Defeat the Empress in two minutes. Break both green eyes before firing into the central heart. The living part you chose arrives pinned at level 7, 8, 9 or 10 according to difficulty. A full inventory queues delivery.
+* Two original FM tracks, **Chitin** and **Coronation**, are also available in the jukebox.
+
+Choose a reward with **1–0**, the arrows or the D-pad. **I** or **X** opens outfitting. **H** or **Y** changes difficulty. Confirm with **Enter** or **A**. At a checkpoint, select a card, then confirm again. **Esc** or **B** backs out of a pending choice. Each descent restores shields and pulse charge.
+
+For the scripted encounter test, run `godot --headless --script tests/survival.gd -- 3 1`. The two arguments select the difficulty from 0 to 3 and a level-10 configuration from 0 to 4. Add `park` to leave the pilot stationary with automatic weapons.
 
 ## Flight log
 
@@ -351,7 +364,7 @@ Run `godot --headless --script tests/balance.gd -- 1` with sector 1, 2 or 3 to c
 
 To regenerate the four 13-pose airframe sheets from the 3D models, run `godot --script tools/poses.gd` with a display, then `godot --headless --import`. The checked-in sheets let players fly without rendering the 3D models at startup. `godot --script tests/controls.gd` captures customized controls and training prompts. `godot --audio-driver Dummy --script tests/performance.gd` measures the time from script startup to first draw and 180 gameplay frames. Use the same display size, graphics driver and machine load for comparisons.
 
-The included art and music are ready to use. The title illustration, sector paintings, landscapes, character portraits, spacecraft, explosion frames and structure sprites are original AI-generated art. For the procedural backdrops, tools/sky.py and tools/worlds.py use Python, NumPy, Pillow and SciPy. The 14 music cues and 35 effects are already rendered. To reproduce them with NumPy, SciPy and FFmpeg, run `python3 tools/score.py`, `python3 tools/frontier.py`, `python3 tools/raids.py` and `python3 tools/effects.py`. Use `python3 tests/audio.py` to decode and check levels and loop boundaries. The earlier single-loop composition remains in tools/soundtrack.py.
+The included art and music are ready to use. The title illustration, sector paintings, landscapes, character portraits, spacecraft, explosion frames and structure sprites are original AI-generated art. For the procedural backdrops, tools/sky.py and tools/worlds.py use Python, NumPy, Pillow and SciPy. The 16 music cues and 35 effects are already rendered. To reproduce them with NumPy, SciPy and FFmpeg, run `python3 tools/score.py`, `python3 tools/frontier.py`, `python3 tools/raids.py`, `python3 tools/hive.py` and `python3 tools/effects.py`. Use `python3 tests/audio.py` to decode and check levels and loop boundaries. The earlier single-loop composition remains in tools/soundtrack.py.
 
 Install matching Godot export templates before building releases.
 

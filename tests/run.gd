@@ -258,6 +258,7 @@ func test_all():
 	test_hunts(path)
 	test_rivals(path)
 	test_logbook(path)
+	test_hive(path)
 	DirAccess.remove_absolute(game.options.path)
 	DirAccess.remove_absolute(path)
 	print(checks-failures," of ",checks," checks passed")
@@ -1473,13 +1474,13 @@ func test_music_and_impacts():
 	var music = game.music
 	var j = game.front.jukebox
 	var total = music.TRACKS.size()
-	check(total==14 and music.BPM.size()==total and music.PLACES.size()==total and music.NAMES.size()==total,"Each song has an index, tempo and placement")
+	check(total==16 and music.BPM.size()==total and music.PLACES.size()==total and music.NAMES.size()==total,"Each song has an index, tempo and placement")
 	check(AudioServer.get_bus_effect_count(0)>0 and AudioServer.get_bus_effect(0,0) is AudioEffectHardLimiter,"Peak limiter on master bus")
 	var old_save = FileAccess.get_file_as_string(game.save_path)
 	press(KEY_J)
 	check(game.front.page==game.Frontend.Page.JUKEBOX and music.preview==0,"J opens jukebox")
 	press(KEY_LEFT)
-	check(music.current==total-1 and j.track==13,"Wrap back to last track")
+	check(music.current==total-1 and j.track==total-1,"Wrap back to last track")
 	press(KEY_SPACE)
 	check(j.paused,"Pause selected track")
 	press(KEY_R)
@@ -1490,7 +1491,7 @@ func test_music_and_impacts():
 		mouse(j.region(i).get_center(),true)
 		check(music.current==i and music.preview==i and j.track==i,"Play track %d from grid"%i)
 	press(KEY_M)
-	check(game.muted and music.gain==0 and music.current==13,"Mute preserves selection")
+	check(game.muted and music.gain==0 and music.current==total-1,"Mute preserves selection")
 	press(KEY_M)
 	mouse(j.SWITCH.get_center(),true)
 	check(j.fx and music.preview==-2 and music.current==-1,"Isolate effects")
@@ -2434,3 +2435,165 @@ func test_logbook(path):
 	tap(JOY_BUTTON_RIGHT_STICK)
 	check(view.visible and not game.loadout.visible,"Controller reopens log from chip sockets")
 	press(KEY_ESCAPE)
+
+func test_hive(path):
+	game.gear = Gear.new()
+	var gear = game.gear
+	gear.initial()
+	game.dock = true
+	game.set_option("difficulty",1)
+	var hive = game.hive
+	var menu = game.front.hive_menu
+	var book = game.recorder
+	game.front.open(game.Frontend.Page.TITLE)
+	tap(JOY_BUTTON_LEFT_STICK)
+	check(game.front.page==game.Frontend.Page.HIVE,"Controller enters Hive")
+	tap(JOY_BUTTON_DPAD_UP)
+	check(game.front.selection==5,"Controller selects living hull")
+	tap(JOY_BUTTON_B)
+	mouse(menu.ENTRY.get_center(),true)
+	check(game.front.page==game.Frontend.Page.HIVE,"Hive title tile")
+	for i in 10:
+		mouse(menu.slot(i).get_center(),true)
+		check(game.front.selection==i,"Choose Brood reward %d"%i)
+	press(KEY_0)
+	press(KEY_I)
+	check(hive.sample==9 and hive.pending and not game.front.visible,"Select Stinger then refit")
+	press(KEY_2)
+	check(not hive.pending and game.sector==1,"Free flight cancels Hive")
+	press(KEY_ESCAPE)
+	press(KEY_V)
+	press(KEY_H)
+	press(KEY_9)
+	press(KEY_ENTER)
+	check(game.flying and hive.active and hive.sample==8 and game.record_id()=="veteran-hive","Hive has independent difficulty and score")
+	check(game.music.current==game.music.HIVE and book.session.name=="The Hive","Descent music and flight log")
+	check(game.field.planes.is_empty() and game.siege.active<0 and game.frontier.active<0 and not game.story.active and not game.secret,"Hive route isolation")
+	var initial_spores = gear.spores
+	var egg = hive.spawn(game,hive.EGG,550,254)
+	egg.cd = 0
+	game.move_enemy(egg,.01)
+	check(game.enemies.size()==3 and game.enemies[1].species==hive.MOTH,"Incubator spawns moths")
+	var spike = hive.spawn(game,hive.THORN,350,310)
+	game.strike(spike,9999)
+	check(game.shots.size()==15 and game.shots[0].fx=="shard","Thorn death releases a radial hazard")
+	var cocoon = hive.spawn(game,hive.GOLD,770,330)
+	game.strike(cocoon,9000)
+	check(hive.pot==1 and gear.spores==initial_spores and hive.cocoons==1,"Gold spores remain at risk")
+	press(KEY_I)
+	check(game.dock and not hive.choice,"Pause Hive flight")
+	press(KEY_I)
+	game.leg_time = 44
+	game.step(1.0/60)
+	var now = game.elapsed
+	game.step(1.0)
+	press(KEY_I)
+	check(hive.choice and game.elapsed==now and not game.dock and hive.pot==2 and game.enemies.is_empty(),"Choice freezes combat and captures the chamber")
+	game.pause_on_blur()
+	check(hive.choice and not game.dock,"Losing focus cannot bypass the decision")
+	tap(JOY_BUTTON_DPAD_LEFT)
+	tap(JOY_BUTTON_A)
+	check(hive.confirm and hive.selected==2 and gear.spores==initial_spores,"Extraction needs a second input")
+	tap(JOY_BUTTON_B)
+	check(not hive.confirm and hive.choice,"Cancel extraction")
+	mouse(menu.option(2).get_center(),true)
+	mouse(menu.CONFIRM.get_center(),true)
+	check(not game.flying and hive.extracted and gear.spores==initial_spores+2 and game.outcome=="Extracted","Extraction pays once")
+	check(gear.records["veteran-hive"].wins==0 and not game.prize,"Extracting cannot claim boss loot")
+	var saved = Gear.new()
+	check(saved.restore(path) and saved.spores==gear.spores,"Extracted spores persist")
+	press(KEY_ENTER)
+	check(game.front.visible and game.front.page==game.Frontend.Page.HIVE and game.front.selection==8,"Retry retains selected reward")
+	press(KEY_ENTER)
+	hive.pot = 11
+	game.hull = 0
+	game.step(.016)
+	check(not game.flying and not game.victory and gear.spores==initial_spores+2 and game.debrief.contains("11 spores lost"),"Death forfeits only this sortie's pot")
+	press(KEY_ENTER)
+	press(KEY_ENTER)
+	hive.pot = 15
+	game.finish(false)
+	check(gear.spores==initial_spores+2,"Aborting does not pay the pot")
+	press(KEY_ENTER)
+	press(KEY_ENTER)
+	hive.enter(game,4)
+	game.leg_time = 120
+	game.step(.016)
+	check(hive.timed_out and not game.flying and game.outcome=="Nest sealed" and gear.spores==initial_spores+2,"Queen's clock expires")
+	press(KEY_ENTER)
+	press(KEY_ENTER)
+	check(not hive.timed_out and hive.pot==0 and hive.mutations.is_empty() and not hive.heart,"Attempt resets")
+	var channel = game.Logbook
+	hive.mutations = [0]
+	check(hive.outgoing(100,channel.GUN,0)==150 and hive.outgoing(100,channel.MISSILES,0)==75,"Bite trades missiles for gun damage")
+	hive.mutations = [1]
+	check(hive.outgoing(100,channel.GUN,0)==85 and hive.outgoing(100,channel.MISSILES,0)==180,"Fission tradeoff")
+	hive.mutations = [2]
+	check(hive.outgoing(100,channel.LEFT,0)==200 and hive.outgoing(100,channel.AFT,0)==200 and hive.outgoing(100,channel.GUN,0)==90,"Symbiosis supports auxiliary fire")
+	hive.mutations = [4]
+	check(hive.incoming(100)==76 and hive.outgoing(100,channel.CORE,0)==90,"Shell affects incoming and outgoing damage")
+	hive.mutations = [6]
+	check(hive.incoming(100)==125 and hive.outgoing(100,channel.RELICS,0)==140,"Frenzy trades defense for output")
+	hive.mutations = [7]
+	game.hull -= 30
+	var before = game.hull
+	game.strike(hive.spawn(game,0,777,343),10000)
+	check(game.hull==before+3 and hive.outgoing(100,channel.LIVING,0)==200,"Feast feeds on kills and boosts living attacks")
+	hive.mutations.clear()
+	var delay = game.dash_seconds
+	hive.deck = [3,6,5,4,1,2,0,7]
+	for n in 4:
+		game.leg_time = hive.LENGTH[n]
+		game.step(1.0/60)
+		check(hive.choice and hive.chamber==n,"Survived chamber %d"%n)
+		tap(JOY_BUTTON_A)
+		tap(JOY_BUTTON_A)
+		check(hive.mutations.size()==n+1 and hive.chamber==n+1 and not hive.choice,"Apply mutation once")
+		check(game.shield==game.stats[4] and game.pulse_charge==game.pulse_cost,"Resupply restores shields and pulse")
+		if n==0:
+			check(game.hull==game.stats[5],"Regrowth repairs 35 percent")
+			game.hull -= 22
+			game.pulse()
+			check(game.hull==game.stats[5]-10,"Regrowth repairs with pulse")
+		if n==1:
+			game.shield -= 20
+			game.steer(.01,Vector2.RIGHT,true)
+			check(game.dash_seconds==delay*.5 and game.shield==game.stats[4]-10,"Quickening accelerates dash and fills shield")
+	check(hive.mutations==[3,5,1,0] and hive.eyes.size()==2 and game.music.current==game.music.HIVE+1,"Queen and two eyes with boss music")
+	hive.warn(game)
+	game.immune = 0
+	var shield = game.shield
+	hive.tick(game,1.1)
+	check(game.shield==shield and hive.corrosion==0,"Pools warn before damage")
+	hive.tick(game,.5)
+	check(game.shield<shield and hive.corrosion>0,"Corrosive pool strikes after warning")
+	hive.mutations.append(7)
+	before = game.hull
+	game.strike(hive.spawn(game,0,778,354),10000)
+	check(game.hull==before,"Corrosion blocks Feast repairs")
+	var heart = hive.heart
+	var current = book.session.total
+	game.strike(heart,900000)
+	check(heart.hp==heart.max and book.session.total==current,"Sealed heart cannot inflate damage log")
+	game.strike(hive.eyes[0],900000)
+	game.strike(heart,900000)
+	check(heart.hp==heart.max and hive.eyes.size()==1,"Both eyes required")
+	game.strike(hive.eyes[0],900000)
+	check(hive.eyes.is_empty() and game.pulse_charge==game.pulse_cost,"Heart exposed")
+	while gear.free_slot()>=0:
+		gear.collect(gear.roll())
+	game.strike(heart,900000)
+	check(game.fleet.ending and game.enemies.is_empty() and game.shots.filter(func(b): return b.bad).is_empty(),"Empress death stops attack")
+	for i in 140:
+		if game.flying:
+			game.step(1.0/60)
+	check(not game.flying and game.victory and hive.cleared==5 and gear.records["veteran-hive"].wins==1,"Empress victory")
+	check(game.spores_earned==8 and gear.spores==initial_spores+10,"Veteran perfect descent pays 4 chamber and 4 boss spores")
+	check(game.prize.level==9 and game.prize.slot==8 and game.prize.living and game.prize.locked and game.prize in gear.pending_rewards,"Pinned level 9 living reward survives full inventory")
+	check(saved.restore(path) and saved.spores==gear.spores and saved.pending_rewards==gear.pending_rewards,"Persist queen reward")
+	press(KEY_ENTER)
+	press(KEY_ESCAPE)
+	press(KEY_ENTER)
+	press(KEY_ENTER)
+	check(not hive.active and hive.mutations.is_empty() and not hive.eyes and hive.corrosion==0 and game.dash_seconds==delay,"No mutation carries into free flight")
+	game.finish(false)

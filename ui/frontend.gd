@@ -65,7 +65,8 @@ const LOADOUT = Rect2(837,777,248,65)
 const DECLINE = Rect2(456,514,250,56)
 const ACCEPT = Rect2(732,514,250,56)
 
-enum Page { TITLE, ROUTES, GUIDEBOOK, OPTIONS, QUIT, ABORT, STORY, CHART, JUKEBOX }
+enum Page { TITLE, ROUTES, GUIDEBOOK, OPTIONS, QUIT, ABORT, STORY, CHART, JUKEBOX, HIVE }
+var hive_menu = preload('res://ui/hive_menu.gd').new()
 var jukebox = preload("res://ui/jukebox.gd").new()
 var chart = preload("res://ui/chart.gd").new()
 var page = Page.TITLE
@@ -115,6 +116,9 @@ func open(view, via_hangar=false):
 	match page:
 		Page.TITLE:
 			selection = menu_memory
+		Page.HIVE:
+			selection = pilot.hive.sample
+			Textures.request([pilot.Hive.Terrain,pilot.Hive.Swarm,pilot.Hive.Crown])
 		Page.CHART:
 			selection = pilot.frontier.next(pilot.gear)
 		Page.STORY:
@@ -172,6 +176,9 @@ func open_hangar():
 	if page==Page.CHART and not pilot.frontier.unlocked(pilot.gear,selection):
 		pilot.sfx("alarm")
 		return
+	pilot.hive.pending = page==Page.HIVE
+	if pilot.hive.pending:
+		pilot.hive.sample = selection
 	pilot.siege.pending = selection if page==Page.ROUTES and hunts else -1
 	pilot.frontier.pending = selection if page==Page.CHART else -1
 	if page==Page.CHART:
@@ -198,6 +205,9 @@ func confirm_choice():
 				4: open(Page.GUIDEBOOK)
 				5: open(Page.OPTIONS)
 				6: open(Page.QUIT)
+		Page.HIVE:
+			open_hangar()
+			pilot.launch()
 		Page.CHART:
 			if not pilot.frontier.unlocked(pilot.gear,selection):
 				pilot.sfx("alarm")
@@ -208,6 +218,7 @@ func confirm_choice():
 			if selection>Story.unlocked(pilot.gear):
 				pilot.sfx("alarm")
 				return
+			pilot.hive.pending = false
 			pilot.frontier.pending = -1
 			pilot.siege.pending = -1
 			pilot.pending_story = true
@@ -219,6 +230,7 @@ func confirm_choice():
 			if secret_page and not pilot.gear.maps[selection]:
 				pilot.sfx("alarm")
 				return
+			pilot.hive.pending = false
 			pilot.frontier.pending = -1
 			pilot.pending_story = false
 			pilot.pending_secret = secret_page
@@ -259,6 +271,9 @@ func slide(x):
 		pilot.set_option(key,value)
 
 func menu_input(ev):
+	if page==Page.HIVE:
+		hive_menu.input(self,ev)
+		return
 	if page==Page.OPTIONS:
 		if pilot.keys.active:
 			pilot.keys.handle(self,ev)
@@ -276,6 +291,8 @@ func menu_input(ev):
 			confirm_choice()
 		elif page==Page.CHART and ev.keycode in [KEY_1,KEY_2,KEY_3,KEY_4]:
 			choose(ev.keycode-KEY_1)
+		elif page==Page.TITLE and ev.keycode==KEY_V:
+			open(Page.HIVE)
 		elif page==Page.TITLE and ev.keycode==KEY_T:
 			pilot.school.begin(pilot)
 		elif page==Page.TITLE and ev.keycode in [KEY_J,KEY_I]:
@@ -319,6 +336,9 @@ func menu_input(ev):
 		return
 	match page:
 		Page.TITLE:
+			if click and hive_menu.ENTRY.has_point(p):
+				open(Page.HIVE)
+				return
 			if click and jukebox.ENTRY.has_point(p):
 				open(Page.JUKEBOX)
 				return
@@ -402,6 +422,7 @@ func title_screen():
 		pilot_light(929,643+drift)
 	wordmark(Vector2(103,164),.99)
 	pilot.school.card(self)
+	hive_menu.card(self)
 	for i in MENU.size():
 		var r = title_rect(i)
 		var active = i==selection
@@ -581,6 +602,7 @@ func _draw():
 		Page.STORY: chapters()
 		Page.CHART: chart.draw(self)
 		Page.JUKEBOX: jukebox.draw(self)
+		Page.HIVE: hive_menu.draw(self)
 		Page.GUIDEBOOK: manual()
 		Page.OPTIONS: options()
 		Page.ABORT,Page.QUIT: confirm_dialog()

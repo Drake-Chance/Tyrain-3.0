@@ -12,6 +12,8 @@ var frontier = preload("res://world/frontier.gd").new()
 const Challenge = preload("res://world/difficulty.gd")
 const Siege = preload("res://world/siege.gd")
 var siege = Siege.new()
+const Hive = preload("res://world/hive.gd")
+var hive = Hive.new()
 var fleet = preload("res://world/fleet.gd").new()
 var difficulty:
 	get: return clampi(options.values.difficulty,0,3)
@@ -37,7 +39,7 @@ const MAX_POS = Vector2(1395,810)
 var pulse_cost:
 	get: return Hull.PULSE[gear.airframe]
 var dash_seconds:
-	get: return Hull.DASH[gear.airframe]*(.75 if gear.core==1 else 1.0)*(.5 if gear.legendary(6) else 1.0)
+	get: return Hull.DASH[gear.airframe]*(.5 if 5 in hive.mutations else 1.0)*(.75 if gear.core==1 else 1.0)*(.5 if gear.legendary(6) else 1.0)
 var sector = 0
 var wave = 0
 var leg_time = 0.0
@@ -209,11 +211,13 @@ func set_music():
 		track = 4 if wave==Routes.BOSS_WAVE else sector+1
 		if frontier.active>=0 and wave!=Routes.BOSS_WAVE:
 			track = music.FRONTIER+frontier.active
+		if hive.active:
+			track = music.HIVE+int(hive.chamber==4)
 		if secret:
 			track = music.RAIDS+sector
 		if story.operation!="":
 			track = music.SHELTER if story.phase==0 else music.PURSUIT
-	music.cue(track,0 if muted or not music_on else level*(.38 if music.preview>=0 or (flying and not dock) else .22))
+	music.cue(track,0 if muted or not music_on else level*(.38 if music.preview>=0 or (flying and not dock and not hive.choice) else .22))
 	for key in sounds:
 		sounds[key].volume_db = volume(key)
 
@@ -258,6 +262,8 @@ func steer(dt, movement, boost):
 	var direction = offset.normalized() if following else movement.normalized()
 	if boost and dash<=0 and direction!=Vector2.ZERO:
 		dash = dash_seconds
+		if 5 in hive.mutations:
+			shield = minf(stats[4],shield+10)
 		burst_time = .12
 		immune = maxf(.35,immune)
 		velocity = direction*1740
@@ -282,6 +288,8 @@ func steer(dt, movement, boost):
 	bank = move_toward(bank,target,dt*(9.8 if target*bank<0 else 6.9))
 
 func record_id():
+	if hive.active:
+		return Challenge.record('hive',difficulty)
 	if siege.active>=0:
 		return Challenge.record("hunt-"+str(siege.active),difficulty)
 	if frontier.active>=0:
@@ -289,6 +297,7 @@ func record_id():
 	return Challenge.record(("story-" if story.active else "secret-" if secret else "")+str(sector),difficulty)
 
 func launch():
+	hive.begin(self)
 	siege.begin(self)
 	frontier.begin(self)
 	secret = pending_secret and gear.maps[sector]
@@ -341,7 +350,9 @@ func launch():
 	support.begin(self)
 	for group in [enemies,shots,sparks,drops,beams,banners,fragments,arsenal.traces]:
 		group.clear()
-	if siege.active>=0:
+	if hive.active:
+		hive.enter(self,0)
+	elif siege.active>=0:
 		siege.setup(self)
 	else:
 		start_wave(1)
@@ -379,9 +390,10 @@ func finish(success):
 	if victory:
 		score += 5000 + roundi(2000.0*hull/stats[5])
 		if not drill.active and not school.active:
-			recover_spores([1,1,2,3][difficulty]+int(secret))
+			if not hive.active:
+				recover_spores([1,1,2,3][difficulty]+int(secret))
 			var source = 7+sector if secret else 3+frontier.active if frontier.active>=0 else sector
-			prize = gear.hybrid(siege.active) if siege.active>=0 else gear.relic(source)
+			prize = hive.prize(self) if hive.active else gear.hybrid(siege.active) if siege.active>=0 else gear.relic(source)
 			if secret:
 				gear.add_xp(prize,260)
 			recorder.collect(gear,prize,gear.collect(prize))
@@ -432,6 +444,8 @@ func finish(success):
 		outcome = "Chapter cleared" if sector<2 else "Campaign complete"
 	if secret:
 		outcome = "Mission complete" if success else "Objective missed" if hull>0 else "Ship disabled"
+	if hive.active:
+		hive.settle(self)
 	recorder.finish(self)
 	set_music()
 	persist()
@@ -515,6 +529,8 @@ func pulse():
 		return
 	pulse_charge = 0
 	pulse_time = .55
+	if 3 in hive.mutations:
+		hull = minf(stats[5],hull+12)
 	immune = maxf(immune,.6)
 	shots = shots.filter(func(b): return not b.bad)
 	beams.clear()
@@ -558,6 +574,8 @@ func burst(p,tint,count=14):
 
 func damage(amount,normal=Vector2.UP):
 	amount *= Challenge.DAMAGE[difficulty]
+	if hive.active:
+		amount = hive.incoming(amount)
 	if immune > 0:
 		return
 	chain = 0
@@ -643,6 +661,8 @@ func destroy(e):
 		story.on_kill(e)
 	if frontier.active>=0 and e.kind==frontier.TYPES[frontier.active]:
 		frontier.count(self)
+	if e.kind=="hive":
+		hive.defeated(self,e)
 	fleet.defeated(self,e)
 	if e.kind=="rival":
 		rivals.claimed(self,e)
@@ -657,9 +677,9 @@ func destroy(e):
 		shots = shots.filter(func(b): return not b.bad)
 		beams.clear()
 	gear.scrap += (20 if e.boss else 3) * (2 if gear.legendary(7) else 1)
-	if gear.legendary(3) and siege.sweep.jam<=0:
+	if gear.legendary(3) and siege.sweep.jam<=0 and hive.corrosion<=0:
 		shield = minf(shield+5,stats[4])
-	if gear.legendary(5):
+	if gear.legendary(5) and hive.corrosion<=0:
 		hull = minf(hull+2,stats[5])
 	base_xp += 22 if e.kind=="rival" else 60 if e.boss else 30 if e.elite else 12 if e.kind=="pod" else 8 if e.kind in ["heavy","rail","guard","bomber"] else 3
 	var xp = roundi(base_xp*Challenge.XP[difficulty])-earned_xp
@@ -690,7 +710,7 @@ func nearest(p):
 	var target = null
 	var best = INF
 	for e in enemies:
-		if e.pos.y<76 or e.pos.y>854 or e.hp<=0:
+		if e.pos.y<76 or e.pos.y>854 or e.hp<=0 or (hive.eyes and is_same(e,hive.heart)):
 			continue
 		var d = e.pos.distance_squared_to(p)
 		if d < best:
@@ -705,7 +725,7 @@ func fan(e, count, angle, speed, spread, power):
 	match e.kind:
 		"rival":
 			style = ["flak","tracer","flak","shard","shard","shard"][e.id]
-		"weaver","ice","bloom":
+		"weaver","ice","bloom","hive":
 			style = "shard"
 		"heavy","gun","engine":
 			style = "flak"
@@ -797,6 +817,8 @@ func move_enemy(e,dt):
 	var p = e.pos
 	var aim = Vector2.DOWN.angle_to(p.direction_to(pilot))
 	match e.kind:
+		"hive":
+			hive.move(self,e,dt)
 		"rival":
 			rivals.move(self,e,dt)
 			if not is_same(e,rivals.active):
@@ -875,7 +897,11 @@ func update_beams(dt):
 func strike(e,amount,channel=Logbook.GUN):
 	if e.hp<=0 or fleet.ending:
 		return
-	if e.boss:
+	if e.kind=="hive":
+		amount = hive.outgoing(amount,channel,e.species)
+		if amount<=0:
+			return
+	elif e.boss:
 		amount *= [1.0,.82,.64][e.get("stations",0)]
 	elif not drill.active:
 		var guard = fleet.protected_by(self,e)
@@ -994,6 +1020,8 @@ func update_effects(dt):
 
 func step(dt):
 	save_tick(dt)
+	if hive.choice:
+		return
 	if drill.duel>=0 and drill.update_duel(self,dt):
 		return
 	if fleet.ending:
@@ -1035,7 +1063,9 @@ func step(dt):
 	elif drill.active:
 		drill.tick(self,dt)
 	else:
-		if siege.active>=0:
+		if hive.active:
+			hive.tick(self,dt)
+		elif siege.active>=0:
 			siege.tick(self,dt)
 		elif story.operation=="":
 			dispatch()
@@ -1075,6 +1105,8 @@ func step(dt):
 		return
 	if hull <= 0:
 		finish(false)
+	elif hive.active:
+		hive.end_step(self)
 	elif siege.active>=0:
 		if elapsed>=Siege.LIMIT:
 			finish(false)
@@ -1091,10 +1123,12 @@ func step(dt):
 				start_wave(wave+1)
 
 func battlefield():
-	if not school.active:
+	if not school.active and not hive.active:
 		draw_world(sector,elapsed,Vector2(720,450) if options.values.reduced_motion else pilot)
 	if school.active:
 		school.draw(self)
+	elif hive.active:
+		hive.surface(self)
 	elif drill.active:
 		drill.draw(self)
 	else:
@@ -1130,7 +1164,9 @@ func battlefield():
 	for e in enemies:
 		if e.has("deck"):
 			continue
-		if e.kind=="rival":
+		if e.kind=="hive":
+			hive.paint(self,e)
+		elif e.kind=="rival":
 			rivals.draw(self,e)
 		elif e.kind in frontier.TYPES:
 			frontier.art(self,e)
@@ -1140,7 +1176,8 @@ func battlefield():
 			story.hazard_art(self,e)
 		else:
 			enemy_art(e,sector)
-	fleet.alerts(self)
+	if not hive.active:
+		fleet.alerts(self)
 	impacts.draw_marks(self)
 	for part in fragments:
 		draw_set_transform(part.pos,part.life*part.spin,Vector2.ONE*part.size)

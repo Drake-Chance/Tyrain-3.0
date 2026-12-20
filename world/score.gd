@@ -14,7 +14,9 @@ const TRACKS = [
 	preload("res://assets/score/redshift.ogg"),
 	preload("res://assets/score/undertow.ogg"),
 	preload("res://assets/score/magnetite.ogg"),
-	preload("res://assets/score/lightsout.ogg")
+	preload("res://assets/score/lightsout.ogg"),
+	preload("res://assets/score/chitin.ogg"),
+	preload("res://assets/score/coronation.ogg")
 ]
 const EFFECTS = {
 	"fire":"Pulse cannon", "twin":"Twin lance", "scatter":"Scattergun", "drone":"Drone wing", "arc":"Arc discharge",
@@ -26,10 +28,11 @@ const EFFECTS = {
 	"loot":"Pickup", "up":"Level up", "alarm":"Incoming", "secret":"Discovery", "tick":"Selection", "equip":"Confirm"
 }
 const NAMES = ["Daybreak","Updraft","Crucible","Nightfall","Siege","Shelter","Pursuit",
-	"Whitewater","Switchyard","Pollination","Redshift","Undertow","Magnetite","Lights Out"]
-const BPM = [84,126,116,134,152,128,144,127,148,111,158,132,150,140]
+	"Whitewater","Switchyard","Pollination","Redshift","Undertow","Magnetite","Lights Out","Chitin","Coronation"]
+const BPM = [84,126,116,134,152,128,144,127,148,111,158,132,150,140,136,162]
 const PLACES = ["Hangar","The Rift","Ember Fault","Neon Reach","Flagships","First operation",
-	"Second operation","Iona","Red Mesa","Nacre","The Boneyard","Ghost Current","Magma Siphon","Blackout"]
+	"Second operation","Iona","Red Mesa","Nacre","The Boneyard","Ghost Current","Magma Siphon","Blackout","The Hive","The Empress"]
+const HIVE = 14
 const RAIDS = 11
 const FRONTIER = 7
 const SHELTER = 5

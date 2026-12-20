@@ -97,7 +97,7 @@ func update(game,dt):
 
 func region(i):
 	var width = 262 if fx else 654
-	return Rect2(74+i%columns()*width,341+floori(float(i)/columns())*58,width-12,52)
+	return Rect2(74+i%columns()*width,(341 if fx else 332)+floori(float(i)/columns())*(58 if fx else 54),width-12,52 if fx else 48)
 
 func columns():
 	return 5 if fx else 2
@@ -151,7 +151,7 @@ func draw(c):
 	var game = c.pilot
 	var pad = game.controls.pad
 	var quiet = game.muted or (not fx and (not game.music_on or game.options.values.music_level==0)) or (fx and game.options.values.effects_level==0)
-	var title = "Muted    /    Check audio settings" if quiet else "35 effects    /    Select a sample" if fx else "14 original tracks    /    FM synthesizer"
+	var title = "Muted    /    Check audio settings" if quiet else "35 effects    /    Select a sample" if fx else "%d original tracks    /    FM synthesizer"%Score.TRACKS.size()
 	c.subpage("Jukebox",title)
 	var place = Score.PLACES[track].to_upper()
 	var name = Score.EFFECTS[Score.EFFECTS.keys()[effect]] if fx else Score.NAMES[track]

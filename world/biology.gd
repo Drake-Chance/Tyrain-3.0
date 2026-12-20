@@ -139,7 +139,7 @@ func critical(game):
 	var rank = grade(game.gear.equipped[2])
 	if rank:
 		critical_hits += 1
-		if critical_hits%6==0:
+		if critical_hits%6==0 and game.hive.corrosion<=0:
 			game.hull = minf(game.stats[5],game.hull+rank+1)
 
 func fracture(game):
@@ -150,7 +150,7 @@ func fracture(game):
 
 func on_kill(game):
 	var rank = grade(game.gear.equipped[5])
-	if rank:
+	if rank and game.hive.corrosion<=0:
 		game.hull = minf(game.stats[5],game.hull+rank)
 	if active[3]<2:
 		return
@@ -158,7 +158,7 @@ func on_kill(game):
 	if kills>=8:
 		kills = 0
 		hatch(game,game.pilot,active[3]+1,game.stats[0]*.8)
-		if active[3]>=4:
+		if active[3]>=4 and game.hive.corrosion<=0:
 			game.hull = minf(game.stats[5],game.hull+12)
 
 func mine(game,p,dir,rank):
@@ -174,7 +174,7 @@ func dash(game):
 
 func collect(game):
 	var rank = grade(game.gear.equipped[7])
-	if rank:
+	if rank and game.hive.corrosion<=0:
 		game.hull = minf(game.stats[5],game.hull+6+rank*2)
 
 func command(game,i):
