@@ -203,7 +203,7 @@ func row_of_parts():
 	elif count<=9:
 		var item = game.gear.at(copies[focus])
 		right(1295,154,game.gear.title(item),20,shade(item),true)
-		var guide = "D-pad left / right to select" if game.controls.pad else "Select with ← → or the mouse wheel"
+		var guide = "D-pad left / right to select" if game.controls.pad else "Use Left, Right or the mouse wheel"
 		right(1295,183,guide,16,DIM)
 
 func description(item):
@@ -328,8 +328,10 @@ func _draw():
 	var pad = game.controls.pad
 	caption(50,40,"OUTFITTING    /    "+Gear.Hull.NAMES[game.gear.airframe].to_upper(),18,ORANGE)
 	label(50,83,"Compare gear",36,ICE,true)
-	button(UP,"↑")
-	button(DOWN,"↓")
+	button(UP,"")
+	draw_polyline(PackedVector2Array([Vector2(545,71),Vector2(555,61),Vector2(565,71)]),ICE,3,true)
+	button(DOWN,"")
+	draw_polyline(PackedVector2Array([Vector2(876,61),Vector2(886,71),Vector2(896,61)]),ICE,3,true)
 	middle(721,74,game.yard.mount_title(mount),24,ICE,true)
 	right(1390,53,"%d / %d  stored"%[selected+1 if copies else 0,copies.size()],19,AQUA,true)
 	right(1390,80,"Up / Down   Change mount",16,SILVER)

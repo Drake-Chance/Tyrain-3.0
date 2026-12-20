@@ -409,11 +409,11 @@ func _draw():
 	caption(54,43,Gear.Hull.NAMES[gear.airframe].to_upper()+"    /    OUTFITTING",17,ORANGE)
 	label(53,101,"Shipyard",42,ICE,true)
 	label(351,62,"Living strains" if growth.active else (Bio.LINES[demo]+" simulation    /    "+game.Sets.NAMES[demo]) if full else "Airframe inspection" if inspection.room else "Select a mount, then try a different part.",21,Bio.Strain.TINT[growth.option] if growth.active else Bio.COLORS[demo] if full else ICE,true)
-	var help = game.Sets.EFFECTS[demo] if full else "Click the ship or use ↑ ↓ to select. Use ← → to compare."
+	var help = game.Sets.EFFECTS[demo] if full else "Click a mount or use Up and Down. Compare with Left and Right."
 	if inspection.room:
 		help = "Right stick to orbit. Triggers to zoom. D-pad to compare." if pad else "Drag to orbit. Scroll to zoom. Click a part or use the arrow keys."
 	if growth.active:
-		help = "Use the D-pad to preview a strain." if pad else "Use ↑ ↓ to preview. Try three matching parts to unlock a bonus."
+		help = "Use the D-pad to preview a strain." if pad else "Use Up and Down to preview. Three matching parts unlock a bonus."
 	label(352,97,help,16,SILVER)
 	var egg = Textures.fetch(Hardware.ATLAS[3])
 	var cell = Vector2(egg.get_size())/Vector2(4,2)
@@ -451,7 +451,7 @@ func draw_model(gear,pad):
 func footer(pad):
 	var info = ("Click RS" if pad else "Press 1–4")+" to try a set. Six matching level 7 parts add a power to shots that spend three cells."
 	if inspection.room and not pad:
-		info = "Use ↑ ↓ to select a mount and ← → to compare parts. Press Home to reset the camera."
+		info = "Up and Down select a mount. Left and Right compare parts. Home resets the camera."
 	if full:
 		info = "Free trial    /    "+("X to fly, A to fire with three full cells. Click RS to cycle sets." if pad else "R to fly, then click with three full cells. Press 1–4 to change sets here.")
 	if notice:

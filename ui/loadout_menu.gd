@@ -367,7 +367,7 @@ func sockets(gear):
 	var available = selected and selected.level>=4 and attached!=chip and (stock[chip]>0 or gear.scrap>=Fits.PRICE)
 	button(ACTION,title,available,not available)
 	if time<=0:
-		middle(558,823,"↑ ↓   Mount       1–4   Chip",16,DIM)
+		middle(558,823,"Up / Down   Mount       1–4   Chip",16,DIM)
 
 func stat(gear,id,value):
 	return "+%d%s %s"%[value,gear.UNITS[id],gear.STATS[id].to_lower()]

@@ -271,7 +271,7 @@ func hud(game):
 		1: hint = "Auto-seeking"
 		8: hint = ("LB" if game.controls.pad else game.keys.name(7))+"   Wing command"
 		9: hint = ("RS" if game.controls.pad else game.keys.name(9))+("   Rear fire" if game.support.backward else "   Tracking")
-	game.caption(41,884,"D-PAD    /    ↑   ↓   ←   →" if game.controls.pad else "TEST LEVEL    /    KEYS  1–4",19,game.SILVER)
+	game.caption(41,884,"TEST LEVEL    /    D-PAD" if game.controls.pad else "TEST LEVEL    /    KEYS  1–4",19,game.SILVER)
 	for i in 4:
 		game.button(tier_button(i),"Lv. %d"%LEVELS[i],part.level==LEVELS[i])
 	var pattern = game.gear.pattern(part) if part.slot<2 else "No scrap spent"
