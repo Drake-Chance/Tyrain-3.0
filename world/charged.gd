@@ -81,7 +81,7 @@ func unleash(game):
 			lance(game,muzzle,Vector2(muzzle.x,80),damage*1.14,13+9*paid)
 		1:
 			for side in [-1,1]:
-				var joint = game.muzzle(24*side,-18,6)
+				var joint = game.flight_fx.mount(game,0,side)
 				var end = Vector2(muzzle.x-side*minf(108,(joint.y-80)*.153),80)
 				lance(game,joint,end,damage*.78,8+paid*4)
 		2:

@@ -56,7 +56,7 @@ func tick(game,dt):
 		if f.age>=f.life:
 			burns.remove_at(i)
 		elif pending and f.age>=0:
-			game.sfx("aftershock")
+			game.sfx("aftershock",center(f).x)
 	for i in range(marks.size()-1,-1,-1):
 		marks[i].age += dt
 		if marks[i].age>=.13:

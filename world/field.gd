@@ -162,7 +162,7 @@ func strike(game,target,damage,channel=0):
 	game.gear.scrap += 10
 	game.score += 500
 	game.explode(target.pos,target.radius*2.2,target,true)
-	game.sfx("detonate" if target.kind=="fuel" else "blast")
+	game.sfx("detonate" if target.kind=="fuel" else "blast",target.pos.x,.91)
 	if target.has("convoy"):
 		convoy.down(game,target)
 	elif target.kind=="coil":

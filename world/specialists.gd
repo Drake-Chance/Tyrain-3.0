@@ -72,7 +72,7 @@ func prepare(game,e):
 		e.ray = Vector2.DOWN
 	if e.spec==3:
 		e.focus = (e.focus+e.ray*134).clamp(Vector2(83,124),Vector2(1357,781))
-	game.sfx("lock")
+	game.sfx("lock",e.pos.x)
 	if e.cycle==0 and game.field.alert<=0:
 		game.field.radio("%s    /    %s    •    Interrupt with %s"%[NAMES[e.spec],THREAT[e.spec],COUNTER[WEAK[e.spec]].to_lower()])
 
@@ -93,7 +93,7 @@ func disrupt(game,e,amount,channel):
 		game.score += 650
 		game.burst(e.pos,COLOR[e.spec],19)
 		game.popup(e.pos+Vector2(0,-56),"INTERRUPTED",game.GREEN)
-		game.sfx("fracture")
+		game.sfx("fracture",e.pos.x)
 
 func release(game,e):
 	e.phase = "recover"
@@ -104,7 +104,7 @@ func release(game,e):
 		0:
 			e.shots_left = 4
 			e.recoil = 0
-			game.sfx("rocket")
+			game.sfx("rocket",e.pos.x)
 		1:
 			e.phase = "drain"
 			e.timer = .52
@@ -112,25 +112,25 @@ func release(game,e):
 				var lost = minf(game.shield,34)
 				game.damage(34,e.focus-game.pilot)
 				e.hp = minf(e.max,e.hp+lost*4)
-			game.sfx("nova")
+			game.sfx("nova",e.pos.x)
 		2:
 			e.phase = "laser"
 			e.timer = .46
-			game.sfx("laser")
+			game.sfx("laser",e.pos.x)
 		3:
 			e.phase = "dive"
 			e.timer = DIVE
-			game.sfx("rocket")
+			game.sfx("rocket",e.pos.x)
 		4:
 			for ring in 2:
 				for j in 14:
 					var ray = Vector2.from_angle(e.ray.angle()+TAU*(j+.5*ring)/14)
 					game.shoot(e.pos+ray*39,ray*(218+97*ring),14,true,false,"shard")
-			game.sfx("fork")
+			game.sfx("fork",e.pos.x)
 		5:
 			e.shots_left = 9
 			e.recoil = 0
-			game.sfx("turret")
+			game.sfx("turret",e.pos.x)
 
 func fire(game,e,dt):
 	e.recoil -= dt

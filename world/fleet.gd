@@ -109,7 +109,7 @@ func move(game,e,dt):
 				for i in [-1,0,1]:
 					game.shoot(p+Vector2(28*i,24),Vector2.DOWN.rotated(aim+i*.29)*274,15,true,false,"torpedo")
 				e.cd = 2.22
-				game.sfx("rocket")
+				game.sfx("rocket",e.pos.x)
 		"pod":
 			var boss = e.host
 			if boss.hp<=0:
@@ -124,7 +124,7 @@ func move(game,e,dt):
 					1:
 						for side in [-1,1]:
 							game.shoot(p+Vector2(side*21,20),Vector2.DOWN.rotated(aim+side*.32)*274,13,true,false,"seeker")
-						game.sfx("rocket")
+						game.sfx("rocket",e.pos.x)
 					2:
 						game.warning_beam(e,clampf(game.pilot.x,46,1394))
 				e.cd = [2.2,3.3,3.85][e.design]-.51*int(offset!=0)
@@ -166,7 +166,7 @@ func finale(game,dt):
 		var p = wreck.pos+Vector2.from_angle(explosions*2.41)*(50+sin(explosions)*48)
 		game.explode(p,66+(explosions%3)*21)
 		if explosions%3==0:
-			game.sfx("blast")
+			game.sfx("blast",wreck.pos.x)
 		explosions += 1
 	if time>=1.6 and wreck.hp<=0 and not wreck.get("split",false):
 		game.explode(wreck.pos,265)

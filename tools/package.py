@@ -1,11 +1,24 @@
 """Make the portable Windows playtest ZIP from a completed Godot export."""
 import argparse
 import os
+import re
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def check_release_info(exe: Path):
+    project = (ROOT / "project.godot").read_text(encoding="utf-8")
+    match = re.search(r'^config/version="([0-9]+\.[0-9]+\.[0-9]+)-prototype\.([0-9]+)"$', project, re.M)
+    if not match:
+        return
+    version = ".".join(match.groups())
+    data = exe.read_bytes()
+    for field in ("Tyrain 3.0", version):
+        if (field + "\0").encode("utf-16-le") not in data:
+            raise ValueError(f"Expected Windows version resource {field!r}. Check export_presets.cfg and re-export.")
 
 
 def package(folder: Path, output: Path):
@@ -15,6 +28,7 @@ def package(folder: Path, output: Path):
         with path.open("rb") as source:
             if source.read(len(header)) != header:
                 raise ValueError(f"Unrecognized Windows export file {path}")
+    check_release_info(exe)
     files = [exe, pack, ROOT / "README.md", ROOT / "GODOT-NOTICES.txt"]
     if output.resolve() in [path.resolve() for path in files]:
         raise ValueError("The archive would overwrite an input file")

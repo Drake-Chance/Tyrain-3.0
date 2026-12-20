@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 32
+# Tyrain 3.0 · Windows Playtest 33
 
 [Download the latest Windows x64 build](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip) · [Previous builds](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
@@ -15,6 +15,13 @@ Start in the Kestrel and unlock three more ships in a single-player scrolling sh
 | 1 · The Rift | Orbital stations, a jungle river delta and crossing squadrons | Warden fires sweeping fans |
 | 2 · Ember Fault | Volcanic canyons, a geothermal foundry and diving wings | Furnace splits its fire around you |
 | 3 · Neon Reach | Neon rooftops, flooded streets and rail batteries | Archon launches rotating rings |
+
+## Flight hardware and stereo combat
+
+* Twin lances, paired side shots and the rear turret now fire from their visible mounts. The ports roll with the airframe. Single missiles alternate between left and right racks, including on the wider Bastille.
+* Engine trails follow your actual path through a turn or dash. Living thrusters leave green trails. Reduced motion suppresses the trails and keeps the neutral bank. Low flash dims weapon ignition.
+* Listen for cannon fire, homing launches, beam locks and explosions on the side they come from. A maxed mechanical gun sounds higher than a fresh one. Living guns have a lower note. Menus, music and critical status cues stay centered.
+* The Windows executable uses the Tyrain emblem and includes the playtest number in its file properties.
 
 ## Loot rules
 
@@ -538,4 +545,4 @@ godot --headless --export-release Windows
 python3 tools/package.py
 ```
 
-The packaging script checks the Windows export headers and creates `exports/windows/Tyrain-Windows-x64.zip`. Include GODOT-NOTICES.txt when distributing the builds. It includes the SIL Open Font License notices for Rajdhani and Exo 2.
+For a new playtest, match both Windows version fields in `export_presets.cfg` to the four version numbers in `project.godot`. For example, `0.1.0-prototype.33` uses `0.1.0.33`. The packaging script checks the embedded name, version and export headers and creates `exports/windows/Tyrain-Windows-x64.zip`. Include GODOT-NOTICES.txt when distributing the builds. It includes the SIL Open Font License notices for Rajdhani and Exo 2.

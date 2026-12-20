@@ -45,7 +45,7 @@ func tick(game,dt,trigger):
 			charge[i] = minf(1,charge[i]+dt*(1.3 if game.gear.core==3 else 1.0)/seconds)
 		if not trigger or cooldown[i]>0:
 			continue
-		var origin = position[i] if i<2 else game.muzzle(0,19,5)
+		var origin = position[i] if i<2 else game.flight_fx.mount(game,10,1)
 		var target = game.nearest(origin)
 		if not target and not (i==2 and backward):
 			continue
@@ -75,7 +75,7 @@ func wing(game,origin,ray,power,model,i):
 			game.shoot(origin,ray*786,power*.90,false,false,"repair",game.Logbook.LEFT+i)
 		2:
 			game.shoot(origin,ray*962,power*1.40,false,false,"arc",game.Logbook.LEFT+i)
-	game.sfx("wing")
+	game.sfx("wing",origin.x,[1.0,1.16,.91][model])
 
 func turret(game,origin,ray,power,model):
 	match model:
@@ -88,7 +88,7 @@ func turret(game,origin,ray,power,model):
 		2:
 			game.shoot(origin,ray*(131 if backward else 736),power*2.4,false,false,"spore",game.Logbook.AFT)
 			game.shots.back().drifting = backward
-	game.sfx("aft")
+	game.sfx("aft",origin.x,[1.0,.92,.77][model])
 
 func command(game,i):
 	if not game.flying or game.dock:
@@ -164,7 +164,7 @@ func draw_turret(game):
 	var gun = game.gear.supports[2]
 	if not gun:
 		return
-	game.draw_set_transform(game.muzzle(0,19,5),turret_angle)
+	game.draw_set_transform(game.flight_fx.mount(game,10,1),turret_angle)
 	game.icon(gun,Vector2.ZERO,19)
 	if flare[2]>0:
 		game.halo(Vector2.UP*10,16,Color(game.AQUA,flare[2]*9))

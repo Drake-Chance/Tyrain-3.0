@@ -12,6 +12,7 @@ func shoot(game,mode):
 	var origin = game.pilot
 	var damage = game.stats[0]
 	var stage = game.gear.rank(game.gear.equipped[0])
+	game.flight_fx.fire(mode)
 	volley += 1
 	var extra = stage>0 and volley%(4-stage)==0
 	match mode:
@@ -20,14 +21,14 @@ func shoot(game,mode):
 			for i in count:
 				var x = i-(count-1)*.5
 				var velocity = Vector2.UP.rotated(x*(.125-.014*stage if mode==2 else 0.0))*890
-				var barrel = game.muzzle(x*24,-14,3.6) if mode==1 else game.muzzle(0,-34)
+				var barrel = game.flight_fx.mount(game,0,signf(x)) if mode==1 else game.muzzle(0,-34)
 				if mode==2:
 					barrel.x += x*5
 				game.shoot(barrel,velocity,damage*[1.0,.64,.45/(1+.20*stage)][mode],false,false,"pellet" if mode==2 else "bolt")
 			if extra and mode!=2:
 				for side in [-1,1]:
 					var angle = .124 if mode==0 else .048
-					game.shoot(game.muzzle(23*side,-12,2),Vector2.UP.rotated(side*angle)*904,damage*.22,false,false,"bolt")
+					game.shoot(game.flight_fx.mount(game,0,side),Vector2.UP.rotated(side*angle)*904,damage*.22,false,false,"bolt")
 		3:
 			game.shoot(origin+Vector2(0,-34),Vector2.UP*1030,damage*1.6,false,false,"arc")
 			game.shots.back().jumps = 2+stage
@@ -49,7 +50,7 @@ func shoot(game,mode):
 					game.shoot(drone,Vector2.UP.rotated(angle+.15*d)*840,damage*.32,false,false,"needle")
 	if game.gear.legendary(0):
 		for d in [-1,1]:
-			game.shoot(game.muzzle(25*d,-10,2),Vector2.UP.rotated(.26*d)*890,damage*.55)
+			game.shoot(game.flight_fx.mount(game,0,d),Vector2.UP.rotated(.26*d)*890,damage*.55)
 	game.reload = RATE[mode]/(1.0+game.stats[3]*.01)
 	if game.mastery.branch[0]==0:
 		game.reload *= .8
@@ -59,10 +60,11 @@ func shoot(game,mode):
 	game.relics.volley(game)
 	game.biology.volley(game)
 	game.gear.Core.volley(game)
-	game.sfx(["fire","twin","scatter","arc","rail","drone"][mode])
+	var pitch = .82 if game.Gear.Bio.alien(game.gear.equipped[0]) else 1.0+.035*stage
+	game.sfx(["fire","twin","scatter","arc","rail","drone"][mode],game.pilot.x,pitch)
 
 func missiles(game,model):
-	game.sfx("rocket")
+	game.sfx("rocket",game.pilot.x,.86 if model==2 else 1.0)
 	var stage = game.gear.rank(game.gear.equipped[1])
 	var base = 2 if model==1 else 1
 	var salvo = base+stage if model!=2 else 1
@@ -72,7 +74,8 @@ func missiles(game,model):
 		power *= (base+stage*.24)/salvo
 	for i in count:
 		var side = i-(count-1)*.5
-		var p = game.muzzle(minf(22,68.0/count)*side,-15,-2)
+		var port = signf(side) if side!=0 else (1 if salvos%2 else -1)
+		var p = game.flight_fx.tube(game,port)
 		var ray = Vector2.UP.rotated(side*minf(.27,1.48/count)) if stage>0 else Vector2.UP
 		game.shoot(p,ray*620,power,false,true,"bomb" if model==2 else "rocket",game.Logbook.MISSILES)
 		if game.gear.Signature.fitted(game.gear.equipped[1],1) and salvos%2==1:
@@ -86,7 +89,7 @@ func missiles(game,model):
 	salvos += 1
 	if game.gear.airframe==2 and salvos%3==0:
 		for side in [-1,1]:
-			game.shoot(game.muzzle(side*24,-22,3),Vector2.UP.rotated(side*.35)*728,game.stats[1]*.7,false,true,"rocket",game.Logbook.MISSILES)
+			game.shoot(game.flight_fx.tube(game,side),Vector2.UP.rotated(side*.35)*728,game.stats[1]*.7,false,true,"rocket",game.Logbook.MISSILES)
 	game.missile_timer = [.86,1.05,1.42][model]/(1.6 if game.gear.core==2 else 1.0)
 
 func apply_hit(game,target,damage,channel,socket=-2):

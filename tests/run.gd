@@ -277,6 +277,7 @@ func test_all():
 	test_journal(path)
 	test_flagships(path)
 	test_orders(path)
+	test_thrust(path)
 	DirAccess.remove_absolute(game.options.path)
 	DirAccess.remove_absolute(path)
 	print(checks-failures," of ",checks," checks passed")
@@ -500,7 +501,7 @@ func test_flight_feel():
 		game.arsenal.shoot(game,1)
 		var a = game.shots[0]
 		var b = game.shots[1]
-		check(a.v.x==0 and b.v.x==0 and a.pos.y==b.pos.y and is_equal_approx(b.pos.x-a.pos.x,24*cos(PI*6/21)),"Twin barrels roll without turning")
+		check(a.v.x==0 and b.v.x==0 and a.pos.y==b.pos.y and is_equal_approx(b.pos.x-a.pos.x,2*48*game.flight_fx.SCALE*cos(PI*6/21)),"Twin barrels roll without turning")
 		game.options.values.reduced_motion = true
 		check(game.muzzle(-12,-14,3.6).x==game.pilot.x-12,"Reduced motion holds neutral pose")
 		game.options.values.reduced_motion = false
@@ -4004,3 +4005,48 @@ func test_orders(path):
 		file.store_string(JSON.stringify(data))
 		file.close()
 		check(old.restore(path) and old.auto_salvage==0 and old.priority_slot==-1,"Invalid preferences disable filtering")
+
+func test_thrust(path):
+	game.front.hide()
+	game.gear = Gear.new()
+	game.gear.initial()
+	game.refresh()
+	var fx = game.flight_fx
+	game.options.values.reduced_motion = false
+	var gear = game.gear
+	gear.equipped[0] = gear.roll(0,1,1)
+	for frame in 4:
+		gear.airframe = frame
+		gear.equipped[1] = gear.roll(1,1,0)
+		game.launch()
+		check(fx.trail.is_empty() and fx.tubes==[0.0,0.0] and fx.barrels==0,"Reset trail and discharge timers")
+		for angle in [-1.0,0.0,1.0]:
+			game.bank = angle
+			game.shots.clear()
+			game.arsenal.shoot(game,1)
+			check(game.shots.size()==2 and fx.barrels>0,"Paired cannon flash")
+			for i in 2:
+				var side = i*2-1
+				var pos = game.Hardware.port(frame,0,side,int(angle*6))
+				var scale = fx.SCALE*game.Hull.SPAN[frame]
+				check(game.shots[i].pos.is_equal_approx(game.pilot+(pos-Vector2(0,78*.45))*scale) and game.shots[i].v.x==0,"Twin launch follows rolled gun without changing heading")
+				var out = game.Hull.OUTLET[frame]
+				var expected = Vector2(game.Airframe.project(side*out.x,out.z,int(angle*6)),out.y)
+				check(fx.nozzle(game,side).is_equal_approx(game.pilot+expected*scale),"Exhaust stays on projected engine")
+			game.arsenal.salvos = 0
+			for i in 2:
+				game.shots.clear()
+				game.arsenal.missiles(game,0)
+				var p = game.Hardware.port(frame,1,2*i-1,int(angle*6))
+				var expected = game.pilot+(p-Vector2(0,64*.45))*fx.SCALE*game.Hull.SPAN[frame]
+				check(game.shots.front().pos.is_equal_approx(expected) and fx.tubes[i]>0,"Single salvo alternates between launchers")
+			check(fx.mount(game,10,1).is_equal_approx(game.pilot+game.Hardware.port(frame,10,1,int(angle*6))*fx.SCALE*game.Hull.SPAN[frame]),"Turret shares preview socket")
+		for n in 120:
+			game.elapsed += 1.0/60
+			fx.tick(game,1.0/60)
+		check(fx.trail.size() in [13,14] and fx.barrels==0 and fx.tubes==[0.0,0.0],"No stale flare or unbounded exhaust")
+		game.options.values.reduced_motion = true
+		fx.tick(game,.016)
+		check(fx.pose(game)==0 and fx.trail.is_empty(),"Reduced motion disables the trail and roll")
+		game.options.values.reduced_motion = false
+		game.finish(false)

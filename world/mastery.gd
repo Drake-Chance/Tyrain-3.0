@@ -144,7 +144,7 @@ func salvo(game):
 	if branch[1]!=0:
 		return
 	for i in range(-1,2):
-		game.shoot(game.muzzle(i*26,-11),Vector2.UP.rotated(i*.67)*716,game.stats[1]*.48,false,true,"rocket",game.Logbook.MISSILES)
+		game.shoot(game.flight_fx.tube(game,i if i else (1 if game.arsenal.salvos%2 else -1)),Vector2.UP.rotated(i*.67)*716,game.stats[1]*.48,false,true,"rocket",game.Logbook.MISSILES)
 
 func command(game,i):
 	if branch[8+i]==0:

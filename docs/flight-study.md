@@ -175,3 +175,9 @@ Run `godot --headless --script tests/flagships.gd -- 3 5 1` to compare two scrip
 | Archon | 36.9 seconds, 407 damage | 36.4 seconds, 329 damage |
 
 Following the warning paid off most against Furnace. Tracking the Warden directly kept more shots on target and happened to clear one of the two rings. The evasion bonus counts contact with the marked attack itself. In the first implementation a stray round 1.7 seconds before the ring appeared could withhold the bonus from a pilot who flew through the opening.
+
+## How to check nozzle and stereo alignment
+
+Try the Twin lance in the range and move the mouse left and right. Both barrels should stay attached to the rolled airframe. The projected separation follows the width of the chosen ship. The missile launcher and the rear turret share their socket coordinates with the hardware preview. Older shots and exhaust stay behind as the ship moves. The flight test checks twelve combinations of bank and airframe.
+
+Run `godot --audio-driver Dummy --script tests/stereo.gd` with a display. It captures the mixed output from the engine, including the master limiter. The test uses the same rocket sound at the center, far left and far right. The centered RMS should agree with the old unpanned sample. The other two should have opposite channel balances. On the development machine they measured 0.01828 on both channels at center, and 0.02261 on the near side against 0.01375 on the far side. This verifies the mix before any physical output device.

@@ -34,6 +34,7 @@ var relics = preload("res://world/relics.gd").new()
 var prize = null
 var special = preload("res://world/special.gd").new()
 var support = preload("res://world/support.gd").new()
+var flight_fx = preload("res://world/flight_fx.gd").new()
 var arsenal = preload("res://world/arsenal.gd").new()
 var school = preload("res://world/academy.gd").new()
 var drill = preload("res://world/drill.gd").new()
@@ -122,6 +123,7 @@ const RESERVE_SAVE = "user://hangar-v2.json"
 const PREVIOUS = "user://hangar-v1.json"
 var save_path = SAVE
 var sounds = {}
+var sound_field = preload("res://world/sound_field.gd").new()
 var muted:
 	get: return not options.values.sound
 	set(value): options.values.sound = not value
@@ -135,6 +137,7 @@ func set_option(key,value):
 	if key=="mouse":
 		release_controls()
 	if key=="sound" and muted:
+		sound_field.stop()
 		for sound in sounds.values():
 			sound.stop()
 	if key in ["sound","music","effects_level","music_level"]:
@@ -154,6 +157,7 @@ func quit_game():
 	get_tree().quit()
 
 func sound_bank():
+	sound_field.setup(self)
 	add_child(music)
 	set_music()
 	# Short samples are authored separately from music, with quiet gunfire
@@ -167,6 +171,7 @@ func sound_bank():
 		sounds[key] = player
 
 func stop_audio():
+	sound_field.stop()
 	music.stop()
 	for sound in sounds.values():
 		sound.stop()
@@ -177,13 +182,16 @@ func _exit_tree():
 
 const INTERVAL = {"aftershock":.092,"ping":.08,"impact":.094,"blast":.059,"lock":.45,"turret":.16,"laser":.06,"reform":1.0}
 
-func sfx(key):
+func sfx(key,x=NAN,ratio=1.0):
 	if not muted and options.values.effects_level>0 and DisplayServer.get_name()!="headless":
 		if INTERVAL.has(key):
 			if clock<sound_times.get(key,-1.0):
 				return
 			sound_times[key] = clock+INTERVAL[key]
-		sounds[key].play()
+		if is_nan(x):
+			sounds[key].play()
+		else:
+			sound_field.emit(self,key,x,ratio)
 
 func message(value):
 	toast = value
@@ -235,6 +243,7 @@ func set_music():
 		if story.operation!="":
 			track = music.SHELTER if story.phase==0 else music.PURSUIT
 	music.cue(track,0 if muted or not music_on else level*(.38 if music.preview>=0 or (flying and not dock and not hive.choice) else .22))
+	sound_field.mix(self)
 	for key in sounds:
 		sounds[key].volume_db = volume(key)
 
@@ -379,6 +388,7 @@ func launch():
 	spores_earned = 0
 	prize = null
 	special.reset()
+	flight_fx.reset()
 	arsenal.volley = 0
 	arsenal.salvos = 0
 	support.begin(self)
@@ -732,7 +742,7 @@ func destroy(e):
 		if drill.shipyard or drill.duel>=0:
 			biology.on_kill(self)
 		explode(e.pos,83)
-		sfx("blast")
+		sfx("blast",e.pos.x,clampf(1.13-e.radius*.004,.82,1.1))
 		return
 	traits.down(self,e)
 	chain += 1
@@ -781,7 +791,7 @@ func destroy(e):
 		sfx("up")
 		refresh()
 	elif not e.elite:
-		sfx("blast")
+		sfx("blast",e.pos.x,clampf(1.13-e.radius*.004,.82,1.1))
 	if e.kind!="specialist" and (e.elite or e.kind=="officer" or kills == 1 or randf()<.052):
 		var chance = [0.025,0.06,0.13,0.21][difficulty]
 		var item = gear.graft(randi_range(0,9)) if e.elite and randf()<chance else field_part(3 if e.boss else 2 if e.elite or e.kind=="officer" else -1)
@@ -808,7 +818,7 @@ func nearest(p):
 func fan(e, count, angle, speed, spread, power):
 	var style = "tracer"
 	if e.kind in ["gun","heavy","pod"]:
-		sfx("turret")
+		sfx("turret",e.pos.x,.9 if e.kind=="heavy" else 1.0)
 	match e.kind:
 		"rival":
 			style = ["flak","tracer","flak","shard","shard","shard"][e.id]
@@ -840,7 +850,7 @@ func fan(e, count, angle, speed, spread, power):
 		shoot(origin,ray*speed,power,true,false,effect)
 
 func warning_beam(e,x):
-	sfx("lock")
+	sfx("lock",x)
 	beams.append({"owner":e,"x":x,"time":1.15})
 
 func command_attack(e):
@@ -985,7 +995,7 @@ func update_beams(dt):
 			beams.erase(beam)
 		elif beam.time<=0:
 			if beam.time+dt>0:
-				sfx("laser")
+				sfx("laser",beam.x)
 			if absf(pilot.x-beam.x)<23 and pilot.y>beam.owner.pos.y+18:
 				damage(34 if beam.owner.elite or beam.owner.kind=="pod" else 25,Vector2.UP)
 
@@ -1095,7 +1105,7 @@ func update_shots(dt):
 						b.damage = rivals.adjust(self,e,b.damage,b.pos.x,b.v.normalized(),b.guided)
 					burst(b.pos,AQUA,4)
 					impacts.impact(b.pos,b.v,b.crit)
-					sfx("ping" if b.crit else "impact")
+					sfx("ping" if b.crit else "impact",b.pos.x,.91 if b.guided else 1.0)
 					if b.crit:
 						relics.critical(self)
 						biology.critical(self)
@@ -1171,6 +1181,7 @@ func step(dt):
 	if move==Vector2.ZERO:
 		move = controls.direction()
 	steer(dt,move,controls.consume_dash() or keys.pressed(5))
+	flight_fx.tick(self,dt)
 	traits.tick(self,dt)
 	mastery.tick(self,dt)
 	reactions.tick(self,dt)
@@ -1270,6 +1281,7 @@ func battlefield():
 			frontier.weather(self)
 		if story.active:
 			story.draw(self)
+	flight_fx.draw_trails(self)
 	impacts.draw(self)
 	for d in drops:
 		var c
@@ -1349,7 +1361,8 @@ func battlefield():
 		ring(pilot.x,pilot.y,r*.92,Color(AQUA,pulse_time*.5),28)
 	if overdrive>0:
 		halo(pilot,83,Color(ORANGE,.62))
-	ship(pilot,.252,0 if options.values.reduced_motion else bank,2.8 if burst_time>0 else 1.2,gear.airframe,gear.equipped+gear.supports)
+	ship(pilot,flight_fx.SCALE,0 if options.values.reduced_motion else bank,2.8 if burst_time>0 else 1.2,gear.airframe,gear.equipped+gear.supports)
+	flight_fx.draw(self)
 	support.draw_turret(self)
 	if shield>0 or immune>0:
 		ring(pilot.x,pilot.y,45,AQUA if immune>0 else Color("58caff66"),2)

@@ -1,5 +1,6 @@
 extends "res://art.gd"
 
+const Log = preload("res://world/recorder.gd")
 const HOT = Color("ff4536")
 const MUNITIONS = "res://assets/ordnance.png"
 const ROUND = {
@@ -19,7 +20,7 @@ func round_art(b,reduced,dim=false):
 	var color = ammo_color(b)
 	if not reduced:
 		wake(b,color,jet)
-		if b.age<.065 and not dim and b.has("origin"):
+		if b.age<.065 and not dim and b.has("origin") and (b.bad or b.channel not in [Log.GUN,Log.MISSILES] or b.has("charged")):
 			var heat = (1-b.age/.065)*(.55 if b.bad else .92)
 			draw_set_transform(b.origin,Vector2.UP.angle_to(b.v))
 			halo(Vector2.ZERO,26*heat,Color(color,heat))
