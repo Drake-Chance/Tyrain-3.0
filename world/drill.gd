@@ -140,13 +140,13 @@ func hud(game):
 	var hint = "F   Auto-fire on" if game.auto_fire else "F   Auto-fire off"
 	match part.slot:
 		1: hint = "Auto-seeking"
-		8: hint = "Z   Wing command"
-		9: hint = "V   Rear fire" if game.support.backward else "V   Tracking"
+		8: hint = ("LB" if game.controls.pad else game.keys.name(7))+"   Wing command"
+		9: hint = ("RS" if game.controls.pad else game.keys.name(9))+("   Rear fire" if game.support.backward else "   Tracking")
 	game.caption(41,884,"D-PAD    /    ↑   ↓   ←   →" if game.controls.pad else "TEST LEVEL    /    KEYS  1–4",19,game.SILVER)
 	for i in 4:
 		game.button(tier_button(i),"Lv. %d"%LEVELS[i],part.level==LEVELS[i])
 	var pattern = game.gear.pattern(part) if part.slot<2 else "No scrap spent"
 	game.label(707,883,pattern,17,game.AQUA,true)
 	if game.controls.pad:
-		hint = hint.replace("V   ","RS   ").replace("Z   ","LB   ").replace("F   ","")
+		hint = hint.replace("F   ","")
 	game.right(1392,883,hint,16,game.SILVER,true)

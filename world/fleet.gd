@@ -48,7 +48,7 @@ func encounter(game):
 		# The spear enters from the bottom. Give the pilot an escape lane.
 		lane = clampf(game.pilot.x,182,1258)
 		approach = 1.75
-		game.field.radio("Fighters astern    /    V switches rear fire")
+		game.field.radio("Fighters astern    /    %s switches rear fire"%("RS" if game.controls.pad else game.keys.name(9)))
 		game.sfx("alarm")
 	elif type=="guard":
 		game.spawn_enemy("guard",x,-23)
