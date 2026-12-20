@@ -1,2 +1,4 @@
 .godot/
 exports/
+
+__pycache__/

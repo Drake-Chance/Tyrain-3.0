@@ -1,0 +1,49 @@
+# Flight study for Tyrain 3.0
+
+This review follows [KScl/OpenTyrian2000 at aad5aca](https://github.com/KScl/opentyrian2000/tree/aad5aca01af139c0b089237c38ef765f7a84355d), an open-source port. The observations come from its source, control guide and file format notes. The separate checkout lacks the original game data. That limits conclusions about the exact DOS artwork, recorded samples, instrument patches and mix. Tyrain uses original Godot code, models, sounds and compositions. The port stays outside this project.
+
+## Why turning felt wrong
+
+The key distinction is between the heading of the nose and the attitude of the wings. In the port, lateral movement selects one of five bank frames. The nose keeps pointing along the direction of travel through the level. The input path bounds mouse deltas, adds acceleration, and decays velocity. It also draws a displaced silhouette in scenes where a shadow makes sense. See [input](https://github.com/KScl/opentyrian2000/blob/aad5aca01af139c0b089237c38ef765f7a84355d/src/mainint.c#L3787-L3819), [inertia](https://github.com/KScl/opentyrian2000/blob/aad5aca01af139c0b089237c38ef765f7a84355d/src/mainint.c#L4034-L4066) and [pose selection](https://github.com/KScl/opentyrian2000/blob/aad5aca01af139c0b089237c38ef765f7a84355d/src/mainint.c#L4138-L4214).
+
+In Playtest 5, the entire Kestrel rotated on the screen. This aimed the drawn barrels sideways while the shots still flew straight. Playtest 6 models the aircraft in three dimensions. A fixed orthographic camera renders 13 poses around the nose-to-tail axis once. The canopy, guns, engine nacelles and wing surfaces occlude each other. The projected engine and weapon positions follow the same roll. The hit point stays at the flight coordinate.
+
+The player asked for direct mouse following, so the modern game keeps absolute cursor destinations. Actual lateral displacement drives the pose. At a wall or a stationary pointer the wings level. Reduced motion locks the level pose.
+
+## How to read a volley
+
+The port describes weapons as patterns. A volley can have multiple launch points, different velocities, acceleration, duration, frames, guidance, shot trails and a firing interval. The pattern can change with a power level. Some shots oscillate or chain. Guided shots adjust course over time. Enemy shot animation and damage checks run separately. This lets a projectile telegraph a threat without making every glowing pixel dangerous.
+
+* [Weapon and port data](https://github.com/KScl/opentyrian2000/blob/aad5aca01af139c0b089237c38ef765f7a84355d/doc/tyrian.hdt.txt#L18-L59) describes the pattern fields and power levels.
+* [Player ballistics](https://github.com/KScl/opentyrian2000/blob/aad5aca01af139c0b089237c38ef765f7a84355d/src/shots.c#L164-L271) handles motion, trail effects, guidance and animation.
+* [Enemy launch](https://github.com/KScl/opentyrian2000/blob/aad5aca01af139c0b089237c38ef765f7a84355d/src/tyrian2.c#L464-L535) and [flight](https://github.com/KScl/opentyrian2000/blob/aad5aca01af139c0b089237c38ef765f7a84355d/src/tyrian2.c#L1780-L1864) separate the launch pattern from acceleration, hit checks and impact response.
+
+| Threat in Tyrain | Signal to watch | How to respond |
+| --- | --- | --- |
+| Dart fighter | Hot narrow tracer | Move off the firing line after the shot leaves. |
+| Weaver | Magenta flechette with a sharp tip | Watch the projectile axis as the fighter crosses. |
+| Ground gun | Bright brass flak shell from the tracked barrel | Move after the muzzle lights up. |
+| Heavy | Large white torpedo with a red nose in the center of a flak spread | The center round accelerates. Leave space to cross the fan. |
+| Interceptor or flagship | Red finned seeker in an aimed volley | Change direction after the short guidance window. |
+| Friendly launcher | Blue fins, bright white nose and a curved exhaust wake | Let it track aircraft while the main gun strafes ground sites. |
+
+The trail records past motion. Only the projectile core deals damage. Boosting or changing direction after launch can force an overshoot. The three launchers trade single-target fire rate, salvo width and explosive area. Energy weapons have a different visual language, with electric arcs, a piercing column or short escort bursts.
+
+## Sound and pacing
+
+The port runs a sequencer at about 69.5 updates per second and drives an OPL2 synthesizer. Its instrument code supports vibrato, tremolo, arpeggios and glides. It mixes effects on eight sample channels, with separate music and effect levels. A tempo in beats per minute is a separate musical choice from that update rate. See [sequencer and mixer](https://github.com/KScl/opentyrian2000/blob/aad5aca01af139c0b089237c38ef765f7a84355d/src/loudness.c#L52-L215), [instrument parameters](https://github.com/KScl/opentyrian2000/blob/aad5aca01af139c0b089237c38ef765f7a84355d/src/lds_play.c#L88-L162) and [file inventory](https://github.com/KScl/opentyrian2000/blob/aad5aca01af139c0b089237c38ef765f7a84355d/doc/files.txt#L18-L55).
+
+The new score uses original phrases and a two-operator FM synthesis routine, with independently decaying modulation, pitch slides, stepped vibrato and answering motifs. Stereo delays wrap across the loop seam. The menu, three sectors and boss fights have separate tempos and arrangements. A short fade changes the score at launch and at the flagship. The effects use filtered noise, changing pitch and short FM envelopes. Frequent shots sit lower in the mix than shield breaks, destruction and discoveries. The aim is the articulation of a sequenced PC score with a modern stereo field.
+
+## Terrain, progression and discoveries
+
+The reference [scrolls layers independently](https://github.com/KScl/opentyrian2000/blob/aad5aca01af139c0b089237c38ef765f7a84355d/src/backgrnd.c#L165-L250), [separates ground encounters from airborne enemies](https://github.com/KScl/opentyrian2000/blob/aad5aca01af139c0b089237c38ef765f7a84355d/src/tyrian2.c#L1272-L1390), and [can change the next destination on a pickup](https://github.com/KScl/opentyrian2000/blob/aad5aca01af139c0b089237c38ef765f7a84355d/src/mainint.c#L4954-L4965). Discovery gets a musical response. The control guide also gives the rear weapon and sidekicks independent controls.
+
+In Tyrain, scenery, moving enemies and the surface travel at different rates. Wrecks stay on their platforms. Destroying a gold dish triggers a unique musical signal and writes a new destination immediately. The pilot chooses when to fly it. The eight equipment mounts keep independent item XP. The current drone wing and missile rack fire automatically. Separately controlled side weapons and power-dependent firing patterns remain opportunities for deeper equipment progression.
+
+## Playtest protocol
+
+1. Sweep left, stop, then dash right. Compare the nose to a vertical line through the blue center dot. Observe the canopy and exhausts. Hold against the edge and check that the ship levels.
+2. Fly a heavy escort wave and watch the middle torpedo separate from its flak. Dodge a flagship seeker after launch. Cross the faded exhaust behind it.
+3. Strafe the first dish in The Rift. Listen for the discovery cue. Pause and return to confirm music level changes and the saved route.
+4. Try each primary and launcher in the range. Check for a distinct report and silhouette, particularly at the default 1152 × 720 window size.

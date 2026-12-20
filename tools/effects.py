@@ -1,0 +1,68 @@
+"""One-shot effects made from short two-operator FM notes, filtered noise and pitch sweeps."""
+from pathlib import Path
+import wave
+import numpy as np
+from scipy.signal import butter, sosfilt
+
+RATE = 32000
+ROOT = Path(__file__).resolve().parents[1] / "assets" / "effects"
+ROOT.mkdir(exist_ok=True)
+noise = np.random.default_rng(776).standard_normal(RATE*2)
+t = np.arange(RATE*2) / RATE
+tau = np.pi*2
+
+def tone(hz, end=None, speed=18, ratio=2, attack=1.2, color=26):
+    if end is None:
+        end = hz
+    phase = tau*(t*end+(hz-end)*(1-np.exp(-speed*t))/speed)
+    return np.sin(phase+attack*np.exp(-color*t)*np.sin(phase*ratio))
+
+def hiss(low,high):
+    return sosfilt(butter(2,[low,high],fs=RATE,btype="bandpass",output="sos"),noise)
+
+def decay(samples,k,fade=.002):
+    return samples*np.clip(t/fade,0,1)*np.exp(-k*t)
+
+def write(name,duration,signal,delay=0):
+    if delay:
+        n = int(RATE*delay)
+        signal[n:] += signal[:-n]*.19
+    s = signal[:int(RATE*duration)]
+    s = np.tanh(s*1.35)
+    s *= np.clip((duration-t[:len(s)])/.023,0,1)
+    s = .77*s/np.max(abs(s))
+    with wave.open(str(ROOT/(name+".wav")), "wb") as out:
+        out.setparams((1,2,RATE,len(s),"NONE","not compressed"))
+        out.writeframes((s*32767).astype("<i2").tobytes())
+
+def chime(notes,spacing):
+    mix = np.zeros_like(t)
+    for i,n in enumerate(notes):
+        j = int(i*spacing*RATE)
+        f = 440*2**((n-69)/12)
+        wave = decay(tone(f,ratio=3,attack=1.1),10,.005)
+        mix[j:] += wave[:len(wave)-j]
+    return mix
+
+snap = decay(hiss(880,8700),90)*.47
+punch = decay(tone(210,62,57,1,.5),23)
+write("fire",.18,decay(tone(890,220,24),22)*.59+snap+punch)
+write("twin",.18,decay(tone(735,295,35,3,.86)+tone(735*1.017,284,31),24)*.38+snap+punch*.82)
+write("scatter",.31,decay(hiss(120,6200),26)*1.18+decay(tone(354,76,22),16)*.79+punch,.032)
+write("drone",.23,decay(tone(1380,424,39,2,1.02),29)*.61+decay(tone(391,113,36),24)+snap,.048)
+write("arc",.35,decay(tone(1260,363,16,1.5,2.0),15)+decay(hiss(1400,8700)*np.sin(t*187),12),.037)
+write("rail",.53,decay(tone(1540,84,21,1.6,2.83),9)*.64+decay(hiss(470,5000),25)*.6+punch,.081)
+write("rocket",.45,decay(hiss(180,2000),9,.024)+decay(tone(161,640,8),14)*.45+snap,.044)
+write("laser",.51,decay(tone(830,87,14,2,3.0),8.6)+decay(hiss(400,5000),18)*.69,.065)
+write("hit",.34,decay(hiss(120,3400),15)+decay(tone(450,82,43,2,3.2),16)+punch)
+write("shield",.29,decay(tone(342,653,18,2,1.86),17)+snap,.035)
+write("blast",.56,decay(hiss(190,4300),24)*1.26+decay(hiss(34,490),10)*2.4+decay(tone(127,39,33,.5,1.5),13),.057)
+write("rupture",1.44,decay(hiss(160,5500),9)+decay(hiss(33,440),4)*3.6+decay(tone(93,37,26,.5,2.2),6),.139)
+write("dash",.33,decay(tone(100,430,11),14)+decay(hiss(130,3600),11,.045)*1.07)
+write("nova",.83,decay(tone(1020,47,15,1,1.93),7)+decay(hiss(50,900),5.6,.064)*2,.136)
+write("tick",.078,decay(tone(1130,810,45),50))
+write("equip",.23,chime([62,69],.052))
+write("loot",.34,chime([78,81,85],.057),.051)
+write("up",.87,chime([62,69,74,78,81],.086),.164)
+write("alarm",.85,chime([57,58,57,58],.142)+decay(tone(221,110,4),4.8)*.45)
+write("secret",1.26,chime([69,74,76,81,78,86],.115),.17)

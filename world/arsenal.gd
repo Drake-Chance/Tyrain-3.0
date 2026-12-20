@@ -15,7 +15,10 @@ func shoot(game,mode):
 			for i in count:
 				var x = i-(count-1)*.5
 				var velocity = Vector2.UP.rotated(x*(.125 if mode==2 else 0.0))*890
-				game.shoot(origin+Vector2(x*17,-32),velocity,damage*[1.0,.64,.45][mode])
+				var barrel = game.muzzle(x*24,-14,3.6) if mode==1 else game.muzzle(0,-34)
+				if mode==2:
+					barrel.x += x*5
+				game.shoot(barrel,velocity,damage*[1.0,.64,.45][mode],false,false,"pellet" if mode==2 else "bolt")
 		3:
 			game.shoot(origin+Vector2(0,-34),Vector2.UP*1030,damage*1.6,false,false,"arc")
 		4:
@@ -31,16 +34,17 @@ func shoot(game,mode):
 				game.shoot(drone,Vector2.UP.rotated(angle)*965,damage*.56,false,false,"drone")
 	if game.gear.legendary(0):
 		for d in [-1,1]:
-			game.shoot(origin+Vector2(25*d,-10),Vector2.UP.rotated(.26*d)*890,damage*.55)
+			game.shoot(game.muzzle(25*d,-10,2),Vector2.UP.rotated(.26*d)*890,damage*.55)
 	game.reload = RATE[mode]/(1.0+game.stats[3]*.01)
 	if game.overdrive>0:
 		game.reload *= .58
-	game.sfx(["fire","fire","fire","arc","rail","fire"][mode])
+	game.sfx(["fire","twin","scatter","arc","rail","drone"][mode])
 
 func missiles(game,model):
+	game.sfx("rocket")
 	var count = (2 if model==1 else 1)*(2 if game.gear.legendary(1) else 1)
 	for i in count:
-		var p = game.pilot+Vector2(22*(i-(count-1)*.5),-15)
+		var p = game.muzzle(22*(i-(count-1)*.5),-15,-2)
 		game.shoot(p,Vector2.UP*620,game.stats[1]*[1.0,.68,1.5][model],false,true,"bomb" if model==2 else "rocket")
 	game.missile_timer = [.86,1.05,1.42][model]
 

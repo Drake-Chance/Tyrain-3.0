@@ -575,8 +575,11 @@ func hud():
 		return
 	for b in banners:
 		var x = clampf(b.pos.x,115,1325)
-		middle(x,b.pos.y+1,b.caption,17,INK,true)
-		middle(x,b.pos.y,b.caption,17,Color(b.tint,minf(1,b.life*3)),true)
+		var alpha = minf(1,b.life*3)
+		var width = bold.get_string_size(b.caption,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x
+		var point = Vector2(round(x-width*.5),round(b.pos.y))
+		draw_string_outline(bold,point,b.caption,HORIZONTAL_ALIGNMENT_LEFT,-1,17,5,Color(INK,alpha))
+		draw_string(bold,point,b.caption,HORIZONTAL_ALIGNMENT_LEFT,-1,17,Color(b.tint,alpha))
 	box(0,0,1440,80,Color("06101df5"))
 	box(0,79,1440,1,LINE)
 	label(37,33,"HULL",14,ICE,true)

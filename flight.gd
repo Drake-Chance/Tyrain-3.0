@@ -28,7 +28,7 @@ var damage_flash = 0.0
 var blasts = []
 var banners = []
 var beams = []
-var music = AudioStreamPlayer.new()
+var music = preload("res://world/score.gd").new()
 var options = preload("res://ui/options.gd").new()
 var music_on:
 	get: return options.values.music
@@ -95,35 +95,16 @@ func quit_game():
 	get_tree().quit()
 
 func sound_bank():
-	music.stream = preload("res://assets/jetstream.ogg")
 	add_child(music)
 	set_music()
-	if DisplayServer.get_name() != "headless":
-		music.play()
-	for key in ["fire","hit","loot","equip","dash","up","alarm","nova","laser","tick","blast","arc","rail"]:
-		var freq = {"fire":720,"hit":115,"loot":900,"equip":370,"dash":185,"up":550,"alarm":280,"nova":85,"laser":460,"tick":1240,"blast":96,"arc":1450,"rail":230}[key]
-		var audio = AudioStreamWAV.new()
-		audio.format = AudioStreamWAV.FORMAT_16_BITS
-		audio.mix_rate = 22050
-		var pcm = PackedByteArray()
-		var samples = 1900 if key in ["fire","equip","tick"] else 12800 if key in ["alarm","nova","laser","blast"] else 5500
-		pcm.resize(samples*2)
-		for i in samples:
-			var t = float(i)/samples
-			var tone = sin(TAU*i/22050.0*freq*(1.0+t*(.55 if key in ["up","loot","equip"] else -.47)))
-			if key=="arc":
-				tone = .7*sin(TAU*i/22050.0*freq+5*sin(130*t))
-			if key=="rail":
-				tone += sin(TAU*i/22050*freq*3.1*(1-t))*.65
-			if key=="blast":
-				tone = .65*tone+.42*sin(490*t)+sin(74821*t)*sin(63093*t*t)*1.25
-			if key == "hit":
-				tone += randf_range(-.6,.6)
-			pcm.encode_s16(i*2,int(7400*tone*(1-t)*(1-t)))
-		audio.data = pcm
+	# Short samples are authored separately from music, with quiet gunfire
+	# and extra polyphony for overlapping impacts.
+	for key in ["fire","twin","scatter","drone","arc","rail","rocket","laser","hit","shield",
+			"blast","rupture","dash","nova","tick","equip","loot","up","alarm","secret"]:
 		var player = AudioStreamPlayer.new()
-		player.stream = audio
+		player.stream = load("res://assets/effects/"+key+".wav")
 		player.volume_db = volume(key)
+		player.max_polyphony = 3 if key in ["blast","loot","hit"] else 2
 		add_child(player)
 		sounds[key] = player
 
@@ -131,7 +112,7 @@ func _exit_tree():
 	music.stop()
 
 func sfx(key):
-	if not muted and options.values.effects_level>0:
+	if not muted and options.values.effects_level>0 and DisplayServer.get_name()!="headless":
 		sounds[key].play()
 
 func message(value):
@@ -151,13 +132,23 @@ func refresh():
 
 func set_music():
 	var level = options.values.music_level*.1
-	music.volume_db = -80 if muted or not music_on or level<=0 else (-17 if dock or not flying else -8)+linear_to_db(level)
+	var track = 0
+	if flying:
+		track = 4 if wave==Routes.BOSS_WAVE else sector+1
+	music.cue(track,0 if muted or not music_on else level*(.22 if dock or not flying else .38))
 	for key in sounds:
 		sounds[key].volume_db = volume(key)
 
 func volume(key):
 	var level = options.values.effects_level*.1
-	return -80 if level<=0 else (-14 if key=="tick" else -10 if key=="fire" else -4)+linear_to_db(level)
+	var trim = -11
+	if key in ["fire","twin","drone","tick"]:
+		trim = -21
+	elif key in ["scatter","arc","rail","rocket","blast"]:
+		trim = -17
+	elif key in ["secret","rupture","nova"]:
+		trim = -8
+	return -80 if level<=0 else trim+linear_to_db(level)
 
 func release_controls():
 	following = false
@@ -195,8 +186,14 @@ func steer(dt, keys, boost):
 		velocity = offset.limit_length(speed*dt)/dt
 	elif burst_time<=0:
 		velocity = velocity.lerp(direction*stats[6],1-exp(-dt*18))
+	var old_x = pilot.x
 	pilot = (pilot+velocity*dt).clamp(MIN_POS,MAX_POS)
-	bank = lerpf(bank,clampf(velocity.x*.00042,-.30,.30),1-exp(-dt*12))
+	# Use actual displacement so steering into a wall or arriving at the cursor
+	# levels the wings. The longitudinal axis and gun heading stay fixed.
+	var lateral = (pilot.x-old_x)/dt
+	var max_roll_speed = stats[6]*(1.45 if following else .96)
+	var target = clampf(lateral/max_roll_speed,-1,1)
+	bank = move_toward(bank,target,dt*(9.8 if target*bank<0 else 6.9))
 
 func record_id():
 	return ("secret-" if secret else "")+str(sector)
@@ -287,6 +284,7 @@ func start_wave(number):
 	leg_time = 0
 	if wave==Routes.BOSS_WAVE:
 		spawn_enemy("boss",720)
+		set_music()
 		message("Flagship detected   /   "+Routes.BOSSES[sector])
 		sfx("alarm")
 	else:
@@ -347,7 +345,17 @@ func pulse():
 func shoot(p,v,damage,hostile=false,missile=false,effect=""):
 	var multiplier = 3 if gear.legendary(2) else 2
 	var crit = not hostile and randf()*100 < stats[2]
-	shots.append({"pos":p,"v":v,"damage":damage*(multiplier if crit else 1),"bad":hostile,"guided":missile,"crit":crit,"fx":effect})
+	if hostile and effect=="":
+		effect = "tracer"
+	var start = .50 if missile else .66 if effect in ["torpedo","seeker"] else 1.0
+	var speed = (670 if effect=="bomb" else 796) if missile else v.length()
+	shots.append({"pos":p,"v":v*start,"damage":damage*(multiplier if crit else 1),
+		"bad":hostile,"guided":missile,"crit":crit,"fx":effect,"age":0.0,
+		"speed":speed,"tail":[],"sampling":0.0})
+
+func muzzle(x,y,z=0.0):
+	var frame = Airframe.frame_index(0.0 if options.values.reduced_motion else bank)
+	return pilot+Vector2(Airframe.project(x,z,frame),y)
 
 func fire():
 	var gun = gear.equipped[0]
@@ -369,7 +377,7 @@ func damage(amount):
 	hull -= maxf(0,amount-shield)
 	shield = maxf(0,shield-amount)
 	burst(pilot,RED)
-	sfx("hit")
+	sfx("shield" if shield>0 else "hit")
 
 func take_drop(drop):
 	if drop.has("power"):
@@ -422,6 +430,7 @@ func destroy(e):
 	pulse_charge = mini(PULSE_COST,pulse_charge+1)
 	explode(e.pos,e.radius*2.3)
 	if e.elite:
+		sfx("rupture")
 		shots = shots.filter(func(b): return not b.bad)
 		beams.clear()
 	gear.scrap += (20 if e.boss else 3) * (2 if gear.legendary(7) else 1)
@@ -437,7 +446,7 @@ func destroy(e):
 		message("%d parts leveled up" % leveled)
 		sfx("up")
 		refresh()
-	else:
+	elif not e.elite:
 		sfx("blast")
 	if e.elite or kills == 1 or randf()<.052:
 		drops.append({"pos":e.pos,"item":gear.roll(-1,3 if e.boss else 2 if e.elite else -1)})
@@ -458,9 +467,31 @@ func nearest(p):
 	return target
 
 func fan(e, count, angle, speed, spread, power):
+	var style = "tracer"
+	match e.kind:
+		"weaver":
+			style = "shard"
+		"heavy","gun":
+			style = "flak"
+		"ace","boss":
+			style = ["tracer","flak","shard"][sector]
 	for i in count:
 		var ray = Vector2.DOWN.rotated(angle+spread*(i-(count-1)*.5))
-		shoot(e.pos,ray*speed,power,true)
+		var origin = e.pos
+		var effect = style
+		if e.kind=="gun":
+			origin += Vector2.DOWN.rotated(e.aim)*60
+		elif e.kind=="heavy" and i==count/2:
+			effect = "torpedo"
+		elif e.kind in ["boss","ace"]:
+			if count>=16:
+				origin += ray*44
+			else:
+				var mount = 64 if e.kind=="boss" else 33
+				origin += Vector2(mount*signf(i-(count-1)*.5),12)
+			if e.cycle%5==0 and i==count/2:
+				effect = "seeker"
+		shoot(origin,ray*speed,power,true,false,effect)
 
 func warning_beam(e,x):
 	beams.append({"owner":e,"x":x,"time":1.15})
@@ -569,17 +600,46 @@ func strike(e,amount):
 	if e.hp<=0:
 		destroy(e)
 
+func advance_round(b,dt):
+	b.age += dt
+	var jet = b.guided or b.fx in ["seeker","torpedo"]
+	if jet:
+		# Launch, burn, then coast. Steering has a finite turn rate and lock time.
+		var heading = b.v.normalized()
+		var desired = heading
+		var rate = 0.0
+		if b.guided and b.age>.05:
+			var lock = nearest(b.pos)
+			if lock:
+				desired = b.pos.direction_to(lock.pos)
+				rate = 9.8 if b.fx=="bomb" else 13.0
+		elif b.fx=="seeker" and b.age<.8:
+			desired = b.pos.direction_to(pilot)
+			rate = .76
+		var turn = clampf(heading.angle_to(desired),-rate*dt,rate*dt)
+		var thrust = 1980 if b.guided else 265
+		var speed = move_toward(b.v.length(),b.speed,dt*thrust)
+		b.v = heading.rotated(turn)*speed
+	b.sampling -= dt
+	if b.sampling<=0 and not options.values.reduced_motion:
+		b.tail.append(b.pos)
+		if b.tail.size()>(8 if jet else 3):
+			b.tail.pop_front()
+		b.sampling = .024 if b.bad else .014
+	b.pos += b.v*dt
+
 func update_shots(dt):
 	for b in shots.duplicate():
-		if b.guided:
-			var nearest_enemy = nearest(b.pos)
-			if nearest_enemy:
-				b.v = b.pos.direction_to(nearest_enemy.pos)*720
-		b.pos += b.v*dt
-		if not Rect2(-40,45,1520,865).has_point(b.pos):
+		advance_round(b,dt)
+		if b.age>5 or not Rect2(-40,45,1520,865).has_point(b.pos):
 			shots.erase(b)
 		elif b.bad:
-			if b.pos.distance_to(pilot)<17:
+			var radius = 19 if b.fx in ["torpedo","seeker"] else 17
+			if b.pos.distance_to(pilot)<radius:
+				if b.fx in ["torpedo","seeker","flak"]:
+					explode(b.pos,58)
+				else:
+					burst(b.pos,HOT,7)
 				damage(b.damage)
 				shots.erase(b)
 		else:
@@ -725,22 +785,7 @@ func battlefield():
 	draw_set_transform(Vector2.ZERO)
 	arsenal.draw(self)
 	for b in shots:
-		var c = RED if b.bad else ORANGE if b.guided else GREEN if b.crit else AQUA
-		if b.fx=="arc":
-			c = arsenal.BOLT
-			ring(b.pos.x,b.pos.y,10,c,2)
-		elif b.fx=="drone":
-			c = arsenal.DRONE
-		elif b.fx=="bomb":
-			draw_circle(b.pos,8,ORANGE)
-		halo(b.pos,22,c)
-		if b.bad:
-			draw_circle(b.pos,8,Color("6a112b"))
-			draw_circle(b.pos,6,Color("ff455f"))
-			draw_circle(b.pos,3,Color("fff5ce"))
-		else:
-			draw_line(b.pos,b.pos-b.v.normalized()*25,c,6,true)
-			draw_line(b.pos,b.pos-b.v.normalized()*19,ICE,2,true)
+		round_art(b,options.values.reduced_motion)
 	for s in sparks:
 		draw_line(s.pos,s.pos-s.v*.045,Color(s.c,minf(1,s.life*4)),3)
 	if pulse_time>0:

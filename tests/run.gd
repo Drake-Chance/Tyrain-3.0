@@ -236,6 +236,7 @@ func test_all():
 	check(game.front.visible and game.front.page==game.Frontend.Page.TITLE,"Return to title")
 	test_surfaces(path)
 	test_foundry(path)
+	test_flight_feel()
 	DirAccess.remove_absolute(game.options.path)
 	DirAccess.remove_absolute(path)
 	print(checks-failures," of ",checks," checks passed")
@@ -427,3 +428,79 @@ func test_foundry(path):
 	press(KEY_G)
 	press(KEY_R)
 	check(game.flying and not game.drill.active and game.workshop.visible,"Cannot overwrite flight with a trial")
+
+func test_flight_feel():
+	game.workshop.hide()
+	game.options.values = game.options.DEFAULTS.duplicate()
+	game.gear = Gear.new()
+	game.gear.initial()
+	game.sector = 1
+	game.launch()
+	check(game.music.current==2 and game.music.gain>0,"Flight music follows sector")
+	check(game.music.TRACKS.all(func(track): return track.loop and track.get_length()>45),"Looping music loaded")
+	check(game.sounds.size()==20 and game.sounds.values().all(func(s): return s.stream and s.stream.get_length()>0),"Playable effects bank")
+	check(game.volume("twin")<game.volume("blast") and game.volume("blast")<game.volume("alarm"),"Combat mix priorities")
+	game.set_option("music",false)
+	check(game.music.gain==0 and not game.muted,"Music can be silenced separately")
+	game.set_option("music",true)
+	game.muted = true
+	game.set_music()
+	check(game.music.gain==0,"Master mute overrides score")
+	game.start_wave(7)
+	check(game.music.current==4,"Flagship cue")
+	game.launch()
+	var dt = 1.0/60
+	for side in [-1,1]:
+		game.point_ship(Vector2(720+685*side,600))
+		for i in 12:
+			game.steer(dt,Vector2.ZERO,false)
+		check(is_equal_approx(game.bank,float(side)),"Roll follows actual lateral movement")
+		check(game.muzzle(0,-34).x==game.pilot.x,"Nose holds heading at full roll")
+		game.shots.clear()
+		game.arsenal.shoot(game,1)
+		var a = game.shots[0]
+		var b = game.shots[1]
+		check(a.v.x==0 and b.v.x==0 and a.pos.y==b.pos.y and is_equal_approx(b.pos.x-a.pos.x,24*cos(PI*6/21)),"Twin barrels roll without turning")
+		game.options.values.reduced_motion = true
+		check(game.muzzle(-12,-14,3.6).x==game.pilot.x-12,"Reduced motion holds neutral pose")
+		game.options.values.reduced_motion = false
+		for i in 140:
+			game.steer(dt,Vector2.ZERO,false)
+		check(game.pilot==game.destination and game.bank==0,"Roll recovers at cursor")
+		for i in 40:
+			game.steer(dt,Vector2.RIGHT*side,false)
+		check(game.bank==0,"Ship at wall levels itself")
+	game.release_controls()
+	game.point_ship(Vector2(game.pilot.x,340))
+	game.steer(dt,Vector2.ZERO,false)
+	check(game.bank==0,"Vertical flight stays level")
+	game.shots.clear()
+	var heavy = game.spawn_enemy("heavy",200,286)
+	game.fan(heavy,3,0,320,.22,10)
+	check(game.shots.map(func(b): return b.fx)==["flak","torpedo","flak"],"Heavy fires mixed ordnance")
+	var shell = game.shots[1]
+	check(shell.v.length()<shell.speed,"Torpedo has a launch phase")
+	for i in 40:
+		game.advance_round(shell,dt)
+	check(is_equal_approx(shell.v.length(),320.0) and shell.tail.size()==8,"Torpedo reaches cruise and has bounded wake")
+	game.shoot(heavy.pos,Vector2.DOWN*240,10,true,false,"seeker")
+	var seeker = game.shots.back()
+	game.advance_round(seeker,.1)
+	check(is_equal_approx(Vector2.DOWN.angle_to(seeker.v),-.076),"Hostile seeker obeys turn limit")
+	for i in 52:
+		game.advance_round(seeker,dt)
+	var heading = seeker.v.normalized()
+	game.pilot = Vector2(90,710)
+	game.advance_round(seeker,.2)
+	check(heading.is_equal_approx(seeker.v.normalized()),"Seeker loses lock")
+	game.shoot(Vector2(720,560),Vector2.UP*620,35,false,true,"rocket")
+	var missile = game.shots.back()
+	game.advance_round(missile,.05)
+	check(missile.v.x==0 and missile.v.length()>310,"Friendly rocket clears the rail before steering")
+	game.advance_round(missile,dt)
+	check(is_equal_approx(Vector2.UP.angle_to(missile.v),-13.0*dt),"Rocket changes course gradually")
+	missile.age = 5.1
+	game.update_shots(dt)
+	check(not game.shots.has(missile),"Round lifespan is bounded")
+	game.finish(false)
+	check(game.music.current==0,"Debrief returns to menu score")

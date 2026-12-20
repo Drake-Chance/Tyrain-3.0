@@ -66,6 +66,17 @@ func run():
 		for tick in 20 if mode==3 else 3:
 			game.step(1.0/60)
 		await capture("user://gun%d.png"%mode)
+	game.launch()
+	for i in 5:
+		var fx = ["tracer","torpedo","shard","flak","seeker"][i]
+		for j in range(-2,3):
+			game.shoot(Vector2(400+i*158,100),Vector2.DOWN.rotated(j*.19)*280,7,true,false,fx)
+	for tick in 52:
+		game.update_shots(1.0/60)
+	game.bank = 1
+	await capture("user://salvo.png")
+	game.bank = -1
+	await capture("user://bank_left.png")
 	DirAccess.remove_absolute(game.save_path)
 	game.music.stop()
 	await create_timer(.35).timeout

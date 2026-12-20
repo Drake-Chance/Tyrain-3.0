@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 5
+# Tyrain 3.0 · Windows Playtest 6
 
 [Download the latest Windows x64 build](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip) · [Previous builds](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
@@ -15,6 +15,14 @@ Pilot the Kestrel in a single-player scrolling shooter built in Godot 4.7.2. Cho
 | 1 · The Rift | Orbital stations, a jungle river delta and crossing squadrons | Warden fires sweeping fans |
 | 2 · Ember Fault | Volcanic canyons, a geothermal foundry and diving wings | Furnace splits its fire around you |
 | 3 · Neon Reach | Neon rooftops, flooded streets and rail batteries | Archon launches rotating rings |
+
+## Flight and weapons
+
+Move sideways to roll. The nose stays pointed up the screen. The Kestrel levels its wings at the cursor or edge of the field. The blue center dot marks the center of your hit area. **Reduced motion** locks the wings level and disables projectile wakes.
+
+Watch the leading tip of each round. Darts fire narrow tracers, Weavers use magenta flechettes, and ground guns fire brass flak. Heavy ships launch a white torpedo that accelerates out of the spread. Red finned seekers steer for 0.8 seconds and then coast. The trailing smoke is safe to cross. Your blue-finned missiles accelerate and steer toward aircraft.
+
+The [flight study](https://github.com/Drake-Chance/Tyrain-3.0/blob/main/docs/flight-study.md) links the OpenTyrian 2000 source observations to these controls, weapons and the five original FM music cues. The reference stays in its own repository. This project needs no original game files.
 
 ## Ground attack and secret missions
 
@@ -98,7 +106,7 @@ godot --headless --script tests/run.gd
 godot
 ```
 
-The tests use isolated saves and fly through all three sectors and three secret missions using mouse targets. With a display, `godot --script tests/screens.gd` captures menu, hangar, flight, boss and result images under user://. The included art and music are ready to use. The title illustration, sector paintings, landscapes, spacecraft and structure sprites are original AI-generated art. For the procedural backdrops, tools/sky.py and tools/worlds.py use Python, NumPy, Pillow and SciPy. The loop in tools/soundtrack.py uses NumPy and FFmpeg.
+The tests use isolated saves and fly through all three sectors and three secret missions using mouse targets. With a display, `godot --script tests/screens.gd` captures menu, hangar, flight, boss and result images under user://. The included art and music are ready to use. The title illustration, sector paintings, landscapes, spacecraft and structure sprites are original AI-generated art. For the procedural backdrops, tools/sky.py and tools/worlds.py use Python, NumPy, Pillow and SciPy. The score and 20 effects are already rendered. To reproduce them with NumPy, SciPy and FFmpeg, run `python3 tools/score.py` and `python3 tools/effects.py`. Use `python3 tests/audio.py` to decode and check levels and loop boundaries. The earlier single-loop composition remains in tools/soundtrack.py.
 
 Install matching Godot export templates before building releases.
 

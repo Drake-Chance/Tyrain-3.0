@@ -1,4 +1,4 @@
-extends "res://art.gd"
+extends "res://world/ordnance.gd"
 
 const WORLDS = [preload("res://assets/orbit.webp"),preload("res://assets/fault.webp"),preload("res://assets/city.webp")]
 const ACCENTS = [Color("51caff"),Color("fca74c"),Color("3df7d0")]

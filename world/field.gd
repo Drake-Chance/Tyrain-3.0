@@ -148,7 +148,7 @@ func strike(game,target,damage):
 		if not game.gear.maps[sector]:
 			game.gear.maps[sector] = true
 			discovered = true
-			game.sfx("up")
+			game.sfx("secret")
 			radio("Secret mission unlocked    /    "+NAMES[sector])
 		else:
 			game.drops.append({"pos":target.pos,"power":"boost"})
