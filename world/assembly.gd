@@ -104,7 +104,7 @@ func install(candidates,selected):
 			if not item:
 				continue
 			if Bio.alien(item) and i not in [8,9]:
-				connect_vein(i,side)
+				connect_vein(i,side,Bio.Strain.color(item))
 			var tile = Hardware.tile(item)
 			var mesh = MeshInstance3D.new()
 			mesh.mesh = hardware_mesh(i,tile)
@@ -115,13 +115,16 @@ func install(candidates,selected):
 			var coating = ShaderMaterial.new()
 			coating.shader = shell
 			coating.set_shader_parameter("paint",Textures.fetch(Hardware.ATLAS[tile.z]))
-			if item.has("relic"):
+			if item.has("strain"):
+				growth(node,i,item.strain)
+				coating.set_shader_parameter("finish",Bio.Strain.FINISH[item.strain])
+			elif item.has("relic"):
 				coating.set_shader_parameter("finish",Color("ffdc98"))
 			if i==selected:
 				coating.set_shader_parameter("glow",.38)
 			mesh.material_override = coating
 			node.add_child(mesh)
-			var tint = Bio.BIO if Bio.alien(item) else [Color("a5c4de"),Color("46d5ff"),Color("ce90ff"),Color("ff942b")][item.tier]
+			var tint = Bio.Strain.color(item) if Bio.alien(item) else [Color("a5c4de"),Color("46d5ff"),Color("ce90ff"),Color("ff942b")][item.tier]
 			if item.has("affix"):
 				tint = Hardware.Affix.COLORS[item.affix]
 			if item.has("chip"):
@@ -254,7 +257,7 @@ func hardware_mesh(n,tile):
 
 # A curved bundle runs from each living part to a neighboring socket. Its
 # points are in the airframe coordinate system, so the veins roll with it.
-func connect_vein(index,side):
+func connect_vein(index,side,tint):
 	var source = coordinates(index,side)
 	var sink = coordinates([3,0,3,6,3,1,3,5,3,3,6][index],side)
 	if index==2:
@@ -281,7 +284,7 @@ func connect_vein(index,side):
 				for j in row.size():
 					var k = (j+1)%row.size()
 					var edge = Color("4f274e")
-					var bright = Color("bfe45c").lerp(Color("598337"),.5+.5*sin(i*.95))
+					var bright = tint.darkened(.20+.18*sin(i*.95))
 					var verts = [last[j],last[k],row[k],last[j],row[k],row[j]]
 					for q in 6:
 						var angle_index = k if q in [1,2,4] else j
@@ -324,3 +327,41 @@ func add_core():
 			var a = Vector3(side*[14,16,24,20][variant],[48,58,67,51][variant]+(n-(count-1)*.5)*9,[33,35,47,35][variant])
 			var b = a+Vector3(side*(13+3*n),[-3,11,-11,2,6,-6][core],-9)
 			ribbon(stage,a,b,shade)
+
+func growth(parent,index,n):
+	var size = Hardware.SIZES[index]
+	var tint = Bio.Strain.TINT[n]
+	var mesh = ArrayMesh.new()
+	var shell_surface = SurfaceTool.new()
+	shell_surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for side in [-1,1]:
+		var last = []
+		for i in 10:
+			var q = Bio.Strain.contour(n,i/9.0)
+			var p = Vector3(side*size.x*q.x,-size.y*q.y,HEIGHTS[index]*(.56+.45*sin(i*PI/9)))
+			var row = []
+			for j in 8:
+				var angle = TAU*j/8
+				var shift = Vector3(cos(angle),0,sin(angle)*.73)*size.x*maxf(.005,q.z)
+				row.append((p+shift)/336.0)
+			if last:
+				for j in 8:
+					var k = (j+1)%8
+					var vertices = [last[j],last[k],row[k],last[j],row[k],row[j]]
+					for v in 6:
+						var stripe = k if v in [1,2,4] else j
+						var shade = [.73,.22,.0,.39,.58,.82,.85,.78][stripe]
+						shell_surface.set_color(tint.darkened(shade).lightened(.3 if stripe==2 else 0))
+						shell_surface.add_vertex(vertices[v])
+			last = row
+			if n==Bio.Strain.TIDAL and i==5:
+				beacon(parent,p+Vector3.BACK*size.x*.12,size.x*.086,tint.lightened(.67))
+	shell_surface.commit(mesh)
+	var fin = MeshInstance3D.new()
+	fin.mesh = mesh
+	var material = StandardMaterial3D.new()
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.vertex_color_use_as_albedo = true
+	fin.material_override = material
+	parent.add_child(fin)

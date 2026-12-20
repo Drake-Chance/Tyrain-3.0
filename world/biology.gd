@@ -2,6 +2,7 @@ extends RefCounted
 
 # Living technology keeps a compatible base weapon. A saved item carries
 # only its identity and normal equipment data. Timers belong to the flight.
+const Strain = preload("res://world/strains.gd")
 const Core = preload("res://world/cores.gd")
 const PARENTS = [7,1,9]
 const HYBRIDS = ["Borealis","Sunspore","Duskthorn"]
@@ -56,6 +57,8 @@ static func alien(item):
 	return item!=null and item.get("living",false)
 
 static func valid(item):
+	if not Strain.valid(item):
+		return false
 	if not item.has("living"):
 		return true
 	if not (item.living is bool and item.living and item.tier==3 and item.model==MODELS[item.slot]):
@@ -81,6 +84,7 @@ static func apply(result,parts,core=-1):
 		if not item:
 			continue
 		if alien(item):
+			Strain.modify(item,result)
 			if item.slot==5:
 				result[4] -= 30
 		elif TUNING.has(item.slot):

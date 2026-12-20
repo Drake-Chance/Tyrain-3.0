@@ -12,6 +12,7 @@ const APPLY = Rect2(958,789,429,61)
 const SPORES = 4
 const PRICE = 180
 const CULTURE = 240
+var growth = preload("res://ui/strain_menu.gd").new()
 var inspection = preload("res://ui/inspection.gd").new()
 var game
 var mount = 0
@@ -193,6 +194,9 @@ func option(i):
 	return Rect2(986+i*55,219,51,62)
 
 func handle(event):
+	if growth.active:
+		growth.handle(self,event)
+		return
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_I:
 		inspection.toggle(self)
 		return
@@ -208,6 +212,7 @@ func handle(event):
 			KEY_ENTER,KEY_KP_ENTER,KEY_E: accept()
 			KEY_TAB: experiment()
 			KEY_R: trial()
+			KEY_G: growth.open(self)
 	if not (event is InputEventMouseButton and event.pressed):
 		return
 	if event.button_index==MOUSE_BUTTON_WHEEL_DOWN:
@@ -216,6 +221,9 @@ func handle(event):
 		change(mode-1)
 	elif event.button_index==MOUSE_BUTTON_LEFT:
 		var p = event.position
+		if growth.ENTRY.has_point(p) and Bio.alien(candidate[mount]):
+			growth.open(self)
+			return
 		if inspection.INSPECT.has_point(p):
 			inspection.toggle(self)
 			return
@@ -258,7 +266,7 @@ func mount_title(i):
 
 func paint_ship():
 	var id = game.gear.airframe
-	var tint = Bio.BIO if full else Gear.Hull.COLORS[id]
+	var tint = Bio.Strain.color(candidate[mount]) if Bio.alien(candidate[mount]) else Gear.Hull.COLORS[id]
 	for i in 15:
 		line(369+41*i,151,369+41*i,618,Color("112035"))
 	for i in 12:
@@ -294,13 +302,16 @@ func details():
 	var gear = game.gear
 	var part = candidate[mount]
 	var living = Bio.alien(part)
-	var c = Bio.BIO if living else Color(Gear.COLORS[part.tier])
+	var c = Bio.Strain.color(part) if living else Color(Gear.COLORS[part.tier])
 	var source = sources[mode]
 	var fitted_here = source==PORTS[mount]
 	var tag = "SIMULATION" if full else "FITTED" if fitted_here else "STORED" if source>=0 else "BLUEPRINT"
 	frame(Rect2(961,147,426,599),PANEL,STEEL)
 	caption(986,189,mount_title(mount).to_upper(),22,SILVER)
-	right(1360,188,tag,15,c,true)
+	if living:
+		button(growth.ENTRY,"Strains    [LS]" if game.controls.pad else "Strains    [G]",true)
+	else:
+		right(1360,188,tag,15,c,true)
 	for n in choices.size():
 		var r = option(n)
 		frame(r,Color("18324a") if mode==n else INK,c if mode==n else STEEL if r.has_point(get_local_mouse_position()) else LINE)
@@ -311,6 +322,8 @@ func details():
 	right(1360,327,"Lv. %d"%part.level,17,ICE,true)
 	var family = Bio.family(part)
 	var subtitle = "Living relic" if living and part.has("relic") else "Living tech" if living else Gear.RARITY[part.tier]
+	if living:
+		subtitle = tag.capitalize()+"    /    "+Bio.Strain.NAMES[Bio.Strain.id(part)]
 	if part.has("mastery"):
 		subtitle += "    /    "+Gear.Mastery.name(part)
 	elif part.has("signature"):
@@ -372,10 +385,12 @@ func _draw():
 	box(0,0,1440,900,INK)
 	caption(54,43,Gear.Hull.NAMES[gear.airframe].to_upper()+"    /    OUTFITTING",17,ORANGE)
 	label(53,101,"Shipyard",42,ICE,true)
-	label(351,62,"Brood simulation" if full else "Airframe inspection" if inspection.room else "Select a mount, then try a different part.",21,Bio.BIO if full else ICE,true)
+	label(351,62,"Living strains" if growth.active else "Brood simulation" if full else "Airframe inspection" if inspection.room else "Select a mount, then try a different part.",21,Bio.Strain.TINT[growth.option] if growth.active else Bio.BIO if full else ICE,true)
 	var help = "All eleven mounts are simulated. Your parts stay safe." if full else "Click the ship or use ↑ ↓ to select. Use ← → to compare."
 	if inspection.room:
 		help = "Right stick to orbit. Triggers to zoom. D-pad to compare." if pad else "Drag to orbit. Scroll to zoom. Click a part or use the arrow keys."
+	if growth.active:
+		help = "Use the D-pad to preview a strain." if pad else "Use ↑ ↓ to preview. Try three matching parts to unlock a bonus."
 	label(352,97,help,16,SILVER)
 	var egg = Textures.fetch(Hardware.ATLAS[3])
 	var cell = Vector2(egg.get_size())/Vector2(4,2)
@@ -387,8 +402,11 @@ func _draw():
 		inspection.draw(self)
 	else:
 		draw_model(gear,pad)
-	details()
-	footer(pad)
+	if growth.active:
+		growth.draw(self)
+	else:
+		details()
+		footer(pad)
 
 func draw_model(gear,pad):
 	for i in PORTS.size():

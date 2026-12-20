@@ -102,6 +102,8 @@ const SUPPORT_ART = "res://assets/auxiliary.png"
 const TROPHIES = ["res://assets/relics.png","res://assets/rare.png"]
 
 func icon(item,center,size,_tint=Color.WHITE):
+	if item.has("strain"):
+		Hardware.Bio.Strain.fin(self,item,center,Vector2.ONE*size*.78)
 	draw_part(item,center,size)
 	if item.has("affix"):
 		Hardware.Affix.emblem(self,item,center+Vector2(-.29,.12)*size,maxf(5.1,size*.17))
@@ -115,7 +117,7 @@ func icon(item,center,size,_tint=Color.WHITE):
 func draw_part(item,center,size):
 	if not item.has("relic"):
 		var box_size = Vector2.ONE*size
-		Hardware.sprite(self,item,Rect2(center-box_size*.5,box_size))
+		Hardware.sprite(self,item,Rect2(center-box_size*.5,box_size),Hardware.Bio.Strain.FINISH[Hardware.Bio.Strain.id(item)])
 		return
 	var group = int(item.relic>=6)
 	var atlas = Textures.fetch(TROPHIES[group])

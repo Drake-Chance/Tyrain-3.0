@@ -30,6 +30,7 @@ var fleet = preload("res://world/fleet.gd").new()
 var difficulty:
 	get: return clampi(options.values.difficulty,0,3)
 var biology = Gear.Bio.new()
+var strains = Gear.Bio.Strain.new()
 var spores_earned = 0
 var relics = preload("res://world/relics.gd").new()
 var prize = null
@@ -223,6 +224,7 @@ func refresh():
 	traits.fit(gear.equipped+gear.supports)
 	mastery.fit(gear.equipped+gear.supports)
 	reactions.fit(gear.equipped+gear.supports)
+	strains.fit(gear.equipped+gear.supports)
 	biology.active = Gear.Bio.counts(gear.equipped+gear.supports)
 	special.fit(gear)
 	shield = minf(shield,stats[4])
@@ -297,6 +299,7 @@ func steer(dt, movement, boost):
 		velocity = direction*1740
 		relics.dash(self)
 		biology.dash(self)
+		strains.dash(self)
 		Gear.Core.dash(self)
 		traits.dash(self)
 		mastery.dash(self)
@@ -388,6 +391,7 @@ func launch():
 	impacts.reset()
 	relics.reset()
 	biology.reset()
+	strains.reset()
 	spores_earned = 0
 	prize = null
 	special.reset()
@@ -1093,7 +1097,7 @@ func update_shots(dt):
 		if b.age>5 or not Rect2(-40,45,1520,865).has_point(b.pos):
 			shots.erase(b)
 		elif b.bad:
-			if signatures.block(self,b) or special.reflect(self,b) or mastery.intercept(self,b):
+			if signatures.block(self,b) or special.reflect(self,b) or mastery.intercept(self,b) or strains.intercept(self,b):
 				continue
 			var radius = 19 if b.fx in ["torpedo","seeker"] else 17
 			if Hull.hit(gear.airframe,b.pos-pilot,radius):
@@ -1176,6 +1180,7 @@ func step(dt):
 		recorder.session.duration = elapsed
 	relics.tick(dt)
 	biology.tick(dt)
+	strains.tick(dt)
 	signatures.tick(self,dt)
 	leg_time += dt
 	dash -= dt
@@ -1392,6 +1397,7 @@ func battlefield():
 	if shield>0 or immune>0:
 		ring(pilot.x,pilot.y,45,AQUA if immune>0 else Color("58caff66"),2)
 	impacts.shield_art(self)
+	strains.draw(self)
 	# The center dot is the hit point, with an outer reticle at the mouse destination.
 	draw_circle(pilot,5,INK)
 	draw_circle(pilot,3,AQUA)

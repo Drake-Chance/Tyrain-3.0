@@ -53,7 +53,7 @@ static func exhaust(jets,id):
 	if not jets:
 		return Color("8197bc")
 	if Bio.alien(jets):
-		return Bio.BIO
+		return Bio.Strain.color(jets)
 	return [Hull.PLUME[id],Color("ffb131"),Color("ff4838")][jets.model]
 
 static func paint(c,parts,id,center,scale_factor,frame,flight,selected=-1,t=0.0,guide=false):
@@ -68,7 +68,7 @@ static func paint(c,parts,id,center,scale_factor,frame,flight,selected=-1,t=0.0,
 				b = Vector2(Pose.project(side*24,21,frame),a.y+58)
 			if index==10:
 				b = port(id,6,side,frame)
-			vein(c,center+a*scale_factor,center+b*scale_factor,side,scale_factor,t,index)
+			vein(c,center+a*scale_factor,center+b*scale_factor,side,scale_factor,t,index,Bio.Strain.color(parts[index]))
 	for index in PAINT_ORDER:
 		if flight and index>=8:
 			continue
@@ -82,7 +82,7 @@ static func paint(c,parts,id,center,scale_factor,frame,flight,selected=-1,t=0.0,
 			d.x *= foreshortening
 			var selected_item = index==selected
 			var living = Bio.alien(item)
-			var tint = Bio.BIO if living else c.AQUA
+			var tint = Bio.Strain.color(item) if living else c.AQUA
 			if item:
 				var rect = Rect2(p-d*.5,d)
 				if index==5:
@@ -99,6 +99,9 @@ static func paint(c,parts,id,center,scale_factor,frame,flight,selected=-1,t=0.0,
 				if selected_item:
 					lit += .2
 				var casing = Color("ffdf9d") if item.has("relic") else Color.WHITE
+				if item.has("strain"):
+					Bio.Strain.fin(c,item,p,d)
+					casing = Bio.Strain.FINISH[item.strain]
 				sprite(c,item,rect,casing*Color(lit,lit,lit))
 				if living and item.has("relic"):
 					for sign_x in [-1,1]:
@@ -156,11 +159,15 @@ static func skin(parts):
 	var count = 0
 	for part in parts:
 		count += int(Bio.alien(part))
-	return Color.WHITE.lerp(Color("86609f"),clampf((count-1)*.145,0,.91))
+	var pigment = Color("86609f")
+	if count:
+		for n in [1,2]:
+			pigment = pigment.lerp(Bio.Strain.TINT[n],.65*Bio.Strain.count(parts,n)/count)
+	return Color.WHITE.lerp(pigment,clampf((count-1)*.145,0,.91))
 
 # Draw branching veins from each living part to the nearest fuselage rib.
 # Endpoints follow the same wing and dorsal projection as the mount itself.
-static func vein(c,a,b,side,scale_factor,t,index):
+static func vein(c,a,b,side,scale_factor,t,index,tint):
 	var path = PackedVector2Array()
 	var normal = a.direction_to(b).orthogonal()*side*scale_factor
 	var length = a.distance_to(b)
@@ -171,16 +178,16 @@ static func vein(c,a,b,side,scale_factor,t,index):
 		var wave = sin(f*PI*2+index*.73)*5+sin(f*PI*5+t*.71)*2.0
 		path.append(a.lerp(b,f)+normal*sin(f*PI)*wave)
 	c.draw_polyline(path,Color("140f19ec"),5.5*scale_factor,true)
-	c.draw_polyline(path,Color("75984e"),2*scale_factor,true)
+	c.draw_polyline(path,tint.darkened(.35),2*scale_factor,true)
 	if scale_factor>.5:
 		for j in [3,6]:
 			var root = path[j]
 			var tip = root+(b-a)*.17+normal*(9 if j==3 else -7)
 			c.draw_line(root,tip,Color("171528da"),3*scale_factor,true)
-			c.draw_line(root,tip,Color("9dc85a"),1.15*scale_factor,true)
+			c.draw_line(root,tip,tint.darkened(.15),1.15*scale_factor,true)
 		var k = fposmod(t*1.25+index*.7,1.0)*8.99
 		var p = path[int(k)].lerp(path[int(k)+1],fmod(k,1.0))
-		c.draw_circle(p,2.45*scale_factor,Color("dcff93"))
+		c.draw_circle(p,2.45*scale_factor,tint.lightened(.4))
 
 # A paired light bar wraps the canopy. Project both ends onto the same
 # bank pose as the hull, leaving the collision marker visible down the center.

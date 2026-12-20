@@ -150,7 +150,7 @@ func draw(game):
 		if not part:
 			continue
 		var p = position[i]
-		var c = game.Gear.Bio.BIO if game.Gear.Bio.alien(part) else COLOR[part.model]
+		var c = game.Gear.Bio.Strain.color(part) if game.Gear.Bio.alien(part) else COLOR[part.model]
 		var jet = p+Vector2.DOWN*16
 		game.halo(jet,17,Color(c,.8))
 		game.draw_line(jet,jet+Vector2.DOWN*10,c,2,true)
@@ -178,7 +178,7 @@ func hud(game):
 		var color = game.DIM
 		if c and i<2:
 			text = game.gear.title(c)+"   ["+(["LB","RB"][i] if game.controls.pad else game.keys.name(7+i))+"]"
-			color = (game.Gear.Bio.BIO if game.Gear.Bio.alien(c) else COLOR[c.model]) if charge[i]>=1 else game.DIM
+			color = (game.Gear.Bio.Strain.color(c) if game.Gear.Bio.alien(c) else COLOR[c.model]) if charge[i]>=1 else game.DIM
 		elif c:
 			text = ("Rear fire" if backward else "Tracking")+("   [RS]" if game.controls.pad else "   ["+game.keys.name(9)+"]")
 			color = game.ORANGE if backward else game.AQUA

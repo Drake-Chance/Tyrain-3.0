@@ -66,6 +66,7 @@ func unleash(game):
 	var gun = game.gear.equipped[0]
 	paid = floori(reserve)
 	reserve -= paid
+	game.strains.charge(game,paid)
 	last = gun.model
 	var damage = game.stats[0]*SCALE[paid]
 	if game.mastery.branch[0]==1:

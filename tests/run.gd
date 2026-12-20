@@ -283,6 +283,7 @@ func test_all():
 	test_squads(path)
 	test_arrival(path)
 	test_planets(path)
+	test_showcase(path)
 	DirAccess.remove_absolute(game.options.path)
 	DirAccess.remove_absolute(path)
 	print(checks-failures," of ",checks," checks passed")
@@ -4510,3 +4511,129 @@ func test_planets(path):
 					check(attack.kind==-1 and attack.open==4 and attack.clean,"Starter ship safe path on %s, difficulty %d, x=%d, keyboard=%s"%[game.Frontier.NAMES[world],difficulty,x,keyboard])
 					attack.open = 0
 			game.finish(false)
+
+func test_showcase(path):
+	seed(702)
+	game.gear = Gear.new()
+	var g = game.gear
+	g.initial()
+	game.front.hide()
+	game.flying = false
+	game.dock = true
+	game.selected = 32
+	var yard = game.yard
+	var view = yard.growth
+	var strains = game.strains
+	for address in yard.PORTS:
+		var kind = g.mount_type(address)
+		var part = g.graft(kind)
+		g.put(address,part)
+		for option in [1,2]:
+			var old = g.stats()
+			var expected = old.duplicate()
+			strains.change(part,option)
+			var mods = strains.CHANGES[option][kind]
+			expected[mods[0]] += mods[1]
+			expected[mods[2]] += mods[3]
+			expected[2] = mini(100,expected[2])
+			expected[4] = maxi(0,expected[4])
+			expected[7] = maxi(45,expected[7])
+			check(g.stats()==expected,"Strain changes both advertised totals for mount %d option %d"%[address,option])
+			check(part.living and g.Bio.valid(part) and g.Bio.family(part)==3,"Strains retain their Brood set")
+			strains.change(part,0)
+			check(not part.has("strain") and g.stats()==old,"Native restores the original roll")
+		for invalid in [-1,0,3,1.3,false,"1",null]:
+			var broken = part.duplicate(true)
+			broken.strain = invalid
+			check(not g.Bio.valid(broken),"Reject unknown or malformed living strain")
+		var fake = g.roll(kind,3,0)
+		fake.strain = 1
+		check(not g.Bio.valid(fake),"Mechanical equipment cannot have strains")
+	g.builds.assign(g,0)
+	g.spores = 2
+	var gun = g.at(32)
+	gun.level = 10
+	gun.mastery = 0
+	gun.chip = 2
+	game.update_gear()
+	var saved = FileAccess.get_file_as_bytes(path)
+	press(KEY_O)
+	mouse(view.ENTRY.get_center(),true)
+	check(view.active and view.source==gun and view.option==0,"Open strains on a living part")
+	press(KEY_DOWN)
+	check(view.option==1 and yard.candidate[0].strain==1 and not gun.has("strain"),"Preview without modifying copy")
+	press(KEY_E)
+	check(yard.armed and g.spores==2 and not gun.has("strain"),"Changing a strain takes confirmation")
+	press(KEY_UP)
+	check(not yard.armed,"Changing selection cancels payment")
+	press(KEY_ESCAPE)
+	press(KEY_TAB)
+	tap(JOY_BUTTON_LEFT_STICK)
+	check(view.active and yard.full,"Controller opens full Brood simulation")
+	tap(JOY_BUTTON_DPAD_DOWN)
+	check(view.option==1 and strains.count(yard.candidate,1)==11,"All eleven Feral")
+	press(KEY_E)
+	check(not yard.armed and g.spores==2,"Cannot purchase a simulated fleet")
+	press(KEY_R)
+	check(game.drill.active and strains.feral==11,"Range uses simulated Feral set")
+	game.shots.clear()
+	game.steer(.016,Vector2.RIGHT,true)
+	var volley = game.shots.filter(func(b): return b.get("feral",false))
+	check(volley.size()==7 and volley.all(func(b): return b.channel==game.Logbook.LIVING and b.guided),"Feral dash triggers seven guided larvae")
+	game.steer(.016,Vector2.RIGHT,true)
+	check(game.shots.filter(func(b): return b.get("feral",false)).size()==7,"No repeat while dash is recharging")
+	press(KEY_ESCAPE)
+	check(view.active and yard.visible and is_same(game.gear,g) and g.spores==2,"Return to preview without changes")
+	press(KEY_DOWN)
+	press(KEY_R)
+	check(game.drill.active and strains.tidal==11,"Simulated Tidal fleet")
+	game.charged.reserve = 3
+	game.charged.unleash(game)
+	check(strains.shells==[6.0,6.0,6.0],"Every fired cell buys one shell")
+	strains.tick(2)
+	strains.charge(game,1)
+	check(strains.shells==[4.0,4.0,6.0],"New shell replaces only the oldest at cap")
+	game.shots.clear()
+	for i in 3:
+		game.shoot(game.pilot+Vector2.UP*52,Vector2.DOWN*400,15,true)
+		game.update_shots(.008)
+		check(strains.shells.size()==2-i and not game.shots,"One hostile round consumes exactly one shell")
+	strains.charge(game,2)
+	strains.tick(6.01)
+	check(not strains.shells,"Six second expiration")
+	strains.charge(game,1)
+	press(KEY_ESCAPE)
+	check(not strains.shells and saved==FileAccess.get_file_as_bytes(path),"Trial cannot carry shells or overwrite the save")
+	press(KEY_ESCAPE)
+	press(KEY_TAB)
+	press(KEY_G)
+	press(KEY_DOWN)
+	press(KEY_E)
+	press(KEY_E)
+	check(not view.active and gun.get("strain")==1 and g.spores==1,"Pay one spore only on confirmation")
+	check(gun.mastery==0 and gun.chip==2 and gun.level==10,"Existing progress preserved")
+	var copy = Gear.new()
+	check(copy.restore(path) and copy.at(32).strain==1 and copy.spores==1 and copy.builds.current(copy,0),"Saved builds reference the same evolved copy")
+	press(KEY_G)
+	mouse(view.row(2).get_center(),true)
+	for i in 2:
+		mouse(yard.APPLY.get_center(),true)
+	check(not view.active and gun.strain==2 and g.spores==0,"Mouse-only switch to Tidal")
+	press(KEY_G)
+	press(KEY_UP)
+	press(KEY_E)
+	press(KEY_E)
+	check(not yard.armed and gun.strain==2 and g.spores==0,"Cannot overdraw spores")
+	press(KEY_UP)
+	press(KEY_E)
+	press(KEY_E)
+	check(not gun.has("strain") and g.spores==0,"Restoring Native is free")
+	press(KEY_ESCAPE)
+	for i in 6:
+		strains.change(g.equipped[i],1 if i<3 else 2)
+	game.refresh()
+	check(strains.feral==3 and strains.tidal==3,"Mix both three-piece sets")
+	strains.charge(game,3)
+	strains.change(g.equipped[4],0)
+	game.refresh()
+	check(not strains.shells and strains.tidal==2,"Removing a set clears its defenses")

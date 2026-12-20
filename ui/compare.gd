@@ -87,6 +87,9 @@ static func effects(parts):
 		if chips[k]>=3:
 			var stat = Gear.Loadouts.BOOST[k]
 			result.append("%s 3    /    +%d%s %s"%[Gear.Loadouts.NAMES[k],Gear.Loadouts.EXTRA[k],Gear.UNITS[stat],Gear.STATS[stat].to_lower()])
+	for k in [Bio.Strain.FERAL,Bio.Strain.TIDAL]:
+		if Bio.Strain.count(parts,k)>=Bio.Strain.NEED:
+			result.append(Bio.Strain.NAMES[k]+" 3    /    "+Bio.Strain.EFFECT[k])
 	var sockets = Links.read(parts)
 	for pair in Links.PAIRS.size():
 		if Links.matches(sockets,pair):
@@ -169,7 +172,7 @@ func handle(event):
 				return
 
 func shade(item):
-	return Bio.BIO if Bio.alien(item) else Color(Gear.COLORS[item.tier]) if item else DIM
+	return Bio.Strain.color(item) if Bio.alien(item) else Color(Gear.COLORS[item.tier]) if item else DIM
 
 func row_of_parts():
 	var start = (selected/COUNT)*COUNT
@@ -265,6 +268,8 @@ func section(x,side,parts,title):
 	label(x+97,581,game.gear.title(item),24,color,true)
 	var family = Bio.family(item)
 	var attr = Bio.LINES[family] if family>=0 else Gear.RARITY[item.tier]
+	if item.has("strain"):
+		attr = Bio.Strain.NAMES[item.strain]
 	if item.has("mastery"):
 		attr += "    /    "+Gear.Mastery.name(item)
 	if item.has("chip"):

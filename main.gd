@@ -770,7 +770,9 @@ func draw_details():
 	if item.has("signature"):
 		label(956,537,"Overrun   /   "+category,15,Gear.Signature.TINT[item.signature])
 	elif Gear.Bio.alien(item):
-		if item.has("relic"):
+		if item.has("strain"):
+			label(956,535,Gear.Bio.Strain.NAMES[item.strain]+"    /    "+Gear.Bio.Strain.describe(item.slot,item.strain),15,Gear.Bio.Strain.color(item),true)
+		elif item.has("relic"):
 			label(956,534,"Living relic   /   "+gear.PERKS[item.slot],14,Gear.Bio.BIO)
 		else:
 			label(956,537,"Living   /   "+category,16,Gear.Bio.BIO)

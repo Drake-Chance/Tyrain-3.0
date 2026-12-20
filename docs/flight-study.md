@@ -220,3 +220,20 @@ Run `godot --headless --script tests/planet_flights.gd -- 2 1` for the full boss
 The guides are useful against three bosses in this test. Against Iron Marshal the pilot could finish the fight before the first pattern ended. Change the last argument to `0` to use starter parts raised to level 10. That pilot had to face two volleys of trains and avoided both by steering between the rails. These are deterministic tests of specific builds and starting positions. Timing and equipment choices matter.
 
 Against Sundown with the same level 10 starting equipment, the chase ended in defeat after 36.7 seconds. Following the opening won after 52.9 seconds, with 365 incoming damage before mitigation and a minimum of 172 hull. With all seven coils disabled, the same strategy won after 52.7 seconds with 218 incoming damage and a minimum of 208 hull. The coil objective changes both the moving shelter and the number of ordinary beam lanes.
+
+## Living strain comparison
+
+Run `godot --headless --script tests/strain_flights.gd -- 3` for the Archon alone. Append `sector` to run from takeoff. Both use seed 328 and the same level-five living equipment, once in each strain and once with three Feral parts, three Tidal parts and five Native parts. All runs use Ace. The full flight uses pulse and support commands. The short test follows the boss and uses dash and charged shots.
+
+| Strain | Initial hull / shield | Archon alone | Minimum hull against Archon alone | Sector from takeoff | Hits in sector |
+| --- | --- | --- | --- | --- | --- |
+| Native | 184 / 85 | 17.3 s | 166 | 225.8 s | 22 |
+| Feral | 63 / 0 | 6.3 s | 3 | 217.0 s | 10 |
+| Tidal | 346 / 275 | 32.6 s | 247 | 236.3 s | 21 |
+| Mixed | 194 / 137 | 13.2 s | 194 | 220.5 s | 4 |
+
+The Feral loadout burned down Archon very quickly, with just 3 hull at the low point. The mixed loadout benefited from both set bonuses. Gear levels up during the long flight, and the two tests start the boss with different ship stats and different incoming attacks. These fixed inputs give useful regression cases. Other routes, loadouts and input choices can change the ordering.
+
+## Capture a gameplay reel
+
+Run `godot --disable-vsync --fixed-fps 30 --write-movie first-flight.avi --script tests/showcase.gd` from a graphical desktop with a writable output folder. The capture uses a private test pilot. It shows the title, the 3D shipyard, an organic simulation, two sectors and two late encounters, with the original *Siege* track held over the cuts. It jumps to specific sections and flies at two physics ticks per movie frame. The MP4 in the gallery uses H.264, stereo AAC and a short fade at each end. To see both evolved hulls and the strain menu, run `godot --script tests/showcase_art.gd` to save images in the local Godot user data directory.

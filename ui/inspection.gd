@@ -154,7 +154,8 @@ func handle(yard,event):
 
 func draw(yard):
 	var center = AREA.get_center()
-	var tint = Hardware.Bio.BIO if yard.full else yard.AQUA
+	var item = yard.candidate[yard.mount]
+	var tint = Hardware.Bio.Strain.color(item) if Hardware.Bio.alien(item) else yard.AQUA
 	yard.box(47,132,900,630,Color("091424"))
 	for i in 24:
 		yard.line(51+i*38,132,51+i*38,761,Color("122239"))

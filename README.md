@@ -1,8 +1,10 @@
-# Tyrain 3.0 · Windows Playtest 36
+# Tyrain 3.0 · Windows Playtest 37
 
 [Download the latest Windows x64 build](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip) · [Previous builds](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
 Start in the Kestrel and unlock three more ships in a single-player scrolling shooter built in Godot 4.7.2. Choose a sector, collect parts, and change your equipment during flight. Each of the three sectors has six stretches of formations, a midsector interceptor and a two-phase flagship. Allow about 3–5 minutes per successful flight.
+
+[Gameplay video](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/first-flight.mp4) · [Controls](#controls) · [Controller](#controller) · [Equipment](#equipment-and-progression) · [Shipyard](#shipyard-and-living-tech) · [Secret missions](#ground-attack-and-secret-missions) · [Pilot journal](#pilot-journal) · [Build from source](#develop)
 
 ## Start playing
 
@@ -15,6 +17,23 @@ Start in the Kestrel and unlock three more ships in a single-player scrolling sh
 | 1 · The Rift | Orbital stations, a jungle river delta and crossing squadrons | Warden fires sweeping fans |
 | 2 · Ember Fault | Volcanic canyons, a geothermal foundry and diving wings | Furnace splits its fire around you |
 | 3 · Neon Reach | Neon rooftops, flooded streets and rail batteries | Archon launches rotating rings |
+
+## Two ways to evolve living equipment
+
+Open **Ship outfitting → Shipyard** with **O**, then press **Tab → G**. Try Native, Feral or Tidal across all eleven mounts. **I** opens the 3D inspection view. **Space** separates the parts and **R** takes the preview to the firing range. On a gamepad use **Y**, **left stick click**, **LB**, **RB** and **X** respectively.
+
+| Strain | Tradeoff | Bonus for three fitted parts |
+| --- | --- | --- |
+| Feral | Red barbs favor offense or speed at the cost of protection, speed or pickup range. | Dash releases seven guided larvae. |
+| Tidal | Blue fins favor survival or pickup range at the cost of offense or speed. | Charged shots create one shield per spent cell. Each stops one projectile and lasts up to six seconds. |
+
+You can run both bonuses together. Try Feral on your main gun, missile rack and targeting unit, then Tidal on your shield, hull and left wing. Tidal holds up to three shields at once. Beams and contact damage bypass them.
+
+To change one part, leave the full simulation, select a living part you own and press **G**. Compare the real stat changes. Press **E** twice to confirm. Each change to Feral or Tidal costs one spore. Returning to Native is free. The copy stays in its original slot and keeps its level, chip, bonuses, mastery and Brood membership. Saved loadouts that use it reflect the change.
+
+| Feral simulation | Tidal simulation |
+| --- | --- |
+| ![Feral barbs on a Kestrel](docs/gallery/feral.png) | ![Tidal fins on a Kestrel](docs/gallery/tidal.png) |
 
 ## Flagships under fire
 
