@@ -19,7 +19,7 @@ func init_art():
 func halo(p, radius, tint):
 	draw_texture_rect(glow,Rect2(p-Vector2.ONE*radius,Vector2.ONE*radius*2),false,tint)
 
-func ship(p,scale_factor,lean,thrust,model,parts,focus=-1):
+func ship(p,scale_factor,lean,thrust,model,parts,focus=-1,installation=null):
 	var in_flight = scale_factor<.5
 	var idx = Airframe.frame_index(lean) if in_flight else 0
 	# The paired exhausts travel with the engine sockets as the hull rolls.
@@ -46,5 +46,5 @@ func ship(p,scale_factor,lean,thrust,model,parts,focus=-1):
 	for x in outlets:
 		halo(Vector2(x,socket.y+2),32,Color(jet.lightened(.42),.81))
 	draw_set_transform(Vector2.ZERO)
-	Hardware.paint(self,parts,model,p,scale_factor,idx,in_flight,focus,clock if not self.options.values.reduced_motion else 0.0,false,true)
+	Hardware.paint(self,parts,model,p,scale_factor,idx,in_flight,focus,clock if not self.options.values.reduced_motion else 0.0,false,true,installation)
 	Hardware.core(self,self.gear.core,model,p,scale_factor,idx)

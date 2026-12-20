@@ -29,7 +29,7 @@ const EFFECTS = {
 	"primed":"Charge full", "plasma":"Plasma lance", "hail":"Flechette fan", "fork":"Arc cascade", "swarm":"Drone swarm",
 	"arrival":"Flagship horn", "sunder":"Hull breakup",
 	"falls":"River spray", "furnace":"Molten iron", "crossing":"Night train",
-	"critical":"Critical hull", "weld":"Plate repaired"
+	"critical":"Critical hull", "weld":"Plate repaired", "install":"Coupling lock", "graft":"Living graft"
 }
 const NAMES = ["Daybreak","Updraft","Crucible","Nightfall","Siege","Shelter","Pursuit",
 	"Whitewater","Switchyard","Pollination","Redshift","Undertow","Magnetite","Lights Out","Chitin","Coronation"]

@@ -282,7 +282,7 @@ func volume(key):
 		trim = -25
 	elif key in ["fire","twin","drone","tick","aftershock"]:
 		trim = -21
-	elif key in ["scatter","arc","rail","rocket","blast","reform","turret","lock","detonate","plasma","hail","fork","swarm"]:
+	elif key in ["scatter","arc","rail","rocket","blast","reform","install","graft","turret","lock","detonate","plasma","hail","fork","swarm"]:
 		trim = -17
 	elif key in ["secret","rupture","nova","sunder"]:
 		trim = -8

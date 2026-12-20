@@ -70,7 +70,7 @@ static func exhaust(jets,id):
 		return Bio.Strain.color(jets)
 	return [Hull.PLUME[id],Color("ffb131"),Color("ff4838")][jets.model]
 
-static func paint(c,parts,id,center,scale_factor,frame,flight,selected=-1,t=0.0,guide=false,hide_supports=false):
+static func paint(c,parts,id,center,scale_factor,frame,flight,selected=-1,t=0.0,guide=false,hide_supports=false,installation=null):
 	Wings.paint(c,Wings.Sets.full(parts),SOCKETS[id][0],center,scale_factor,frame)
 	var foreshortening = cos(frame*Pose.ANGLE)
 	for index in [0,1,2,3,4,5,6,7,10]:
@@ -83,11 +83,17 @@ static func paint(c,parts,id,center,scale_factor,frame,flight,selected=-1,t=0.0,
 				b = Vector2(Pose.project(side*24,21,frame),a.y+58)
 			if index==10:
 				b = port(id,6,side,frame)
-			vein(c,center+a*scale_factor,center+b*scale_factor,side,scale_factor,t,index,Bio.Strain.color(parts[index]))
+			var start = center+a*scale_factor
+			var end = center+b*scale_factor
+			if installation and index in installation.transfers:
+				end = start.lerp(end,smoothstep(.27,.78,installation.age(index)))
+			vein(c,start,end,side,scale_factor,t,index,Bio.Strain.color(parts[index]))
 	for index in PAINT_ORDER:
 		if (flight and index>=8) or (hide_supports and index in [8,9]):
 			continue
 		var item = parts[index]
+		if installation and index in installation.transfers and installation.age(index)<.08:
+			continue
 		if not item and not guide:
 			continue
 		var sides = [-1,1] if paired(index) else [1]
@@ -95,6 +101,8 @@ static func paint(c,parts,id,center,scale_factor,frame,flight,selected=-1,t=0.0,
 			var p = center+port(id,index,side,frame)*scale_factor
 			var d = SIZES[index]*scale_factor
 			d.x *= foreshortening
+			if installation and index in installation.transfers:
+				p = installation.approach(c,p,index,side)
 			var selected_item = index==selected
 			var living = Bio.alien(item)
 			var tint = Bio.Strain.color(item) if living else c.AQUA

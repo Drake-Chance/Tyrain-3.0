@@ -139,12 +139,12 @@ func slot_at(p):
 	return -1
 
 func update_gear():
-	refit.commit(self)
+	var cue = refit.commit(self)
 	bulk = false
 	held = -1
 	refresh()
 	confirm = false
-	sfx("equip")
+	sfx(cue)
 	persist()
 
 func swap(a,b):
@@ -954,30 +954,37 @@ func hangar():
 		line(start,p.y,arm,p.y,c)
 		line(arm,p.y,tip.x,tip.y,c)
 		draw_circle(tip,3,c)
-	ship(origin,.79,0.0,1.0,gear.airframe,preview,focus)
+	var changed = refit.timer>0 and not previewing
+	var installation = refit if changed and not options.values.reduced_motion else null
+	ship(origin,.79,0.0,1.0,gear.airframe,preview,focus,installation)
+	if installation:
+		refit.withdraw(self,origin)
 	if flying:
 		wear.plate(self,origin,.79,0)
 	for i in 8:
 		draw_mount(32+i,hover)
 	for i in 3:
-		if i<2 and preview[8+i]:
+		if i<2 and preview[8+i] and not (installation and i+8 in refit.transfers and refit.age(i+8)<.08):
 			var x = 427+(-147 if i==0 else 147)
-			icon(preview[8+i],Vector2(x,414),53)
+			var location = Vector2(x,414)
+			if installation and 8+i in refit.transfers:
+				location = refit.approach(self,location,8+i,1)
+			icon(preview[8+i],location,53)
 			if focus==8+i:
-				ring(x,414,32,AQUA,2)
+				ring(location.x,location.y,32,AQUA,2)
 		draw_mount(Gear.SUPPORT+i,hover)
-	var changed = refit.timer>0 and not previewing
 	if changed:
 		refit.draw(self,origin)
 	button(yard.ENTRY,"Shipyard" if controls.pad else "Shipyard   [O]")
 	button(RIVAL_PAGE,"Rivals   %d / 6"%gear.cores.count(true) if controls.pad else "Rivals   [Y]")
 	frame(Rect2(46,589,762,189),Color("0b1626eb"))
 	button(comparison.OPEN,"Compare [RB › LS]" if controls.pad else "Compare   [X]")
-	var counts = gear.builds.counts(preview)
-	for i in 4:
-		var xx = 245+i*71
-		gear.builds.icon(self,i,Vector2(xx,614),30)
-		label(xx+19,620,counts[i],15,gear.builds.COLOR[i] if counts[i]>0 else DIM,true)
+	if not (changed or previewing) or not refit.changes(self,preview,changed):
+		var counts = gear.builds.counts(preview)
+		for i in 4:
+			var xx = 245+i*71
+			gear.builds.icon(self,i,Vector2(xx,614),30)
+			label(xx+19,620,counts[i],15,gear.builds.COLOR[i] if counts[i]>0 else DIM,true)
 	var summary = gear.PATTERNS[preview[0].model] if preview[0] else "Backup gun"
 	if gear.core>=0:
 		summary = Gear.Core.NAMES[gear.core]+" core"

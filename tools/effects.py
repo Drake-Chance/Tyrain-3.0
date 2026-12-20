@@ -141,3 +141,17 @@ weld = decay(tone(170,494,9,2.0,2.1,19),6,.03)*.55
 weld += timed(decay(tone(742,740,18,3.0,.84,17),8,.008),.115)*.63
 weld += timed(decay(hiss(2200,6700),28,.002)*.17,.05)
 write("weld",.73,weld,.045)
+
+# Two opposed actuators hand a plate to the catch. The main lock closes at
+# the same instant as the moving bracket in the equipment bay.
+latch = decay(hiss(1100,6900)+.37*tone(760,280,63,4,2),51)
+servo = decay(tone(573,300,12,2,1.08)*.29+hiss(120,735)*1.24,7,.045)
+lock = decay(tone(285,71,38,2.46,3.01),19)+hiss(510,3600)*np.exp(-29*t)
+write("install",.76,latch*.43+timed(servo,.08)+timed(latch*.38,.325)+timed(lock,.385),.039)
+
+# A low heartbeat and several short rising formants announce a living graft.
+knit = decay(tone(278,604,5,.5,2.7,13)*.48+hiss(270,1380),6,.058)
+for i in range(6):
+    knit += timed(decay(tone(231+32*i,790+i*128,14,1.5,1.4),19,.011)*.25,.055*i)
+pulse = decay(tone(167,77,35,1.68,.66),14,.007)
+write("graft",.91,knit+timed(pulse,.27)+timed(pulse*.83,.415),.082)

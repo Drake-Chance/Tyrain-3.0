@@ -297,6 +297,7 @@ func test_all():
 	test_wyrm(path)
 	test_defense(path)
 	test_damage(path)
+	test_install(path)
 	DirAccess.remove_absolute(game.options.path)
 	DirAccess.remove_absolute(path)
 	print(checks-failures," of ",checks," checks passed")
@@ -498,7 +499,7 @@ func test_flight_feel():
 	game.launch()
 	check(game.music.current==2 and game.music.gain>0,"Flight music follows sector")
 	check(game.music.TRACKS.all(func(track): return track.loop and track.get_length()>39),"Looping music loaded")
-	check(game.sounds.size()==47 and game.sounds.values().all(func(s): return s.stream and s.stream.get_length()>0),"Playable effects bank")
+	check(game.sounds.size()==49 and game.sounds.values().all(func(s): return s.stream and s.stream.get_length()>0),"Playable effects bank")
 	check(game.volume("twin")<game.volume("blast") and game.volume("blast")<game.volume("alarm"),"Combat mix priorities")
 	game.set_option("music",false)
 	check(game.music.gain==0 and not game.muted,"Music can be silenced separately")
@@ -5786,3 +5787,54 @@ func test_damage(path):
 			game.burst_time -= 1./60
 		check(d.caught and game.hull==23+[46,39,32,25][rank],"Fast crossing restores the right amount for this rank")
 		game.finish(false)
+
+func test_install(_path):
+	var inv = Gear.new()
+	game.gear = inv
+	inv.initial()
+	var fx = game.refit
+	game.dock = true
+	for frame_id in 4:
+		inv.airframe = frame_id
+		fx.begin(game)
+		for port in 11:
+			var address = inv.builds.MOUNTS[port]
+			var type = inv.mount_type(address)
+			var a = inv.at(address).duplicate(true)
+			var item = inv.graft(type)
+			inv.put(address,item)
+			check(fx.commit(game)=="graft","A living component gives a unique cue")
+			check(fx.departed[port]==a and fx.transfers==[port] and fx.before==[port],"Retire exactly the previous component")
+			var rolled = inv.stats()
+			for side in [-1,1] if fx.Hardware.paired(port) else [1]:
+				var dock = fx.anchor(game,Vector2(427,317),port,side)
+				fx.timer = fx.DURATION
+				var start = fx.position(dock,port,side)
+				check(start.distance_to(dock)>12,"Module travels to the selected port")
+				fx.tick(game,.245)
+				var midway = fx.position(dock,port,side)
+				check(midway.distance_to(dock)>1 and midway!=start,"Intermediate assembly pose")
+				fx.tick(game,.177)
+				check(fx.position(dock,port,side).distance_to(dock)<.01,"Mechanical lock and audio align")
+			check(rolled==inv.stats() and is_same(inv.at(address),item),"Cosmetic state keeps exact inventory")
+			item.locked = false
+			check(fx.commit(game)=="equip" and not fx.transfers,"Pinning does not install a part")
+			inv.put(address,null)
+			check(fx.commit(game)=="install" and fx.before==[port] and not fx.transfers,"Removal never displays spurious new part")
+			inv.put(address,inv.roll(type,2))
+			check(fx.commit(game)=="install" and fx.transfers==[port] and not fx.before,"New module in an empty socket")
+	for family in 4:
+		var parts = []
+		var empty = []
+		for i in 11:
+			var type = inv.mount_type(inv.builds.MOUNTS[i])
+			var item = inv.graft(type) if family==3 else inv.roll(type,2,family)
+			item.level = 7
+			parts.append(item)
+			empty.append(null)
+		var gain = fx.set_changes(empty,parts)
+		var loss = fx.set_changes(parts,empty)
+		check(gain.size()==3 and loss.size()==3,"Two bonuses and a full power")
+		check(gain[0]==[family,true,fx.Powers.NAMES[family]] and loss[0]==[family,false,fx.Powers.NAMES[family]],"Prioritize power gains and losses in outfitting")
+		check(fx.set_changes(parts,parts).is_empty(),"Idle preview stays quiet")
+	game.refresh()
