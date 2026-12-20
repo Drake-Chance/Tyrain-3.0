@@ -152,6 +152,8 @@ func slot_rect(i):
 	return Rect2(46 if k<4 else 611,173+(k%4)*82,197,76)
 
 func slot_at(p):
+	if picker.listed and p.x>=GRID.x:
+		return picker.row_at(self,p)
 	for i in range(Gear.SUPPORT,Gear.END):
 		if slot_rect(i).has_point(p):
 			return i
@@ -470,8 +472,16 @@ func dispatch_input(event):
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
-			KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT:
+			KEY_SPACE:
 				if dock:
+					picker.toggle_list(self)
+			KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT:
+				if dock and picker.listed:
+					if event.keycode in [KEY_LEFT,KEY_RIGHT]:
+						picker.turn_page(self,-1 if event.keycode==KEY_LEFT else 1)
+					else:
+						picker.cycle(self,-1 if event.keycode==KEY_UP else 1)
+				elif dock:
 					picker.select(self,controls.next_slot(selected,bay,event.keycode))
 					sfx("tick")
 			KEY_PAGEUP, KEY_PAGEDOWN:
@@ -539,6 +549,8 @@ func dispatch_input(event):
 					toast_time = 0
 				elif confirm:
 					confirm = false
+				elif dock and picker.listed and event.keycode==KEY_ESCAPE:
+					picker.toggle_list(self)
 				elif flying or not dock:
 					change_view()
 				elif event.keycode==KEY_ESCAPE:
@@ -676,7 +688,11 @@ func dispatch_input(event):
 				click_pos = p
 		return
 	var part = gear.at(selected)
-	if BAYS[0].has_point(p) or BAYS[1].has_point(p):
+	if picker.listed and picker.HEADER.has_point(p):
+		picker.list_header(self,p)
+	elif picker.port>=0 and picker.LIST.has_point(p):
+		picker.toggle_list(self)
+	elif BAYS[0].has_point(p) or BAYS[1].has_point(p):
 		picker.switch(self,int(BAYS[1].has_point(p)),false)
 		sfx("equip")
 	elif picker.port>=0 and picker.NEXT.has_point(p):
@@ -997,7 +1013,10 @@ func hangar():
 	var title = "Manage storage" if count==0 else "Storage   /   %d waiting"%count
 	button(STORAGE,title+("    [LB×2]" if controls.pad else "    [R]"))
 	var items = gear.alternatives(picker.port)
-	bay_tabs(items)
+	if picker.listed and selected not in items:
+		picker.listed = false
+	if not picker.listed:
+		bay_tabs(items)
 	var center = Vector2(427,317)
 	var hover = slot_at(get_local_mouse_position())
 	var inspecting = held if held>=0 else hover if hover>=0 and gear.at(hover) and not controls.keyboard_focus else selected
@@ -1080,15 +1099,18 @@ func hangar():
 		var delta = refit.difference[i] if changed else projected[i]-stats[i]
 		if delta:
 			label(x+72,y+24,"%+d"%delta+gear.UNITS[i],18,GREEN if delta>0 else RED,true)
-	for i in 32:
-		draw_cargo(i+bay*Gear.RESERVE,hover)
+	if picker.listed:
+		picker.draw_list(self,items,hover)
+	else:
+		for i in 32:
+			draw_cargo(i+bay*Gear.RESERVE,hover)
 	picker.strip(self,items)
 	draw_details()
 	box(0,799,1440,101,Color("060e19fc"))
 	line(0,799,1440,799,LINE)
 	route_bar()
 	if controls.keyboard_focus:
-		var focus_box = slot_rect(selected).grow(2)
+		var focus_box = (picker.row(items.find(selected)) if picker.listed else slot_rect(selected)).grow(2)
 		draw_rect(focus_box,ORANGE,false,3)
 		for p in [focus_box.position,focus_box.end]:
 			draw_rect(Rect2(p-Vector2(3,3),Vector2(6,6)),ICE)

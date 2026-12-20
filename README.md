@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 65
+# Tyrain 3.0 · Windows Playtest 66
 
 **[Download for Windows x64](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip)** · [Watch the opening run](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/feedback-flight.mp4) · [Download the music kit](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/Tyrain-Music-Kit.zip) · [Listen to five flight themes](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/flight-score.mp3) · [Equipment and combat video](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/living-flight.mp4) · [First flight video](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/first-flight.mp4) · [Previous releases](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
@@ -70,8 +70,12 @@ Equipment, XP, scrap and pending rewards persist through defeat. Closing the gam
 Click a mounted weapon on the ship or select its card. Cyan outlines and two pointers mark every matching spare, even on an empty mount. Cargo and Reserve count matches separately. You can still see and select other gear.
 
 * Click **Next fit**, scroll over the grid or use **Page Up / Page Down** to browse matching parts across both bays. On a controller, select a mount with the D-pad and flick the right stick left or right. **Show all** clears the highlight.
+* Click **List** or press **Space** to bring the matching parts from both bays together. Each row shows the slot, level and the change to the mount’s main stat. If another stat changes, a second line shows one example, giving losses priority. Press **X** for the full comparison.
+* Use **Up / Down** for parts and **Left / Right** for pages. On a controller, tilt the right stick down to open the list, use the D-pad to browse and tilt the right stick up to return to the grid. You can equip from either view with **E** or **A**. Closing the list keeps your place.
 * For a specific wing, select that sidekick first. The preview, **Compare**, **Tune part**, **Mastery** and **Equip** follow that wing. You can also drag a spare directly onto the ship.
 * The Shipyard labels the source of each design. **Fitted** marks current gear, **Cargo** and **Reserve** identify stored copies, and **Build** or **Grow** indicates a blueprint. Use **C** or press **Start** on a controller to see every copy in the Shipyard.
+
+![A reserve Fang bloom would add nine damage at the cost of one point of critical hit chance](docs/gallery/both-bays.png)
 
 Open **Ship outfitting**, select a part and press **E**. The outgoing part pulls away and the new one moves into place. Paired guns travel to both wings. Living parts grow veins toward the hull and pulse as they attach. Both types have new sounds in the Jukebox.
 
@@ -909,4 +913,4 @@ python3 tools/package.py
 
 For a local Linux x86-64 build, run `./exports/linux/Tyrain.x86_64` after export.
 
-For a new playtest, match both Windows version fields in `export_presets.cfg` to the four version numbers in `project.godot`. For example, `0.1.0-prototype.65` uses `0.1.0.65`. The packaging script checks the embedded name, version and export headers and creates `exports/windows/Tyrain-Windows-x64.zip`. Include GODOT-NOTICES.txt when distributing the builds. It includes the SIL Open Font License notices for Rajdhani and Exo 2.
+For a new playtest, match both Windows version fields in `export_presets.cfg` to the four version numbers in `project.godot`. For example, `0.1.0-prototype.66` uses `0.1.0.66`. The packaging script checks the embedded name, version and export headers and creates `exports/windows/Tyrain-Windows-x64.zip`. Include GODOT-NOTICES.txt when distributing the builds. It includes the SIL Open Font License notices for Rajdhani and Exo 2.

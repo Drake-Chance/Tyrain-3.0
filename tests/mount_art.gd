@@ -16,6 +16,9 @@ func test_all():
 	var aim = game.refit.anchor(game,game.picker.origin(game),0,-1)
 	click(aim)
 	await snap("gun")
+	click(game.picker.LIST.get_center())
+	await snap("first-list")
+	press(KEY_ESCAPE)
 	for i in range(14,32):
 		var item = inv.roll(i%10,i%4)
 		item.level = i%10+1
@@ -29,6 +32,14 @@ func test_all():
 		inv.reserve[i] = item
 	click(game.slot_rect(32).get_center())
 	await snap("loaded")
+	inv.builds.slots[1] = inv.equipped+inv.supports
+	inv.builds.slots[1][0] = inv.reserve[0]
+	press(KEY_SPACE)
+	click(game.picker.row(4).get_center())
+	await snap("list")
+	click(game.picker.NEXT_PAGE.get_center())
+	await snap("last-page")
+	press(KEY_ESCAPE)
 	click(game.BAYS[1].get_center())
 	await snap("reserve")
 	click(game.picker.NEXT.get_center())
@@ -43,6 +54,10 @@ func test_all():
 	click(game.slot_rect(73).get_center())
 	click(game.picker.NEXT.get_center())
 	await snap("wing")
+	press(KEY_SPACE)
+	axis(JOY_AXIS_LEFT_X,.5)
+	axis(JOY_AXIS_LEFT_X,0)
+	await snap("wing-list")
 	inv.supports[2] = null
 	click(game.slot_rect(74).get_center())
 	await snap("empty")

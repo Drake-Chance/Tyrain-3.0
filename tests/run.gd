@@ -307,6 +307,7 @@ func test_all():
 	test_centered_turns(path)
 	test_guide(path)
 	test_mount_picker(path)
+	test_fit_list(path)
 	test_owned_parts(path)
 	test_fire_preview(path)
 	test_local_music(path)
@@ -579,6 +580,93 @@ func test_mount_picker(path):
 	click_part(game.slot_rect(32).get_center())
 	click_part(game.slot_rect(1).get_center())
 	check(picker.port<0 and game.selected==1,"Selecting unrelated gear releases the previous filter")
+	game.front.open(game.Frontend.Page.TITLE)
+
+func test_fit_list(path):
+	var g = Gear.new()
+	g.initial()
+	game.gear = g
+	game.flying = false
+	game.dock = true
+	game.front.hide()
+	game.choose_bay(0)
+	game.refresh()
+	game.refit.begin(game)
+	var picker = game.picker
+	press(KEY_SPACE)
+	check(not picker.listed,"No list without a selected mount")
+	for i in 32:
+		g.cargo[i] = g.roll(0,i%4,i%6)
+		g.reserve[i] = g.cargo[i].duplicate(true)
+		g.reserve[i].chip = i%4
+		g.reserve[i].level = 1+i%10
+	g.reserve[31].locked = true
+	g.builds.slots[0] = g.equipped+g.supports
+	g.builds.slots[0][0] = g.reserve[31]
+	game.persist()
+	var snapshot = FileAccess.get_file_as_bytes(path)
+	var grid = game.slot_rect(32).get_center()
+	click_part(grid)
+	click_part(picker.LIST.get_center())
+	check(game.selected==0 and picker.listed,"List starts on first matching spare")
+	var items = g.alternatives(32)
+	var full = game.comparison.totals(g.equipped+g.supports)
+	for i in items.size():
+		var id = items[i]
+		var target = picker.row(i).get_center()
+		check(game.slot_at(target)==id and picker.page(items,game.selected)==i/5,"Pointer sees correct row %d"%i)
+		click_part(target)
+		check(game.selected==id and game.bay==int(id>=40) and picker.listed,"Exact spare in either bay")
+		var copy = g.equipped+g.supports
+		copy[0] = g.at(id)
+		var fitted = game.comparison.totals(copy)
+		var changes = picker.delta(game,id)
+		for n in 11:
+			check(changes[n]==fitted[n]-full[n],"List and full comparison agree on stat %d"%n)
+		if i%5==4:
+			click_part(picker.NEXT_PAGE.get_center())
+	check(game.selected==71 and game.slot_at(picker.row(4).get_center())<0,"Blank row cannot select hidden cargo")
+	click_part(game.BULK.get_center())
+	check(not game.bulk and game.selected==71,"Hidden salvage button cannot receive clicks")
+	press(KEY_X)
+	check(game.comparison.visible and game.comparison.selected==63,"Full comparison follows pinned copy")
+	press(KEY_ESCAPE)
+	check(picker.listed and game.selected==71,"Return to same page")
+	press(KEY_DOWN)
+	check(game.selected==0,"List wraps across both full bays")
+	press(KEY_LEFT)
+	check(game.selected==68,"Last partial page by keyboard")
+	press(KEY_RIGHT)
+	check(game.selected==0,"First page by keyboard")
+	press(KEY_UP)
+	check(game.selected==71,"Previous spare across bay boundary")
+	press(KEY_SPACE)
+	check(not picker.listed and game.bay==1 and game.selected==71,"Closing list keeps exact reserve selection")
+	axis(JOY_AXIS_LEFT_X,.5)
+	axis(JOY_AXIS_LEFT_X,0)
+	axis(JOY_AXIS_RIGHT_Y,.9)
+	axis(JOY_AXIS_RIGHT_Y,0)
+	check(picker.listed and game.selected==71,"Controller opens list without changing selection")
+	tap(JOY_BUTTON_B)
+	check(not picker.listed and game.browsing_gear(),"Controller returns to grid")
+	check(FileAccess.get_file_as_bytes(path)==snapshot,"Browsing 64 rows does not change inventory or save")
+	for n in Gear.Loadouts.MOUNTS.size():
+		var index = Gear.Loadouts.MOUNTS[n]
+		var kind = g.mount_type(index)
+		g.cargo.fill(null)
+		g.reserve.fill(null)
+		var part = g.graft(kind)
+		g.reserve[26] = part
+		click_part(game.slot_rect(index).get_center())
+		press(KEY_SPACE)
+		check(picker.listed and game.selected==66 and game.bay==1,"List on each mount %d"%n)
+		check(game.fitting_port(part)==index,"List respects physical position %d"%n)
+		press(KEY_E)
+		check(is_same(g.at(index),part) and not picker.listed,"Fit exact living part %d"%n)
+		g.reserve.fill(null)
+		click_part(game.slot_rect(index).get_center())
+		press(KEY_SPACE)
+		check(not picker.listed,"Empty list leaves grid visible")
 	game.front.open(game.Frontend.Page.TITLE)
 
 func test_surfaces(path):

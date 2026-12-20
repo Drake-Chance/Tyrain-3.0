@@ -15,6 +15,7 @@ var held = {}
 var dash_requested = false
 var repeat = 0
 var cycling = false
+var vertical = false
 var delay = 0.0
 var keyboard_focus = false
 var guide = false
@@ -36,6 +37,7 @@ func connection(id,connected):
 
 func reset():
 	cycling = false
+	vertical = false
 	held.clear()
 	analog = Vector2.ZERO
 	repeat = 0
@@ -120,10 +122,18 @@ func handle(event):
 			if event.axis in [JOY_AXIS_RIGHT_X,JOY_AXIS_RIGHT_Y] and game.yard.visible and game.yard.inspection.room and not guide and pad and device==event.device:
 				game.yard.inspection.axis[event.axis-JOY_AXIS_RIGHT_X] = event.axis_value
 				return true
+			if event.axis==JOY_AXIS_RIGHT_Y and pad and event.device==device:
+				if absf(event.axis_value)<.39:
+					vertical = false
+				elif not vertical and not cycling and absf(event.axis_value)>.75:
+					vertical = true
+					if not guide and game.browsing_gear() and game.picker.port>=0 and (event.axis_value>0)!=game.picker.listed:
+						send(KEY_SPACE)
+				return true
 			if event.axis==JOY_AXIS_RIGHT_X and pad and event.device==device:
 				if absf(event.axis_value)<.39:
 					cycling = false
-				elif not cycling and absf(event.axis_value)>.65:
+				elif not cycling and not vertical and absf(event.axis_value)>.65:
 					cycling = true
 					if not guide and game.browsing_gear() and game.picker.port>=0:
 						send(KEY_PAGEDOWN if event.axis_value>0 else KEY_PAGEUP)
@@ -281,7 +291,7 @@ func button_press(index,down):
 		send({JOY_BUTTON_A:KEY_ENTER,JOY_BUTTON_B:KEY_ESCAPE,JOY_BUTTON_X:KEY_I,
 			JOY_BUTTON_Y:KEY_T if game.front.visible and game.front.page==game.Frontend.Page.TITLE else KEY_H,JOY_BUTTON_LEFT_SHOULDER:KEY_TAB,JOY_BUTTON_RIGHT_SHOULDER:KEY_TAB}.get(index,0))
 	else:
-		send({JOY_BUTTON_A:KEY_E,JOY_BUTTON_B:KEY_END if game.flying else KEY_ESCAPE,JOY_BUTTON_X:KEY_L,
+		send({JOY_BUTTON_A:KEY_E,JOY_BUTTON_B:KEY_END if game.flying and not game.picker.listed else KEY_ESCAPE,JOY_BUTTON_X:KEY_L,
 			JOY_BUTTON_Y:KEY_U,JOY_BUTTON_START:KEY_ENTER,JOY_BUTTON_LEFT_SHOULDER:KEY_G,
 			JOY_BUTTON_RIGHT_SHOULDER:KEY_K,JOY_BUTTON_RIGHT_STICK:KEY_DELETE,JOY_BUTTON_LEFT_STICK:KEY_HOME,
 			LT:KEY_C,RT:KEY_T}.get(index,0))
