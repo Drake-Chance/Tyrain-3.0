@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 60
+# Tyrain 3.0 · Windows Playtest 61
 
 **[Download for Windows x64](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip)** · [Watch the opening run](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/feedback-flight.mp4) · [Listen to five flight themes](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/flight-score.mp3) · [Equipment and combat video](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/living-flight.mp4) · [First flight video](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/first-flight.mp4) · [Previous releases](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
@@ -71,7 +71,7 @@ Click a mounted weapon on the ship or select its card. Cyan outlines and two poi
 
 * Click **Next fit**, scroll over the grid or use **Page Up / Page Down** to browse matching parts across both bays. On a controller, select a mount with the D-pad and flick the right stick left or right. **Show all** clears the highlight.
 * For a specific wing, select that sidekick first. The preview, **Compare**, **Tune part**, **Mastery** and **Equip** follow that wing. You can also drag a spare directly onto the ship.
-* The Shipyard labels the source of each design. **Fitted** marks current gear, **Cargo** and **Reserve** identify stored copies, and **Build** or **Grow** indicates a blueprint. Use **Compare** from outfitting to check every individual roll.
+* The Shipyard labels the source of each design. **Fitted** marks current gear, **Cargo** and **Reserve** identify stored copies, and **Build** or **Grow** indicates a blueprint. Use **C** or press **Start** on a controller to see every copy in the Shipyard.
 
 Open **Ship outfitting**, select a part and press **E**. The outgoing part pulls away and the new one moves into place. Paired guns travel to both wings. Living parts grow veins toward the hull and pulse as they attach. Both types have new sounds in the Jukebox.
 
@@ -325,7 +325,13 @@ In the **Flight log**, press **V** or click **Defense**. Open the log with **D**
 
 ### Shipyard and living tech
 
-In **Ship outfitting**, hover over cargo to preview a swap. The brackets show which part will change and the stat panel shows the difference. Click the ship, choose **Shipyard** or press **O** for the enlarged view. On a controller press **RB** then **LB**. Click a mount on the ship or choose a row on the left. Use the arrows to change mounts and compare parts. Green under a model marks the fitted copy and blue marks a stored one. To compare a specific duplicate, select it in cargo before opening the Shipyard.
+In **Ship outfitting**, hover over cargo to preview a swap. The brackets show which part will change and the stat panel shows the difference. Click the ship, choose **Shipyard** or press **O** for the enlarged view. On a controller press **RB** then **LB**. Click a mount on the ship or choose a row on the left. Use the arrows to change mounts and compare parts. Green under a model marks the fitted copy and blue marks a stored one. The number beside each mount counts all its spares, including duplicate designs.
+
+![Comparing a pinned Fang bloom with other stored main guns in 3D](docs/gallery/spares-inspection.png)
+
+* Click the **spares** button or press **C** (**Start** on a controller). Browse with Left and Right, the mouse wheel over the parts, or the page buttons. Press **I** to keep comparing in 3D.
+* **C01** means cargo slot 1. **R01** means reserve slot 1. **P** marks pinned gear, **S** marks a part in a saved build and the gem shows its installed chip.
+* Press **E** to fit that exact copy for free. The old part takes its place in storage. Press **C** again to return to designs and build new equipment.
 
 * **E** or **A** fits a stored part. To build a missing model, confirm a second time. A mechanical blueprint costs 180 scrap. The previous part goes to storage. Each blueprint displays the exact stats you’ll get.
 * **R** or **X** tries the preview in the firing range. For an all-alien trial, press **Tab** or **Y** first. **Esc** or **Start** returns you to the preview. You keep your original ship, currency and inventory. Trials and paid builds are available between flights.
@@ -886,4 +892,4 @@ python3 tools/package.py
 
 For a local Linux x86-64 build, run `./exports/linux/Tyrain.x86_64` after export.
 
-For a new playtest, match both Windows version fields in `export_presets.cfg` to the four version numbers in `project.godot`. For example, `0.1.0-prototype.60` uses `0.1.0.60`. The packaging script checks the embedded name, version and export headers and creates `exports/windows/Tyrain-Windows-x64.zip`. Include GODOT-NOTICES.txt when distributing the builds. It includes the SIL Open Font License notices for Rajdhani and Exo 2.
+For a new playtest, match both Windows version fields in `export_presets.cfg` to the four version numbers in `project.godot`. For example, `0.1.0-prototype.61` uses `0.1.0.61`. The packaging script checks the embedded name, version and export headers and creates `exports/windows/Tyrain-Windows-x64.zip`. Include GODOT-NOTICES.txt when distributing the builds. It includes the SIL Open Font License notices for Rajdhani and Exo 2.

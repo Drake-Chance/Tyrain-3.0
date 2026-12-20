@@ -305,6 +305,7 @@ func test_all():
 	test_tides()
 	test_guide(path)
 	test_mount_picker(path)
+	test_owned_parts(path)
 	test_local_music(path)
 	DirAccess.remove_absolute(game.options.path)
 	DirAccess.remove_absolute(path)
@@ -2103,6 +2104,86 @@ func test_bindings():
 	press(KEY_I)
 	check(not game.dock and game.flying,"Resume after settings")
 	game.finish(false)
+
+func test_owned_parts(path):
+	game.gear = Gear.new()
+	var gear = game.gear
+	gear.initial()
+	game.flying = false
+	game.dock = true
+	game.front.hide()
+	game.selected = Gear.CAPACITY
+	game.refresh()
+	var yard = game.yard
+	game.persist()
+	var before = FileAccess.get_file_as_bytes(path)
+	press(KEY_O)
+	check(yard.visible and not yard.owned and yard.spares==[0,9],"Every stock main gun is offered")
+	press(KEY_C)
+	check(yard.owned and yard.candidate[0]==gear.cargo[0] and yard.sources==[32,0,9],"Browse real copies instead of blueprints")
+	press(KEY_LEFT)
+	check(yard.mode==0 and is_same(yard.candidate[0],gear.equipped[0]),"Recheck current gear without leaving copies")
+	tap(JOY_BUTTON_START)
+	check(not yard.owned and yard.choices.size()==7,"Start returns to designs")
+	var inventory = []
+	for address in range(gear.END):
+		if gear.mounted(address):
+			continue
+		var q = gear.roll(0,2,0)
+		q.level = 1+(address%10)
+		q.locked = (address%4)==0
+		gear.put(address,q)
+		inventory.append(q)
+	yard.select_port(0)
+	mouse(yard.BROWSE.get_center(),true)
+	check(yard.paged() and yard.sources.size()==65 and yard.spares.size()==64,"Two full bays of the same model")
+	for i in 64:
+		var id = yard.sources[yard.mode]
+		var item = inventory[i]
+		check(is_same(yard.candidate[0],item) and is_same(gear.at(id),item),"Every duplicate is reachable in order")
+		check(yard.mode in yard.visible_choices() and yard.visible_choices().size()<=5,"Keep selected copy on the current page")
+		press(KEY_RIGHT)
+	check(yard.mode==0 and yard.page_start()==0,"Wrap to the mounted part")
+	mouse(yard.PREVIOUS.get_center(),true)
+	check(yard.page_start()==60 and yard.visible_choices().back()==64,"Previous page wraps to the reserve")
+	mouse(yard.NEXT.get_center(),true)
+	check(yard.mode==0,"Next page wraps to start")
+	mouse(yard.PREVIOUS.get_center(),true)
+	press(KEY_I)
+	mouse(yard.option(63).get_center(),true)
+	check(yard.inspection.room and is_same(yard.candidate[0],inventory[62]),"Preview a specific duplicate in 3D")
+	press(KEY_C)
+	check(not yard.owned and is_same(yard.candidate[0],inventory[62]),"Designs keeps the displayed copy")
+	tap(JOY_BUTTON_START)
+	check(yard.owned and yard.mode==63,"Opening spares restores the displayed copy and page")
+	check(FileAccess.get_file_as_bytes(path)==before,"Preview never writes the pilot file")
+	var old = gear.equipped[0]
+	var funds = gear.scrap
+	press(KEY_E)
+	check(is_same(gear.equipped[0],inventory[62]) and is_same(gear.reserve[30],old),"Fit that copy and preserve the old part in its slot")
+	check(gear.scrap==funds and yard.owned and yard.mode==0,"Fitting is free and returns focus to the installed item")
+	for i in 64:
+		if i!=62:
+			check(is_same(inventory[i],gear.cargo[i] if i<32 else gear.reserve[i-32]),"Other copies stay put")
+	press(KEY_ESCAPE)
+	yard.select_port(1)
+	check(not yard.owned and not yard.spares,"No spares falls back to blueprint view")
+	press(KEY_C)
+	check(not yard.owned,"Cannot enter empty selection")
+	gear.reserve[7] = gear.roll(8,3,2)
+	gear.reserve[7].locked = true
+	var spare = gear.reserve[7]
+	var left = gear.supports[0]
+	yard.select_port(9)
+	press(KEY_C)
+	press(KEY_E)
+	check(is_same(gear.supports[1],spare) and is_same(gear.supports[0],left),"Use exact pinned copy on right wing")
+	check(game.selected==Gear.SUPPORT+1 and game.picker.port==game.selected,"Outfitting highlight follows the newly fitted wing")
+	press(KEY_TAB)
+	check(yard.full and not yard.owned,"Set simulation excludes real gear")
+	press(KEY_ESCAPE)
+	check(game.picker.matches(gear,gear.reserve[7]),"Displaced wing remains visible in reserve")
+	game.picker.reset()
 
 func test_shipyard(path):
 	game.gear = Gear.new()

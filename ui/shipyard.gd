@@ -9,6 +9,10 @@ const BACK = Rect2(54,789,245,61)
 const SET = Rect2(326,789,302,61)
 const FLY = Rect2(648,789,286,61)
 const APPLY = Rect2(958,789,429,61)
+const BROWSE = Rect2(981,436,190,36)
+const PREVIOUS = Rect2(985,219,41,62)
+const NEXT = Rect2(1320,219,41,62)
+const PER_PAGE = 5
 const SPORES = 4
 const PRICE = 180
 const CULTURE = 240
@@ -22,6 +26,9 @@ var full = false
 var demo = 3
 var choices = []
 var sources = []
+var owned = false
+var spares = []
+var counts = []
 var candidate = []
 var armed = false
 var notice = ""
@@ -45,18 +52,23 @@ func open():
 	game.toast_time = 0.0
 	game.loadout.hide()
 	full = false
+	owned = false
 	var index = game.selected
 	var item = game.gear.at(index)
 	if item and not game.gear.mounted(index):
 		select_port(PORTS.find(game.fitting_port(item)))
-		mode = choices.size()-1 if Bio.alien(item) else item.model
-		choices[mode] = item
-		sources[mode] = index
-		rebuild()
+		show_design(index)
 	else:
 		select_port(maxi(0,PORTS.find(index)))
 	show()
 	game.sfx("equip")
+
+func show_design(index):
+	var item = game.gear.at(index)
+	mode = choices.size()-1 if Bio.alien(item) else item.model
+	choices[mode] = item
+	sources[mode] = index
+	rebuild()
 
 # An unowned blueprint has a fixed roll. Browsing it consumes no RNG.
 static func blueprint(kind,model):
@@ -79,6 +91,23 @@ func select_port(i):
 	slot = gear.mount_type(PORTS[mount])
 	choices.clear()
 	sources.clear()
+	counts.clear()
+	for address in PORTS:
+		counts.append(gear.alternatives(address).size())
+	spares = gear.alternatives(PORTS[mount])
+	# Keep exact addresses. Different copies of the same blueprint may
+	# have different chips, levels, pins, traits or living strains.
+	if full or spares.is_empty():
+		owned = false
+	if owned:
+		sources = spares.duplicate()
+		if gear.at(PORTS[mount]):
+			sources.push_front(PORTS[mount])
+		for address in sources:
+			choices.append(gear.at(address))
+		mode = 0
+		rebuild()
+		return
 	for n in Gear.NAMES[slot].size()+1:
 		choices.append(blueprint(slot,n))
 		sources.append(-1)
@@ -99,6 +128,35 @@ func select_port(i):
 		choices[mode] = current
 		sources[mode] = PORTS[mount]
 	rebuild()
+
+func toggle_owned():
+	if full or spares.is_empty():
+		return
+	var id = sources[mode]
+	owned = not owned
+	select_port(mount)
+	if owned:
+		var target = id if id in spares else spares.front()
+		change(sources.find(target))
+	else:
+		if id in spares:
+			show_design(id)
+		game.sfx("tick")
+
+func paged():
+	return owned and choices.size()>7
+
+func page_start():
+	return mode/PER_PAGE*PER_PAGE if paged() else 0
+
+func visible_choices():
+	var start = page_start()
+	return range(start,mini(start+PER_PAGE,choices.size())) if paged() else range(choices.size())
+
+func turn_page(direction):
+	var pages = ceili(float(choices.size())/PER_PAGE)
+	var page = posmod(mode/PER_PAGE+direction,pages)
+	change(page*PER_PAGE)
 
 func rebuild():
 	candidate = game.gear.equipped+game.gear.supports
@@ -181,7 +239,7 @@ func accept():
 		fitted()
 
 func fitted():
-	game.selected = PORTS[mount]
+	game.picker.select(game,PORTS[mount])
 	game.update_gear()
 	select_port(mount)
 	notice = game.gear.title(candidate[mount])+" fitted."
@@ -198,6 +256,8 @@ func tile(i):
 	return Rect2(54,147+i*55,278,51)
 
 func option(i):
+	if paged():
+		return Rect2(1038+i%PER_PAGE*55,219,51,62)
 	return Rect2(986+i*55,219,51,62)
 
 func availability(index):
@@ -207,6 +267,11 @@ func availability(index):
 	if address>=0:
 		return "Cargo" if address<Gear.RESERVE else "Reserve"
 	return "Grow" if Bio.alien(choices[index]) else "Build"
+
+func storage_label(address):
+	if address==PORTS[mount]:
+		return "Fitted"
+	return "R%02d"%(address-Gear.RESERVE+1) if address>=Gear.RESERVE else "C%02d"%(address+1)
 
 func handle(event):
 	if growth.active:
@@ -220,6 +285,7 @@ func handle(event):
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
 			KEY_ESCAPE,KEY_O: leave()
+			KEY_C: toggle_owned()
 			KEY_LEFT,KEY_A: change(mode-1)
 			KEY_RIGHT,KEY_D: change(mode+1)
 			KEY_UP,KEY_W: select_port(mount-1)
@@ -238,6 +304,12 @@ func handle(event):
 		change(mode-1)
 	elif event.button_index==MOUSE_BUTTON_LEFT:
 		var p = event.position
+		if not full and BROWSE.has_point(p):
+			toggle_owned()
+			return
+		if paged() and (PREVIOUS.has_point(p) or NEXT.has_point(p)):
+			turn_page(-1 if PREVIOUS.has_point(p) else 1)
+			return
 		if growth.ENTRY.has_point(p) and Bio.alien(candidate[mount]):
 			growth.open(self)
 			return
@@ -248,7 +320,7 @@ func handle(event):
 			if not inspection.room and set_card(i).has_point(p):
 				set_trial(i)
 				return
-		for i in choices.size():
+		for i in visible_choices():
 			if option(i).has_point(p):
 				change(i)
 				return
@@ -341,18 +413,32 @@ func details():
 		button(growth.ENTRY,"Strains    [LS]" if game.controls.pad else "Strains    [G]",true)
 	else:
 		right(1360,188,tag,15,c,true)
-	for n in choices.size():
+	if paged():
+		button(PREVIOUS,"‹")
+		button(NEXT,"›")
+	for n in visible_choices():
 		var r = option(n)
 		var tone = GREEN if sources[n]==PORTS[mount] else AQUA if sources[n]>=0 else DIM
 		var over = r.has_point(get_local_mouse_position())
 		frame(r,Color(tone,.21) if sources[n]>=0 else INK,tone if sources[n]>=0 else LINE)
-		icon(choices[n],r.get_center(),45)
+		icon(choices[n],r.get_center()-Vector2(0,6 if owned else 0),42 if owned else 45)
+		if owned:
+			box(r.position.x+1,r.end.y-17,r.size.x-2,16,Color(INK,.92))
+			middle(r.get_center().x,r.end.y-4,"Lv. %d"%choices[n].level,13,Color(Gear.COLORS[choices[n].tier]),true)
+			if gear.protected_item(choices[n]):
+				box(r.position.x+1,r.position.y+1,16,16,INK)
+				label(r.position.x+4,r.position.y+14,"P",13,ORANGE,true)
+			if choices[n].has("chip"):
+				gear.builds.icon(self,choices[n].chip,r.position+Vector2(39,12),23)
+			if gear.builds.holds(choices[n]):
+				box(r.position.x+1,r.position.y+28,16,16,INK)
+				label(r.position.x+4,r.position.y+41,"S",13,AQUA,true)
 		if n==mode or over:
 			draw_rect(r.grow(.5),ICE if over else ORANGE,false,2)
 		if n==mode:
 			var x = r.get_center().x
 			poly([x-7,208,x+7,208,x,215],ORANGE)
-		middle(r.get_center().x,296,availability(n),12,tone,true)
+		middle(r.get_center().x,296,storage_label(sources[n]) if owned else availability(n),13 if owned else 12,tone,true)
 	label(987,327,gear.title(part),27,c,true)
 	right(1360,327,"Lv. %d"%part.level,17,ICE,true)
 	var family = Bio.family(part)
@@ -383,8 +469,12 @@ func details():
 	else:
 		label(987,410,"Match three or five parts for set bonuses." if family>=0 else "Green marks your mount. Blue marks stored gear.",15,SILVER)
 	line(986,430,1360,430,LINE)
-	caption(987,460,"SHIP TOTALS",17,SILVER)
-	right(1274,459,"PREVIEW",13,AQUA,true)
+	if full or not spares:
+		caption(987,460,"SHIP TOTALS" if full else "NO SPARES",16,SILVER)
+	else:
+		var swap = "Designs" if owned else "1 spare" if spares.size()==1 else "%d spares"%spares.size()
+		button(BROWSE,swap+("  [Start]" if game.controls.pad else "    [C]"),owned)
+	right(1274,459,"TOTAL",13,AQUA,true)
 	right(1359,459,"CHANGE",13,DIM,true)
 	var values = gear.stats_for(candidate)
 	for i in 10:
@@ -457,6 +547,8 @@ func draw_model(gear,pad):
 		if hot:
 			box(54,y,4,51,AQUA)
 		caption(116,y+20,mount_title(i).to_upper(),14,AQUA if hot else SILVER)
+		if not full and counts[i]:
+			right(320,y+20,"%d fit"%counts[i],13,AQUA,true)
 		label(116,y+40,gear.title(item) if item else "Empty",16,ICE if item else DIM,true)
 	paint_ship()
 	draw_sets()
@@ -468,6 +560,10 @@ func footer(pad):
 		info = "Up and Down select a mount. Left and Right compare parts. Home resets the camera."
 	if full:
 		info = "Free trial    /    "+("X to fly, A to fire with three full cells. Click RS to cycle sets." if pad else "R to fly, then click with three full cells. Press 1–4 to change sets here.")
+	elif owned:
+		info = "Part %d / %d    •    C = Cargo    •    R = Reserve    •    P = Pinned    •    S = Saved build    •    Left and Right compare copies."%[mode+1,choices.size()]
+	elif spares:
+		info = ("Start" if pad else "C")+"    Compare every spare for this mount, including copies of the same design."
 	if notice:
 		info = notice
 	middle(720,773,info,16,Bio.BIO if not armed else ORANGE)
