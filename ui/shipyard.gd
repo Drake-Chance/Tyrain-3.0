@@ -12,6 +12,7 @@ const APPLY = Rect2(958,789,429,61)
 const SPORES = 4
 const PRICE = 180
 const CULTURE = 240
+var inspection = preload("res://ui/inspection.gd").new()
 var game
 var mount = 0
 var slot = 0
@@ -29,6 +30,8 @@ func _ready():
 
 func _process(dt):
 	if visible:
+		if inspection.room:
+			inspection.step(self,dt)
 		if not game.options.values.reduced_motion:
 			clock += dt
 		queue_redraw()
@@ -106,6 +109,7 @@ func rebuild():
 		candidate[mount] = choices[mode]
 	notice = ""
 	armed = false
+	inspection.update_parts(self)
 
 func change(n):
 	full = false
@@ -124,6 +128,8 @@ func trial():
 		game.sfx("alarm")
 		return
 	armed = false
+	if inspection.room:
+		inspection.toggle(self)
 	hide()
 	game.drill.begin(game,0,0,game.gear.airframe,candidate)
 
@@ -187,6 +193,11 @@ func option(i):
 	return Rect2(986+i*55,219,51,62)
 
 func handle(event):
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_I:
+		inspection.toggle(self)
+		return
+	if inspection.room and inspection.handle(self,event):
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
 			KEY_ESCAPE,KEY_O: leave()
@@ -205,6 +216,9 @@ func handle(event):
 		change(mode-1)
 	elif event.button_index==MOUSE_BUTTON_LEFT:
 		var p = event.position
+		if inspection.INSPECT.has_point(p):
+			inspection.toggle(self)
+			return
 		for i in choices.size():
 			if option(i).has_point(p):
 				change(i)
@@ -297,14 +311,18 @@ func details():
 	right(1360,327,"Lv. %d"%part.level,17,ICE,true)
 	var family = Bio.family(part)
 	var subtitle = "Living relic" if living and part.has("relic") else "Living tech" if living else Gear.RARITY[part.tier]
-	if family>=0:
+	if part.has("signature"):
+		subtitle += "     /     Overrun"
+	elif family>=0:
 		subtitle += "     /     "+Bio.LINES[family]
 	label(987,355,subtitle,17,c)
 	var hint = Bio.describe(part)
 	if not hint:
 		hint = Gear.RECIPES[[0,6,0,0,0,0,0,0,9,12][slot]+part.model][3]
 	label(987,386,hint,15,ICE)
-	if part.has("relic"):
+	if part.has("signature"):
+		label(987,410,Gear.Signature.EFFECTS[part.signature],15,Gear.Signature.TINT[part.signature])
+	elif part.has("relic"):
 		label(987,410,Gear.Relics.HOOKS[part.relic]+"   /   "+Gear.Relics.detail(part.relic,gear.rank(part)),15,Gear.Relics.HUE)
 	elif living:
 		label(987,410,"Two living parts hatch a swarm every 8 kills.",15,c)
@@ -350,14 +368,25 @@ func _draw():
 	box(0,0,1440,900,INK)
 	caption(54,43,Gear.Hull.NAMES[gear.airframe].to_upper()+"    /    OUTFITTING",17,ORANGE)
 	label(53,101,"Shipyard",42,ICE,true)
-	label(351,62,"Brood simulation" if full else "Select a mount, then try a different part.",21,Bio.BIO if full else ICE,true)
-	label(352,97,"All eleven mounts are simulated. Your parts stay safe." if full else "Click the ship or use ↑ ↓ to select. Use ← → to compare.",16,SILVER)
+	label(351,62,"Brood simulation" if full else "Airframe inspection" if inspection.room else "Select a mount, then try a different part.",21,Bio.BIO if full else ICE,true)
+	var help = "All eleven mounts are simulated. Your parts stay safe." if full else "Click the ship or use ↑ ↓ to select. Use ← → to compare."
+	if inspection.room:
+		help = "Right stick to orbit. Triggers to zoom. D-pad to compare." if pad else "Drag to orbit. Scroll to zoom. Click a part or use the arrow keys."
+	label(352,97,help,16,SILVER)
 	var egg = Textures.fetch(Hardware.ATLAS[3])
 	var cell = Vector2(egg.get_size())/Vector2(4,2)
 	draw_texture_rect_region(egg,Rect2(964,47,44,49),Rect2(Vector2(3*cell.x,0),cell))
 	right(1150,81,"%d  SPORES"%gear.spores,19,Bio.BIO,true)
 	right(1386,81,"%d  SCRAP"%gear.scrap,19,ORANGE,true)
 	line(54,124,1386,124,LINE)
+	if inspection.room:
+		inspection.draw(self)
+	else:
+		draw_model(gear,pad)
+	details()
+	footer(pad)
+
+func draw_model(gear,pad):
 	for i in PORTS.size():
 		var r = tile(i)
 		var hot = i==mount
@@ -372,11 +401,15 @@ func _draw():
 		label(116,y+40,gear.title(item) if item else "Empty",16,ICE if item else DIM,true)
 	paint_ship()
 	draw_sets()
-	details()
-	var info = "Earn spores from wins. Veteran pays 2, Ace pays 3 and a secret mission adds 1."
+	button(inspection.INSPECT,"Inspect 3D   [LB]" if pad else "Inspect 3D   [I]")
+
+func footer(pad):
+	var info = "Earn spores from wins and intact shipments. Veteran pays 2 per win, Ace pays 3."
+	if inspection.room and not pad:
+		info = "Use ↑ ↓ to select a mount and ← → to compare parts. Press Home to reset the camera."
 	if notice:
 		info = notice
 	middle(720,773,info,16,Bio.BIO if not armed else ORANGE)
-	button(BACK,"Outfitting    [B]" if pad else "Outfitting    [Esc]")
+	button(BACK,("Top view" if inspection.room else "Outfitting")+("   [B]" if pad else "   [Esc]"))
 	button(SET,("Your ship" if full else "Try full Brood")+("    [Y]" if pad else "    [Tab]"))
 	button(FLY,"Dock to test" if game.flying else "Test flight    [X]" if pad else "Test flight    [R]",false,game.flying)

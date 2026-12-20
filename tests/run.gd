@@ -267,6 +267,7 @@ func test_all():
 	test_tuning(path)
 	test_overrun(path)
 	test_convoy(path)
+	test_inspection(path)
 	DirAccess.remove_absolute(game.options.path)
 	DirAccess.remove_absolute(path)
 	print(checks-failures," of ",checks," checks passed")
@@ -2961,3 +2962,85 @@ func test_convoy(path):
 	game.launch()
 	check(traffic.groups.is_empty() and traffic.secured==0 and field.planes.all(func(p):return p.sites.size()==3),"Secret objectives unaffected")
 	game.finish(false)
+
+func test_inspection(path):
+	game.gear = Gear.new()
+	var gear = game.gear
+	gear.initial()
+	game.front.hide()
+	game.flying = false
+	game.dock = true
+	game.selected = 32
+	game.refresh()
+	game.persist()
+	var before = FileAccess.get_file_as_bytes(path)
+	var yard = game.yard
+	var view = yard.inspection
+	press(KEY_O)
+	mouse(view.INSPECT.get_center(),true)
+	check(yard.visible and view.room and view.room.pieces.size()==11,"Open inspection rig with all mounts")
+	var rig = view.room
+	check(rig.stage.get_child_count()>=17 and rig.hull.mesh.get_surface_count()==1,"3D hull and modular fittings")
+	var first = rig.pieces.front().front()
+	var normal = view.point(first)
+	check(normal!=view.point(rig.pieces[0].back()),"Two distinct gun ports")
+	mouse(view.SPREAD.get_center(),true)
+	view.step(yard,1)
+	check(view.amount==1 and normal.distance_to(view.point(first))>10 and view.point(first)!=view.point(first,true),"Separate the main gun from its attachment")
+	var sensor = view.point(rig.pieces[2].front())
+	mouse(sensor,true)
+	mouse(sensor,false)
+	check(yard.mount==2 and rig.focused==2,"Pick projected sensor")
+	var p = view.AREA.get_center()
+	mouse(p,true)
+	var drag = InputEventMouseMotion.new()
+	drag.relative = Vector2(121,81)
+	drag.position = p+drag.relative
+	drag.button_mask = MOUSE_BUTTON_MASK_LEFT
+	game._input(drag)
+	mouse(drag.position,false)
+	view.step(yard,.1)
+	check(view.yaw!=view.YAW and view.tilt!=view.TILT and yard.mount==2 and not view.dragging,"Orbit independently from picking")
+	for i in 8:
+		mouse(p,true,MOUSE_BUTTON_WHEEL_UP)
+	view.step(yard,.1)
+	check(view.ratio==2.5 and view.point(rig.pieces[2].front()).distance_to(p)<1,"Zoom around the chosen socket")
+	mouse(view.RESET.get_center(),true)
+	view.step(yard,.5)
+	check(view.ratio==1 and view.amount==0 and view.yaw==view.YAW,"Restore camera")
+	var left = view.point(rig.pieces[0].front())
+	mouse(left,true)
+	mouse(left,false)
+	view.zoom(1.5)
+	view.step(yard,.1)
+	check(yard.mount==0 and rig.side_focus==-1 and view.point(rig.pieces[0].front()).distance_to(p)<1,"Zoom toward the clicked barrel")
+	yard.select_port(2)
+	press(KEY_RIGHT)
+	check(yard.mode==1 and yard.candidate[2].model==1,"Compare without leaving inspection")
+	press(KEY_TAB)
+	check(yard.full and rig.vines.get_child_count()>=11,"Brood vessels have physical conduits")
+	press(KEY_TAB)
+	check(not yard.full and rig.vines.get_child_count()==0,"Switch back without leftover veins")
+	check(before==FileAccess.get_file_as_bytes(path),"Inspection never writes the profile")
+	tap(JOY_BUTTON_RIGHT_SHOULDER)
+	axis(JOY_AXIS_RIGHT_X,.83)
+	view.step(yard,.5)
+	check(view.expanded and view.yaw!=view.YAW,"Controller separation and orbit")
+	axis(JOY_AXIS_RIGHT_X,0)
+	tap(JOY_BUTTON_LEFT_SHOULDER)
+	check(not view.room and yard.visible,"Controller returns to plan view")
+	for id in [1,2,3]:
+		gear.airframe = id
+		gear.core = id
+		press(KEY_I)
+		check(view.room.variant==id and view.room.pieces.size()==11,"Build inspection rig for airframe %d"%id)
+		press(KEY_ESCAPE)
+	check(yard.visible and not view.room,"Escape closes only the active layer")
+	gear.airframe = 0
+	gear.core = -1
+	press(KEY_I)
+	press(KEY_R)
+	check(game.drill.active and not yard.visible and not view.room,"Inspection to firing range frees viewport")
+	press(KEY_ESCAPE)
+	check(yard.visible and not view.room and game.dock,"Return to plan after trial")
+	press(KEY_ESCAPE)

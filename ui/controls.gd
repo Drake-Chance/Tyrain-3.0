@@ -115,6 +115,9 @@ func _process(dt):
 func handle(event):
 	if event is InputEventJoypadMotion or event is InputEventJoypadButton:
 		if event is InputEventJoypadMotion:
+			if event.axis in [JOY_AXIS_RIGHT_X,JOY_AXIS_RIGHT_Y] and game.yard.visible and game.yard.inspection.room and not guide and pad and device==event.device:
+				game.yard.inspection.axis[event.axis-JOY_AXIS_RIGHT_X] = event.axis_value
+				return true
 			if event.axis not in [JOY_AXIS_LEFT_X,JOY_AXIS_LEFT_Y,JOY_AXIS_TRIGGER_LEFT,JOY_AXIS_TRIGGER_RIGHT]:
 				return true
 			if (not pad or device!=event.device) and absf(event.axis_value)<.4:
@@ -211,7 +214,8 @@ func button_press(index,down):
 			JOY_BUTTON_Y:KEY_TAB,JOY_BUTTON_LEFT_SHOULDER:KEY_PAGEUP,
 			JOY_BUTTON_RIGHT_SHOULDER:KEY_PAGEDOWN,JOY_BUTTON_START:KEY_DELETE}.get(index,0))
 	elif game.yard.visible:
-		send({JOY_BUTTON_A:KEY_E,JOY_BUTTON_X:KEY_R,JOY_BUTTON_Y:KEY_TAB,JOY_BUTTON_B:KEY_ESCAPE}.get(index,0))
+		send({JOY_BUTTON_A:KEY_E,JOY_BUTTON_X:KEY_R,JOY_BUTTON_Y:KEY_TAB,JOY_BUTTON_B:KEY_ESCAPE,
+			JOY_BUTTON_LEFT_SHOULDER:KEY_I,JOY_BUTTON_RIGHT_SHOULDER:KEY_SPACE,LT:KEY_MINUS,RT:KEY_EQUAL}.get(index,0))
 	elif game.loadout.visible and index==JOY_BUTTON_LEFT_SHOULDER:
 		game.yard.open()
 	elif game.storage.visible:

@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 24
+# Tyrain 3.0 · Windows Playtest 25
 
 [Download the latest Windows x64 build](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip) · [Previous builds](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
@@ -15,6 +15,15 @@ Start in the Kestrel and unlock three more ships in a single-player scrolling sh
 | 1 · The Rift | Orbital stations, a jungle river delta and crossing squadrons | Warden fires sweeping fans |
 | 2 · Ember Fault | Volcanic canyons, a geothermal foundry and diving wings | Furnace splits its fire around you |
 | 3 · Neon Reach | Neon rooftops, flooded streets and rail batteries | Archon launches rotating rings |
+
+## Inspect your ship in 3D
+
+Open **Ship outfitting → Shipyard → Inspect 3D** or press **O**, then **I** from outfitting. The inspection view uses the same four airframes and eleven mounting positions as the game.
+
+* Drag to orbit, click a part to select it, and scroll to zoom in up to 250%. Tap **Space** to separate the parts from the hull. The dotted guides show where they fit. Use **Home** to reset the view.
+* Use **↑ ↓** to select a mount and **← →** to compare designs. Watch the ship totals change. **Tab** previews a fully organic build and **R** takes the preview into a test flight. Browsing and trial flights cost nothing.
+* On a controller, press **LB** in the Shipyard, orbit with the right stick, zoom with the triggers and separate parts with **RB**. The D-pad selects mounts and variants. **B** returns to the plan view.
+* Fitted chips, upgrades, flight cores, tuned bonuses, Overrun weapons and living conduits have physical details in the inspection view.
 
 ## Ambush the supply lines
 
