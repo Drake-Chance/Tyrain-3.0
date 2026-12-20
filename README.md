@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 33
+# Tyrain 3.0 · Windows Playtest 34
 
 [Download the latest Windows x64 build](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip) · [Previous builds](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
@@ -15,6 +15,33 @@ Start in the Kestrel and unlock three more ships in a single-player scrolling sh
 | 1 · The Rift | Orbital stations, a jungle river delta and crossing squadrons | Warden fires sweeping fans |
 | 2 · Ember Fault | Volcanic canyons, a geothermal foundry and diving wings | Furnace splits its fire around you |
 | 3 · Neon Reach | Neon rooftops, flooded streets and rail batteries | Archon launches rotating rings |
+
+## Compare gear
+
+In **Ship outfitting**, click **Compare** or press **X**. On a gamepad, open Builds with **RB** and click the left stick on the sockets page.
+
+* The left ship shows your fitted part. The right ship shows the selected copy from cargo or reserve. Compare the hardware, rolls, traits, upgrades and ship totals. Look below the totals for gains and losses from sets, chip bonuses, special attacks and weapon links.
+* Use **Up / Down** to select any of the eleven mounts, including either wing. Use **Left / Right**, the mouse wheel or the icons to browse every compatible spare. **Tab** or **Y** pages through bonus changes if needed.
+* Between missions, **R** or gamepad **X** takes both ships to the range. Switch between the fitted and proposed ships with **1 / 2** or **D-pad Up / Down**. Each switch resets the targets and records the previous damage per second. **Esc** or **Start** returns to the same comparison. Trials leave the pilot and inventory untouched.
+* **E** or gamepad **A** installs the chosen copy. You can also compare and swap while paused. Use **Esc** or gamepad **B** to leave without making a change.
+
+## Freighter interceptions
+
+Watch for a freighter just after **01:00** in any standard or Overrun sector. The part names, icons and time left appear in flight. Hold the ship under one bay for a third of a second. When the second border and arrow light up, keep firing. The first bay you break seals the other.
+
+* **Purple bay** awards a loose chip. Hit the reactor for a pinned epic part with a trait and a matching chip already installed.
+* **Green bay** awards a spore. Destroy the two red turrets, then the armored reactor, to capture the pictured living part. The turrets fire at your last position above Cadet. Move when their barrels light up.
+* The reactor is worth 7,500 extra points. Both prizes start at level 4 on Cadet, 5 on Pilot, 6 on Veteran or 7 on Ace. Each Overrun rank adds a level up to 10. If the reactor gets away you still keep the first reward. Full storage queues the equipment for later.
+
+Choose a **priority mount** with **R** then **L** in outfitting to target a specific type of part before takeoff. For example, select Thrusters in Neon Reach and choose between Helix drive and Molt jets. Without a priority the sectors offer main guns, missiles and rear guns respectively.
+
+| Route | Ship | Chip | Default epic | Default living part |
+| --- | --- | --- | --- | --- |
+| The Rift | Iron courier | Storm | Pulse cannon | Fang bloom |
+| Ember Fault | Ash runner | Ember | Talon pod | Egg sac |
+| Neon Reach | Silk barge | Bastion | Spore pod | Stinger |
+
+For a gun on Overrun, choose Main gun as your priority. The Rift offers an Arc emitter, Ember Fault offers a Sunrail and Neon Reach offers Wing drones.
 
 ## Flight hardware and stereo combat
 

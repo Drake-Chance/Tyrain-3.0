@@ -343,6 +343,7 @@ func launch():
 	command.begin(self)
 	specialists.reset()
 	field.convoy.deploy(self)
+	field.dread.deploy(self)
 	signatures.reset()
 	traits.reset()
 	mastery.reset()
@@ -1275,6 +1276,7 @@ func battlefield():
 		drill.draw(self)
 	else:
 		draw_surface(field)
+		field.dread.draw(self)
 		if siege.active>=0:
 			siege.draw(self)
 		if frontier.active>=0:

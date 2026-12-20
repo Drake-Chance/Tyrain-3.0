@@ -205,6 +205,10 @@ func button_press(index,down):
 		send(KEY_P)
 	elif game.school.active or game.school.report:
 		send({JOY_BUTTON_A:KEY_ENTER,JOY_BUTTON_START:KEY_ENTER,JOY_BUTTON_B:KEY_ESCAPE}.get(index,0))
+	elif game.comparison.visible:
+		send({JOY_BUTTON_A:KEY_E,JOY_BUTTON_B:KEY_ESCAPE,JOY_BUTTON_X:KEY_R,JOY_BUTTON_Y:KEY_TAB}.get(index,0))
+	elif game.loadout.visible and game.loadout.page==0 and index==JOY_BUTTON_LEFT_STICK and not game.loadout.links.shown:
+		game.comparison.open()
 	elif game.flight_log.visible:
 		send({JOY_BUTTON_A:KEY_ENTER,JOY_BUTTON_X:KEY_L,JOY_BUTTON_Y:KEY_TAB,JOY_BUTTON_B:KEY_ESCAPE,
 			JOY_BUTTON_LEFT_SHOULDER:KEY_PAGEUP,JOY_BUTTON_RIGHT_SHOULDER:KEY_PAGEDOWN}.get(index,0))

@@ -8,6 +8,7 @@ const TARGETS = [Vector2(268,253),Vector2(500,290),Vector2(720,223),Vector2(720,
 var profile
 var airframe = -1
 var tuning = false
+var comparing = false
 var mastering = false
 var stage_id = 1
 var samples = [0.0,0.0]
@@ -75,16 +76,25 @@ func tier_button(i):
 func comparison(i):
 	return Rect2(242+i*228,17,216,46)
 
+func comparison_mode():
+	return comparing or mastering or tuning
+
 func compare(game,i):
-	if not active or (not mastering and not tuning) or i not in [0,1]:
+	if not active or not comparison_mode() or i not in [0,1]:
 		return
 	samples[stage_id] = damage/maxf(1,game.elapsed)
 	stage_id = i
-	var hardware = game.master_panel.preview(i).duplicate(true) if mastering else game.tuning.candidate.duplicate(true)
-	if mastering:
+	var hardware
+	if comparing:
+		var pair = game.comparison
+		hardware = (pair.current if i==0 else pair.proposed).duplicate(true)
+	elif mastering:
+		hardware = game.master_panel.preview(i).duplicate(true)
 		game.master_panel.option = i
-	elif stage_id==0:
-		hardware[game.tuning.mount] = game.tuning.item.duplicate(true)
+	else:
+		hardware = game.tuning.candidate.duplicate(true)
+		if stage_id==0:
+			hardware[game.tuning.mount] = game.tuning.item.duplicate(true)
 	game.gear.equipped = hardware.slice(0,8)
 	game.gear.supports = hardware.slice(8,11)
 	change_level(game,0)
@@ -135,7 +145,10 @@ func stop(game):
 	elif shipyard:
 		shipyard = false
 		airframe = -1
-		if mastering:
+		if comparing:
+			comparing = false
+			game.comparison.show()
+		elif mastering:
 			mastering = false
 			game.master_panel.show()
 		elif tuning:
@@ -191,7 +204,7 @@ func hud(game):
 		duel_hud(game)
 		return
 	game.caption(40,48,"FIRING RANGE",23,game.ORANGE)
-	if tuning or mastering:
+	if comparison_mode():
 		for i in 2:
 			var key = ["Up","Down"][i] if game.controls.pad else str(i+1)
 			var choice = game.Gear.Mastery.NAMES[game.master_panel.item.slot][i] if mastering else "Current" if i==0 else "Proposed"
@@ -202,14 +215,14 @@ func hud(game):
 		game.label(252,49,game.Hull.NAMES[airframe],24,game.Hull.COLORS[airframe],true)
 	else:
 		game.label(252,49,game.gear.title(part),24,Color(game.gear.COLORS[part.tier]),true)
-	if not tuning and not mastering:
+	if not comparison_mode():
 		game.middle(700,48,"%d DAMAGE    /    %d TARGETS"%[roundi(damage),game.kills],18,game.ICE,true)
 	var rate = damage/maxf(1,game.elapsed)
 	game.right(1082,48,"%.1f DPS"%rate,21,game.GREEN,true)
 	game.button(RETURN,"Return    [Start]" if game.controls.pad else "Return    [Esc]" if airframe>=0 else "Back to foundry    [Esc]",true)
 	game.box(0,854,1440,46,game.INK)
 	if airframe>=0:
-		game.caption(41,884,("%.1fs     /     %d DAMAGE     /     %d TARGETS"%[game.elapsed,roundi(damage),game.kills]) if tuning or mastering else "SHIPYARD    /    SIMULATED EQUIPMENT" if shipyard else "TEST FLIGHT    /    YOUR CURRENT EQUIPMENT",19,game.SILVER)
+		game.caption(41,884,("%.1fs     /     %d DAMAGE     /     %d TARGETS"%[game.elapsed,roundi(damage),game.kills]) if comparison_mode() else "SHIPYARD    /    SIMULATED EQUIPMENT" if shipyard else "TEST FLIGHT    /    YOUR CURRENT EQUIPMENT",19,game.SILVER)
 		game.support.hud(game)
 		game.right(1392,883,"Dash   %.1fs"%maxf(0,game.dash),17,game.AQUA,true)
 		return

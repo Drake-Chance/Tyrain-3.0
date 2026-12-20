@@ -278,6 +278,8 @@ func test_all():
 	test_flagships(path)
 	test_orders(path)
 	test_thrust(path)
+	test_dread(path)
+	test_compare(path)
 	DirAccess.remove_absolute(game.options.path)
 	DirAccess.remove_absolute(path)
 	print(checks-failures," of ",checks," checks passed")
@@ -4050,3 +4052,231 @@ func test_thrust(path):
 		check(fx.pose(game)==0 and fx.trail.is_empty(),"Reduced motion disables the trail and roll")
 		game.options.values.reduced_motion = false
 		game.finish(false)
+
+func test_dread(path):
+	seed(185)
+	game.front.hide()
+	var field = game.field
+	var d = field.dread
+	for index in 12:
+		var sector = index%3
+		var mode = floori(index/3.0)
+		var side = index%2
+		game.options.values.difficulty = mode
+		game.gear = Gear.new()
+		var gear = game.gear
+		gear.initial()
+		game.sector = sector
+		var full = index in [2,5,10,11]
+		if full:
+			while gear.free_slot()>=0:
+				gear.collect(gear.roll())
+		var rank = 5 if index>=10 else 0
+		game.command.pending = rank
+		gear.priority_slot = index-2 if index>=2 else -1
+		game.launch()
+		game.elapsed = d.START-1
+		field.tick(game,.1)
+		check(d.enabled and d.loaded and not d.active and d.side<0 and d.prize==null and d.guards==0,"Sector pass resets and preloads")
+		game.elapsed = d.START+1.0
+		field.tick(game,.02)
+		var slot = gear.priority_slot if gear.priority_slot>=0 else d.DEFAULTS[sector]
+		check(d.active and d.slot==slot and d.zone==sector and field.targets.is_empty(),"Approach picks priority mount once")
+		gear.priority_slot = -1
+		var bay = d.sites[side]
+		var core = d.sites[4]
+		var opposite = d.sites[1-side]
+		var stock = gear.builds.stock[d.chip]
+		var spores = gear.spores
+		game.elapsed = d.START+12
+		game.pilot = Vector2(720,750)
+		field.tick(game,.01)
+		game.pilot.x = bay.pos.x
+		field.tick(game,.14)
+		field.strike(game,bay,9999)
+		check(not d.exposed(side) and bay.hp==bay.max and field.targets.is_empty(),"Stray fire cannot select a bay")
+		field.tick(game,.23)
+		check(d.exposed(side) and field.targets==[bay],"Dwell selects just one incoming cargo bay")
+		game.shoot(bay.pos,Vector2.UP*700,9000,false,true,"rocket")
+		field.hit(game,game.shots.back())
+		check(bay.hp==bay.max,"Guided missiles stay airborne")
+		field.strike(game,core,9000)
+		check(core.hp==core.max and d.prize==null,"Reactor sealed on approach")
+		game.shoot(bay.pos,Vector2.UP*700,9000)
+		field.hit(game,game.shots.back())
+		field.strike(game,opposite,9000)
+		check(d.side==side and field.broken==1 and opposite.hp<=0 and d.guards==side*2,"Opposite bay sealed immediately")
+		check(gear.builds.stock[d.chip]==stock+1-side and gear.spores==spores+side,"Chip or spore secured once")
+		var saved = Gear.new()
+		check(saved.restore(path) and saved.builds.stock==gear.builds.stock and saved.spores==gear.spores,"Bay reward saved before reactor")
+		game.elapsed = d.START+15
+		field.tick(game,.02)
+		if side:
+			check(field.targets==d.sites.slice(2,4),"Turret pair guards living parts")
+			field.strike(game,d.sites[3],9999)
+			field.strike(game,core,9999)
+			check(d.guards==1 and core.hp==core.max,"Both turrets required")
+			field.strike(game,d.sites[2],9999)
+		field.tick(game,.02)
+		check(d.exposed(4) and field.targets==[core],"Only exposed reactor is targetable")
+		game.shots.clear()
+		field.tick(game,2.8)
+		check((mode==0 and game.shots.is_empty()) or (mode>0 and game.shots.size()==5 and game.shots.all(func(s):return s.bad)),"Aimed five round salvo above Cadet")
+		field.strike(game,core,9999)
+		field.strike(game,core,9999)
+		var item = d.prize
+		check(item and item.slot==slot and item.level==mini(10,4+mode+rank) and item.locked,"Pinned exact mount and challenge level")
+		check(Gear.Bio.alien(item) if side else (item.tier==2 and item.has("affix") and item.chip==d.chip and item.model==d.model),"Living gear or socketed epic with trait")
+		check(game.recorder.session.accepted==1 and game.recorder.session.ground==2+2*side and game.loot_count==1 and game.random_drops==0,"One direct award and accurate ground kills")
+		check(saved.restore(path) and (item in saved.pending_rewards if full else item in saved.cargo),"Recovered part persists in storage or queue")
+		game.elapsed = d.FINISH
+		field.tick(game,.02)
+		check(d.escaped and not d.active and field.targets.is_empty(),"Interception window ends cleanly")
+		game.finish(false)
+	game.sector = 0
+	game.options.values.difficulty = 1
+	game.launch()
+	game.elapsed = d.FINISH+1
+	field.tick(game,.02)
+	check(d.escaped and d.side<0 and game.loot_count==0,"Fly past without taking a side")
+	game.finish(false)
+	game.gear.maps[0] = true
+	for mode in 3:
+		game.pending_secret = mode==0
+		game.pending_story = mode==1
+		if mode==2:
+			game.siege.pending = 0
+		game.launch()
+		game.elapsed = d.START+13
+		field.tick(game,.02)
+		check(not d.enabled and not d.active and d.sites.is_empty(),"Secret, story and carrier routes stay clear")
+		game.finish(false)
+
+func test_compare(path):
+	seed(4321)
+	game.front.hide()
+	game.flying = false
+	game.dock = true
+	game.gear = Gear.new()
+	var gear = game.gear
+	gear.initial()
+	game.refresh()
+	game.choose_bay(0)
+	game.persist()
+	var raw = FileAccess.get_file_as_string(path)
+	var old = gear.equipped[0]
+	var spare = gear.cargo[0]
+	var ui = game.comparison
+	press(KEY_X)
+	check(ui.visible and ui.mount==0 and ui.copies==[0,9] and is_same(ui.proposed[0],spare),"Select actual stored copy for comparison")
+	mouse(ui.card(1).get_center(),true)
+	check(ui.selected==1 and is_same(ui.proposed[0],gear.cargo[9]),"Select another copy by picture")
+	press(KEY_LEFT)
+	var before = ui.values[0].slice(0,8)
+	var after = ui.values[1].slice(0,8)
+	check(before==game.stats and before!=after and is_same(ui.current[0],old),"Current ship stays fitted while comparing")
+	press(KEY_R)
+	check(not ui.visible and game.drill.comparing and game.drill.active and game.stats==after and game.gear!=gear,"Enter range with proposed ship")
+	game.gear.equipped[0].xp = 37
+	game.drill.damage = 900
+	game.elapsed = 3
+	press(KEY_1)
+	check(game.stats==before and game.drill.samples==[0.0,300.0] and game.elapsed==0,"Bank measured DPS before switching to current")
+	mouse(game.drill.comparison(1).get_center(),true)
+	check(game.stats==after and game.gear.equipped[0].xp==0,"Range switches to a fresh copy")
+	press(KEY_ESCAPE)
+	check(ui.visible and not game.drill.comparing and game.gear==gear and game.stats==before and FileAccess.get_file_as_string(path)==raw,"Comparison flight restores original without saving")
+	mouse(ui.FIT.get_center(),true)
+	check(not ui.visible and game.stats==after and is_same(gear.equipped[0],spare) and is_same(gear.cargo[0],old),"Swap exact parts after flying")
+	# An identical model and rolls may be pinned in another preset. Swap
+	# only the exact address chosen from reserve, even when paging.
+	for i in 23:
+		gear.reserve[i] = spare.duplicate(true)
+	var target = gear.reserve[19]
+	game.choose_bay(1)
+	game.selected = Gear.RESERVE+19
+	mouse(ui.OPEN.get_center(),true)
+	check(ui.visible and ui.selected==21 and is_same(ui.proposed[0],target),"Selected reserve copy opens on correct page")
+	mouse(ui.card(0).get_center(),true)
+	check(ui.selected==14 and is_same(ui.proposed[0],gear.reserve[12]),"Second page resolves address")
+	mouse(ui.NEXT.get_center(),true)
+	press(KEY_E)
+	check(not is_same(gear.equipped[0],target) and is_same(gear.reserve[13],spare) and game.bay==1,"Equip across reserve pages")
+	game.gear = Gear.new()
+	gear = game.gear
+	gear.initial()
+	game.choose_bay(0)
+	for i in 6:
+		gear.equipped[i].chip = 0
+		gear.equipped[i].level = 4
+	for i in 3:
+		gear.supports[i].chip = 1+i
+		gear.supports[i].level = 4
+	gear.cargo[0].chip = 1
+	gear.cargo[0].level = 4
+	game.refresh()
+	press(KEY_X)
+	check(ui.changes==[[false,"Special    /    Firestorm"]],"Lose special but keep linked main and launcher colors")
+	gear.equipped[1].erase("chip")
+	ui.choose(0)
+	check(ui.changes.size()==3 and ui.changes.all(func(row):return not row[0] and "Weapon link" in row[1]),"All three links lost when last Ember weapon leaves")
+	gear.equipped[2] = gear.graft(2)
+	gear.reserve[0] = gear.graft(5)
+	ui.select_port(5,Gear.RESERVE)
+	check(ui.changes.any(func(row):return row[0] and "Brood 2" in row[1]) and ui.changes.any(func(row):return not row[0] and "Glacier 5" in row[1]),"Swap reveals living gain and chassis threshold loss")
+	press(KEY_ESCAPE)
+	gear.reserve[1] = gear.graft(8)
+	game.selected = Gear.RESERVE+1
+	game.bay = 1
+	var wing = gear.reserve[1]
+	var left = gear.supports[0]
+	var right = gear.supports[1]
+	tap(JOY_BUTTON_RIGHT_SHOULDER)
+	tap(JOY_BUTTON_LEFT_STICK)
+	check(ui.visible and ui.mount==8 and is_same(ui.proposed[8],wing),"Controller opens with stored wing")
+	tap(JOY_BUTTON_DPAD_DOWN)
+	check(ui.mount==9 and is_same(ui.proposed[9],wing) and is_same(ui.proposed[8],left),"Switch side without losing selection")
+	tap(JOY_BUTTON_X)
+	tap(JOY_BUTTON_DPAD_UP)
+	check(game.drill.comparing and game.gear.supports[1]==right,"Controller selects fitted wing")
+	tap(JOY_BUTTON_DPAD_DOWN)
+	check(game.gear.supports[1]==wing and not is_same(game.gear.supports[1],wing),"Controller previews isolated alternative")
+	tap(JOY_BUTTON_START)
+	tap(JOY_BUTTON_A)
+	check(not ui.visible and is_same(gear.supports[1],wing) and is_same(gear.supports[0],left) and is_same(gear.reserve[1],right),"Apply specifically to right wing")
+	var saved = Gear.new()
+	check(saved.restore(path) and saved.supports==gear.supports and saved.reserve==gear.reserve,"Selected wing persists")
+	gear.reserve[1] = null
+	gear.supports[0] = null
+	game.selected = Gear.SUPPORT
+	press(KEY_X)
+	press(KEY_R)
+	press(KEY_E)
+	check(ui.visible and ui.copies.is_empty() and not game.drill.active and gear.supports[0]==null,"Empty mount and no spares are safe")
+	press(KEY_ESCAPE)
+	game.launch()
+	game.change_view()
+	game.selected = 0
+	press(KEY_X)
+	press(KEY_R)
+	check(ui.visible and game.dock and game.flying and not game.drill.active,"Paused flight stays isolated from range")
+	press(KEY_E)
+	check(not ui.visible and game.dock and game.stats==ui.values[1].slice(0,8),"Can fit while paused")
+	game.finish(false)
+	game.dock = true
+	game.gear = Gear.new()
+	gear = game.gear
+	gear.initial()
+	for i in 11:
+		var address = ui.Ports[i]
+		var type = gear.mount_type(address)
+		var item = gear.graft(type)
+		gear.reserve[i] = item
+		game.selected = address
+		press(KEY_X)
+		ui.select_port(i,Gear.RESERVE+i)
+		check(ui.mount==i and is_same(ui.proposed[i],item),"Preview addresses every mount %d"%i)
+		check(ui.modifiers(item).count("+")==3 and ui.description(item).size()<=6,"Show base power and both bonuses for slot %d"%i)
+		press(KEY_E)
+		check(is_same(gear.at(address),item) and game.stats==ui.values[1].slice(0,8),"Fits and totals agree for mount %d"%i)
+	game.controls.reset()

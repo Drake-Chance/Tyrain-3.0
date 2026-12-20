@@ -21,6 +21,7 @@ const INTERVAL = 4.5
 const AMBER = Color("ffca58")
 const KEYS = ["cache","gun","relay","fuel"]
 
+var dread = preload("res://world/dreadnought.gd").new()
 var convoy = preload("res://world/convoy.gd").new()
 var sector = 0
 var covert = false
@@ -134,6 +135,7 @@ func tick(game,dt):
 		if target.cd<=0:
 			game.fan(target,3,target.aim,233,.28,10)
 			target.cd = 2.1
+	dread.tick(game,dt)
 
 func hit(game,shot):
 	# Guided weapons stay on air targets. Direct fire can strafe structures.
@@ -151,7 +153,7 @@ func hit(game,shot):
 			return
 
 func strike(game,target,damage,channel=0):
-	if target.hp<=0:
+	if target.hp<=0 or (target.has("freighter") and not dread.exposed(target.freighter)):
 		return
 	game.recorder.hit(target,damage,channel)
 	target.hp -= damage
@@ -163,7 +165,9 @@ func strike(game,target,damage,channel=0):
 	game.score += 500
 	game.explode(target.pos,target.radius*2.2,target,true)
 	game.sfx("detonate" if target.kind=="fuel" else "blast",target.pos.x,.91)
-	if target.has("convoy"):
+	if target.has("freighter"):
+		dread.down(game,target)
+	elif target.has("convoy"):
 		convoy.down(game,target)
 	elif target.kind=="coil":
 		game.frontier.count(game)

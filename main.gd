@@ -4,6 +4,7 @@ const Frontend = preload("res://ui/frontend.gd")
 const RIVAL_PAGE = Rect2(429,449,149,43)
 const STORAGE = Rect2(545,109,263,44)
 const RELIC_TAB = Rect2(1242,675,127,26)
+var comparison = preload("res://ui/compare.gd").new()
 var flight_log = preload("res://ui/flight_log.gd").new()
 var master_panel = preload("res://ui/mastery_menu.gd").new()
 var tuning = preload("res://ui/tuning_menu.gd").new()
@@ -62,6 +63,8 @@ func _ready():
 	tuning.hide()
 	add_child(yard)
 	yard.hide()
+	add_child(comparison)
+	comparison.hide()
 	add_child(flight_log)
 	flight_log.hide()
 	add_child(controls)
@@ -347,14 +350,14 @@ func dispatch_input(event):
 		if event is InputEventKey and event.pressed and not event.echo:
 			if event.keycode in [KEY_ESCAPE,KEY_I,KEY_G,KEY_R,KEY_ENTER]:
 				drill.stop(self)
-			elif (drill.tuning or drill.mastering) and event.keycode in [KEY_1,KEY_2]:
+			elif drill.comparison_mode() and event.keycode in [KEY_1,KEY_2]:
 				drill.compare(self,event.keycode-KEY_1)
-			elif not drill.tuning and event.keycode in [KEY_1,KEY_2,KEY_3,KEY_4]:
+			elif not drill.comparison_mode() and event.keycode in [KEY_1,KEY_2,KEY_3,KEY_4]:
 				drill.change_level(self,event.keycode-KEY_1)
 		elif event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
 			if drill.RETURN.has_point(event.position):
 				drill.stop(self)
-			elif drill.tuning or drill.mastering:
+			elif drill.comparison_mode():
 				for i in 2:
 					if drill.comparison(i).has_point(event.position):
 						drill.compare(self,i)
@@ -366,6 +369,9 @@ func dispatch_input(event):
 						return
 		elif event is InputEventMouseMotion and event.relative!=Vector2.ZERO:
 			point_ship(event.position)
+		return
+	if comparison.visible:
+		comparison.handle(event)
 		return
 	if flight_log.visible:
 		flight_log.handle(event)
@@ -432,6 +438,9 @@ func dispatch_input(event):
 			KEY_C:
 				if dock:
 					choose_bay(1-bay)
+			KEY_X:
+				if dock:
+					comparison.open()
 			KEY_V:
 				if dock:
 					tuning.open()
@@ -584,6 +593,8 @@ func dispatch_input(event):
 		sort_parts()
 	elif BULK.has_point(p):
 		recycle_common()
+	elif comparison.OPEN.has_point(p):
+		comparison.open()
 	elif RIVAL_PAGE.has_point(p):
 		open_builds(3)
 	elif yard.ENTRY.has_point(p) or Rect2(245,167,362,280).has_point(p):
@@ -910,7 +921,7 @@ func hangar():
 	button(yard.ENTRY,"Shipyard" if controls.pad else "Shipyard   [O]")
 	button(RIVAL_PAGE,"Rivals   %d / 6"%gear.cores.count(true) if controls.pad else "Rivals   [Y]")
 	frame(Rect2(46,589,762,189),Color("0b1626eb"))
-	label(68,623,"PREVIEW" if previewing else "SHIP STATS",15,AQUA if previewing else DIM,true)
+	button(comparison.OPEN,"Compare [RB › LS]" if controls.pad else "Compare   [X]")
 	var counts = gear.builds.counts(preview)
 	for i in 4:
 		var xx = 245+i*71
@@ -919,7 +930,7 @@ func hangar():
 	var summary = gear.PATTERNS[preview[0].model] if preview[0] else "Backup gun"
 	if gear.core>=0:
 		summary = Gear.Core.NAMES[gear.core]+" core"
-	right(785,623,gear.title(fit) if previewing else summary,15,AQUA if previewing or gear.core<0 else Rivals.COLORS[gear.core],true)
+	right(785,623,"Preview   /   "+gear.title(fit) if previewing else summary,15,AQUA if previewing or gear.core<0 else Rivals.COLORS[gear.core],true)
 	line(68,638,786,638,LINE)
 	for i in 8:
 		var x = 69+(i%4)*184
@@ -1072,7 +1083,9 @@ func hud():
 			middle(684,31,"%s     /     %02d   %s"%[route_name,wave,leg_name()],17,ICE,true)
 		for i in 6:
 			meter(460+i*76,45,68,1 if i+1<wave else leg_time/duration() if i+1==wave else 0,c,6)
-	if command.rank and not fleet.ending and commander<0 and not rivals.active:
+	if field.dread.active and not field.dread.missed and not field.dread.prize and not fleet.ending and commander<0 and not rivals.active:
+		field.dread.hud(self)
+	elif command.rank and not fleet.ending and commander<0 and not rivals.active:
 		middle(684,73,"%d / 2 COMMANDERS    •    %s"%[mini(command.defeated,2),Gear.Signature.NAMES[sector].to_upper()],14,GREEN if command.defeated>=2 else ORANGE,true)
 	elif not fleet.ending and commander<0 and not rivals.active and not field.convoy.groups.is_empty():
 		field.convoy.hud(self)
@@ -1212,7 +1225,7 @@ func _draw():
 	if school.report:
 		school.panel(self,true)
 		return
-	if master_panel.visible or flight_log.visible or tuning.visible or yard.visible or storage.visible or loadout.visible or workshop.visible or (front.visible and front.page!=Frontend.Page.ABORT):
+	if comparison.visible or master_panel.visible or flight_log.visible or tuning.visible or yard.visible or storage.visible or loadout.visible or workshop.visible or (front.visible and front.page!=Frontend.Page.ABORT):
 		return
 	if dock:
 		hangar()
