@@ -14,6 +14,9 @@ const IDLE = [0.,10000.,32.,24.]
 const POWER = [27.,41.,86.]
 const LIVE = 2.15
 const SPAN = 425.
+const ARC_INTERVAL = .3
+var contacts = []
+var volley_hits = 0
 var resting = Vector2.ZERO
 var dwell = .0
 var interval = .0
@@ -35,6 +38,8 @@ var next_arc = .0
 var can_hit = .0
 
 func reset():
+	contacts.clear()
+	volley_hits = 0
 	departure = 0
 	dwell = 0
 	interval = 0
@@ -56,6 +61,8 @@ func distance(p):
 	return (delta-axis*clampf(delta.dot(axis),-SPAN,SPAN)).length()
 
 func target(g):
+	contacts.clear()
+	volley_hits = 0
 	departure = 0
 	level = 3 if g.command.rank else g.difficulty
 	lock_level = mini(2,lock_level+1) if previous_hit and origin.distance_to(g.pilot)<=92 else 0
@@ -78,6 +85,7 @@ func target(g):
 	g.sfx("clamp",origin.x,1+.055*lock_level)
 
 func clear(g):
+	contacts.clear()
 	active = false
 	resting = g.pilot
 	dwell = 0
@@ -135,15 +143,61 @@ func tick(g,dt):
 		g.damage(POWER[lock_level],axis.orthogonal())
 	if age<next_arc:
 		return
-	next_arc += .3
+	next_arc += ARC_INTERVAL
+	contacts.clear()
 	for e in g.enemies.duplicate():
-		if e.hp>0 and e.pos.y>87 and distance(e.pos)<=WIDTH+e.radius*.5:
+		if exposed(g,e,false):
+			var hp = e.hp
 			g.strike(e,62,g.Logbook.SURFACE)
-			friendly += 1
+			if e.hp<hp:
+				contact(e.pos)
 	for site in g.field.targets.duplicate():
-		if site.hp>0 and site.pos.y>80 and distance(site.pos)<=WIDTH+site.radius*.5:
+		if exposed(g,site,true):
+			var hp = site.hp
 			g.field.strike(g,site,77,g.Logbook.SURFACE)
-			friendly += 1
+			if site.hp<hp:
+				contact(site.pos)
+
+func exposed(g,unit,ground):
+	if unit.hp<=0 or unit.pos.y<=(80 if ground else 87):
+		return false
+	# Projecting along a diagonal can put an exact edge a fraction of a
+	# pixel outside the strip when the coordinates are rounded to float32.
+	var d = distance(unit.pos)
+	var limit = WIDTH+unit.radius*.5
+	if d>limit and not is_equal_approx(d,limit):
+		return false
+	return not ground or not unit.has("freighter") or g.field.dread.exposed(unit.freighter)
+
+func contact(pos):
+	contacts.append(pos)
+	volley_hits += 1
+	friendly += 1
+
+func brackets(g,unit,ground):
+	if not exposed(g,unit,ground):
+		return
+	var r = clampf(unit.radius+8,21,52)
+	for i in 4:
+		var a = i*PI*.5+.7854
+		g.draw_arc(unit.pos,r,a-.32,a+.32,9,g.INK,5,true)
+		g.draw_arc(unit.pos,r,a-.32,a+.32,9,g.AQUA,2.5,true)
+
+func hit_sparks(g,calm):
+	# Attach to the impact in world space, even when a target was destroyed.
+	# Cosmetics consume no gameplay randomness.
+	var t = clampf(1-(next_arc-age)/ARC_INTERVAL,0,1)
+	for pos in contacts:
+		var tip = origin+axis*clampf((pos-origin).dot(axis),-SPAN,SPAN)
+		g.draw_line(tip,pos,Color(g.AQUA,.81),3,true)
+		if calm:
+			g.draw_arc(pos,13,0,TAU,22,g.AQUA,2,true)
+			continue
+		g.halo(pos,34,Color(g.AQUA,.7*(1-t)))
+		for j in 8:
+			var d = Vector2.from_angle(j*TAU/8+pos.x*.037)
+			var start = pos+d*(5+t*(22+13*sin(j*4.17)))
+			g.draw_line(start,start+d*(14-10*t),Color(g.AQUA if j%2 else g.ICE,1-t),2.5,true)
 
 
 # Art faces down. The painted lens is 43.3% down the sprite. Its location
@@ -216,6 +270,9 @@ func draw(g):
 	# Draw only the dangerous width. The drones themselves are above the ship.
 	g.draw_line(head,tail,Color(tint,.28 if live else .105),WIDTH*2,true)
 	for side in [-1,1]:
+		var a = (axis*side).angle()
+		g.draw_arc(origin+axis*side*SPAN,WIDTH,a-PI*.5,a+PI*.5,26,tint,2,true)
+	for side in [-1,1]:
 		var a = head+boundary*side
 		var b = tail+boundary*side
 		g.draw_line(a,b,back,4,true)
@@ -238,14 +295,23 @@ func draw(g):
 		g.draw_line(head,tail,Color("ffb699"),11,true)
 		g.draw_line(head,tail,Color("ffdabe") if calm else g.ICE,6,true)
 		if not calm:
-			for index in 2:
-				var path = PackedVector2Array([head])
-				for i in range(1,34):
-					var r = .5+.37*sin(age*18+i*2.8+index)
-					path.append(head.lerp(tail,i/34.)+boundary*(index*2-1)*r)
-				path.append(tail)
-				g.draw_polyline(path,Color("ffaea4"),1.75,true)
+			# Three moving pairs of filaments connect each lens to the middle.
+			for side in [-1,1]:
+				for i in 3:
+					var along = fposmod((i+age/ARC_INTERVAL)/3.,1.)
+					var p = origin+axis*side*(SPAN-70)*(1-along)
+					var end = p+axis*side*54
+					for edge in [-1,1]:
+						var bend = normal*edge*(11+6*sin(age*10+i*2.7))
+						var points = PackedVector2Array([p,p.lerp(end,.34)+bend,p.lerp(end,.76)+bend*.67,end])
+						g.draw_polyline(points,Color("ff864592"),5,true)
+						g.draw_polyline(points,Color("ffeabb"),1.6,true)
+		hit_sparks(g,calm)
 	else:
+		for unit in g.enemies:
+			brackets(g,unit,false)
+		for site in g.field.targets:
+			brackets(g,site,true)
 		g.draw_dashed_line(head,tail,Color(AIM,.85),2.5,14,true,true)
 		for side in [-1,1]:
 			var pulse = 0 if still else 17*progress
@@ -259,18 +325,41 @@ func draw(g):
 	emitter(g,head-shift,axis.angle(),progress,live,calm)
 	emitter(g,tail+shift,axis.angle()+PI,progress,live,calm)
 
+func readout():
+	# Choose both the side of the lane and the end of the beam once from
+	# its fixed geometry. The clock must not track a moving pilot or target.
+	var normal = axis.orthogonal()
+	var best = Vector2.ZERO
+	var score = INF
+	for end in [-1,1]:
+		for side in [-1,1]:
+			var point = origin+axis*end*212+normal*side*178
+			var placed = point.clamp(Vector2(103,164),Vector2(1337,774))
+			var cost = point.distance_to(placed)*6+placed.distance_to(Vector2(720,450))
+			if distance(placed)<157:
+				cost += 1200
+			if cost<score:
+				best = placed
+				score = cost
+	return best
+
 func countdown(g):
 	if not active:
 		return
 	var live = age>=0
 	var tint = HEAT if live else AIM
-	var point = origin+axis*(-213 if origin.x>720 else 213)
-	if point.y<146 or point.y>791:
-		point = origin-axis*(-213 if origin.x>720 else 213)
-	point = point.clamp(Vector2(107,158),Vector2(1333,791))
+	var point = readout()
+	var foot = origin+axis*clampf((point-origin).dot(axis),-SPAN,SPAN)
+	var link = foot+foot.direction_to(point)*WIDTH
+	g.draw_line(link,point,g.INK,3,true)
+	g.draw_line(link,point,tint,1.5,true)
+	g.draw_circle(link,4,tint)
 	var stage = ["I","II","III"][lock_level]
 	var note = "CUTTERS %s    %.1f s"%[stage,maxf(0,LIVE-age)] if live else "EVADE %s    %.1f s"%[stage,-age]
 	g.frame(Rect2(point.x-80,point.y-16,160,32),g.INK,tint)
 	g.middle(point.x,point.y+6,note,17,tint,true)
 	for i in 3:
 		g.box(point.x-79+53*i,point.y+16,51,4,tint if i<=lock_level else g.STEEL)
+	if live and volley_hits>0:
+		g.frame(Rect2(point.x-80,point.y+21,160,28),g.INK,g.AQUA)
+		g.middle(point.x,point.y+41,"Crossfire    ×%d"%volley_hits,16,g.AQUA,true)

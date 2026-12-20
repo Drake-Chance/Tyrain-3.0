@@ -302,6 +302,7 @@ func test_all():
 	test_damage(path)
 	test_install(path)
 	test_vanguard(path)
+	test_cutter_clocks()
 	test_tides()
 	test_switchbacks()
 	test_centered_turns(path)
@@ -6398,9 +6399,19 @@ func test_vanguard(_path):
 		var hp = g.hull+g.shield
 		unit.pos = center+fx.axis*179
 		var score = unit.hp
+		var edge = {"pos":center-side*(fx.WIDTH+10.0),"hp":250,"radius":20.0,"flash":0.0}
+		var blocked = edge.duplicate()
+		blocked.pos -= side*.2
+		check(fx.exposed(g,unit,false) and fx.exposed(g,edge,true) and not fx.exposed(g,blocked,true),"Aircraft and buildings use the same predicted beam footprint as damage")
+		g.field.targets.append(edge)
+		g.field.targets.append(blocked)
 		fx.tick(g,.02)
 		check(fx.hits==1 and is_equal_approx(hp-g.shield-g.hull,fx.POWER[0]*g.Challenge.DAMAGE[rank]),"First pulse does base damage")
 		check(unit.hp<score and fx.friendly>0,"Lure a hostile into its own beam")
+		check(edge.hp==173 and blocked.hp==250 and edge.pos in fx.contacts and unit.pos in fx.contacts,"Crossfire marks actual damage on the deck and in the air")
+		check(fx.volley_hits==fx.contacts.size() and fx.friendly==fx.volley_hits,"Report individual hits, excluding pilot damage")
+		g.field.targets.erase(edge)
+		g.field.targets.erase(blocked)
 		g.immune = 0
 		fx.tick(g,.77)
 		check(fx.hits==1,"Briefly overlapping the lane does not stack ticks")
@@ -6409,6 +6420,7 @@ func test_vanguard(_path):
 		fx.clear(g)
 		fx.target(g)
 		check(fx.lock_level==1,"Second accurate lock gains energy")
+		check(not fx.contacts and not fx.volley_hits and fx.friendly>=2,"No markers from the prior beam")
 		g.immune = 0
 		g.hull = 600
 		fx.tick(g,fx.warning+.01)
@@ -6461,6 +6473,18 @@ func test_vanguard(_path):
 	check(not fx.permitted(g),"Glasswyrm has its own beam")
 	g.wyrm.active = false
 	g.finish(false)
+
+func test_cutter_clocks():
+	var fx = game.cutters
+	for x in [42,118,235,512,720,928,1205,1322,1398]:
+		for y in [98,163,244,448,612,737,824]:
+			for a in [.67,-.84,.94,-.62]:
+				fx.origin = Vector2(x,y)
+				fx.axis = Vector2.from_angle(absf(a)*(1 if (x-720)*(y-450)>0 else -1) if x<240 or x>1200 else a)
+				var point = fx.readout()
+				check(point.x>=103 and point.x<=1337 and point.y>=164 and point.y<=774,"Cutter clock within field")
+				check(fx.distance(point)>=144,"Cutter clock clears beam at %d,%d / %.2f"%[x,y,a])
+	fx.reset()
 
 func test_centered_turns(path):
 	game.gear = Gear.new()

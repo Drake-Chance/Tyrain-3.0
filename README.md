@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 66
+# Tyrain 3.0 · Windows Playtest 67
 
 **[Download for Windows x64](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip)** · [Watch the opening run](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/feedback-flight.mp4) · [Download the music kit](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/Tyrain-Music-Kit.zip) · [Listen to five flight themes](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/flight-score.mp3) · [Equipment and combat video](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/living-flight.mp4) · [First flight video](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/first-flight.mp4) · [Previous releases](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
@@ -64,6 +64,8 @@ Spend scrap to buy the next level or select Salvage twice to recycle unwanted ca
 Equipment, XP, scrap and pending rewards persist through defeat. Closing the game ends the sortie. When no current profile exists the game checks for earlier profiles, starting with the save shared by Playtests 13–17. This build writes to `user://hangar-v7.json` and keeps a backup from the start of the last session. The old files stay unchanged. Playtests 1–17 continue to use their own saves. On Windows, the files are in `%APPDATA%\Godot\app_userdata\Tyrain 3.0`.
 
 ### Watch your equipment take its place
+
+[Watch the 45-second outfitting walkthrough](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/outfitting-flight.mp4). Compare two spares at 0:04, test fire at 0:08, separate the assembly at 0:13 and fly all nine turns on Ace at 0:22.
 
 ![Selecting the main gun highlights matching parts across both bays](docs/gallery/matching-parts.png)
 
@@ -495,9 +497,11 @@ The moving shelter from Sundown appears on waves **1 and 4** in The Rift, Ember 
 Two drones can lock a diagonal strip across the sky during the first six waves of a standard sector. Watch the amber lens between the curved arms. Listen for the motors and a rising three-note warning half a second before they fire. Press **F2 → 3 → Enter** from the title to practice.
 
 * Watch for **amber stripes**. Follow either arrow out of the lane before it turns red. The marked line stays fixed. Dash across a live beam or spend a **pulse** to cancel the attack.
-* The beam also strikes aircraft and ground targets. Draw the lane through an enemy, move aside and let the cutters do the work.
+* The beam also strikes aircraft and ground targets. Cyan brackets show which targets are in the lane as the cutters aim. Move clear and watch the **Crossfire** counter. It counts hits during the current beam, including repeat hits against armored targets.
 * After a hit, a fresh lock on the same spot is stronger. Look for the three bars under the warning. Move about two ship lengths away or use a pulse to break the sequence.
 * On **Pilot**, they hunt you for holding position. **Veteran**, **Ace** and **Overrun** also send patrols against moving pilots. Regular Cadet, story, Frontier and special missions stay clear.
+
+![Cutters firing through a heavy aircraft over the river delta](docs/gallery/crossfire.png)
 
 For a hard test with your own gear, select **Fly mission**, press **H** to select Ace, then **G** five times for Overrun V. Each sector has its own rewards.
 
@@ -829,6 +833,8 @@ Open the **Flight log** with **Y** on the result screen or press the right stick
 
 [Play the 65-second score sampler](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/flight-score.mp3) to hear the five new arrangements. It starts with **Daybreak** in the hangar. **Updraft** enters at 0:09 over The Rift, **Crucible** at 0:23 over Ember Fault, **Nightfall** at 0:40 over Neon Reach and **Siege** at 0:53 for the flagship battles.
 
+[Listen to the Frontier themes](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/frontier-score.mp3). **Whitewater** opens over the ice on Iona. Listen for the train rhythm in **Switchyard** at 0:14 and the triplets of **Pollination** at 0:28. **Redshift** starts at 0:42. Its rising phrase follows the four notes you can earn during a Slalom.
+
 Choose **Jukebox** on the title screen or press **J**. On a controller press **X**. Click any track or use the arrows to start it. The spectrum follows the live audio. **Space** pauses and resumes, **R** restarts, and **L** switches between the whole playlist and repeating a single track. **Tab** isolates the effects. On a controller use **A** to pause or replay a sample, **Y** to switch repeat modes and **RB** to change tabs. The player uses your existing audio settings.
 
 The starter cannon gives a short pulse. Twin Lance fires a double note, Scattergun rattles, the arc weapon crackles, Railgun charges before a sharp crack and Drone Wing fires a rising triplet. Listen for a lower resonance under living weapons. Each gun varies its pitch slightly across a long burst.
@@ -839,7 +845,7 @@ The three secret sorties have their own FM pieces. Listen for the descending war
 
 ### Play your music in a mission
 
-[Download the music kit](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/Tyrain-Music-Kit.zip) for five editable multitrack MIDI scores, ten drum hits, ten instrument samples and a timing sheet. Import the MIDI in your music software and export a song as audio. The game's original arrangements and synthesized samples are included.
+[Download the music kit](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/Tyrain-Music-Kit.zip) for nine editable multitrack MIDI scores, ten drum hits, ten instrument samples and a timing sheet. Import the MIDI in your music software and export a song as audio. The game's original arrangements and synthesized samples are included.
 
 1. From the title screen press **J**. Choose a song by its destination. Try **Updraft** for The Rift.
 2. Press **C** for **Your music**, then drag one Ogg Vorbis, MP3 or WAV file onto the window. The preview loops on that slot while you work. Choose a file between 2 seconds and 15 minutes, up to 64 MiB.
@@ -913,4 +919,4 @@ python3 tools/package.py
 
 For a local Linux x86-64 build, run `./exports/linux/Tyrain.x86_64` after export.
 
-For a new playtest, match both Windows version fields in `export_presets.cfg` to the four version numbers in `project.godot`. For example, `0.1.0-prototype.66` uses `0.1.0.66`. The packaging script checks the embedded name, version and export headers and creates `exports/windows/Tyrain-Windows-x64.zip`. Include GODOT-NOTICES.txt when distributing the builds. It includes the SIL Open Font License notices for Rajdhani and Exo 2.
+For a new playtest, match both Windows version fields in `export_presets.cfg` to the four version numbers in `project.godot`. For example, `0.1.0-prototype.67` uses `0.1.0.67`. The packaging script checks the embedded name, version and export headers and creates `exports/windows/Tyrain-Windows-x64.zip`. Include GODOT-NOTICES.txt when distributing the builds. It includes the SIL Open Font License notices for Rajdhani and Exo 2.

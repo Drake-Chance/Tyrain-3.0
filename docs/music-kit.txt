@@ -30,12 +30,24 @@ Start with The Rift
 
 The other cues
 
-Cue sheet.csv lists all five arrangements, their destinations, lengths
+Cue sheet.csv lists all nine arrangements, their destinations, lengths
 and tempos. These are the original Tyrain 3.0 arrangements from the game.
 The MIDI captures notes, rhythms and parts. Your instrument choices will
 change the sound. The game's FM envelopes, bends, delay, room and final
 mix are rendered in tools/flight_band.py. The WAVs give you single notes
 and drum hits from those instruments.
+
+For the star chart, import one of the following four songs.
+
+* Whitewater uses bells over a flowing bass. In the bridge at bar 17
+  the bass plays the figure from the treble line.
+* Switchyard uses short guitar strokes in groups of three, three and two.
+  Try changing the clank and rim hits to build a different train rhythm.
+* Pollination places twelve pulses across a four-beat bar. Use an eighth
+  note triplet grid to keep its rolling feel.
+* Redshift climbs through F, G, B flat and C. The interval pattern echoes
+  four accurate turns. At bar 25 the reed and bells take over for eight
+  bars, leaving space for a new lead.
 
 Keep the MIDI in your music software. The game plays your audio export.
 Drop one file at a time, 2 seconds to 15 minutes long, up to 64 MiB.

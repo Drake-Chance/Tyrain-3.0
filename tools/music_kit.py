@@ -1,4 +1,4 @@
-"""Write editable arrangements of the original five flight pieces.
+"""Write editable arrangements of the original sector and Frontier scores.
 
 Requires mido 1.3, NumPy and SciPy. The instrument calls shared with the audio
 renderer provide the score, dynamics and timing. No audio transcription.
@@ -11,6 +11,7 @@ import wave
 import mido
 import numpy as np
 import flight_band as sound
+import frontier
 
 ROOT = Path(__file__).resolve().parents[1]
 PACK = ROOT / "docs/gallery/Tyrain-Music-Kit.zip"
@@ -20,7 +21,8 @@ PROGRAM = {"solo": 81, "ribbon": 80, "reed": 71, "horn": 60, "pad": 89,
 DRUM = {"kick": 36, "snare": 38, "rim": 37, "hat": 42, "open": 46,
         "wash": 49, "tom": 47, "low": 41, "clank": 56, "up": 55}
 PLACES = {"daybreak": "Hangar", "updraft": "The Rift", "crucible": "Ember Fault",
-          "nightfall": "Neon Reach", "siege": "Flagships"}
+          "nightfall": "Neon Reach", "siege": "Flagships", "whitewater": "Iona",
+          "switchyard": "Red Mesa", "pollination": "Nacre", "redshift": "The Boneyard"}
 
 
 class MidiBand(sound.Band):
@@ -133,7 +135,7 @@ def make():
         add(z, "Start here.txt", (ROOT/"docs/music-kit.txt").read_text().replace("\n", "\r\n"))
     with ZipFile(PACK) as z:
         assert z.testzip() is None
-        assert len(z.namelist()) == 27
+        assert len(z.namelist()) == len(PLACES) + len(DRUM) + len(PROGRAM) + 2
     print(PACK, PACK.stat().st_size)
 
 

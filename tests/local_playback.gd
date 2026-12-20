@@ -59,9 +59,19 @@ func test_all():
 		if i==1:
 			await capture("music-loop-editor")
 		press(KEY_T)
-		await create_timer(2.4).timeout
-		print("Loop ",i," 1.3 + .4 at ",j.position,"s")
-		check(j.position>1.37 and j.position<2.32 and p.playing,"Play intro once and loop at 1.3s for format %d"%i)
+		# The audio driver keeps mixing if a frame stalls. Observe the first
+		# backward jump after the ending instead of guessing the frame time.
+		var end = Time.get_ticks_msec()+6500
+		var last = j.position
+		var resumed = -1.0
+		while Time.get_ticks_msec()<end:
+			await process_frame
+			if last>2.6 and j.position<last-.5:
+				resumed = j.position
+				break
+			last = j.position
+		print("Loop ",i," from ",last," to ",resumed,"s")
+		check(resumed>1.24 and resumed<1.94 and p.playing,"Play intro once and loop at 1.3s for format %d"%i)
 		press(KEY_HOME)
 		press(KEY_ESCAPE)
 		press(KEY_C)

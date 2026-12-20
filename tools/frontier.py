@@ -1,197 +1,335 @@
-"""Four new FM arrangements for the frontier routes. Render after tools/score.py."""
-from score import Score, RATE, TAU, envelope
-import numpy as np
+"""The Frontier scores. Render the same performances to audio and to MIDI."""
 
-# A bell patch for the two moons. The echo is one tracker step late on
-# alternate notes. A short, muted detuned fifth doubles the rail ostinato.
-def bell(s, beat, key, length, level, pan):
-    t = np.arange(int(RATE*s.unit*length)) / RATE
-    phase = 440*2**((key-69)/12)*TAU*t
-    index = 3.6*np.exp(-10*t)+.25*np.exp(-1.5*t)
-    samples = np.sin(phase+index*np.sin(phase*2.99))
-    samples += .38*np.sin(phase*1.004+np.sin(phase*4.002)*index*.5)
-    samples *= np.exp(-1.9*t)*envelope(t,.004,.23)
-    s.add(beat,samples,level,pan,.58)
-    s.add(beat+.75,samples,level*.26,-pan,.20)
+from flight_band import Band, backbeat, cadence, piece
 
-def drive(s, beat, key, length, level, pan):
-    t = np.arange(int(RATE*s.unit*length)) / RATE
-    phase = 440*2**((key-69)/12)*TAU*t
-    bend = .15*np.sin(t*31.3)
-    sound = np.sin(phase+bend+np.sin(phase*2)*(.82+1.15*np.exp(-16*t)))
-    sound += .6*np.sin(phase*1.501-bend+1.12*np.sin(phase*1.501))
-    sound += .29*np.sin(phase*.997+.66*np.sin(phase*2.49))
-    sound = np.tanh(sound*2.3)*envelope(t,.004,.051)*np.exp(-.92*t)
-    s.add(beat,sound,level,pan,.13)
 
-def winter():
-    s = Score(40,127,1588)
-    harmony = [(40,3),(36,4),(43,4),(38,4),(40,3),(36,4),(33,3),(35,4)]
-    call = [(0,71,1.4),(1.5,76,1.8),(3.5,74,.5),(4,71,1.2),(5.25,67,.68),(6,69,.46),(6.5,71,1.3)]
-    answer = [(0,74,1.45),(1.5,79,1.45),(3,78,.83),(4,74,.88),(5,69,.74),(5.75,66,1.12),(7,69,.84)]
-    reply = [(0,67,.71),(.75,71,.73),(1.5,76,.91),(2.5,79,.92),(3.5,78,.5),(4,76,1.75),(6,72,.96),(7,71,.99)]
-    close = [(0,69,.94),(1,72,.43),(1.5,76,2.1),(4,75,1.45),(5.5,71,.61),(6.25,66,.7),(7,63,.88)]
-    for b in range(40):
-        p = b*4
-        root, third = harmony[b%8]
-        chord = [root+12,root+12+third,root+19,root+24]
-        for j,k in enumerate(chord):
-            s.note(p-.75,k,5.8,.036,'air',.59*(-1)**j,.60)
-        for j,n in enumerate([0,2,1,3,2,1,0,2]):
-            s.note(p+.5*j,chord[n]+12,.9,.049,'glass',.51*(-1)**j,.36)
-        if b%8==0:
-            s.drum(p,"rise",.77)
-            s.drum(p,"splash",.81)
-        if 16<=b<24:
-            s.note(p,root+12,3.7,.086,'cello',-.18)
-            for j in (0,6,11):
-                s.drum(p+.25*j,'tom',.66)
-            for j in (0,1.5,2.75):
-                bell(s,p+j,chord[int(j)]+24,2,.074,.45-j*.31)
-        else:
-            for j in [0,3,7,10,12,15]:
-                s.note(p+.25*j,root+(12 if j==10 else 0),.64,.19,'bass',0,.06)
-            for i in [0,7,10]:
-                s.drum(p+i*.25,'kick',.93)
-            for i in [1,3]:
-                s.drum(p+i,'snare',.8)
+@piece("redshift")
+def redshift(band_type=Band):
+    # The Boneyard. A four-note ascent mirrors the sounds of the shelter.
+    # The lead climbs into an octave exchange, then the engines cut out.
+    b = band_type(48, 156)
+    harmony = [
+        (29, [53, 60, 68, 72]), (29, [55, 60, 68, 72]),
+        (25, [53, 56, 63, 68]), (27, [55, 58, 63, 67]),
+        (34, [53, 58, 61, 68]), (32, [51, 60, 63, 68]),
+        (25, [53, 56, 63, 68]), (36, [52, 58, 60, 67]),
+    ]
+    hook = [
+        [(0,65,.42),(.5,67,.4),(1,70,.47),(1.5,72,1.21,-2),(3,68,.8),
+         (4,67,.33),(4.5,68,.34),(5,65,1.74),(7,60,.72)],
+        [(0,65,.43),(.5,67,.4),(1,70,.47),(1.5,72,.78),(2.5,73,.43),(3,72,.72),
+         (4,70,1.4,-1),(5.5,67,.44),(6,63,.79),(7.25,65,.59)],
+        [(0,70,.35),(.5,72,.43),(1,73,1.23),(2.5,72,.46),(3.0,70,.87),
+         (4,68,.86),(5,72,.42),(5.5,75,1.68,-2)],
+        [(0,77,1.86,-3),(2,75,.38),(2.5,73,.45),(3,72,.46),(3.5,70,.41),
+         (4,67,.62),(4.75,64,.37),(5.5,60,1.17),(7,64,.69)],
+    ]
+    free = [
+        [(0,77,2.61,-4),(3,72,.6),(4,80,.72),(5,79,.42),(5.5,77,2.0)],
+        [(0,73,1.31),(1.5,68,.67),(2.5,72,1.34),(4,70,.66),(5,75,2.35,-2)],
+        [(0,73,.54),(.75,70,.4),(1.5,65,1.81),(4,68,.42),(4.5,72,.48),
+         (5,75,.45),(5.5,80,1.78,-2)],
+        [(0,80,.65),(.74,77,.59),(1.5,75,.45),(2,73,1.56),
+         (4,72,.88),(5,76,.46),(5.5,79,.72),(6.5,76,1.32)],
+    ]
+    for bar in range(48):
+        t = bar*4
+        root, chord = harmony[bar % 8]
+        air = 24 <= bar < 32
+        chase = 16 <= bar < 24 or 32 <= bar < 40
+        if bar % 8 == 0:
+            b.drum("wash",t,.63 if air else .97)
+            b.drum("up",t,.74)
+        b.pad(t,chord,.055 if air else .035)
+        if air:
+            b.drum("kick",t,.85)
+            b.drum("rim",t+2,.8)
             for j in range(8):
-                s.drum(p+j*.5+.25,'hat',.74 if j%2 else .4)
-        if b%2==0 and not 16<=b<24:
-            for j,(at,n,d) in enumerate([call,answer,reply,close][b%8//2]):
-                if b<8:
-                    bell(s,p+at,n,d+.76,.114,.31*(-1)**j)
-                else:
-                    s.note(p+at,n,d,.127,'lead',.04,.42)
-                    if b>=32 or j%3==0:
-                        s.note(p+at,n-12,d,.084,'brass',-.25,.4)
-    s.export("whitewater")
-
-def rail():
-    s = Score(40,148,1602)
-    harmony = [38,38,34,36,38,41,31,33]
-    theme = [[74,69,72,74,77,76],[77,74,72,69,67,65],[65,70,74,77,81,79],[79,76,72,67,64,70],
-             [69,74,77,81,84,81],[81,79,77,76,74,72],[70,74,72,70,69,67],[69,73,76,79,76,73]]
-    for b in range(40):
-        root = harmony[b%8]
-        p = b*4
-        refrain = 8<=b<16 or b>=28
-        if b%8==0:
-            s.drum(p,"splash",.83)
-        for tick in range(16):
-            at = p+.25*tick
-            s.drum(at,"hat",.34 if tick%2==0 else .61)
-            if tick in [0,3,6,10,14]:
-                s.drum(at,"kick",.89 if tick%2==0 else .68)
-            if tick in [4,12] or b%4==3 and tick in [13,15]:
-                s.drum(at,"snare",.95 if tick%2==0 else .41)
-            if tick in [0,2,3,6,8,10,14]:
-                s.note(at,root+(7 if tick==10 else 0),.49,.181,"bass",0,.044)
-            if tick in [0,3,6,9,10,14]:
-                drive(s,at,root+(12 if tick in [6,9] else 0),.45 if tick else .61,.112,.41*(-1)**(tick//2))
-        if refrain:
-            for j,start in enumerate([0,.75,1.5,2,2.75,3.25]):
-                n = theme[b%8][j]
-                s.note(p+start,n,.5 if j in [2,4] else .75,.139,'lead',-.09,.36)
-                if j in [0,3]:
-                    s.note(p+start,n-12,1.38,.085,'brass',.27,.36)
+                b.play("bell",t+j*.5,chord[[0,1,3,2,3,1,2,1][j]]+12,.89,
+                       .093 if j%2==0 else .062,(-1)**j*.54,room=.54,echo=.42)
+                if bar >= 28:
+                    b.drum("hat",t+j*.5,.51+j*.055)
+            for j in [0,2.72]:
+                b.play("bass",t+j,root,1.12,.24,room=.01)
         else:
-            for tick in [0,6,10]:
-                n = root+12+(12 if tick==6 else 0)
-                s.note(p+tick*.25,n,1.18,.123,"brass",-.37,.31)
-                s.note(p+tick*.25,n+7,1.11,.085,"brass",.38,.28)
-            if b>=16:
-                for j,n in enumerate(theme[b%8]):
-                    s.note(p+.5*j+.5,n,.51,.09,"pluck",.49*(-1)**j,.32)
-        if b%4==3:
-            for k in range(4):
-                s.drum(p+3+k*.25,"tom",.77-k*.062)
-    s.export("switchyard")
-
-def garden():
-    s = Score(36,111,1809)
-    # Compound pulse with an answering phrase two eighth notes late.
-    progression = [(33,3),(38,4),(35,3),(40,3),(33,3),(31,4),(38,4),(35,4)]
-    motifs = [(69,72,76,79),(78,76,74,69),(71,74,78,81),(79,78,76,71),
-              (72,76,79,83),(81,79,74,71),(69,74,76,78),(78,75,71,66)]
-    for b in range(36):
-        p = b*4
-        r,third = progression[b%8]
-        chord = [r+12,r+12+third,r+19,r+24]
-        for i,n in enumerate(chord):
-            s.note(p-.7,n+12,5.7,.029,'air',.55*(-1)**i,.7)
-        for j in range(6):
-            k = chord[(b+j)%4]
-            s.note(p+j*2/3,k+12,.8,.082,"pluck",.63*(-1)**j,.44)
-            s.drum(p+(2*j+1)/3,'hat',.72 if j%2 else .37)
-        for tick in [0,5,6,10]:
-            s.note(p+tick/3,r+int(tick==5)*7,.85,.183,'bass',0,.08)
-        for tick in ([0,6] if b<4 or 16<=b<20 else [0,5,6,9,11]):
-            s.drum(p+tick/3,"kick" if tick!=9 else "tom",.83)
-        if b%4==0:
-            s.drum(p,"splash",.55)
-        if not 16<=b<20:
-            s.drum(p+4/3,"snare",.68)
-            s.drum(p+10/3,"snare",.47)
-        for i,n in enumerate(motifs[b%8]):
-            beat = p+[0,1,5/3,8/3][i]
-            if b<8 or 16<=b<20:
-                bell(s,beat,n,1.19,.105,.12)
+            backbeat(b,t,bar,[0,3,6,8,10,14] if chase else [0,6,9,14],1.03)
+            for j in [0,2,3,6,8,10,11,14]:
+                strong = j in (0,6,8,14)
+                key = root + (12 if j in (2,10) else 7 if j==11 else 0)
+                b.play("bass",t+j*.25,key,.38 if j in [2,10] else .49,.23 if strong else .16,room=.02)
+                if chase or strong:
+                    b.guitar(t+j*.25,root+12 if root<28 else root,.7 if strong else .23,.093,not strong)
+            if not chase:
+                for j in [1,4,7,9,12,15]:
+                    b.play("keys",t+.25*j,chord[(j+bar)%4]+12,.54,.082,(-1)**j*.57,echo=.39)
+        if bar%8==7:
+            cadence(b,t,.95)
+        if bar % 2 == 0:
+            n = bar//2%4
+            phrase = free[n] if chase or air else hook[n]
+            if air:
+                b.phrase(t,phrase,"reed",.194,-12,.11,.63)
+            elif chase or bar>=40:
+                b.phrase(t,phrase,"solo",.24,12 if bar>=40 else 0)
+                b.phrase(t+.029,phrase,"horn",.102,0 if bar>=40 else -12,.32,.18)
             else:
-                s.note(beat,n,[1.1,.71,.98,1.4][i],.107,'lead',.04,.53)
-                if b>=24:
-                    bell(s,beat+2/3,n-12,1.12,.076,-.44)
-        if b%8==7:
-            s.drum(p+4,"rise",.9)
-    s.export("pollination")
+                b.phrase(t,phrase,"ribbon",.195,0,-.18)
+                b.phrase(t+.015,phrase,"solo",.143,-12,.17,.25)
+    return b.export("redshift")
 
-def breaker():
-    s = Score(44,158,2012)
-    roots = [36,32,29,31,36,34,32,31]
-    pattern = [(0,72,.7),(.75,67,.67),(1.5,75,.91),(2.5,74,.54),(3,72,.98),
-               (4,68,1.04),(5,75,.46),(5.5,79,1.26),(7,77,.88),
-               (8,77,1.28),(9.5,72,.67),(10.25,68,.61),(11,65,.88),
-               (12,67,.74),(12.75,71,.89),(13.75,74,1.05),(15,67,.85)]
-    second = [(0,79,1.45),(1.5,75,1.37),(3,72,1.0),(4,77,1.47),(5.5,74,.5),
-              (6,70,1.25),(7.5,65,.5),(8,68,2.33),(10.5,72,.65),(11.25,75,.44),
-              (12,74,1.72),(14,71,1.75)]
-    for b in range(44):
-        p = b*4
-        r = roots[b%8]
-        sparse = 16<=b<22
-        if b%8==0 or b==22:
-            s.drum(p,"rise",.84)
-            s.drum(p,"splash",.92)
-        for k in [r+12,r+19,r+24]:
-            s.note(p,k,3.96,.055,"cello",.55 if k==r+19 else -.5,.31)
+
+@piece("whitewater")
+def whitewater(band_type=Band):
+    # Iona. A bell figure in the upper register comes back as a bass
+    # ostinato. The opening leaves room for a different answer each time.
+    b = band_type(40, 128)
+    chords = [
+        (31,[55,62,66,69]), (38,[54,57,62,69]),
+        (40,[55,59,62,66]), (36,[52,55,59,62]),
+        (33,[52,55,60,64]), (35,[55,59,62,67]),
+        (36,[55,60,64,67]), (38,[54,57,62,64]),
+    ]
+    verses = [
+        [(0,74,.46),(.5,79,.48),(1,81,.24),(1.34,83,1.36,-2),(3,81,.19),
+         (3.32,79,.41),(4,78,1.79),(6,74,.28),(6.5,76,.45),(7,78,.55)],
+        [(0,79,1.41,-2),(1.5,78,.32),(2,76,.48),(2.5,74,1.19),
+         (4,72,.93),(5.04,71,.38),(5.5,67,.72),(6.5,64,.91)],
+        [(.49,69,.39),(1,72,.27),(1.33,76,.52),(2,79,.76),(3,76,.38),(3.5,74,.94),
+         (4.75,71,.22),(5,74,.86),(6,79,1.73,-4)],
+        [(0,76,1.29),(1.5,74,.42),(2,72,.26),(2.34,71,.27),(2.67,69,1),
+         (4,69,.54),(4.66,74,.28),(5,81,1.49,-2),(6.66,78,1.07)],
+    ]
+    chorus = [
+        [(0,83,2.38,-3),(2.5,81,.45),(3,79,.54),(4,78,.48),
+         (4.5,74,.63),(5.5,69,.35),(6,74,1.51,-2)],
+        [(0,76,.43),(.5,79,.46),(1,83,1.21),(2.5,86,1.33,-2),
+         (4,84,.88),(5,83,.47),(5.5,79,1.92)],
+        [(0,81,1.23,-2),(1.5,84,.83),(2.5,88,1.2,-4),
+         (4,86,1.72),(6,83,.56),(6.75,79,.9)],
+        [(0,84,1.21),(1.5,83,.33),(2,81,.76),(3,79,.43),
+         (3.5,78,1.46),(5.08,76,.45),(5.7,74,1.84,-3)],
+    ]
+    for bar in range(40):
+        t = bar*4
+        root, chord = chords[bar%8]
+        bridge = 16 <= bar < 24
+        high = bar//8 in [1,4]
+        if bar%8==0:
+            b.drum("wash",t,.79)
+            b.drum("up",t,.62)
+        b.pad(t,chord,.046 if bridge else .034)
+        if bridge:
+            for z in (0,1.75,2.5):
+                b.drum("kick",t+z,.8)
+            b.drum("rim",t+1,.91)
+            b.drum("snare",t+3,.67)
+            for z in (0,.75,1.25,2.5,3.25,3.75):
+                b.drum("hat",t+z,.74)
+        else:
+            backbeat(b,t,bar,[0,4,8,12,14] if high else [0,3,7,8,10],.96,.82)
+            if bar%4==1:
+                b.drum("snare",t+3.78,.42)
+        if bar%8==7:
+            cadence(b,t,.75)
         for i in range(8):
-            at = p+i*.5
-            s.drum(at+.25,"hat",.66 if i%2 else .49)
-            if not sparse:
-                s.drum(at,"kick" if i not in [2,6] else "snare",.77 if i%2 else .96)
+            k = [0,2,1,3,2,0,1,2][i]
+            key = chord[k]
+            side = .55 if i%4<2 else -.55
+            b.play("bell" if bridge or bar<8 else "keys",t+i*.5,
+                   key+(12 if i!=0 and bridge else 0),.88,.125 if bridge else .074,side,room=.32,echo=.42)
+            n = key-24 if bridge else root+(12 if i in (3,6) else 7 if i==5 else 0)
+            b.play("bass",t+i*.5,n,.48 if high else .42,.224 if i%2==0 else .159,room=.04)
+        if high:
+            for beat in [0,1.5,2.5]:
+                b.guitar(t+beat,root,.83,.073)
+            for beat in [1,3]:
+                b.guitar(t+beat,root,.4,.068,True)
+        else:
+            for j,k in enumerate(chord[:3]):
+                for beat in [1.53,3.05]:
+                    b.play("keys",t+beat+.019*j,k,.83,.085,.46*(-1)**j,room=.52)
+        if bar%2==0:
+            n = bar//2%4
+            if bridge:
+                b.phrase(t,chorus[n],"horn",.13,-24,.23,.47)
+            elif high:
+                b.phrase(t,chorus[n],"solo",.188,-12)
+                b.phrase(t+.021,chorus[n],"ribbon",.094,0,.35,.43)
             else:
-                s.drum(at,"tom",.55 if i%2 else .78)
-            s.note(at,r+[0,0,7,0,12,7,0,7][i],.53,.125 if sparse else .175,"bass",0,.1)
-        for i in [0,3,6,8,11,14]:
-            n = r+12+(7 if i==11 else 0)
-            if sparse:
-                bell(s,p+i*.25,n+12,.84,.093,.5*(-1)**i)
+                b.phrase(t,verses[n],"reed",.187,0 if bar<8 else -12,-.17,.49)
+                if bar>=24:
+                    b.phrase(t+.038,verses[n],"horn",.119,-24,.31,.31)
+        if bar%2 and not high:
+            # Two-beat answers from the far side of the field.
+            for z,i in enumerate((3,2,1,2,0)):
+                b.play("ribbon",t+2+z/3,chord[i]+(0 if bridge else 12),.37,.089,.48,echo=.39)
+    return b.export("whitewater")
+
+
+@piece("switchyard")
+def switchyard(band_type=Band):
+    # Red Mesa. A pair of alternating wheel noises mark the track joints.
+    # Three, three, two on the low strings against the straight snare.
+    b = band_type(48, 152)
+    route = [(35, [54,59,62]),(35, [54,59,62]),(36, [52,55,60]),(35, [54,59,62]),
+             (31, [55,59,62]),(33, [52,57,61]),(40, [55,59,64]),(30, [54,58,61])]
+    riff = [
+        [(.01,59,.28),(.74,66,.66),(1.5,71,.29),(2,74,.47),(2.5,73,.44),
+         (3,71,.61),(4,66,.35),(4.72,62,.4),(5.49,59,1.12),(7,62,.43)],
+        [(0,60,.26),(.75,67,.52),(1.5,72,.49),(2,76,1.4,-3),
+         (4,74,.78),(5,73,.44),(5.5,71,.55),(6.22,66,.28),(7,62,.72)],
+        [(0,67,1.28,-1),(1.5,62,.46),(2,59,.65),(3,55,.46),(3.5,57,1.14),
+         (5,61,.44),(5.5,64,.31),(6,69,1.18,-2)],
+        [(0,71,.77),(1,67,.45),(1.5,64,.31),(2,67,.5),(3,71,.41),
+         (3.5,70,.74),(4.5,66,.47),(5,61,.41),(5.5,58,.62),(6.5,61,.42),(7,66,.82)],
+    ]
+    bridge = [
+        [(0,78,1.54,-2),(2,76,.44),(2.5,74,1.28),(4,73,.67),(5,74,.63),(6,71,1.43)],
+        [(0,72,1.22),(1.5,76,.33),(2,79,1.8,-3),(4,78,2.48),(7,74,.83)],
+        [(0,79,.71),(1,78,.38),(1.5,74,.52),(2.5,71,.65),(3.5,73,1.2,-2),
+         (5,76,.68),(6,81,1.64)],
+        [(0,83,1.14,-3),(1.5,79,.39),(2,76,1.74),(4,78,.73),(5,73,.47),(5.5,70,.78),(7,66,.75)],
+    ]
+    for bar in range(48):
+        t = bar*4
+        root, chord = route[bar%8]
+        tunnel = 16<=bar<24
+        solo = 8<=bar<16 or 32<=bar<40
+        if bar%8==0:
+            b.drum("wash",t,.91)
+        if bar in [8,24,32,40]:
+            b.drum("up",t,.76)
+        if tunnel:
+            b.drum("snare",t+2,.93)
+            b.drum("kick",t)
+            b.drum("kick",t+2.75,.81)
+        else:
+            backbeat(b,t,bar,[0,3,6,8,11,14,15] if bar%2 else [0,3,6,8,11,14],.91,.78)
+        b.pad(t,chord,.039)
+        for n in (0,2):
+            pan = (.65 if n==0 else -.65)*(-1)**bar
+            b.drum("clank",t+n+.53,.73 if tunnel else .58,pan)
+            b.drum("rim",t+n+.79,.66,-pan*.4)
+            if tunnel:
+                b.drum("low",t+n+.04,.72)
+                b.drum("tom",t+n+1.5,.59)
+                for j, k in enumerate(chord):
+                    b.play("keys",t+n+1+.025*j,k,.85,.12,pan,echo=.37)
+        for j in (0,2,3,5,6,8,10,11,13,14):
+            strong = j in (0,3,6,8,11,14)
+            if not strong and tunnel:
+                continue
+            step = root+(12 if j==11 else 7 if j==14 else 0)
+            b.play("bass",t+.25*j,step,.43 if strong else .21,.223 if strong else .146,room=.01)
+            if not tunnel:
+                b.guitar(t+.25*j,root,.54 if strong else .21,.096 if strong else .078,
+                         not strong or (bar%4<2 and j not in (0,6,11)))
+        if bar%4==3:
+            if bar%8==7:
+                cadence(b,t,.9)
             else:
-                drive(s,p+i*.25,n,.66,.077,-.42)
-                drive(s,p+i*.25+.025,n-12,.67,.087,.41)
-        if not sparse and b%4==0:
-            for at,n,d in (pattern if b%8==0 else second):
-                s.note(p+at,n,d,.135,"lead",-.12,.23)
-                s.note(p+at+.03,n-12,d,.096,"brass",.34,.27)
-                if b>=32:
-                    s.note(p+at+.25,n+7,d*.61,.057,"pluck",-.61,.33)
-        if b%4==3:
-            for i in [0,1,2,4,6,7]:
-                s.drum(p+2+i*.25,"snare" if i in [1,4] else "tom",.73)
-    s.export("redshift")
+                b.drum("snare",t+2.5,.59)
+                b.drum("low",t+3.52,.86)
+        if bar%2==0:
+            i = bar//2%4
+            if tunnel:
+                b.phrase(t,bridge[i],"reed",.173,-12,.1,.51)
+                b.phrase(t+.06,bridge[i],"ribbon",.102,-24,-.37,.22)
+            elif solo:
+                b.phrase(t,bridge[i],"solo",.234,0,-.11,.38)
+                b.phrase(t+.023,bridge[i],"horn",.09,-12,.35,.28)
+            else:
+                b.phrase(t,riff[i],"horn",.181,0,-.24,.36)
+                b.phrase(t+.02,riff[i],"solo",.147,12,.23,.27)
+        if bar>=40:
+            for j in range(8):
+                b.play("keys",t+j*.5+.04,chord[j%3]+12,.43,.108,(-1)**j*.62,echo=.32)
+    return b.export("switchyard")
+
+
+@piece("pollination")
+def pollination(band_type=Band):
+    # Nacre. Twelve pulses over each four-beat bar. The treble line
+    # and the bass trade the same pickup at the end of each eight bars.
+    b = band_type(40, 116)
+    changes = [
+        (33,[52,57,60,64]), (36,[55,59,62,67]), (38,[54,57,60,64]), (38,[50,57,62,66]),
+        (29,[53,57,60,64]), (31,[55,59,62,69]), (40,[52,55,59,64]), (28,[52,56,59,62]),
+    ]
+    song = [
+        [(0,69,1.18,-2),(4/3,72,.48),(2,76,.57),(8/3,79,.84),(11/3,76,.32),
+         (4,74,1.66),(6,71,.27),(19/3,72,.53),(7,67,.83)],
+        [(0,66,.57),(2/3,69,.47),(4/3,72,.42),(2,76,1.23),
+         (4,74,1.61,-2),(17/3,69,.46),(19/3,66,.37),(7,64,.65)],
+        [(.33,65,.57),(1,69,.55),(5/3,72,.28),(2,76,1.42,-2),
+         (4,74,1.2),(16/3,71,.37),(6,67,.85),(7,69,.67)],
+        [(0,71,.85),(1,76,1.55,-2),(8/3,74,.59),(10/3,71,.45),
+         (4,68,1.36),(17/3,64,.39),(19/3,68,.36),(7,71,.25),(22/3,68,.48)],
+    ]
+    colors = [
+        [(0,81,1.86,-3),(2,79,.55),(8/3,76,.6),(10/3,72,1.37),
+         (5,76,.46),(17/3,79,1.89)],
+        [(0,78,.53),(2/3,76,.59),(4/3,74,.44),(2,72,.46),(3,69,.63),
+         (4,74,.54),(14/3,78,.42),(16/3,81,1.86,-2)],
+        [(0,81,.52),(2/3,84,.45),(4/3,88,1.39,-2),(3,84,.72),
+         (4,83,.57),(14/3,79,1.13),(6,74,1.39)],
+        [(0,76,1.18),(4/3,79,.41),(2,83,1.55),(4,80,.55),(14/3,76,.47),
+         (16/3,71,.38),(6,68,.73),(7,71,.58)],
+    ]
+    for bar in range(40):
+        root, notes = changes[bar%8]
+        t = 4*bar
+        thick = 8<=bar<16 or bar>=32
+        quiet = 20<=bar<24
+        b.pad(t,notes,.047 if not thick else .033)
+        if bar%8==0:
+            b.drum("up",t,.69)
+            b.drum("wash",t,.71)
+        for j in range(12):
+            q = t+j/3
+            side = .46*(-1)**j
+            key = notes[[0,1,3,2,0,1,2,3,1,0,2,1][j]]
+            if not quiet:
+                b.drum("open" if j==11 and bar%2 else "hat",q,.8 if j%3==0 else .46,side)
+            if j%3!=1 or quiet:
+                b.play("bell" if j%3==2 else "keys",q+.012,key+12 if j%3==2 else key,.69,
+                       .07 if thick else .096,side,room=.33,echo=.35)
+        for j in (0,5,6,10) if not quiet else (0,6):
+            b.drum("kick",t+j/3,.98 if j%2==0 else .67)
+        for j in (3,9):
+            b.drum("snare" if thick else "rim",t+j/3+.008,.93)
+            if thick:
+                b.drum("rim",t+j/3+.054,.52)
+        for j,step in zip([0,2,4,5,6,8,10],[0,0,7,12,0,7,12]):
+            if quiet and j not in (0,5,8):
+                continue
+            n = root+step
+            if bar%8==7 and j>=8:
+                n = 35 if j==8 else 32
+            b.play("bass",t+j/3,n,.58 if j!=4 else .29,.249 if j in (0,6) else .189,room=.02)
+        if thick:
+            for j in [0,2,5,6,8,11]:
+                b.guitar(t+j/3,root,.53,.084 if j%3==0 else .065,j%3!=0)
+        if bar%4==3:
+            for j in [6,7,9,10,11]:
+                b.drum("tom" if j%2 else "low",t+j/3,.69 if not quiet else .47)
+        if bar%2==0:
+            n = bar//2%4
+            if thick:
+                b.phrase(t,colors[n],"solo",.191,-12,-.09,.27)
+                b.phrase(t+.044,colors[n],"reed",.092,0,.31,.44)
+            elif quiet:
+                b.phrase(t,song[n],"horn",.14,-12,.22,.65)
+            elif bar<8:
+                b.phrase(t,song[n],"ribbon",.204,0,-.15,.51)
+            else:
+                b.phrase(t,song[n],"reed",.202,0,.08,.37)
+                b.phrase(t+.02,song[n],"ribbon",.094,-12,-.33,.29)
+    return b.export("pollination")
+
 
 if __name__ == "__main__":
-    winter()
-    rail()
-    garden()
-    breaker()
+    whitewater()
+    switchyard()
+    pollination()
+    redshift()
