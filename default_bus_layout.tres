@@ -3,6 +3,44 @@
 [sub_resource type="AudioEffectHardLimiter" id="AudioEffectHardLimiter_main"]
 ceiling_db = -1.0
 
+[sub_resource type="AudioEffectCompressor" id="AudioEffectCompressor_music"]
+threshold = -28.0
+ratio = 2.5
+attack_us = 1700.0
+release_ms = 225.0
+mix = 0.28
+sidechain = &"Alerts"
+
+[sub_resource type="AudioEffectCompressor" id="AudioEffectCompressor_combat"]
+threshold = -30.0
+ratio = 3.0
+attack_us = 800.0
+release_ms = 170.0
+mix = 0.64
+sidechain = &"Alerts"
+
 [resource]
 bus/0/effect/0/effect = SubResource("AudioEffectHardLimiter_main")
 bus/0/effect/0/enabled = true
+bus/1/name = &"Music"
+bus/1/solo = false
+bus/1/mute = false
+bus/1/bypass_fx = false
+bus/1/volume_db = 0.0
+bus/1/send = &"Master"
+bus/1/effect/0/effect = SubResource("AudioEffectCompressor_music")
+bus/1/effect/0/enabled = true
+bus/2/name = &"Combat"
+bus/2/solo = false
+bus/2/mute = false
+bus/2/bypass_fx = false
+bus/2/volume_db = 0.0
+bus/2/send = &"Master"
+bus/2/effect/0/effect = SubResource("AudioEffectCompressor_combat")
+bus/2/effect/0/enabled = true
+bus/3/name = &"Alerts"
+bus/3/solo = false
+bus/3/mute = false
+bus/3/bypass_fx = false
+bus/3/volume_db = 0.0
+bus/3/send = &"Master"

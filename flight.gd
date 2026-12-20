@@ -180,6 +180,7 @@ func sound_bank():
 	# and extra polyphony for overlapping impacts.
 	for key in music.EFFECTS:
 		var player = AudioStreamPlayer.new()
+		player.bus = sound_field.channel(key)
 		player.stream = load("res://assets/effects/"+key+".wav")
 		player.volume_db = volume(key)
 		player.max_polyphony = 3 if key in ["blast","loot","hit"] else 2
@@ -196,7 +197,7 @@ func _exit_tree():
 	stop_audio()
 	Textures.finish()
 
-const INTERVAL = {"aftershock":.092,"ping":.08,"impact":.094,"blast":.059,"lock":.45,"turret":.16,"laser":.06,"reform":1.0}
+const INTERVAL = {"aftershock":.092,"ping":.08,"impact":.094,"blast":.059,"lock":.45,"turret":.16,"laser":.06,"reform":1.0,"flyby":.33,"symbiote":.34}
 
 func sfx(key,x=NAN,ratio=1.0):
 	if not muted and options.values.effects_level>0 and DisplayServer.get_name()!="headless":
@@ -288,6 +289,8 @@ func volume(key):
 		trim = -16 if key=="clamp" else -13
 	elif key in ["tide","curtain","rudder"]:
 		trim = -17 if key=="curtain" else -14
+	elif key in ["flyby","symbiote"]:
+		trim = -19 if key=="flyby" else -22
 	elif key in ["scatter","arc","rail","rocket","blast","reform","install","graft","turret","lock","detonate","plasma","hail","fork","swarm"]:
 		trim = -17
 	elif key in ["secret","rupture","nova","sunder"]:

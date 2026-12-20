@@ -46,18 +46,7 @@ def chime(notes,spacing):
 
 snap = decay(hiss(880,8700),90)*.47
 punch = decay(tone(210,62,57,1,.5),23)
-write("fire",.18,decay(tone(890,220,24),22)*.59+snap+punch)
-write("twin",.18,decay(tone(735,295,35,3,.86)+tone(735*1.017,284,31),24)*.38+snap+punch*.82)
-write("scatter",.31,decay(hiss(120,6200),26)*1.18+decay(tone(354,76,22),16)*.79+punch,.032)
-write("drone",.23,decay(tone(1380,424,39,2,1.02),29)*.61+decay(tone(391,113,36),24)+snap,.048)
-write("arc",.35,decay(tone(1260,363,16,1.5,2.0),15)+decay(hiss(1400,8700)*np.sin(t*187),12),.037)
-write("rail",.53,decay(tone(1540,84,21,1.6,2.83),9)*.64+decay(hiss(470,5000),25)*.6+punch,.081)
-write("rocket",.45,decay(hiss(180,2000),9,.024)+decay(tone(161,640,8),14)*.45+snap,.044)
 write("laser",.51,decay(tone(830,87,14,2,3.0),8.6)+decay(hiss(400,5000),18)*.69,.065)
-write("hit",.34,decay(hiss(120,3400),15)+decay(tone(450,82,43,2,3.2),16)+punch)
-write("shield",.29,decay(tone(342,653,18,2,1.86),17)+snap,.035)
-write("blast",.56,decay(hiss(190,4300),24)*1.26+decay(hiss(34,490),10)*2.4+decay(tone(127,39,33,.5,1.5),13),.057)
-write("rupture",1.44,decay(hiss(160,5500),9)+decay(hiss(33,440),4)*3.6+decay(tone(93,37,26,.5,2.2),6),.139)
 write("dash",.33,decay(tone(100,430,11),14)+decay(hiss(130,3600),11,.045)*1.07)
 write("nova",.83,decay(tone(1020,47,15,1,1.93),7)+decay(hiss(50,900),5.6,.064)*2,.136)
 write("tick",.078,decay(tone(1130,810,45),50))
@@ -66,8 +55,6 @@ write("loot",.34,chime([78,81,85],.057),.051)
 write("up",.87,chime([62,69,74,78,81],.086),.164)
 write("alarm",.85,chime([57,58,57,58],.142)+decay(tone(221,110,4),4.8)*.45)
 write("secret",1.26,chime([69,74,76,81,78,86],.115),.17)
-write("wing",.13,decay(tone(685,282,62,1.3,.81),32)+snap*.36)
-write("aft",.22,punch*.61+decay(hiss(172,4210),24)*.78+decay(tone(152,60,36),25),.022)
 write("charge",.78,chime([62,65,69,74],.056)+decay(tone(97,933,4,.5,1.2),4,.079)*.67,.074)
 # Each set announces its leading edge with the same D, then resolves differently.
 write("firestorm",1.08,chime([50,57,62,65,69],.056)+decay(hiss(110,1800),3,.17)*1.6+decay(tone(139,37,8),6),.106)
@@ -78,10 +65,7 @@ write("recover",1.33,chime([62,66,69,71,76,81],.102)+decay(tone(212,440,9,2,.99)
 # at the same peak level as the older bank, then mixed by role in Godot.
 write("fracture",.64,decay(tone(993,241,8,3,2.79),9)+decay(hiss(2200,7800),12)*.61+decay(tone(770,109,5,.5,1.2),7),.074)
 write("reform",.45,chime([62,69,76],.05)*.92+decay(tone(260,785,5),9,.018),.06)
-write("detonate",.98,decay(hiss(60,420),7,.012)*4.1+decay(hiss(130,2200),8,.027)+decay(tone(252,39,33),9.4),.16)
 write("turret",.32,decay(hiss(310,2300),24)*1.1+decay(tone(254,57,21,.5,2.8),17)+punch,.045)
-write("ping",.14,decay(tone(887,478,39,2.42,1.41),39)+snap,.019)
-write("impact",.24,decay(tone(370,126,32,3.84,2.62),28)*.83+decay(hiss(420,3100),31)+punch*.32,.022)
 write("lock",.59,chime([74,81,74],.084)*.58+decay(tone(425,843,4,2,1.63),6,.049),.051)
 write("aftershock",.39,decay(hiss(87,850),16)*2.65+decay(hiss(370,3600),15)+decay(tone(86,39,45),11),.061)
 # Three stored cells use a quiet ready signal. The discharge cue sits over
@@ -155,3 +139,10 @@ for i in range(6):
     knit += timed(decay(tone(231+32*i,790+i*128,14,1.5,1.4),19,.011)*.25,.055*i)
 pulse = decay(tone(167,77,35,1.68,.66),14,.007)
 write("graft",.91,knit+timed(pulse,.27)+timed(pulse*.83,.415),.082)
+
+
+if __name__ == "__main__":
+    from arsenal_fx import primaries, secondaries, hulls
+    primaries()
+    secondaries()
+    hulls()

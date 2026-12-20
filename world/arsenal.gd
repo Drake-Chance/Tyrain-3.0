@@ -60,7 +60,12 @@ func shoot(game,mode):
 	game.relics.volley(game)
 	game.biology.volley(game)
 	game.gear.Core.volley(game)
-	var pitch = .82 if game.Gear.Bio.alien(game.gear.equipped[0]) else 1.0+.035*stage
+	# A tiny deterministic drift breaks up a long automatic burst. Sound
+	# variation must never consume the combat or loot random sequence.
+	var living = game.Gear.Bio.alien(game.gear.equipped[0])
+	var pitch = (.82 if living else 1.0+.035*stage)*[1.0,1.017,.99,1.008,.974][volley%5]
+	if living:
+		game.sfx("symbiote",game.pilot.x,.91+.045*stage)
 	game.sfx(["fire","twin","scatter","arc","rail","drone"][mode],game.pilot.x,pitch)
 
 func missiles(game,model):

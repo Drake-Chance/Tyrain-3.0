@@ -401,3 +401,11 @@ The [65-second sampler](gallery/flight-score.mp3) uses the stereo files heard in
 The instruments and notes are in `tools/flight_band.py`. They use separate envelopes for the carrier and modulator, note bends, a delayed stepped vibrato and stereo echoes timed to the beat. All five are original performances. No music or samples were taken from the reference game.
 
 In Playtest 58, Updraft put about 55% of the energy of its mono signal below 146 Hz, measured in 250 ms Hann windows. The new arrangement puts about 27% there. The loudness pass sets one constant gain per song, aiming for −13.5 LUFS before Vorbis encoding. The in-game crossfade lasts 480 ms at all music settings. It starts the new track on the first beat and restores the earlier phrase after an operation. In the jukebox the handoff is shorter, at 210 ms.
+
+## Listening under fire
+
+The stereo mixer groups sound by function. Ordinary weapons and explosions play on Combat. Music and Alerts have their own buses. The Alerts signal drives two compressors, with more reduction on Combat than Music. When the player triggers several effects at once, an ordinary shot cannot take a voice away from an alert. The master limiter follows all three buses.
+
+With a sustained −15.5 dBFS test signal on each bus, the measured reduction was about 8 dB on Combat and 2.5 dB on Music. A short or quiet warning may reduce the level much less. These are digital mixer measurements. The game does not require surround speakers.
+
+The close-pass whistle shares the 52-unit Slipstream check. Only a projectile moving away from the pilot can trigger it. A bullet gets one pass, the sound has a 330 ms cooldown, and a dash suppresses it. Equipment choices still govern which grazes grant Overdrive.

@@ -140,11 +140,16 @@ func damage(game,target,amount,channel):
 	return amount
 
 func dodge(game,shot):
-	if not active[SLIPSTREAM] or shot.has("passed") or game.immune>0:
+	if shot.has("passed") or game.immune>0:
 		return
 	var distance = shot.pos-game.pilot
 	if distance.length_squared()<=52*52 and distance.dot(shot.v)>0:
 		shot.passed = true
+		# A pass belongs to the left or right ear relative to the cockpit,
+		# even if the ship itself is against an edge of the screen.
+		game.sfx("flyby",720+distance.x*11,clampf(shot.v.length()/325.,.8,1.18))
+		if not active[SLIPSTREAM]:
+			return
 		grazes += 1
 		if grazes>=4:
 			grazes = 0

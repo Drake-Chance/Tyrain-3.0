@@ -31,7 +31,8 @@ const EFFECTS = {
 	"falls":"River spray", "furnace":"Molten iron", "crossing":"Night train",
 	"critical":"Critical hull", "weld":"Plate repaired", "install":"Coupling lock", "graft":"Living graft",
 	"clamp":"Cutter motors", "ignition":"Cutter countdown", "cutter":"Cutter beam",
-	"tide":"Solar tide", "curtain":"Closing walls", "rudder":"Turn signal"
+	"tide":"Solar tide", "curtain":"Closing walls", "rudder":"Turn signal",
+	"flyby":"Close pass", "symbiote":"Living weapon"
 }
 const NAMES = ["Daybreak","Updraft","Crucible","Nightfall","Siege","Shelter","Pursuit",
 	"Whitewater","Switchyard","Pollination","Redshift","Undertow","Magnetite","Lights Out","Chitin","Coronation"]
@@ -59,6 +60,7 @@ func _ready():
 	local.setup(NAMES)
 	for track in TRACKS:
 		var player = AudioStreamPlayer.new()
+		player.bus = &"Music"
 		player.stream = track
 		player.volume_linear = 0
 		add_child(player)
