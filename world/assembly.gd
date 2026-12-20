@@ -132,6 +132,14 @@ func install(candidates,selected):
 				tint = Hardware.Affix.COLORS[item.affix]
 			if item.has("chip"):
 				tint = [Color("ff864f"),Color("46bcff"),Color("ce82ff"),Color("67ef9d")][item.chip]
+			if item.has("razor"):
+				for s in [-1,1]:
+					var d = Hardware.SIZES[i]
+					var base = Vector3(.27*d.x*s,-.23*d.y,5)
+					var bone = Vector3(.54*d.x*s,.06*d.y,11)
+					var tip = Vector3(.38*d.x*s,.39*d.y,16)
+					ribbon(node,base,bone,Bio.Razor.COLOR)
+					ribbon(node,bone,tip,Bio.Razor.COLOR)
 			if item.has("crown"):
 				diadem(node,i)
 			if item.has("signature"):

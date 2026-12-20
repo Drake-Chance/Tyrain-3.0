@@ -799,7 +799,9 @@ func draw_details():
 	if item.has("signature"):
 		label(956,537,"Overrun   /   "+category,15,Gear.Signature.TINT[item.signature])
 	elif Gear.Bio.alien(item):
-		if item.has("strain"):
+		if item.has("razor"):
+			label(956,535,"Razor   /   Dash converts fire to thorns",14,Gear.Bio.Razor.COLOR,true)
+		elif item.has("strain"):
 			label(956,535,Gear.Bio.Strain.NAMES[item.strain]+"    /    "+Gear.Bio.Strain.describe(item.slot,item.strain),15,Gear.Bio.Strain.color(item),true)
 		elif item.has("crown"):
 			label(956,537,"Crowned   /   "+category,16,Hardware.ROYAL)

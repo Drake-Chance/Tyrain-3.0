@@ -283,3 +283,18 @@ Each row uses the same equipment and random seed across three runs in a sector. 
 | Ace with a level 10 Shrike | Neon Reach | 1 | 6 | 5 |
 
 The reward threshold is four of seven cores. The route and the armor of the cores keep the reward attainable on starting equipment while requiring some attention even on the Shrike. The HUD hides the convoy tally during the belt. Each rock's curved surface comes from a displaced sphere, with mineral seams shaded in local coordinates so they turn with the rock.
+
+## Empress optional objectives
+
+Run `godot --headless --script tests/claws_flights.gd` for twelve scripted fights at 60 physics steps per second. These start at the Empress, with full hull and a fixed selection of Bite, Regrowth, Quickening and Shell. Both strategies fire full weapon cells and use pulse. The second strategy prioritizes exposed claws until both are severed.
+
+| Difficulty | Level 10 ship | Eyes first | Claws first |
+| --- | --- | --- | --- |
+| Pilot | Kestrel with Twin lance | Win in 31s | Razor in 32s |
+| Pilot | Living Kestrel | Win in 28s | Razor in 26s |
+| Pilot | Shrike with Sunrail | Win in 32s | Razor in 36s |
+| Ace | Kestrel with Twin lance | Win in 52s | Lost after 46s |
+| Ace | Living Kestrel | Win in 43s | Lost after 27s |
+| Ace | Shrike with Sunrail | Win in 59s | Razor in 66s |
+
+Originally, guided weapons targeted the extended claws first and all six pilots ignoring the bonus earned both cuts. Now direct aim matters. All six runs targeting the claws severed both, and none of the six runs focused on the eyes did. Earning the graft also requires surviving the rest of the encounter. The two Ace losses illustrate the extra exposure. These single-seed simulations do not measure player win rates.

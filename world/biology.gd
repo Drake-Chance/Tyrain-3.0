@@ -2,6 +2,7 @@ extends RefCounted
 
 # Living technology keeps a compatible base weapon. A saved item carries
 # only its identity and normal equipment data. Timers belong to the flight.
+const Razor = preload("res://world/razor.gd")
 const Strain = preload("res://world/strains.gd")
 const Core = preload("res://world/cores.gd")
 const PARENTS = [7,1,9]
@@ -57,7 +58,7 @@ static func alien(item):
 	return item!=null and item.get("living",false)
 
 static func valid(item):
-	if not Strain.valid(item):
+	if not Strain.valid(item) or not Razor.valid(item):
 		return false
 	if not item.has("living"):
 		return true

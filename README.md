@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 45
+# Tyrain 3.0 · Windows Playtest 46
 
 [Download the latest Windows x64 build](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip) · [Previous builds](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
@@ -17,6 +17,16 @@ Start in the Kestrel and unlock three more ships in a single-player scrolling sh
 | 1 · The Rift | Orbital stations, a jungle river delta and crossing squadrons | Warden fires sweeping fans |
 | 2 · Ember Fault | Volcanic canyons, a geothermal foundry and diving wings | Furnace splits its fire around you |
 | 3 · Neon Reach | Neon rooftops, flooded streets and rail batteries | Archon launches rotating rings |
+
+## Take both claws from the Empress
+
+The Hive has a new optional objective. Break both green eyes and the heart to win as usual. Sever **both claws** before destroying the heart to add **Razor** to your chosen living reward.
+
+* Watch the amber line and circle. Dodge the lunge or interrupt it with a pulse. An uninterrupted strike throws a ring of spines.
+* Aim at the round gland inside the claw. Fire during the green **×2** window. Automatic targeting stays on the main enemies. Each claw you sever adds a spore to your run.
+* Fit a Razor part to catch up to **three** enemy rounds on each dash and send them back as guided thorns. Additional Razor parts raise the limit by one each, up to eight. Look for pink hooks on the equipment.
+
+To practice without risking a run, press **V** on the title screen, choose a reward and press **R** or **RB** to try it. Dash through the pink rounds. **Esc** or **Start** returns you to the Hive menu. The trial leaves your gear and currency untouched.
 
 ## Low flights over the river, foundry and city
 

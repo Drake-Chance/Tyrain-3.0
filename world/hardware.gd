@@ -118,6 +118,8 @@ static func paint(c,parts,id,center,scale_factor,frame,flight,selected=-1,t=0.0,
 					Bio.Strain.fin(c,item,p,d)
 					casing = Bio.Strain.FINISH[item.strain]
 				sprite(c,item,rect,casing*Color(lit,lit,lit))
+				if item.has("razor"):
+					Bio.Razor.fangs(c,p,d)
 				if item.has("crown"):
 					crown(c,p,d)
 				if living and item.has("relic"):

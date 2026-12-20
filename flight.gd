@@ -107,6 +107,7 @@ var shots = []
 var drops = []
 const Sets = preload("res://world/set_powers.gd")
 var set_power = Sets.new()
+var razor = preload("res://world/razor.gd").new()
 var field_loot = preload("res://ui/field_loot.gd").new()
 var sparks = []
 var elapsed = 0.0
@@ -234,6 +235,7 @@ func refresh():
 			field_loot.preview(gear,field_loot.featured)
 		else:
 			field_loot.forget(field_loot.featured)
+	razor.fit(gear.equipped+gear.supports)
 	set_power.fit(gear.equipped+gear.supports)
 	traits.fit(gear.equipped+gear.supports)
 	mastery.fit(gear.equipped+gear.supports)
@@ -315,6 +317,7 @@ func steer(dt, movement, boost):
 		velocity = direction*1740
 		relics.dash(self)
 		biology.dash(self)
+		razor.dash()
 		strains.dash(self)
 		Gear.Core.dash(self)
 		traits.dash(self)
@@ -377,6 +380,7 @@ func launch():
 	mastery.reset()
 	reactions.reset()
 	charged.reset()
+	razor.reset()
 	set_power.reset()
 	refresh()
 	release_controls()
@@ -642,6 +646,8 @@ func pulse():
 	if (school.active and school.stage<3) or fleet.ending or (drill.active and drill.duel<0) or not flying or dock or pulse_charge < pulse_cost:
 		return
 	field.battery.pulse(self)
+	if hive.active:
+		hive.pincers.interrupt(self)
 	pulse_charge = 0
 	pulse_time = .55
 	if 3 in hive.mutations:
@@ -865,6 +871,8 @@ func nearest(p):
 	for e in enemies:
 		if e.pos.y<76 or e.pos.y>854 or e.hp<=0 or (hive.eyes and is_same(e,hive.heart)) or (vault.seals and is_same(e,vault.core)):
 			continue
+		if e.kind=="hive" and e.species==hive.CLAW:
+			continue
 		var d = e.pos.distance_squared_to(p)
 		if d < best:
 			best = d
@@ -984,6 +992,8 @@ func move_enemy(e,dt):
 	match e.kind:
 		"hive":
 			hive.move(self,e,dt)
+			if e.species==hive.CLAW:
+				return
 		"rival":
 			rivals.move(self,e,dt)
 			if not is_same(e,rivals.active):
@@ -1077,6 +1087,8 @@ func strike(e,amount,channel=Logbook.GUN,socket=-2):
 		amount = command.guard(amount)
 	elif e.kind=="hive":
 		amount = hive.outgoing(amount,channel,e.species)
+		if e.species==hive.CLAW:
+			amount *= 2.0 if hive.pincers.vulnerable(e) else .65
 		if amount<=0:
 			return
 	elif e.boss:
@@ -1250,6 +1262,7 @@ func step(dt):
 	if move==Vector2.ZERO:
 		move = controls.direction()
 	steer(dt,move,controls.consume_dash() or keys.pressed(5))
+	razor.tick(self,dt)
 	flight_fx.tick(self,dt)
 	fractures.tick(self,dt)
 	traits.tick(self,dt)
@@ -1457,6 +1470,7 @@ func battlefield():
 	if shield>0 or immune>0:
 		ring(pilot.x,pilot.y,45,AQUA if immune>0 else Color("58caff66"),2)
 	impacts.shield_art(self)
+	razor.draw(self)
 	strains.draw(self)
 	# The center dot is the hit point, with an outer reticle at the mouse destination.
 	draw_circle(pilot,5,INK)

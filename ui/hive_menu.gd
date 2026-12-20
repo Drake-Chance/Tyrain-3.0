@@ -3,6 +3,7 @@ extends RefCounted
 const Hive = preload("res://world/hive.gd")
 const Bio = preload("res://world/biology.gd")
 const Textures = preload("res://world/textures.gd")
+const TRIAL = Rect2(441,406,254,53)
 const ENTRY = Rect2(1031,584,341,91)
 const CONFIRM = Rect2(735,654,289,54)
 const CANCEL = Rect2(419,654,289,54)
@@ -21,6 +22,17 @@ func slot(i):
 func mock(i):
 	return {"slot":i,"model":Bio.MODELS[i],"living":true}
 
+func try_part(c):
+	var game = c.pilot
+	var parts = game.gear.equipped+game.gear.supports
+	var item = game.yard.blueprint(c.selection,game.Gear.NAMES[c.selection].size())
+	item.razor = true
+	item.level = 7+game.difficulty
+	parts[c.selection if c.selection<9 else 10] = item
+	game.drill.razor_trial = c.selection
+	c.hide()
+	game.drill.begin(game,0,0,game.gear.airframe,parts)
+
 func input(c,event):
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
@@ -28,6 +40,7 @@ func input(c,event):
 			KEY_ESCAPE: c.back()
 			KEY_I: c.open_hangar()
 			KEY_H: c.change_level()
+			KEY_R,KEY_TAB: try_part(c)
 			KEY_A,KEY_LEFT: c.choose(posmod(c.selection-1,10))
 			KEY_D,KEY_RIGHT: c.choose((c.selection+1)%10)
 			KEY_UP,KEY_DOWN,KEY_W,KEY_S: c.choose((c.selection+5)%10)
@@ -37,7 +50,9 @@ func input(c,event):
 					c.choose(event.keycode-KEY_1)
 	if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and event.pressed:
 		var p = event.position
-		if c.BACK.has_point(p):
+		if TRIAL.has_point(p):
+			try_part(c)
+		elif c.BACK.has_point(p):
 			c.back()
 		elif c.LOADOUT.has_point(p):
 			c.open_hangar()
@@ -60,6 +75,7 @@ func draw(c):
 	c.frame(Rect2(75,173,650,559),c.PANEL,c.STEEL)
 	c.draw_texture_rect_region(Textures.fetch(Hive.Terrain),Rect2(76,174,648,304),Rect2(0,553,1024,482))
 	c.draw_texture_rect(Textures.fetch(Hive.Crown),Rect2(173,174,453,302),false)
+	c.button(TRIAL,"Try Razor    [RB]" if game.controls.pad else "Try Razor    [R]")
 	c.box(75,476,650,3,tint)
 	c.caption(100,519,"SURVIVAL     /     4–6 MINUTES",21,tint)
 	c.right(696,518,"Level 7+ gear advised",16,c.SILVER,true)
@@ -69,7 +85,7 @@ func draw(c):
 	c.line(100,651,698,651,c.STEEL)
 	Hive.sprite(c,Hive.GOLD,Vector2(128,690),61)
 	c.label(175,684,"Defeat the Empress to win your chosen part.",18,c.ORANGE,true)
-	c.label(175,709,"Your other gear, XP and scrap are safe even if you fall.",16,c.SILVER)
+	c.label(175,709,"Sever both claws first to add Razor to the living part.",16,c.SILVER)
 	c.frame(Rect2(753,173,613,559),c.PANEL,c.STEEL)
 	c.caption(785,222,"SELECT A LIVING REWARD",23,c.ICE)
 	c.right(1333,220,"D-pad" if game.controls.pad else "1–0   /   Arrows",16,c.SILVER)

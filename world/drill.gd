@@ -12,6 +12,8 @@ var comparing = false
 var mastering = false
 var stage_id = 1
 var samples = [0.0,0.0]
+var razor_trial = -1
+var next_round = .0
 var planning = false
 var shipyard = false
 var duel = -1
@@ -109,6 +111,7 @@ func change_level(game,stage):
 		part.level = LEVELS[stage]
 	damage = 0
 	respawns.clear()
+	next_round = .63
 	game.launch()
 	if shipyard and game.set_power.kind>=0:
 		game.charged.reserve = game.charged.MAXIMUM
@@ -148,7 +151,11 @@ func stop(game):
 	elif shipyard:
 		shipyard = false
 		airframe = -1
-		if planning:
+		if razor_trial>=0:
+			game.front.open(game.Frontend.Page.HIVE)
+			game.front.selection = razor_trial
+			razor_trial = -1
+		elif planning:
 			planning = false
 			game.loadout.show()
 		elif comparing:
@@ -180,6 +187,12 @@ func tick(game,dt):
 	if duel>=0:
 		game.special.tick(game,dt)
 		return
+	if razor_trial>=0:
+		game.immune = 2
+		if game.elapsed>=next_round:
+			next_round += 2.6
+			for i in range(-2,3):
+				game.shoot(Vector2(clampf(game.pilot.x+i*90,61,1379),172),Vector2.DOWN*324,1,true,false,"shard")
 	for spawn_at in respawns.duplicate():
 		if game.elapsed>=spawn_at.time:
 			respawns.erase(spawn_at)
@@ -227,6 +240,12 @@ func hud(game):
 	game.right(1082,48,"%.1f DPS"%rate,21,game.GREEN,true)
 	game.button(RETURN,"Return    [Start]" if game.controls.pad else "Return    [Esc]" if airframe>=0 else "Back to foundry    [Esc]",true)
 	game.box(0,854,1440,46,game.INK)
+	if razor_trial>=0:
+		var button = "LT" if game.controls.pad else game.keys.name(5)
+		game.caption(41,884,"RAZOR    /    Dash through the pink rounds    ["+button+"]",19,game.SILVER)
+		game.middle(838,884,"%d thorns returned"%game.razor.caught,18,game.razor.COLOR,true)
+		game.right(1392,883,"Dash   %.1fs"%maxf(0,game.dash),17,game.AQUA,true)
+		return
 	if airframe>=0:
 		game.caption(41,884,("%.1fs     /     %d DAMAGE     /     %d TARGETS"%[game.elapsed,roundi(damage),game.kills]) if comparison_mode() else "SHIPYARD    /    SIMULATED EQUIPMENT" if shipyard else "TEST FLIGHT    /    YOUR CURRENT EQUIPMENT",19,game.SILVER)
 		game.support.hud(game)

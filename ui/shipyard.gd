@@ -356,7 +356,9 @@ func details():
 	if not hint:
 		hint = Gear.RECIPES[[0,6,0,0,0,0,0,0,9,12][slot]+part.model][3]
 	label(987,386,hint,15,ICE)
-	if part.has("affix"):
+	if part.has("razor"):
+		label(987,410,"Razor     /     Dash converts rounds to thorns.",15,Bio.Razor.COLOR)
+	elif part.has("affix"):
 		label(987,410,Gear.Affix.label(part),14,Gear.Affix.COLORS[part.affix])
 	elif part.has("signature"):
 		label(987,410,Gear.Signature.EFFECTS[part.signature],15,Gear.Signature.TINT[part.signature])

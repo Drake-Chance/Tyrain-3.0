@@ -211,6 +211,8 @@ func description(item):
 	var hint = Bio.describe(item)
 	if not hint:
 		hint = Gear.RECIPES[[0,6,0,0,0,0,0,0,9,12][item.slot]+item.model][3]
+	if item.has("razor"):
+		notes.append([Bio.Razor.HINT,Bio.Razor.COLOR])
 	notes.append([hint,ICE])
 	if item.slot in [0,1]:
 		notes.append([Gear.pattern(item),SILVER])

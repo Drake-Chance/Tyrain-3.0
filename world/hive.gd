@@ -26,7 +26,7 @@ const COLORS = [Color("66f9bd"),Color("ff8f58"),Color("d097ff"),Color("a6ff49"),
 const RADIUS = [27,46,34,39,32,34]
 const HEALTH = [118,710,430,550,100,365]
 const WIDTH = [83,128,106,99,113,87]
-enum { MOTH, BOMBER, WISP, EGG, THORN, GOLD, EYE, HEART }
+enum { MOTH, BOMBER, WISP, EGG, THORN, GOLD, EYE, HEART, CLAW }
 var active = false
 var pending = false
 var sample = 0
@@ -46,6 +46,7 @@ var corrosion = 0.0
 var pools = []
 var heart = null
 var eyes = []
+var pincers = preload("res://world/pincers.gd").new()
 var timed_out = false
 var extracted = false
 
@@ -57,6 +58,7 @@ func begin(game):
 	corrosion = 0.0
 	heart = null
 	eyes.clear()
+	pincers.reset()
 	pools.clear()
 	mutations.clear()
 	if not active:
@@ -138,6 +140,8 @@ func prize(game):
 	pot += 2+game.difficulty
 	var part = game.gear.graft(sample)
 	part.level = 7+game.difficulty
+	if pincers.severed==2:
+		part.razor = true
 	return part
 
 func settle(game):
@@ -175,10 +179,10 @@ func spawn(game,type,x,y=-55,side=1):
 	unit.species = type
 	unit.pos.y = y
 	unit.radius = RADIUS[type] if type<EYE else 42 if type==EYE else 62
-	var base = HEALTH[type] if type<EYE else 9200 if type==EYE else 38000
+	var base = HEALTH[type] if type<EYE else 9200 if type==EYE else 7900 if type==CLAW else 38000
 	unit.hp = roundi(base*(1+.15*chamber if type<EYE else 1.0)*Challenge.HULL[game.difficulty])
 	unit.max = unit.hp
-	unit.cd = [1.9,1.82,2.3,3.9,4.6,9,2.8,3.4][type]
+	unit.cd = [1.9,1.82,2.3,3.9,4.6,9,2.8,3.4,9][type]
 	return unit
 
 func royal(game):
@@ -187,6 +191,7 @@ func royal(game):
 	heart.boss = true
 	for sign in [-1,1]:
 		eyes.append(spawn(game,EYE,720+sign*156,-180,sign))
+	pincers.birth(game)
 	game.sfx("alarm")
 
 # The first pass teaches each silhouette. Later chambers mix new formations
@@ -251,7 +256,7 @@ func tick(game,dt):
 		wave(game)
 	if chamber>=3:
 		toxic -= dt
-		if toxic<=0:
+		if toxic<=0 and not pincers.arms.any(func(e): return e.t>=-.8 and e.t<2.1):
 			warn(game)
 	for pool in pools.duplicate():
 		pool.time -= dt
@@ -321,6 +326,9 @@ func barrage(game,e,angle):
 	e.cycle += 1
 
 func move(game,e,dt):
+	if e.species==CLAW:
+		pincers.move(game,e,dt)
+		return
 	match e.species:
 		MOTH:
 			e.pos.y += dt*(163+chamber*10)
@@ -352,6 +360,8 @@ func defeated(game,e):
 	if 7 in mutations and corrosion<=0:
 		game.hull = minf(game.stats[5],game.hull+3)
 	match e.species:
+		CLAW:
+			pincers.sever(game,e)
 		EYE:
 			eyes.erase(e)
 			game.beams = game.beams.filter(func(b): return not is_same(b.owner,e))
@@ -397,6 +407,7 @@ func surface(game):
 			var color = Color(COLORS[3 if i%2 else 2],.29+.21*sin(t+i))
 			game.halo(point,10,color)
 			game.draw_circle(point,r,color)
+	pincers.shadow(game)
 	if heart and (heart.hp>0 or (game.fleet.ending and game.fleet.time<1.6)):
 		var p = heart.pos+Vector2(0,25)
 		var size = Vector2(654,436)
@@ -430,6 +441,9 @@ func surface(game):
 
 func paint(game,e):
 	var type = e.species
+	if type==CLAW:
+		pincers.paint(game,e)
+		return
 	var p = e.pos
 	var color = COLORS[type] if type<EYE else COLORS[3] if type==EYE else COLORS[5]
 	if type>=EYE:
@@ -479,6 +493,7 @@ func hud(game):
 		title = "BREAK THE EYES" if eyes else "HEART EXPOSED"
 	game.middle(684,31,"%d / 5    %s     •     %ds     •     %s"%[chamber+1,title,seconds,quantity(pot).to_upper()],17,game.ICE,true)
 	if chamber==4:
+		game.middle(684,74,"RAZOR READY" if pincers.severed==2 else "SEVER CLAWS    %d / 2    •    RAZOR GRAFT"%pincers.severed,14,game.GREEN if pincers.severed==2 else COLORS[4],true)
 		if eyes:
 			for side in [-1,1]:
 				var port = eyes.filter(func(e): return e.side==side)

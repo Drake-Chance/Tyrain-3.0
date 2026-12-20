@@ -292,6 +292,7 @@ func test_all():
 	test_meteor(path)
 	test_planner(path)
 	test_terrain(path)
+	test_claws(path)
 	DirAccess.remove_absolute(game.options.path)
 	DirAccess.remove_absolute(path)
 	print(checks-failures," of ",checks," checks passed")
@@ -5250,3 +5251,96 @@ func test_terrain(_path):
 		for n in 6:
 			var pose = path.sample_baked_with_rotation(n*226.,true)
 			check(is_equal_approx(pose.x.length(),1.) and pose.x.x>.66,"Cars travel along a smooth horizontal route")
+
+func test_claws(path):
+	seed(1189)
+	game.gear = Gear.new()
+	var inv = game.gear
+	inv.initial()
+	game.front.hide()
+	game.hive.pending = true
+	game.hive.sample = 4
+	game.options.values.difficulty = 2
+	game.launch()
+	var h = game.hive
+	h.enter(game,4)
+	var claws = h.pincers
+	check(claws.arms.size()==2 and h.eyes.size()==2 and h.heart.hp>0,"Additional targets on the Empress")
+	var e = claws.arms[0]
+	h.heart.pos = Vector2(720,253)
+	game.pilot = Vector2(621,687)
+	e.t = -.01
+	h.move(game,e,1.0/60)
+	var before = e.hp
+	game.strike(e,100)
+	var ordinary = before-e.hp
+	check(e.target==game.pilot and ordinary>0,"Telegraph aimed at the pilot")
+	game.pilot.x += 240
+	h.move(game,e,.9)
+	check(e.target.x==621 and not claws.vulnerable(e),"Dodge after lock")
+	game.pulse()
+	check(claws.interruptions==1 and e.stunned and claws.vulnerable(e),"Pulse interrupts and exposes a pincer")
+	before = e.hp
+	game.strike(e,100)
+	check(before-e.hp>=ordinary*2,"Double damage at the exposed gland")
+	game.shots.clear()
+	h.move(game,e,.45)
+	check(game.shots.is_empty(),"Interrupted attack fires no spines")
+	game.strike(e,900000)
+	check(claws.severed==1 and h.pot==1 and e not in game.enemies and e not in claws.arms,"Severed arm is removed")
+	e = claws.arms[0]
+	e.t = -.01
+	h.move(game,e,.02)
+	e.t = claws.WARN+claws.STRIKE-.001
+	h.move(game,e,.01)
+	check(game.shots.size()==11 and e.pos==game.pilot,"Uninterrupted claw scatters spines")
+	game.strike(e,900000)
+	check(claws.severed==2 and not claws.arms and h.pot==2,"Both arms severed")
+	for eye in h.eyes.duplicate():
+		game.strike(eye,900000)
+	game.strike(h.heart,900000)
+	for i in 140:
+		if game.flying:
+			game.step(1.0/60)
+	var prize = game.prize
+	check(game.victory and prize.get("razor",false) and prize.slot==4 and prize.level==9 and prize.locked,"Win chosen Razor graft")
+	var copy = Gear.new()
+	check(copy.restore(path) and prize in copy.cargo,"Save Razor graft")
+	for key in ["crown","vault","affix","signature","relic"]:
+		var invalid = prize.duplicate()
+		invalid[key] = 0
+		check(not Gear.Bio.valid(invalid),"No incompatible Razor stack "+key)
+	check(inv.move_item(inv.locate(prize),36),"Equip the new reward")
+	game.launch()
+	var fx = game.razor
+	check(not h.active and not claws.arms and claws.severed==0 and fx.quota==3,"Razor starts at three on the next sortie")
+	for i in 6:
+		game.shoot(game.pilot+Vector2(10*i,-43),Vector2.DOWN*111,12,true)
+	game.shoot(game.pilot+Vector2(241,-43),Vector2.DOWN*111,12,true)
+	game.steer(1.0/60,Vector2.RIGHT,true)
+	fx.tick(game,.01)
+	check(fx.caught==3 and fx.remaining==0 and game.shots.filter(func(b):return b.bad).size()==4,"Dash converts three nearby rounds")
+	var thorns = game.shots.filter(func(b):return b.has("razor"))
+	check(thorns.size()==3 and thorns.all(func(b):return b.channel==game.Logbook.LIVING and b.guided and not b.bad),"Returned thorns use guided living fire")
+	game.refresh()
+	fx.tick(game,.01)
+	check(fx.caught==3,"Refitting does not refill the dash")
+	fx.fit([prize,prize,prize,prize,prize,prize,prize])
+	check(fx.quota==8,"Stack up to eight conversions")
+	fx.dash()
+	game.burst_time = 0
+	fx.tick(game,.01)
+	check(fx.remaining==0 and fx.caught==3,"No conversions outside dash")
+	game.finish(false)
+	game.front.open(game.Frontend.Page.HIVE)
+	var before_trial = FileAccess.get_file_as_bytes(path)
+	for choice in 10:
+		game.front.selection = choice
+		press(KEY_R)
+		check(game.drill.razor_trial==choice and game.drill.active and game.razor.quota>=3,"Try Razor on living reward %d"%choice)
+		for i in 42:
+			game.step(1.0/60)
+		check(game.shots.any(func(b):return b.bad and b.fx=="shard"),"Trial has incoming practice rounds")
+		press(KEY_ESCAPE)
+		check(game.front.visible and game.front.page==game.Frontend.Page.HIVE and game.front.selection==choice and game.gear==inv,"Restore selected Hive sample")
+	check(before_trial==FileAccess.get_file_as_bytes(path),"Razor test never modifies pilot save")
