@@ -98,6 +98,7 @@ func command(game,i):
 	if i==2:
 		backward = not backward
 		game.relics.switch_mode(game)
+		game.biology.command(game,2)
 		game.sfx("tick")
 		return
 	if charge[i]<1:
@@ -124,6 +125,7 @@ func command(game,i):
 			for n in range(-1,2):
 				game.shoot(origin,ray.rotated(n*.38)*950,power*3.25,false,false,"arc")
 	game.relics.command(game,i)
+	game.biology.command(game,i)
 	game.sfx("charge")
 	game.burst(origin,COLOR[gear.model],16)
 
@@ -140,7 +142,7 @@ func draw(game):
 		if not part:
 			continue
 		var p = position[i]
-		var c = COLOR[part.model]
+		var c = game.Gear.Bio.BIO if game.Gear.Bio.alien(part) else COLOR[part.model]
 		var jet = p+Vector2.DOWN*16
 		game.halo(jet,17,Color(c,.8))
 		game.draw_line(jet,jet+Vector2.DOWN*10,c,2,true)
@@ -168,7 +170,7 @@ func hud(game):
 		var color = game.DIM
 		if c and i<2:
 			text = game.gear.title(c)+"   ["+(["LB","RB"][i] if game.controls.pad else game.keys.name(7+i))+"]"
-			color = COLOR[c.model] if charge[i]>=1 else game.DIM
+			color = (game.Gear.Bio.BIO if game.Gear.Bio.alien(c) else COLOR[c.model]) if charge[i]>=1 else game.DIM
 		elif c:
 			text = ("Rear fire" if backward else "Tracking")+("   [RS]" if game.controls.pad else "   ["+game.keys.name(9)+"]")
 			color = game.ORANGE if backward else game.AQUA

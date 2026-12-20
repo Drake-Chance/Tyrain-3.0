@@ -9,6 +9,8 @@ const Challenge = preload("res://world/difficulty.gd")
 var fleet = preload("res://world/fleet.gd").new()
 var difficulty:
 	get: return clampi(options.values.difficulty,0,3)
+var biology = Gear.Bio.new()
+var spores_earned = 0
 var relics = preload("res://world/relics.gd").new()
 var prize = null
 var special = preload("res://world/special.gd").new()
@@ -188,6 +190,7 @@ func save_tick(dt):
 
 func refresh():
 	stats = gear.stats()
+	biology.active = Gear.Bio.counts(gear.equipped+gear.supports)
 	special.fit(gear)
 	shield = minf(shield,stats[4])
 	hull = minf(hull,stats[5])
@@ -252,6 +255,7 @@ func steer(dt, movement, boost):
 		immune = maxf(.35,immune)
 		velocity = direction*1740
 		relics.dash(self)
+		biology.dash(self)
 		burst(pilot,AQUA)
 		sfx("dash")
 	if following:
@@ -316,6 +320,8 @@ func launch():
 	fleet.reset()
 	impacts.reset()
 	relics.reset()
+	biology.reset()
+	spores_earned = 0
 	prize = null
 	special.reset()
 	arsenal.volley = 0
@@ -326,7 +332,7 @@ func launch():
 	start_wave(1)
 	frontier.setup(self)
 	Textures.request([Airframe.POSES[gear.airframe],WORLDS[sector],FLEET,MUNITIONS,SUPPORT_ART,
-		impacts.ATLAS,SCENERY,fleet.SHIPS,STRUCTURES,PARTS,WEAPONS])
+		impacts.ATLAS,SCENERY,fleet.SHIPS,STRUCTURES]+Hardware.ATLAS)
 	if frontier.active>=0:
 		Textures.request([Frontier.MAPS[frontier.active],Frontier.FLEET,Frontier.OBJECTS])
 	else:
@@ -338,6 +344,10 @@ func launch():
 		message("Secret mission    /    "+Field.NAMES[sector])
 	set_music()
 	sfx("dash")
+
+func recover_spores(quantity):
+	gear.spores += quantity
+	spores_earned += quantity
 
 func bank_chip(kind):
 	gear.builds.stock[kind] += 1
@@ -353,6 +363,7 @@ func finish(success):
 	if victory:
 		score += 5000 + roundi(2000.0*hull/stats[5])
 		if not drill.active and not school.active:
+			recover_spores([1,1,2,3][difficulty]+int(secret))
 			var source = 7+sector if secret else 3+frontier.active if frontier.active>=0 else sector
 			prize = gear.relic(source)
 			if secret:
@@ -419,9 +430,9 @@ func start_wave(number):
 		shots = shots.filter(func(b): return not b.bad)
 		beams.clear()
 		var repair = wave==4 or wave==Routes.BOSS_WAVE
-		shield = minf(stats[4],shield+(stats[4] if repair else 20))
+		shield = minf(stats[4],shield+(stats[4] if repair else Challenge.RESUPPLY[difficulty]))
 		if repair:
-			hull = minf(stats[5], hull+40)
+			hull = minf(stats[5], hull+Challenge.REARM[difficulty])
 			pulse_charge = pulse_cost
 			popup(pilot,"+ REPAIRS   /   PULSE READY",GREEN)
 
@@ -536,6 +547,7 @@ func damage(amount,normal=Vector2.UP):
 	impacts.react(normal,key)
 	if key=="fracture":
 		relics.fracture(self)
+		biology.fracture(self)
 	relics.rescue(self)
 	burst(pilot,AQUA if shield>0 else RED)
 	sfx(key)
@@ -543,16 +555,17 @@ func damage(amount,normal=Vector2.UP):
 func take_drop(drop):
 	if drop.has("power"):
 		if drop.power=="repair":
-			hull = minf(stats[5],hull+28)
-			shield = minf(stats[4],shield+22)
+			hull = minf(stats[5],hull+28*Challenge.REPAIR[difficulty])
+			shield = minf(stats[4],shield+22*Challenge.REPAIR[difficulty])
 			popup(pilot,"+ REPAIR",GREEN)
 		else:
-			overdrive = 8.0
+			overdrive = [8.0,5.0,4.0,3.25][difficulty]
 			popup(pilot,"OVERDRIVE",ORANGE)
 		sfx("up")
 		return
 	var item = drop.item
 	relics.pickup(self)
+	biology.collect(self)
 	loot_count += 1
 	var waiting = gear.pending_rewards.size()
 	if not gear.collect(item):
@@ -579,11 +592,14 @@ func destroy(e):
 	enemies.erase(e)
 	kills += 1
 	if drill.active or school.active:
+		if drill.shipyard:
+			biology.on_kill(self)
 		explode(e.pos,83)
 		sfx("blast")
 		return
 	chain += 1
 	relics.chain(self)
+	biology.on_kill(self)
 	chain_window = 5.0
 	longest_chain = maxi(longest_chain,chain)
 	if story.active:
@@ -621,8 +637,10 @@ func destroy(e):
 	elif not e.elite:
 		sfx("blast")
 	if e.elite or kills == 1 or randf()<.052:
-		drops.append({"pos":e.pos,"item":gear.roll(-1,3 if e.boss else 2 if e.elite else -1)})
-	if kills%10==0 and not e.boss:
+		var chance = [0.025,0.06,0.13,0.21][difficulty]
+		var item = gear.graft(randi_range(0,9)) if e.elite and randf()<chance else gear.roll(-1,3 if e.boss else 2 if e.elite else -1)
+		drops.append({"pos":e.pos,"item":item})
+	if kills%10==0 and not e.boss and (difficulty==0 or kills%40!=0):
 		drops.append({"pos":e.pos+Vector2(37,0),"power":"repair" if kills%20==0 else "boost"})
 	if e.elite or e.kind=="pod" or leveled>0:
 		persist()
@@ -709,6 +727,25 @@ func command_attack(e):
 				fan(e,3,aimed,speed*1.25,.22,11)
 	e.cycle += 1
 
+# A flank guard brackets the escape line. Higher settings lead the pilot,
+# but lock their heading at the muzzle so a reversal will dodge the round.
+func pursuit(e,aim,speed):
+	var range_to_ship = e.pos.distance_to(pilot)
+	var bracket = difficulty>0 and (int(e.x/81)+wave)%3<difficulty and range_to_ship>200
+	var lead = 0.0
+	if difficulty>=2 and range_to_ship>260:
+		var offset = (velocity*.32).limit_length(170.0)
+		var predicted = Vector2.DOWN.angle_to(e.pos.direction_to(pilot+offset))
+		lead = clampf(angle_difference(aim,predicted),-.31,.31)
+	fan(e,1,aim,speed,0,9)
+	if bracket:
+		var cross = .23*e.side if absf(lead)<.075 else lead
+		fan(e,1,aim+cross,speed*1.08,0,10)
+		if difficulty>=2:
+			fan(e,1,aim-cross,speed*.92,0,10)
+		if difficulty==3 and e.kind=="weaver":
+			shoot(e.pos,Vector2.DOWN.rotated(aim+.42*e.side)*234,12,true,false,"seeker")
+
 func move_enemy(e,dt):
 	e.age += dt
 	e.cd -= dt*Challenge.RATE[difficulty]
@@ -731,13 +768,13 @@ func move_enemy(e,dt):
 			e.pos.y += (142+sector*9)*dt
 			e.pos.x = e.x + sin(age*1.85)*73*e.side
 			if e.cd<=0 and p.y>95 and p.y<575:
-				fan(e,1,aim,242+sector*20,0,9)
+				pursuit(e,aim,242+sector*20)
 				e.cd = 2.65
 		"weaver":
 			e.pos.y += 165*dt
 			e.pos.x = e.x+e.side*(1-cos(maxf(0,p.y)*.0057))*530
 			if e.cd<=0 and p.y>110 and p.y<525:
-				fan(e,1,aim,256,0,9)
+				pursuit(e,aim,256)
 				e.cd = 2.6
 		"dive":
 			if p.y<192:
@@ -869,6 +906,7 @@ func update_shots(dt):
 					sfx("ping" if b.crit else "impact")
 					if b.crit:
 						relics.critical(self)
+						biology.critical(self)
 					if b.crit and options.values.damage_numbers:
 						popup(b.pos,"%d!"%roundi(b.damage),GREEN)
 					shots.erase(b)
@@ -909,6 +947,7 @@ func step(dt):
 		return
 	elapsed += dt
 	relics.tick(dt)
+	biology.tick(dt)
 	leg_time += dt
 	dash -= dt
 	burst_time -= dt
@@ -1004,7 +1043,7 @@ func battlefield():
 	for d in drops:
 		var c
 		if d.has("item"):
-			c = Color(gear.COLORS[d.item.tier])
+			c = Gear.Bio.BIO if Gear.Bio.alien(d.item) else Color(gear.COLORS[d.item.tier])
 		else:
 			c = GREEN if d.power=="repair" else ORANGE
 		halo(d.pos,49+sin(clock*5)*4,c)
@@ -1052,7 +1091,7 @@ func battlefield():
 		ring(pilot.x,pilot.y,r*.92,Color(AQUA,pulse_time*.5),28)
 	if overdrive>0:
 		halo(pilot,83,Color(ORANGE,.62))
-	ship(pilot,.252,0 if options.values.reduced_motion else bank,2.8 if burst_time>0 else 1.2,gear.airframe)
+	ship(pilot,.252,0 if options.values.reduced_motion else bank,2.8 if burst_time>0 else 1.2,gear.airframe,gear.equipped+gear.supports)
 	support.draw_turret(self)
 	if shield>0 or immune>0:
 		ring(pilot.x,pilot.y,45,AQUA if immune>0 else Color("58caff66"),2)

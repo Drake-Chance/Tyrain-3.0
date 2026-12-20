@@ -54,6 +54,7 @@ func shoot(game,mode):
 	if game.overdrive>0:
 		game.reload *= .58
 	game.relics.volley(game)
+	game.biology.volley(game)
 	game.sfx(["fire","twin","scatter","arc","rail","drone"][mode])
 
 func missiles(game,model):
@@ -72,6 +73,7 @@ func missiles(game,model):
 		game.shoot(p,ray*620,power,false,true,"bomb" if model==2 else "rocket")
 		if model==2:
 			game.shots.back().radius = 155+stage*40
+			game.shots.back().brood = game.Gear.Bio.alien(game.gear.equipped[1])
 			game.shots.back().fragments = game.relics.power(game,1)
 	salvos += 1
 	if game.gear.airframe==2 and salvos%3==0:
@@ -98,6 +100,7 @@ func rail(game,origin,damage):
 		var power = damage*3.25
 		if randf()*100<game.stats[2]:
 			game.relics.critical(game)
+			game.biology.critical(game)
 			power *= 3 if game.gear.legendary(2) else 2
 			if game.options.values.damage_numbers:
 				game.popup(target.pos,"%d!"%roundi(power),game.GREEN)
@@ -131,6 +134,7 @@ func impact(game,shot,first):
 		var radius = shot.get("radius",155)
 		game.explode(position,radius*.95)
 		game.relics.detonate(game,shot,position)
+		game.biology.scatter(game,shot,position)
 		for target in game.enemies.duplicate():
 			if target.hp>0 and not is_same(target,first) and position.distance_to(target.pos)<radius:
 				game.strike(target,shot.damage*.65)

@@ -28,7 +28,18 @@ func round_art(b,reduced,dim=false):
 	# All munitions point up in local coordinates. Only the projectile aligns to
 	# velocity. The glowing nose and a dark border keep the lethal core legible.
 	draw_set_transform(b.pos,Vector2.UP.angle_to(b.v))
-	if jet or b.bad:
+	if b.fx in ["larva","spine"]:
+		var thick = b.fx=="larva"
+		var width = 5 if thick else 3
+		poly([0,-13,-width,-1,-width-2,8,0,4,width+2,8,width,-1],INK)
+		poly([0,-11,1-width,-1,-width,5,0,1,width,5,width-1,-1],color)
+		line(0,-6,0,1,ICE,2)
+		if thick:
+			halo(Vector2.ZERO,16,Color(color,.88))
+			for side in [-1,1]:
+				var offset = side*(5+sin(23*b.age)*3)
+				line(side*4,0,offset,12,color,1.5)
+	elif jet or b.bad:
 		var spec = ROUND.get(b.fx,ROUND.rocket if b.guided else ROUND.tracer)
 		var dest = Rect2(-spec[1]*.5,spec[1])
 		var fore = Vector2(0,dest.position.y+5)
@@ -73,10 +84,10 @@ func round_art(b,reduced,dim=false):
 func ammo_color(b):
 	if b.bad:
 		return Color("ff298a") if b.fx=="shard" else Color("ff8c35") if b.fx=="flak" else HOT
+	if b.fx in ["spore","spine","larva"] or b.get("brood",false):
+		return Color("c3ff48")
 	if b.guided:
 		return Color("ffb04f")
-	if b.fx=="spore":
-		return Color("c3ff48")
 	if b.fx=="repair":
 		return GREEN
 	if b.fx=="needle":

@@ -392,7 +392,8 @@ func airframes(gear):
 		draw_arc(center,218,a,a+.52,21,c,2,true)
 	var point = center+Vector2(0,4*sin(tick*1.5))
 	var size = 358.0*Hull.SPAN[hull]
-	draw_texture_rect(Textures.fetch(Hull.LIVERY[hull]),Rect2(point-Vector2.ONE*size*.5,Vector2.ONE*size),false)
+	draw_texture_rect(Textures.fetch(Hull.LIVERY[hull]),Rect2(point-Vector2.ONE*size*.5,Vector2.ONE*size),false,Hardware.skin(gear.equipped+gear.supports))
+	Hardware.paint(self,gear.equipped+gear.supports,hull,point,size/336,0,false,-1,tick)
 	var mount_point = Hull.OUTLET[hull]
 	for side in [-1,1]:
 		var nozzle = point+Vector2(side*mount_point.x,mount_point.y)*(size/336)

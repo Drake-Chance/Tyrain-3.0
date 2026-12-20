@@ -254,6 +254,7 @@ func test_all():
 	test_relics(path)
 	test_storage(path)
 	test_bindings()
+	test_shipyard(path)
 	DirAccess.remove_absolute(game.options.path)
 	DirAccess.remove_absolute(path)
 	print(checks-failures," of ",checks," checks passed")
@@ -499,7 +500,7 @@ func test_flight_feel():
 	check(shell.v.length()<shell.speed,"Torpedo has a launch phase")
 	for i in 40:
 		game.advance_round(shell,dt)
-	check(is_equal_approx(shell.v.length(),320.0) and shell.tail.size()==8,"Torpedo reaches cruise and has bounded wake")
+	check(is_equal_approx(shell.v.length(),320.0*game.Challenge.SPEED[game.difficulty]) and shell.tail.size()==8,"Torpedo reaches cruise and has bounded wake")
 	game.shoot(heavy.pos,Vector2.DOWN*240,10,true,false,"seeker")
 	var seeker = game.shots.back()
 	game.advance_round(seeker,.1)
@@ -1832,3 +1833,160 @@ func test_bindings():
 	press(KEY_I)
 	check(not game.dock and game.flying,"Resume after settings")
 	game.finish(false)
+
+func test_shipyard(path):
+	game.gear = Gear.new()
+	var gear = game.gear
+	gear.initial()
+	game.front.hide()
+	game.dock = true
+	game.sector = 0
+	game.flying = false
+	game.set_option("difficulty",1)
+	game.refresh()
+	game.selected = 32
+	game.persist()
+	var before = FileAccess.get_file_as_bytes(path)
+	var yard = game.yard
+	mouse(yard.ENTRY.get_center(),true)
+	check(yard.visible and yard.mount==0 and yard.mode==0,"Shipyard from hangar")
+	var unique = {}
+	for i in 11:
+		mouse(yard.tile(i).get_center(),true)
+		check(yard.mount==i and yard.choices.size()==(7 if i==0 else 4),"Every mount has variants %d"%i)
+		for n in yard.choices.size():
+			mouse(yard.option(n).get_center(),true)
+			var part = yard.candidate[i]
+			var cell = game.Hardware.tile(part)
+			if i!=9:
+				check(not unique.has(cell),"Unique equipment art "+gear.title(part))
+			unique[cell] = true
+			check(gear.mount_type(yard.PORTS[i])==part.slot and yard.mode==n,"Select preview "+gear.title(part))
+		check(Gear.Bio.alien(yard.candidate[i]),"Organic part available for "+str(i))
+	check(unique.size()==43,"43 distinct visible equipment designs")
+	var nose = yard.CENTER+game.Hardware.port(gear.airframe,2,1)*yard.zoom()
+	mouse(nose,true)
+	check(yard.mount==2,"Click sensor directly on enlarged ship")
+	mouse(yard.SET.get_center(),true)
+	check(yard.full and Gear.Bio.counts(yard.candidate)[3]==11,"All Brood simulation")
+	press(KEY_E)
+	check(not yard.full and gear.scrap==0,"Simulation cannot charge")
+	press(KEY_TAB)
+	press(KEY_R)
+	check(game.drill.active and game.drill.shipyard and not yard.visible and game.gear!=gear,"Isolate Shipyard trial")
+	for tick in 240:
+		game.step(1.0/60)
+	check(game.drill.damage>0 and game.biology.active[3]==11,"Simulated Brood can attack")
+	game.gear.equipped[0].base += 1
+	check(yard.candidate[0].base!=game.gear.equipped[0].base,"Trial uses an independent copy")
+	press(KEY_ESCAPE)
+	check(yard.visible and yard.full and is_same(game.gear,gear) and before==FileAccess.get_file_as_bytes(path),"Leave trial without writing progress")
+	press(KEY_TAB)
+	yard.select_port(6)
+	yard.change(3)
+	press(KEY_ENTER)
+	check(not yard.armed and gear.spores==0,"Insufficient spores")
+	gear.spores = 4
+	gear.scrap = 420
+	var old = gear.equipped[6]
+	var candidate = yard.candidate[6]
+	press(KEY_E)
+	check(yard.armed and gear.spores==4,"Confirmation required")
+	press(KEY_ESCAPE)
+	check(not yard.armed and yard.visible and gear.scrap==420,"Cancel culture")
+	press(KEY_E)
+	press(KEY_E)
+	check(is_same(game.gear,gear) and gear.spores==0 and gear.scrap==180 and gear.locate(old)>=0,"Grow once and store old thrusters")
+	check(gear.equipped[6]==candidate and gear.equipped[6].locked,"Exact preview fitted and pinned")
+	var copy = Gear.new()
+	check(copy.restore(path) and copy.equipped==gear.equipped and copy.stats()==game.stats,"Living equipment saved")
+	yard.select_port(1)
+	var replacement = gear.cargo[5]
+	yard.change(1)
+	press(KEY_E)
+	check(is_same(gear.equipped[1],replacement) and gear.scrap==180,"Fit owned part for free")
+	yard.select_port(0)
+	yard.change(3)
+	press(KEY_E)
+	press(KEY_E)
+	check(gear.scrap==0 and gear.equipped[0].model==3,"Exact mechanical blueprint purchase")
+	press(KEY_ESCAPE)
+	tap(JOY_BUTTON_RIGHT_SHOULDER)
+	tap(JOY_BUTTON_LEFT_SHOULDER)
+	check(yard.visible and not game.loadout.visible,"Controller yard shortcut")
+	tap(JOY_BUTTON_Y)
+	tap(JOY_BUTTON_X)
+	check(game.drill.shipyard,"Controller yard trial")
+	game.pause_on_blur()
+	check(not game.drill.active and yard.visible and is_same(gear,game.gear),"Focus loss restores pilot")
+	tap(JOY_BUTTON_B)
+	gear.spores = 5
+	gear.scrap = 280
+	for i in 32:
+		gear.cargo[i] = gear.roll(1)
+		gear.reserve[i] = gear.roll(0)
+	press(KEY_O)
+	yard.select_port(4)
+	yard.change(3)
+	press(KEY_E)
+	press(KEY_E)
+	check(gear.scrap==280 and gear.spores==5 and not Gear.Bio.alien(gear.equipped[4]),"Full storage blocks paid replacement")
+	press(KEY_ESCAPE)
+	for i in 11:
+		var index = gear.builds.MOUNTS[i]
+		gear.put(index,gear.graft(gear.mount_type(index)))
+	check(gear.save_game(path) and copy.restore(path) and copy.spores==5 and copy.supports==gear.supports,"Alien save round-trip")
+	var corrupted = JSON.parse_string(FileAccess.get_file_as_string(path))
+	corrupted.gear[0].model = 3
+	var file = FileAccess.open(path,FileAccess.WRITE)
+	file.store_string(JSON.stringify(corrupted))
+	file.close()
+	check(not copy.restore(path) and copy.equipped==gear.equipped,"Incompatible graft is rejected before mutation")
+	game.launch()
+	var lab = game.biology
+	check(lab.active[3]==11 and lab.kills==0,"Biology fitted and reset")
+	for repeat in 3:
+		game.fire()
+	check(game.shots.filter(func(s): return s.fx=="larva").size()==2,"Fang bloom third volley")
+	game.shots.clear()
+	game.arsenal.missiles(game,2)
+	var bomb = game.shots.front()
+	lab.scatter(game,bomb,Vector2(240,180))
+	check(game.shots.filter(func(s): return s.fx=="spine").size()==6,"Egg sac spine count")
+	game.hull = 50
+	for i in 6:
+		lab.critical(game)
+	check(game.hull==52,"Hunt eye repairs on sixth critical")
+	var interval = game.reload
+	game.shield = 0
+	game.fire()
+	check(game.reload<interval,"Heart speeds up while exposed")
+	game.shots.clear()
+	lab.fracture(game)
+	lab.fracture(game)
+	check(game.shots.size()==5,"Spore veil has a cooldown")
+	game.shots.clear()
+	for i in 8:
+		lab.on_kill(game)
+	check(game.hull==72 and game.shots.size()==12,"Carapace and four-part Brood healing and swarm")
+	game.shots.clear()
+	lab.dash(game)
+	check(game.shots.size()==3 and game.shots.all(func(s): return s.drifting),"Molt jets leave three mines")
+	lab.collect(game)
+	check(game.hull==80,"Tendrils consume a pickup")
+	game.shots.clear()
+	lab.command(game,1)
+	check(game.shots.size()==4,"Hatchling adds four larvae")
+	lab.command(game,2)
+	lab.command(game,2)
+	check(game.shots.size()==5 and game.shots.back().fx=="spore","Stinger cooldown")
+	game.finish(true)
+	check(gear.spores==6 and game.spores_earned==1,"Pilot clear spore reward")
+	game.options.values.difficulty = 3
+	game.launch()
+	check(game.spores_earned==0 and lab.cooldown==0,"Sortie state resets")
+	game.finish(true)
+	check(copy.restore(path) and copy.spores==9,"Ace clear banks three spores")
+	game.launch()
+	game.finish(false)
+	check(gear.spores==9,"No bonus from abandoning a mission")

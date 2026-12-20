@@ -1,5 +1,6 @@
 extends Node2D
 
+const Hardware = preload("res://world/hardware.gd")
 const Textures = preload("res://world/textures.gd")
 const ICE = Color("e8f4ff")
 const DIM = Color("8fa8bf")
@@ -97,22 +98,18 @@ func meter(x,y,w,f,c,h=5):
 	box(x,y,w,h,Color("29374a"))
 	box(x,y,w*clampf(f,0,1),h,c)
 
-const PARTS = "res://assets/parts.png"
 const SUPPORT_ART = "res://assets/auxiliary.png"
 const TROPHIES = ["res://assets/relics.png","res://assets/rare.png"]
-const WEAPONS = "res://assets/weapons.png"
 
 func icon(item,center,size,_tint=Color.WHITE):
-	var guns = item.slot==0
-	var atlas = SUPPORT_ART if item.slot>=8 else WEAPONS if guns else PARTS
-	var columns = 3 if guns or item.slot>=8 else 4
-	var index = (item.slot-8)*3+item.model if item.slot>=8 else item.model if guns else item.slot
-	if item.has("relic"):
-		var group = int(item.relic>=6)
-		atlas = TROPHIES[group]
-		columns = 3-group
-		index = item.relic-6*group
-	atlas = Textures.fetch(atlas)
+	if not item.has("relic"):
+		var box_size = Vector2.ONE*size
+		Hardware.sprite(self,item,Rect2(center-box_size*.5,box_size))
+		return
+	var group = int(item.relic>=6)
+	var atlas = Textures.fetch(TROPHIES[group])
+	var columns = 3-group
+	var index = item.relic-6*group
 	var unit = Vector2(atlas.get_size())/Vector2(columns,2)
 	var origin = Vector2(index%columns,floori(float(index)/columns))*unit
 	var dest = Rect2(center-Vector2.ONE*size*.5,Vector2.ONE*size)

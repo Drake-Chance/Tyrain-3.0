@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 16
+# Tyrain 3.0 · Windows Playtest 17
 
 [Download the latest Windows x64 build](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip) · [Previous builds](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
@@ -15,6 +15,26 @@ Start in the Kestrel and unlock three more ships in a single-player scrolling sh
 | 1 · The Rift | Orbital stations, a jungle river delta and crossing squadrons | Warden fires sweeping fans |
 | 2 · Ember Fault | Volcanic canyons, a geothermal foundry and diving wings | Furnace splits its fire around you |
 | 3 · Neon Reach | Neon rooftops, flooded streets and rail batteries | Archon launches rotating rings |
+
+## Shipyard and living tech
+
+In **Ship outfitting**, hover over cargo to preview a swap. The brackets show which part will change and the stat panel shows the difference. Click the ship, choose **Shipyard** or press **O** for the enlarged view. On a controller press **RB** then **LB**. Click a mount on the ship or choose a row on the left. Use the arrows to change mounts and compare parts. Green under a model marks the fitted copy and blue marks a stored one. To compare a specific duplicate, select it in cargo before opening the Shipyard.
+
+* **E** or **A** fits a stored part. To build a missing model, confirm a second time. A mechanical blueprint costs 180 scrap. The previous part goes to storage. Each blueprint displays the exact stats you’ll get.
+* **R** or **X** tries the preview in the firing range. For an all-alien trial, press **Tab** or **Y** first. **Esc** or **Start** returns you to the preview. You keep your original ship, currency and inventory. Trials and paid builds are available between flights.
+* Living equipment can drop from an interceptor or flagship. The chance per elite is 2.5%, 6%, 13% or 21% from Cadet through Ace. Living parts start pinned. You can also grow one for **4 spores and 240 scrap**. Each victory awards 1 spore on Cadet or Pilot, 2 on Veteran or 3 on Ace. A secret mission awards an extra spore.
+* More living parts change the color of the hull and spread veins across the wings. They work with all four airframes, chips, item XP and saved loadouts. Earlier pilot saves load directly. After earning spores, keep using Playtest 17 or later to retain them.
+
+Targeting, reactor, shield, hull, thrusters and collector models have different tradeoffs. A Titan shell adds 55 hull and costs 68 speed. Carbon weave adds 70 speed and costs 30 hull. Check the bonuses before replacing a matching piece.
+
+| Set | First bonus | Second bonus |
+| --- | --- | --- |
+| Glacier | 3 parts grant 18 shield | 5 parts add 25 hull |
+| Kiln | 3 parts grant 16 missile power | 5 parts add 7 gun damage |
+| Raptor | 3 parts grant 15% fire rate | 5 parts add 15% critical chance |
+| Brood | 2 living parts hatch a swarm every 8 kills | 4 living parts also repair 12 hull per swarm |
+
+All eleven mounts count toward Brood. Fang bloom hatches larvae every third volley. Egg sac scatters spines on impact. Hunt eye heals on every sixth critical hit. Second heart accelerates fire with shields down. Spore veil strikes back when shields break. Carapace trades 30 shield capacity for hull repairs on kills. Molt jets leave mines when dashing, and Tendrils repair hull on part pickups. Command a Hatchling to release larvae or switch Stinger’s aim to lay a mine.
 
 ## Jukebox and combat audio
 
@@ -50,9 +70,9 @@ Before launching, press **H** or click the difficulty button in mission select, 
 | Setting | What changes |
 | --- | --- |
 | Cadet | 40% less incoming damage, slower fire and faster shield recovery |
-| Pilot | Standard difficulty, including scores from earlier playtests |
-| Veteran | Heavier armor, faster shots and 30% more equipment XP |
-| Ace | Highest rate of fire, longer shield recovery and 60% more equipment XP |
+| Pilot | Crossfire, shorter overdrive and slower shield recharge |
+| Veteran | Gunners lead your movement, reduced repairs and 30% more equipment XP |
+| Ace | Weavers fire seekers, very limited repairs and 60% more equipment XP |
 
 Watch the bottom edge for orange arrows. Two fighters are about to sweep in from behind. Use **V** to cover your tail. Shoot the cyan guard drone to drop the shield around its formation. Bombers launch three accelerating torpedoes.
 
@@ -185,7 +205,7 @@ To customize flight keys, open **Settings → Flight keys** or press **K** in Se
 | Right click, double click or E in inventory | Equip or unequip |
 | Enter | Launch, resume or return after a sortie |
 
-A pulse starts charged and refills after 12 kills, or eight on the Oriel. Red arrows mark a laser lane shortly before it fires. Fly over green crosses to repair the ship or orange lightning bolts for eight seconds of faster fire. Shields recharge between hits. After the interceptor and before the flagship, the ship gets up to 40 hull points, full shields and a fresh pulse.
+A pulse starts charged and refills after 12 kills, or eight on the Oriel. Red arrows mark a laser lane shortly before it fires. Fly over green crosses to repair the ship or orange lightning bolts for faster fire. Overdrive lasts 8, 5, 4 or 3.25 seconds from Cadet through Ace. Shields recharge between hits. After the interceptor and before the flagship, the ship gets up to 40, 20, 12 or 6 hull points respectively, full shields and a fresh pulse.
 
 Each kill extends a five-second chain. Every fifth kill raises the multiplier up to ×5. Taking damage breaks the chain. A clear earns 5,000 extra points plus up to 2,000 for remaining hull. The mission cards track the best score and clear count for each sector. **End flight** on the pause screen returns you to the results with your earned gear.
 
@@ -279,6 +299,8 @@ godot --headless --import
 godot --headless --script tests/run.gd
 godot
 ```
+
+Use `godot --headless --script tests/builds.gd -- 3 4` to compare five builds starting at level 4 against the Warden on Ace. Use `godot --script tests/shipyard.gd` with a display to capture the Shipyard, trials, purchase confirmation and four fully equipped airframes.
 
 Run `godot --headless --script tests/balance.gd -- 1` with sector 1, 2 or 3 to compare parked and steered flights at each difficulty with the same seed and starter gear. Append `ships` to compare all four airframes on steered flights instead. The tests use isolated saves and fly through all three sectors, three secret missions, three story chapters and four planets using mouse targets. With a display, `godot --script tests/screens.gd` captures menu, hangar, flight, boss and result images under user://. Use `godot --script tests/chart.gd` to capture the planets, armored train and four flagships. Use `godot --script tests/school.gd` to capture the training lessons and `godot --script tests/ships.gd` for all four ship previews, hangars and flight poses. With a display, `godot --audio-driver Dummy --script tests/jukebox.gd` checks live playback, transport, automatic advance and spectrum data. Use `godot --script tests/relics.gd` to inspect storage, relics and reward screens. The suite injects Godot controller events. Check the controller mapping on physical hardware as part of a platform playtest.
 

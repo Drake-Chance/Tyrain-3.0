@@ -135,6 +135,7 @@ func hit(game,shot):
 			game.burst(shot.pos,AMBER,5)
 			if shot.get("crit",false):
 				game.relics.critical(game)
+				game.biology.critical(game)
 			strike(game,target,shot.damage)
 			game.arsenal.impact(game,shot,target)
 			return

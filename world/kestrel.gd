@@ -41,11 +41,11 @@ func _ready():
 const POSES = ["res://assets/poses/kestrel.png","res://assets/poses/shrike.png",
 	"res://assets/poses/bastille.png","res://assets/poses/oriel.png"]
 
-static func paint(canvas,id,point,lean,width,shadow=false):
+static func paint(canvas,id,point,lean,width,shadow=false,tint=Color.WHITE):
 	var i = frame_index(lean)
 	var region = Rect2((i+STEPS)*SIDE,0,SIDE,SIDE)
 	var dest = Rect2(point-Vector2.ONE*width*.5,Vector2.ONE*width)
-	canvas.draw_texture_rect_region(Textures.fetch(POSES[id]),dest,region,Color("00081278") if shadow else Color.WHITE)
+	canvas.draw_texture_rect_region(Textures.fetch(POSES[id]),dest,region,Color("00081278") if shadow else tint)
 
 func vertex(point,shade):
 	# Work in blueprint coordinates and use the top-view livery as UVs.

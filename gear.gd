@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Bio = preload("res://world/biology.gd")
 const Loadouts = preload("res://world/loadouts.gd")
 const Relics = preload("res://world/relics.gd")
 const Hull = preload("res://world/airframes.gd")
@@ -55,6 +56,7 @@ var supports = [null,null,null]
 var cargo = []
 var reserve = []
 var scrap = 0
+var spores = 0
 var record = 0
 var records = {}
 var maps = [false,false,false]
@@ -114,7 +116,15 @@ func reproduce(i):
 	scrap -= Relics.PRICE
 	return address
 
+func graft(slot):
+	var item = roll(slot,3,Bio.MODELS[slot])
+	item.living = true
+	item.locked = true
+	return item
+
 func title(item):
+	if Bio.alien(item):
+		return Bio.NAMES[item.slot]
 	if item.has("relic"):
 		return Relics.NAMES[item.relic]
 	return NAMES[item.slot][item.model]
@@ -172,6 +182,7 @@ func stats_for(parts,frame=-1):
 		var values = bonuses(item)
 		for i in 8:
 			result[i] += values[i]
+	Bio.apply(result,parts)
 	return result
 
 func add_xp(item, amount):
@@ -351,7 +362,7 @@ func save_game(path):
 	var file = FileAccess.open(path + ".new", FileAccess.WRITE)
 	if not file:
 		return false
-	file.store_string(JSON.stringify({"version":6, "airframe":airframe, "loadouts":builds.encode(self), "gear":equipped, "supports":supports, "reserve":reserve, "cargo":cargo, "scrap":scrap, "record":record,"records":records,"maps":maps,"badges":badges,"pending":pending_rewards}))
+	file.store_string(JSON.stringify({"version":6, "airframe":airframe, "loadouts":builds.encode(self), "gear":equipped, "supports":supports, "reserve":reserve, "cargo":cargo, "scrap":scrap, "spores":spores, "record":record,"records":records,"maps":maps,"badges":badges,"pending":pending_rewards}))
 	file.flush()
 	if file.get_error() != OK:
 		return false
@@ -372,7 +383,7 @@ func restore(path):
 		return false
 	if data.version==6 and not Hull.valid(data.get("airframe")):
 		return false
-	for field in ["scrap","record"]:
+	for field in ["scrap","record","spores"]:
 		if typeof(data.get(field,0)) not in [TYPE_INT,TYPE_FLOAT] or data.get(field,0)<0:
 			return false
 	if not data.get("gear") is Array or not data.get("cargo") is Array or data.gear.size() != 8 or data.cargo.size() != CAPACITY:
@@ -411,7 +422,7 @@ func restore(path):
 			return false
 		if item.base<1 or item.xp<0 or item.get("locked",false) is not bool:
 			return false
-		if not Relics.valid(item):
+		if not Relics.valid(item) or not Bio.valid(item):
 			return false
 		if item.has("relic"):
 			item.relic = int(item.relic)
@@ -437,6 +448,7 @@ func restore(path):
 	reserve = stored
 	deliver_rewards()
 	scrap = int(data.get("scrap",0))
+	spores = int(data.get("spores",0))
 	record = int(data.get("record",0))
 	var discoveries = data.get("maps",[])
 	for i in 3:

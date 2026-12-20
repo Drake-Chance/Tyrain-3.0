@@ -1,0 +1,381 @@
+extends "res://ui/canvas.gd"
+
+const Gear = preload("res://gear.gd")
+const Bio = Gear.Bio
+const PORTS = Gear.Loadouts.MOUNTS
+const CENTER = Vector2(671,384)
+const ENTRY = Rect2(275,449,302,43)
+const BACK = Rect2(54,789,245,61)
+const SET = Rect2(326,789,302,61)
+const FLY = Rect2(648,789,286,61)
+const APPLY = Rect2(958,789,429,61)
+const SPORES = 4
+const PRICE = 180
+const CULTURE = 240
+var game
+var mount = 0
+var slot = 0
+var mode = 0
+var full = false
+var choices = []
+var sources = []
+var candidate = []
+var armed = false
+var notice = ""
+var clock = 0.0
+
+func _ready():
+	game = get_parent()
+
+func _process(dt):
+	if visible:
+		if not game.options.values.reduced_motion:
+			clock += dt
+		queue_redraw()
+
+func open():
+	game.held = -1
+	game.confirm = false
+	game.bulk = false
+	game.toast_time = 0.0
+	game.loadout.hide()
+	full = false
+	var index = game.selected
+	var item = game.gear.at(index)
+	if item and not game.gear.mounted(index):
+		select_port(PORTS.find(game.gear.destination(item)))
+		mode = choices.size()-1 if Bio.alien(item) else item.model
+		choices[mode] = item
+		sources[mode] = index
+		rebuild()
+	else:
+		select_port(maxi(0,PORTS.find(index)))
+	show()
+	game.sfx("equip")
+
+# An unowned blueprint has a fixed roll. Browsing it consumes no RNG.
+static func blueprint(kind,model):
+	var living = model==Gear.NAMES[kind].size()
+	var quality = 3 if living else 1
+	var mods = {}
+	for j in 2 if living else 1:
+		var index = (kind+2+j*3)%8
+		mods[str(index)] = maxi(1,roundi(.25*Gear.POWER[index]))
+	var item = {"slot":kind,"model":Bio.MODELS[kind] if living else model,"tier":quality,
+		"base":roundi(Gear.POWER[kind]*(1+.16*quality)),"level":1,"xp":0,"mods":mods}
+	if living:
+		item.living = true
+		item.locked = true
+	return item
+
+func select_port(i):
+	mount = posmod(i,PORTS.size())
+	var gear = game.gear
+	slot = gear.mount_type(PORTS[mount])
+	choices.clear()
+	sources.clear()
+	for n in Gear.NAMES[slot].size()+1:
+		choices.append(blueprint(slot,n))
+		sources.append(-1)
+	# For each alternative prefer the most powerful stored copy. An explicitly
+	# selected item from outfitting overrides this choice on entry.
+	for address in Gear.END:
+		var part = gear.at(address)
+		if not part or part.slot!=slot or gear.mounted(address):
+			continue
+		var index = choices.size()-1 if Bio.alien(part) else part.model
+		if sources[index]<0 or gear.power(part)>gear.power(choices[index]):
+			choices[index] = part
+			sources[index] = address
+	var current = gear.at(PORTS[mount])
+	mode = 0
+	if current:
+		mode = choices.size()-1 if Bio.alien(current) else current.model
+		choices[mode] = current
+		sources[mode] = PORTS[mount]
+	rebuild()
+
+func rebuild():
+	candidate = game.gear.equipped+game.gear.supports
+	if full:
+		for n in candidate.size():
+			var kind = game.gear.mount_type(PORTS[n])
+			candidate[n] = blueprint(kind,Gear.NAMES[kind].size())
+		mode = choices.size()-1
+	else:
+		candidate[mount] = choices[mode]
+	notice = ""
+	armed = false
+
+func change(n):
+	full = false
+	mode = posmod(n,choices.size())
+	rebuild()
+	game.sfx("tick")
+
+func experiment():
+	full = not full
+	select_port(mount)
+	game.sfx("tick")
+
+func trial():
+	if game.flying:
+		notice = "Finish this mission before testing."
+		game.sfx("alarm")
+		return
+	armed = false
+	hide()
+	game.drill.begin(game,0,0,game.gear.airframe,candidate)
+
+func accept():
+	if full:
+		experiment()
+		return
+	var gear = game.gear
+	var from = sources[mode]
+	var dest = PORTS[mount]
+	if from==dest:
+		return
+	var part = candidate[mount]
+	var living = Bio.alien(part)
+	var cost = CULTURE if living else PRICE
+	if from<0:
+		if game.flying:
+			notice = "Dock before building parts."
+		elif living and gear.spores<SPORES:
+			notice = "Need %d more spores from mission victories."%(SPORES-gear.spores)
+		elif gear.scrap<cost:
+			notice = "Need %d more scrap."%(cost-gear.scrap)
+		elif gear.at(dest) and gear.free_slot()<0:
+			notice = "Free a cargo slot for the old part."
+		elif not armed:
+			armed = true
+			notice = "The previous part will return to storage." if gear.at(dest) else "Fits directly onto this empty mount."
+			game.sfx("tick")
+			return
+		else:
+			if gear.at(dest):
+				gear.put(gear.free_slot(),gear.at(dest))
+			gear.put(dest,part.duplicate(true))
+			gear.scrap -= cost
+			if living:
+				gear.spores -= SPORES
+			fitted()
+			return
+		game.sfx("alarm")
+	elif is_same(part,gear.at(from)) and gear.move_item(from,dest):
+		fitted()
+
+func fitted():
+	game.selected = PORTS[mount]
+	game.update_gear()
+	select_port(mount)
+	notice = game.gear.title(candidate[mount])+" fitted."
+	game.sfx("up")
+
+func leave():
+	if armed:
+		rebuild()
+	else:
+		hide()
+	game.sfx("tick")
+
+func tile(i):
+	return Rect2(54,147+i*55,278,51)
+
+func option(i):
+	return Rect2(986+i*55,219,51,62)
+
+func handle(event):
+	if event is InputEventKey and event.pressed and not event.echo:
+		match event.keycode:
+			KEY_ESCAPE,KEY_O: leave()
+			KEY_LEFT,KEY_A: change(mode-1)
+			KEY_RIGHT,KEY_D: change(mode+1)
+			KEY_UP,KEY_W: select_port(mount-1)
+			KEY_DOWN,KEY_S: select_port(mount+1)
+			KEY_ENTER,KEY_KP_ENTER,KEY_E: accept()
+			KEY_TAB: experiment()
+			KEY_R: trial()
+	if not (event is InputEventMouseButton and event.pressed):
+		return
+	if event.button_index==MOUSE_BUTTON_WHEEL_DOWN:
+		change(mode+1)
+	elif event.button_index==MOUSE_BUTTON_WHEEL_UP:
+		change(mode-1)
+	elif event.button_index==MOUSE_BUTTON_LEFT:
+		var p = event.position
+		for i in choices.size():
+			if option(i).has_point(p):
+				change(i)
+				return
+		for i in PORTS.size():
+			if tile(i).has_point(p):
+				select_port(i)
+				game.sfx("tick")
+				return
+		if BACK.has_point(p):
+			leave()
+		elif APPLY.has_point(p):
+			accept()
+		elif SET.has_point(p):
+			experiment()
+		elif FLY.has_point(p):
+			trial()
+		elif Rect2(340,144,620,470).has_point(p):
+			var distance = 48.0
+			var index = -1
+			for n in PORTS.size():
+				for side in [-1,1] if Hardware.paired(n) else [1]:
+					var point = CENTER+Hardware.port(game.gear.airframe,n,side)*zoom()
+					var d = p.distance_to(point)
+					if d<distance:
+						index = n
+						distance = d
+			if index>=0:
+				select_port(index)
+				game.sfx("tick")
+
+func zoom():
+	return 1.17*Gear.Hull.SPAN[game.gear.airframe]
+
+func mount_title(i):
+	return Gear.SLOTS[i] if i<8 else Gear.SUPPORT_LABELS[i-8]
+
+func paint_ship():
+	var id = game.gear.airframe
+	var tint = Bio.BIO if full else Gear.Hull.COLORS[id]
+	for i in 15:
+		line(369+41*i,151,369+41*i,618,Color("112035"))
+	for i in 12:
+		line(353,158+41*i,949,158+41*i,Color("112035"))
+	draw_texture_rect(game.glow,Rect2(CENTER-Vector2(308,280),Vector2(616,560)),false,Color(tint,.19))
+	for radius in [117,183,219]:
+		ring(CENTER.x,CENTER.y,radius,Color(tint,.26))
+	for i in 80:
+		var u = Vector2.from_angle(i*TAU/80)
+		draw_line(CENTER+u*(210 if i%5==0 else 215),CENTER+u*219,Color(tint,.55),1.4,true)
+	var w = Vector2.ONE*336*zoom()
+	draw_texture_rect(Textures.fetch(Gear.Hull.LIVERY[id]),Rect2(CENTER-w*.5,w),false,Hardware.skin(candidate))
+	Hardware.paint(self,candidate,id,CENTER,zoom(),0,false,mount,clock,true)
+
+func draw_sets():
+	var tally = Bio.counts(candidate)
+	for i in 4:
+		var x = 352+151*i
+		var levels = [2,4] if i==3 else [3,5]
+		var shade = Bio.COLORS[i]
+		frame(Rect2(x,636,145,110),Color("0d1b2c"),shade if tally[i]>=levels[0] else LINE)
+		label(x+10,663,Bio.LINES[i],18,shade,true)
+		right(x+131,663,tally[i],18,ICE,true)
+		for n in 2:
+			var y = 689+n*32
+			var ink = GREEN if tally[i]>=levels[n] else DIM
+			var effect = Bio.BONUSES[i][n] if i!=3 else ["Brood swarm","Heal 12 on swarm"][n]
+			label(x+10,y,"%d  %s"%[levels[n],effect],13,ink)
+			meter(x+10,y+6,122,float(tally[i])/levels[n],shade,3)
+
+func details():
+	var gear = game.gear
+	var part = candidate[mount]
+	var living = Bio.alien(part)
+	var c = Bio.BIO if living else Color(Gear.COLORS[part.tier])
+	var source = sources[mode]
+	var fitted_here = source==PORTS[mount]
+	var tag = "SIMULATION" if full else "FITTED" if fitted_here else "STORED" if source>=0 else "BLUEPRINT"
+	frame(Rect2(961,147,426,599),PANEL,STEEL)
+	caption(986,189,mount_title(mount).to_upper(),22,SILVER)
+	right(1360,188,tag,15,c,true)
+	for n in choices.size():
+		var r = option(n)
+		frame(r,Color("18324a") if mode==n else INK,c if mode==n else STEEL if r.has_point(get_local_mouse_position()) else LINE)
+		icon(choices[n],r.get_center(),45)
+		if sources[n]>=0:
+			box(r.position.x+10,276,31,3,GREEN if sources[n]==PORTS[mount] else AQUA)
+	label(987,327,gear.title(part),27,c,true)
+	right(1360,327,"Lv. %d"%part.level,17,ICE,true)
+	var family = Bio.family(part)
+	var subtitle = "Living tech" if living else Gear.RARITY[part.tier]
+	if family>=0:
+		subtitle += "     /     "+Bio.LINES[family]
+	label(987,355,subtitle,17,c)
+	var hint = Bio.describe(part)
+	if not hint:
+		hint = Gear.RECIPES[[0,6,0,0,0,0,0,0,9,12][slot]+part.model][3]
+	label(987,386,hint,15,ICE)
+	if part.has("relic"):
+		label(987,410,Gear.Relics.HOOKS[part.relic]+"   /   "+Gear.Relics.detail(part.relic,gear.rank(part)),15,Gear.Relics.HUE)
+	elif living:
+		label(987,410,"Two living parts hatch a swarm every 8 kills.",15,c)
+	else:
+		label(987,410,"Match three or five parts for set bonuses." if family>=0 else "Green marks your mount. Blue marks stored gear.",15,SILVER)
+	line(986,430,1360,430,LINE)
+	caption(987,460,"SHIP TOTALS",17,SILVER)
+	right(1274,459,"PREVIEW",13,AQUA,true)
+	right(1359,459,"CHANGE",13,DIM,true)
+	var values = gear.stats_for(candidate)
+	for i in 10:
+		var y = 487+25*i
+		var value = values[i] if i<8 else auxiliary(candidate,i)
+		var diff = value-(game.stats[i] if i<8 else auxiliary(gear.supports,i))
+		label(987,y,Gear.STATS[i],16,SILVER)
+		right(1274,y,str(value)+Gear.UNITS[i],17,ICE,true)
+		right(1359,y,"%+d"%diff if diff else "–",16,GREEN if diff>0 else RED if diff<0 else STEEL,true)
+	var pad = game.controls.pad
+	var action = "Fitted" if fitted_here else "Fit from storage"
+	var disabled = fitted_here
+	if full:
+		action = "Leave simulation"
+		disabled = false
+	elif source<0:
+		action = ("Grow    4 spores   +   %d scrap"%CULTURE) if living else "Build and fit    %d scrap"%PRICE
+		if armed:
+			action = "Confirm    "+action
+		disabled = game.flying or gear.scrap<(CULTURE if living else PRICE) or (living and gear.spores<SPORES)
+		if game.flying:
+			action = "Dock to build"
+	button(APPLY,action+("" if disabled else "    [A]" if pad else "    [E]"),not disabled,disabled)
+
+func auxiliary(parts,kind):
+	var total = 0
+	for item in parts:
+		if item and item.slot==kind:
+			total += game.gear.power(item)
+	return total
+
+func _draw():
+	var gear = game.gear
+	var pad = game.controls.pad
+	box(0,0,1440,900,INK)
+	caption(54,43,Gear.Hull.NAMES[gear.airframe].to_upper()+"    /    OUTFITTING",17,ORANGE)
+	label(53,101,"Shipyard",42,ICE,true)
+	label(351,62,"Brood simulation" if full else "Select a mount, then try a different part.",21,Bio.BIO if full else ICE,true)
+	label(352,97,"All eleven mounts are simulated. Your parts stay safe." if full else "Click the ship or use ↑ ↓ to select. Use ← → to compare.",16,SILVER)
+	var egg = Textures.fetch(Hardware.ATLAS[3])
+	var cell = Vector2(egg.get_size())/Vector2(4,2)
+	draw_texture_rect_region(egg,Rect2(964,47,44,49),Rect2(Vector2(3*cell.x,0),cell))
+	right(1150,81,"%d  SPORES"%gear.spores,19,Bio.BIO,true)
+	right(1386,81,"%d  SCRAP"%gear.scrap,19,ORANGE,true)
+	line(54,124,1386,124,LINE)
+	for i in PORTS.size():
+		var r = tile(i)
+		var hot = i==mount
+		var item = gear.at(PORTS[i])
+		var y = r.position.y
+		frame(r,Color("15344b") if hot else PANEL,AQUA if hot else STEEL if r.has_point(get_local_mouse_position()) else LINE)
+		if item:
+			icon(item,Vector2(83,y+25),42)
+		if hot:
+			box(54,y,4,51,AQUA)
+		caption(116,y+20,mount_title(i).to_upper(),14,AQUA if hot else SILVER)
+		label(116,y+40,gear.title(item) if item else "Empty",16,ICE if item else DIM,true)
+	paint_ship()
+	draw_sets()
+	details()
+	var info = "Earn spores from wins. Veteran pays 2, Ace pays 3 and a secret mission adds 1."
+	if notice:
+		info = notice
+	middle(720,773,info,16,Bio.BIO if not armed else ORANGE)
+	button(BACK,"Outfitting    [B]" if pad else "Outfitting    [Esc]")
+	button(SET,("Your ship" if full else "Try full Brood")+("    [Y]" if pad else "    [Tab]"))
+	button(FLY,"Dock to test" if game.flying else "Test flight    [X]" if pad else "Test flight    [R]",false,game.flying)

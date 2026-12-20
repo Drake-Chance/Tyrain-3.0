@@ -3,6 +3,7 @@ extends "res://flight.gd"
 const Frontend = preload("res://ui/frontend.gd")
 const STORAGE = Rect2(545,109,263,44)
 const RELIC_TAB = Rect2(1242,675,127,26)
+var yard = preload("res://ui/shipyard.gd").new()
 var storage = preload("res://ui/storage.gd").new()
 const SHIP_SELECT = Rect2(46,109,219,44)
 const DIFFICULTY = Rect2(279,109,249,44)
@@ -51,9 +52,11 @@ func _ready():
 	loadout.hide()
 	add_child(storage)
 	storage.hide()
+	add_child(yard)
+	yard.hide()
 	add_child(controls)
 	Textures.request([SECTORS,Airframe.POSES[gear.airframe],WORLDS[sector],FLEET,MUNITIONS,
-		SUPPORT_ART,impacts.ATLAS,SCENERY,SKY,PARTS,WEAPONS,Hull.LIVERY[gear.airframe]])
+		SUPPORT_ART,impacts.ATLAS,SCENERY,SKY,Hull.LIVERY[gear.airframe]]+Hardware.ATLAS)
 
 func load_profile(legacy,backup_on_open):
 	# The backup is the last validated session start. Never replace a good
@@ -302,7 +305,7 @@ func dispatch_input(event):
 			if event.button_index==MOUSE_BUTTON_MIDDLE:
 				support.command(self,2)
 				return
-			if not drill.active and event.button_index==MOUSE_BUTTON_LEFT and support.click(self,event.position):
+			if (not drill.active or drill.shipyard) and event.button_index==MOUSE_BUTTON_LEFT and support.click(self,event.position):
 				return
 	if drill.active:
 		if event is InputEventKey and event.pressed and not event.echo:
@@ -320,6 +323,9 @@ func dispatch_input(event):
 						return
 		elif event is InputEventMouseMotion and event.relative!=Vector2.ZERO:
 			point_ship(event.position)
+		return
+	if yard.visible:
+		yard.handle(event)
 		return
 	if storage.visible:
 		storage.handle(event)
@@ -368,6 +374,9 @@ func dispatch_input(event):
 			KEY_C:
 				if dock:
 					choose_bay(1-bay)
+			KEY_O:
+				if dock:
+					yard.open()
 			KEY_P:
 				if dock:
 					open_builds(2)
@@ -486,6 +495,8 @@ func dispatch_input(event):
 		sort_parts()
 	elif BULK.has_point(p):
 		recycle_common()
+	elif yard.ENTRY.has_point(p) or Rect2(245,167,362,280).has_point(p):
+		yard.open()
 	elif STORAGE.has_point(p):
 		storage.open()
 	elif RELIC_TAB.has_point(p) and part and part.has("relic"):
@@ -580,7 +591,7 @@ func draw_mount(index,hover):
 	var item = gear.at(index)
 	var kind = gear.mount_type(index)
 	var title = Gear.SUPPORT_LABELS[index-Gear.SUPPORT] if index>=Gear.SUPPORT else gear.SLOTS[kind]
-	var c = Color(gear.COLORS[item.tier]) if item else STEEL
+	var c = Gear.Bio.BIO if Gear.Bio.alien(item) else Color(gear.COLORS[item.tier]) if item else STEEL
 	var focus = selected==index or hover==index
 	var compatible = held>=0 and gear.at(held) and gear.at(held).slot==kind
 	frame(r,Color("172638") if focus else PANEL,c if focus or compatible else LINE.lightened(.07))
@@ -604,7 +615,7 @@ func draw_mount(index,hover):
 func draw_cargo(i,hover):
 	var r = slot_rect(i)
 	var part = gear.at(i)
-	var c = Color(gear.COLORS[part.tier]) if part else LINE
+	var c = Gear.Bio.BIO if Gear.Bio.alien(part) else Color(gear.COLORS[part.tier]) if part else LINE
 	var bg = Color("0b1625ee")
 	if part:
 		bg = bg.lerp(c,.105)
@@ -636,17 +647,22 @@ func draw_details():
 	if not item:
 		middle(1119,617,"Select a part to inspect",19,DIM)
 		return
-	var c = Color(gear.COLORS[item.tier])
+	var c = Gear.Bio.BIO if Gear.Bio.alien(item) else Color(gear.COLORS[item.tier])
 	box(850,465,538,2,c)
 	halo(Vector2(906,515),50,Color(c,.26))
 	icon(item,Vector2(906,516),62,c)
-	label(955,510,gear.title(item),26,c,true)
+	label(955,510,gear.title(item),22 if gear.title(item).length()>13 else 26,c,true)
 	var category = gear.SLOTS[item.slot]
 	if item.slot==0:
 		category = gear.PATTERNS[item.model]
 	elif item.slot==1:
 		category = gear.PAYLOADS[item.model]
-	if item.has("relic"):
+	if Gear.Bio.alien(item):
+		label(956,537,"Living   /   "+category,16,Gear.Bio.BIO)
+	elif Gear.Bio.family(item)>=0 and not item.has("relic"):
+		var family = Gear.Bio.family(item)
+		label(956,537,gear.RARITY[item.tier]+"   /   "+Gear.Bio.LINES[family],16,Gear.Bio.COLORS[family])
+	elif item.has("relic"):
 		label(956,537,"Relic   /   "+gear.NAMES[item.slot][item.model],16,Gear.Relics.HUE)
 	else:
 		label(956,537,gear.RARITY[item.tier]+"   /   "+category,16,DIM)
@@ -678,6 +694,10 @@ func draw_details():
 		label(872,696,Gear.Relics.HOOKS[relic]+"   /   "+Gear.Relics.detail(relic,gear.rank(item)),14,Gear.Relics.HUE,true)
 		frame(RELIC_TAB,Color("213954") if RELIC_TAB.has_point(get_local_mouse_position()) else INK,LINE)
 		middle(1306,694,"Relics    [J]" if not controls.pad else "Foundry / Relics",13,AQUA,true)
+	elif Gear.Bio.alien(item):
+		label(872,696,Gear.Bio.describe(item),14,Gear.Bio.BIO,true)
+	elif Gear.Bio.family(item)>=0:
+		label(872,696,Gear.Bio.describe(item),14,Gear.Bio.COLORS[Gear.Bio.family(item)],true)
 	elif item.slot in [0,1]:
 		right(1363,698,gear.pattern(item),15,AQUA,true)
 	if gear.mounted(selected):
@@ -728,7 +748,16 @@ func hangar():
 	var title = "Manage storage" if count==0 else "Storage   /   %d waiting"%count
 	button(STORAGE,title+("    [LB×2]" if controls.pad else "    [R]"))
 	bay_tabs()
-	var center = Vector2(427,327)
+	var center = Vector2(427,317)
+	var hover = slot_at(get_local_mouse_position())
+	var inspecting = held if held>=0 else hover if hover>=0 and gear.at(hover) and not controls.keyboard_focus else selected
+	var fit = gear.at(inspecting)
+	var preview = gear.equipped+gear.supports
+	var previewing = fit!=null and not gear.mounted(inspecting)
+	var focus = gear.builds.MOUNTS.find(gear.destination(fit) if previewing else inspecting)
+	if previewing:
+		preview[focus] = fit
+	var projected = gear.stats_for(preview) if previewing else stats
 	halo(center,237,Color("1f7cbe38"))
 	for radius in [119,154]:
 		ring(center.x,center.y,radius,Color("5795c040"))
@@ -741,33 +770,38 @@ func hangar():
 		var start = p.x-side*99
 		var end = 427+side*[64,122,90,53][i%4]
 		var y = p.y+[53,21,-14,-70][i%4]
-		var c = Color("5481a7")
+		var c = AQUA if focus==i else Color("5481a7")
 		line(start,p.y,end+side*24,p.y,c)
 		line(end+side*24,p.y,end,y,c)
 		draw_circle(Vector2(end,y),3,c)
-	ship(center+Vector2(0,0 if options.values.reduced_motion else 4*sin(clock*1.8)),.86,0.0,1.0,gear.airframe)
-	var hover = slot_at(get_local_mouse_position())
+	ship(center+Vector2(0,0 if options.values.reduced_motion else 4*sin(clock*1.8)),.79,0.0,1.0,gear.airframe,preview,focus)
 	for i in 8:
 		draw_mount(32+i,hover)
 	for i in 3:
-		if i<2 and gear.supports[i]:
+		if i<2 and preview[8+i]:
 			var x = 427+(-147 if i==0 else 147)
-			icon(gear.supports[i],Vector2(x,435),56)
+			icon(preview[8+i],Vector2(x,414),53)
+			if focus==8+i:
+				ring(x,414,32,AQUA,2)
 		draw_mount(Gear.SUPPORT+i,hover)
+	button(yard.ENTRY,"Shipyard   [RB → LB]" if controls.pad else "Shipyard   [O]")
 	frame(Rect2(46,589,762,189),Color("0b1626eb"))
-	label(68,623,"SHIP STATS",15,DIM,true)
-	var counts = gear.builds.counts(gear.equipped+gear.supports)
+	label(68,623,"PREVIEW" if previewing else "SHIP STATS",15,AQUA if previewing else DIM,true)
+	var counts = gear.builds.counts(preview)
 	for i in 4:
 		var xx = 245+i*71
 		gear.builds.icon(self,i,Vector2(xx,614),30)
 		label(xx+19,620,counts[i],15,gear.builds.COLOR[i] if counts[i]>0 else DIM,true)
-	right(785,623,gear.PATTERNS[gear.equipped[0].model] if gear.equipped[0] else "Backup gun",15,AQUA,true)
+	right(785,623,gear.title(fit) if previewing else gear.PATTERNS[preview[0].model] if preview[0] else "Backup gun",15,AQUA,true)
 	line(68,638,786,638,LINE)
 	for i in 8:
 		var x = 69+(i%4)*184
 		var y = 663+floori(i/4.0)*58
 		label(x,y,gear.STATS[i],15,DIM)
-		label(x,y+26,str(stats[i])+gear.UNITS[i],22,ICE,true)
+		label(x,y+26,str(projected[i])+gear.UNITS[i],22,ICE,true)
+		var delta = projected[i]-stats[i]
+		if delta:
+			label(x+72,y+24,"%+d"%delta,18,GREEN if delta>0 else RED,true)
 	for i in 32:
 		draw_cargo(i+bay*Gear.RESERVE,hover)
 	draw_details()
@@ -775,9 +809,9 @@ func hangar():
 	line(0,799,1440,799,LINE)
 	route_bar()
 	if controls.keyboard_focus:
-		var focus = slot_rect(selected).grow(2)
-		draw_rect(focus,ORANGE,false,3)
-		for p in [focus.position,focus.end]:
+		var focus_box = slot_rect(selected).grow(2)
+		draw_rect(focus_box,ORANGE,false,3)
+		for p in [focus_box.position,focus_box.end]:
 			draw_rect(Rect2(p-Vector2(3,3),Vector2(6,6)),ICE)
 	if held>=0 and gear.at(held) and click_pos.distance_to(get_local_mouse_position())>6:
 		var item = gear.at(held)
@@ -921,7 +955,8 @@ func results():
 		icon(prize,Vector2(474,80),76)
 		caption(535,72,"RELIC RECOVERED     /     "+gear.SLOTS[prize.slot].to_upper(),17,tint)
 		label(534,104,gear.title(prize),25,ICE,true)
-		right(1002,96,"Foundry    /    Relics",17,SILVER)
+		right(1002,75,"Foundry    /    Relics",16,SILVER)
+		right(1002,103,"+%d spores    /    Shipyard"%spores_earned,16,Gear.Bio.BIO,true)
 	if unlocked_ship>=0:
 		var tone = Hull.COLORS[unlocked_ship]
 		frame(Rect2(406,762,628,76),INK,tone)
@@ -986,7 +1021,7 @@ func _draw():
 	if school.report:
 		school.panel(self,true)
 		return
-	if storage.visible or loadout.visible or workshop.visible or (front.visible and front.page!=Frontend.Page.ABORT):
+	if yard.visible or storage.visible or loadout.visible or workshop.visible or (front.visible and front.page!=Frontend.Page.ABORT):
 		return
 	if dock:
 		hangar()

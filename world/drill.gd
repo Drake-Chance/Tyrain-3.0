@@ -7,6 +7,7 @@ const TARGETS = [Vector2(268,253),Vector2(500,290),Vector2(720,223),Vector2(720,
 
 var profile
 var airframe = -1
+var shipyard = false
 var previous_chart = -1
 var secret_selected = false
 var story_selected = false
@@ -15,7 +16,7 @@ var part
 var damage = 0.0
 var respawns = []
 
-func begin(game,recipe,tier,trial=-1):
+func begin(game,recipe,tier,trial=-1,preview=[]):
 	if active or game.flying:
 		return
 	# Swap in an isolated ship. No score, loot, skill or inventory changes cross
@@ -31,11 +32,15 @@ func begin(game,recipe,tier,trial=-1):
 	var test = Gear.new()
 	test.equipped = profile.equipped.duplicate(true)
 	airframe = trial
+	shipyard = not preview.is_empty()
 	test.airframe = trial if trial>=0 else profile.airframe
 	test.cargo.resize(test.CAPACITY)
 	test.reserve.resize(test.CAPACITY)
 	if trial>=0:
 		test.supports = profile.supports.duplicate(true)
+		if shipyard:
+			test.equipped = preview.slice(0,8,1,true)
+			test.supports = preview.slice(8,11,1,true)
 		game.gear = test
 		game.loadout.hide()
 		part = null
@@ -83,7 +88,11 @@ func stop(game):
 	active = false
 	game.refresh()
 	game.set_music()
-	if airframe>=0:
+	if shipyard:
+		shipyard = false
+		airframe = -1
+		game.yard.show()
+	elif airframe>=0:
 		game.loadout.open(2)
 		game.loadout.hull = airframe
 		airframe = -1
@@ -133,7 +142,7 @@ func hud(game):
 	game.button(RETURN,"Return    [Start]" if game.controls.pad else "Return    [Esc]" if airframe>=0 else "Back to foundry    [Esc]",true)
 	game.box(0,854,1440,46,game.INK)
 	if airframe>=0:
-		game.caption(41,884,"TEST FLIGHT    /    YOUR CURRENT EQUIPMENT",19,game.SILVER)
+		game.caption(41,884,"SHIPYARD    /    SIMULATED EQUIPMENT" if shipyard else "TEST FLIGHT    /    YOUR CURRENT EQUIPMENT",19,game.SILVER)
 		game.support.hud(game)
 		game.right(1392,883,"Dash   %.1fs"%maxf(0,game.dash),17,game.AQUA,true)
 		return

@@ -1,0 +1,147 @@
+extends RefCounted
+
+const Textures = preload("res://world/textures.gd")
+const Bio = preload("res://world/biology.gd")
+const Hull = preload("res://world/airframes.gd")
+const Pose = preload("res://world/kestrel.gd")
+const ATLAS = ["res://assets/hardpoints.png","res://assets/powerplants.png","res://assets/engines.png","res://assets/artillery.png"]
+# Each point lies in the same 336-unit drawing as the nozzle stations.
+# Positive z is dorsal. Paired ports reflect across the longitudinal axis.
+const SOCKETS = [
+	[Vector3(48,-31,19),Vector3(88,37,11),Vector3(0,-101,14),Vector3(0,26,25),Vector3(33,55,20),Vector3(114,62,7),Vector3(23,117,17),Vector3(149,87,8)],
+	[Vector3(43,-21,21),Vector3(78,51,15),Vector3(0,-107,13),Vector3(0,21,32),Vector3(37,58,23),Vector3(108,83,8),Vector3(22,118,22),Vector3(146,139,5)],
+	[Vector3(94,-55,18),Vector3(140,-9,11),Vector3(0,-120,12),Vector3(0,-9,31),Vector3(53,-16,32),Vector3(62,48,31),Vector3(63,103,22),Vector3(127,84,11)],
+	[Vector3(59,-45,20),Vector3(112,-23,10),Vector3(0,-124,10),Vector3(0,0,28),Vector3(89,8,14),Vector3(137,14,10),Vector3(49,55,19),Vector3(146,53,8)]
+]
+const SIZES = [Vector2(32,78),Vector2(37,64),Vector2(25,25),Vector2(39,39),Vector2(33,33),Vector2(48,68),Vector2(42,66),Vector2(23,32),Vector2(59,59),Vector2(59,59),Vector2(38,38)]
+const PAINT_ORDER = [5,7,6,4,1,0,3,2,10,8,9]
+
+static func tile(item):
+	var column = 3 if Bio.alien(item) else item.model
+	var row = item.slot%3
+	var index = item.slot/3
+	if item.slot==0 and column>2 and not Bio.alien(item):
+		index = 3
+		column -= 3
+	if item.slot==9:
+		row = 1
+	return Vector3i(column,row,index)
+
+static func sprite(canvas,item,rect,tint=Color.WHITE):
+	var id = tile(item)
+	var texture = Textures.fetch(ATLAS[id.z])
+	var size = Vector2(texture.get_size())/Vector2(4,2 if id.z==3 else 3)
+	var crop = Rect2(Vector2(id.x,id.y)*size+Vector2(3,4),size-Vector2(6,8))
+	canvas.draw_texture_rect_region(texture,rect,crop,tint)
+
+static func port(id,index,side,frame=0):
+	if index in [8,9]:
+		return Vector2(-204 if index==8 else 204,99)
+	if index==10:
+		return Vector2(Pose.project(0,24,frame),[78,77,67,93][id])
+	var point = SOCKETS[id][index]
+	return Vector2(Pose.project(side*point.x,point.z,frame),point.y)
+
+static func paired(index):
+	return index in [0,1,4,5,6,7]
+
+static func exhaust(jets,id):
+	if not jets:
+		return Color("8197bc")
+	if Bio.alien(jets):
+		return Bio.BIO
+	return [Hull.PLUME[id],Color("ffb131"),Color("ff4838")][jets.model]
+
+static func paint(c,parts,id,center,scale_factor,frame,flight,selected=-1,t=0.0,guide=false):
+	var foreshortening = cos(frame*Pose.ANGLE)
+	for index in [0,1,2,3,4,5,6,7,10]:
+		if not Bio.alien(parts[index]):
+			continue
+		for side in [-1,1]:
+			var a = port(id,index,side,frame)
+			var b = port(id,[3,0,3,6,3,1,3,5,3,3,3][index],side,frame)
+			if index==2:
+				b = Vector2(Pose.project(side*24,21,frame),a.y+58)
+			if index==10:
+				b = port(id,6,side,frame)
+			vein(c,center+a*scale_factor,center+b*scale_factor,side,scale_factor,t,index)
+	for index in PAINT_ORDER:
+		if flight and index>=8:
+			continue
+		var item = parts[index]
+		if not item and not guide:
+			continue
+		var sides = [-1,1] if paired(index) else [1]
+		for side in sides:
+			var p = center+port(id,index,side,frame)*scale_factor
+			var d = SIZES[index]*scale_factor
+			d.x *= foreshortening
+			var selected_item = index==selected
+			var living = Bio.alien(item)
+			var tint = Bio.BIO if living else c.AQUA
+			if item:
+				var rect = Rect2(p-d*.5,d)
+				if index==5:
+					rect.position.x += d.x if side<0 else 0
+					rect.size.x *= side
+				if index==10:
+					rect.position.y += d.y
+					rect.size.y *= -1
+				var shadow = rect
+				shadow.position += Vector2(2.5,4.0)*scale_factor
+				shadow = Rect2(shadow.position-shadow.size*.025,shadow.size*1.05)
+				sprite(c,item,shadow,Color("010412cd"))
+				var lit = 1.0+.14*sin(t*4+index) if living else 1.0
+				if selected_item:
+					lit += .2
+				var casing = Color("ffdf9d") if item.has("relic") else Color.WHITE
+				sprite(c,item,rect,casing*Color(lit,lit,lit))
+				if item.level>=4 and not flight:
+					var tier = 1+(item.level-4)/3
+					for pip in tier:
+						var tip = p+Vector2(-d.x*.29,d.y*.17-pip*4.2*scale_factor)
+						c.draw_line(tip,tip+Vector2(4,-1)*scale_factor,c.INK,4*scale_factor)
+						c.draw_line(tip,tip+Vector2(4,-1)*scale_factor,Color("ffe3ab"),2*scale_factor)
+				if item.has("chip") or item.has("relic") or living or item.tier>0:
+					var lamp_color = tint if living else Color("ffbd62") if item.has("relic") else [c.STEEL,Color("5acfff"),Color("c18fff"),c.ORANGE][item.tier]
+					if item.has("chip"):
+						lamp_color = [Color("ff864f"),Color("46bcff"),Color("ce82ff"),Color("67ef9d")][item.chip]
+					var lamp = p+Vector2(0,d.y*(.28 if index in [0,1] else -.27))
+					c.draw_circle(lamp,2.5*scale_factor,c.INK)
+					c.draw_circle(lamp,1.75*scale_factor,lamp_color)
+			if selected_item:
+				var radius = minf(d.x,d.y)*.58+5
+				for k in 4:
+					var a = k*PI*.5+.27
+					c.draw_arc(p,radius,a,a+1.03,11,c.INK,4.0,true)
+					c.draw_arc(p,radius,a,a+1.03,11,tint,2.0,true)
+
+static func skin(parts):
+	var count = 0
+	for part in parts:
+		count += int(Bio.alien(part))
+	return Color.WHITE.lerp(Color("86609f"),clampf((count-1)*.145,0,.91))
+
+# Draw branching veins from each living part to the nearest fuselage rib.
+# Endpoints follow the same wing and dorsal projection as the mount itself.
+static func vein(c,a,b,side,scale_factor,t,index):
+	var path = PackedVector2Array()
+	var normal = a.direction_to(b).orthogonal()*side*scale_factor
+	var length = a.distance_to(b)
+	if length<3:
+		return
+	for j in 10:
+		var f = j/9.0
+		var wave = sin(f*PI*2+index*.73)*5+sin(f*PI*5+t*.71)*2.0
+		path.append(a.lerp(b,f)+normal*sin(f*PI)*wave)
+	c.draw_polyline(path,Color("140f19ec"),5.5*scale_factor,true)
+	c.draw_polyline(path,Color("75984e"),2*scale_factor,true)
+	if scale_factor>.5:
+		for j in [3,6]:
+			var root = path[j]
+			var tip = root+(b-a)*.17+normal*(9 if j==3 else -7)
+			c.draw_line(root,tip,Color("171528da"),3*scale_factor,true)
+			c.draw_line(root,tip,Color("9dc85a"),1.15*scale_factor,true)
+		var k = fposmod(t*1.25+index*.7,1.0)*8.99
+		var p = path[int(k)].lerp(path[int(k)+1],fmod(k,1.0))
+		c.draw_circle(p,2.45*scale_factor,Color("dcff93"))
