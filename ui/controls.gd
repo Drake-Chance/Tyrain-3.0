@@ -95,7 +95,7 @@ func send(code):
 		game.dispatch_input(key)
 
 func flight():
-	return game.flying and not game.dock and not game.hive.choice and not guide
+	return game.flying and not game.dock and not game.hive.choice and not game.gauntlet.choice and not guide
 
 func navigate(code):
 	if repeat==code:
@@ -197,7 +197,7 @@ func button_press(index,down):
 			dash_requested = true
 		send({JOY_BUTTON_A:KEY_SPACE,RT:KEY_SPACE,JOY_BUTTON_X:KEY_Q,JOY_BUTTON_Y:KEY_E,JOY_BUTTON_START:KEY_I,
 			JOY_BUTTON_RIGHT_STICK:KEY_V,JOY_BUTTON_LEFT_SHOULDER:KEY_Z,JOY_BUTTON_RIGHT_SHOULDER:KEY_X}.get(index,0))
-	elif game.hive.choice:
+	elif game.hive.choice or game.gauntlet.choice:
 		send({JOY_BUTTON_A:KEY_ENTER,JOY_BUTTON_B:KEY_ESCAPE}.get(index,0))
 	elif game.front.visible and game.front.page==game.Frontend.Page.TITLE and index==JOY_BUTTON_LEFT_STICK:
 		send(KEY_V)
@@ -243,7 +243,7 @@ func button_press(index,down):
 	elif game.front.visible and game.front.page==game.Frontend.Page.ROUTES and index==JOY_BUTTON_LEFT_STICK:
 		send(KEY_G)
 	elif game.front.visible and game.front.page==game.Frontend.Page.ROUTES and index==JOY_BUTTON_RIGHT_STICK:
-		send(KEY_V)
+		send(KEY_V if game.front.secret_page or game.front.vault_page else KEY_Q)
 	elif game.front.visible and game.front.page==game.Frontend.Page.ROUTES and index==JOY_BUTTON_LEFT_SHOULDER:
 		send(KEY_C)
 	elif not game.front.visible and not game.dock and index==JOY_BUTTON_Y:

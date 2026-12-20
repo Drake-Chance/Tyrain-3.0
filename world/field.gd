@@ -115,7 +115,7 @@ func radio(text):
 	alert = 3.8
 
 func tick(game,dt):
-	position_planes(game.elapsed)
+	position_planes(game.leg_time if game.gauntlet.active else game.elapsed)
 	if game.siege.active>=0:
 		targets = targets.filter(func(target): return not game.siege.covers(target.pos))
 	alert -= dt

@@ -237,3 +237,15 @@ The Feral loadout burned down Archon very quickly, with just 3 hull at the low p
 ## Capture a gameplay reel
 
 Run `godot --disable-vsync --fixed-fps 30 --write-movie first-flight.avi --script tests/showcase.gd` from a graphical desktop with a writable output folder. The capture uses a private test pilot. It shows the title, the 3D shipyard, an organic simulation, two sectors and two late encounters, with the original *Siege* track held over the cuts. It jumps to specific sections and flies at two physics ticks per movie frame. The MP4 in the gallery uses H.264, stereo AAC and a short fade at each end. To see both evolved hulls and the strain menu, run `godot --script tests/showcase_art.gd` to save images in the local Godot user data directory.
+
+## Flagship gauntlet balance
+
+Run `godot --headless --script tests/gauntlet_flights.gd -- 2` to compare two level-10 ships on Veteran. Use 1 for Pilot or 3 for Ace. The first uses conventional legendary gear, the second uses the Brood. Both have six Ember chips and five Bastion chips. A fixed steering routine aims, pulses, uses both wing abilities, fires charged attacks and dashes. It does not deliberately dodge the flagship counterattacks. Each loadout tries repairs every time, then takes every risk. These are scripted tests of survivability and output, with a fixed seed for each launch.
+
+| Difficulty | Conventional, repair | Conventional, all risks | Brood, repair | Brood, all risks |
+| --- | --- | --- | --- | --- |
+| Pilot | Clear in 89 s | Clear in 121 s | Clear in 81 s | Clear in 100 s |
+| Veteran | Clear in 112 s | Lost on Orchid | Clear in 99 s | Lost on Orchid |
+| Ace | Lost on Sundown | Lost on fight 4 | Clear in 122 s | Lost on Orchid |
+
+A full repair path still leaves the Brood ship at a low of 30 hull on Ace. A risk added early affects more fights. Waiting until the last three fights to raise the stakes also earns the chip. Try a mix of Tidal shields and Feral dash larvae to spend charged cells on defense while aiming for the weapon pods.

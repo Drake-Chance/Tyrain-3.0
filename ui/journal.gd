@@ -14,8 +14,8 @@ const Bio = Gear.Bio
 const Trophy = Gear.Signature
 const ENTRY = Rect2(664,808,341,54)
 const PAGES = ["Sector & story","Frontier","Hidden","Endgame","Rift I–V","Ember I–V","Neon I–V"]
-const TAGS = ["Sector","Chapter","Planet","Secret","Vault","Carrier","Survival","Overrun"]
-enum { SECTOR, CHAPTER, PLANET, SECRET, VAULT, HUNT, HIVE, OVERRUN }
+const TAGS = ["Sector","Chapter","Planet","Secret","Vault","Carrier","Survival","Overrun","Endurance"]
+enum { SECTOR, CHAPTER, PLANET, SECRET, VAULT, HUNT, HIVE, OVERRUN, GAUNTLET }
 var groups = []
 var counts = []
 var cleared = 0
@@ -41,6 +41,7 @@ func open(c):
 	for i in 4:
 		groups[1].append(route(PLANET,i,Chart.NAMES[i],Chart.record(i)))
 	groups[3].append(route(HIVE,0,"The Hive","hive"))
+	groups[3].append(route(GAUNTLET,0,"Gauntlet","gauntlet"))
 	total = 0
 	cleared = 0
 	counts.clear()
@@ -95,6 +96,8 @@ func go(c):
 			c.selection = dest.i
 		HIVE:
 			c.open(c.Page.HIVE)
+		GAUNTLET:
+			c.open(c.Page.GAUNTLET)
 		_:
 			c.open(c.Page.ROUTES)
 			c.selection = dest.i
@@ -163,6 +166,9 @@ func prize(c,item):
 		VAULT:
 			var slot = Gear.Affix.SLOTS[i]
 			return {"slot":slot,"model":Bio.MODELS[slot],"living":true,"vault":i,"affix":Gear.Affix.TRAITS[i],"level":5+c.pilot.difficulty}
+		GAUNTLET:
+			var slot = c.pilot.gauntlet.sample
+			return {"slot":slot,"model":Bio.MODELS[slot],"living":true,"crown":0,"level":4,"affix":Gear.Affix.CROWN[slot]}
 		HIVE:
 			var slot = c.pilot.hive.sample
 			return {"slot":slot,"model":Bio.MODELS[slot],"living":true}
@@ -190,6 +196,7 @@ func tip(c,item):
 			return "Break both seals twice. "+c.pilot.Vault.HINTS[i]
 		HUNT:
 			return "Disable engines, deck guns and tower before the jump at 3:30."
+		GAUNTLET: return "Beat seven flagships in a row. Each has a 75s timer."
 		HIVE:
 			return "Save your spores through four chambers and kill the Empress."
 		_:
@@ -207,6 +214,7 @@ func instruction(c,item,target):
 		return "Clear "+target.title+" to advance."
 	match item.kind:
 		OVERRUN: return "Level %d    /    "%[item.rank+5]+Trophy.EFFECTS[i]
+		GAUNTLET: return "Choose a living prize with a trait. Each risk adds a level."
 		HIVE: return "Pick any living part in the briefing. Victory earns it at level %d."%(7+c.pilot.difficulty)
 		VAULT: return "Level %d    /    "%(5+c.pilot.difficulty)+Bio.NAMES[Gear.Affix.SLOTS[i]]+" with "+Gear.Affix.NAMES[Gear.Affix.TRAITS[i]]
 		HUNT: return "Level 4    /    "+Relics.NAMES[Bio.PARENTS[i]]+" with "+Bio.NAMES[Relics.SLOTS[Bio.PARENTS[i]]]
@@ -232,6 +240,11 @@ func panorama(c,item,rect):
 			if item.kind==HUNT:
 				c.draw_rect(rect,Color("05163196"))
 				c.Hunt.sprite(c,i,center,.174,Color.WHITE)
+		GAUNTLET:
+			c.sector_image(0,rect)
+			c.draw_rect(rect,Color("130f22a8"))
+			for n in 3:
+				c.gauntlet_menu.portrait(c,c.pilot,2*n,center+Vector2((n-1)*198,7),132)
 		HIVE:
 			var pic = t.fetch(c.pilot.Hive.Terrain)
 			c.draw_texture_rect_region(pic,rect,Rect2(0,320,pic.get_width(),pic.get_width()*.24))

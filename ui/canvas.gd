@@ -105,6 +105,8 @@ func icon(item,center,size,_tint=Color.WHITE):
 	if item.has("strain"):
 		Hardware.Bio.Strain.fin(self,item,center,Vector2.ONE*size*.78)
 	draw_part(item,center,size)
+	if item.has("crown"):
+		Hardware.crown(self,center,Vector2.ONE*size*.92)
 	if item.has("affix"):
 		Hardware.Affix.emblem(self,item,center+Vector2(-.29,.12)*size,maxf(5.1,size*.17))
 	if item.has("signature"):

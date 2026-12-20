@@ -180,7 +180,10 @@ func finale(game,dt):
 	game.update_effects(dt)
 	if time>arrival.END:
 		ending = false
-		game.finish(true)
+		if game.gauntlet.active:
+			game.gauntlet.down(game)
+		else:
+			game.finish(true)
 
 func links(game):
 	for pod in stations:

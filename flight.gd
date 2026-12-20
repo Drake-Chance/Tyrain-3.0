@@ -26,6 +26,7 @@ const Reactions = preload("res://world/reactions.gd")
 var reactions = Reactions.new()
 var charged = preload("res://world/charged.gd").new()
 var squadrons = preload("res://world/squadrons.gd").new()
+var gauntlet = preload("res://world/gauntlet.gd").new()
 var fleet = preload("res://world/fleet.gd").new()
 var difficulty:
 	get: return clampi(options.values.difficulty,0,3)
@@ -245,7 +246,7 @@ func set_music():
 			track = music.RAIDS+sector
 		if story.operation!="":
 			track = music.SHELTER if story.phase==0 else music.PURSUIT
-	music.cue(track,0 if muted or not music_on else level*(.38 if music.preview>=0 or (flying and not dock and not hive.choice) else .22))
+	music.cue(track,0 if muted or not music_on else level*(.38 if music.preview>=0 or (flying and not dock and not hive.choice and not gauntlet.choice) else .22))
 	sound_field.mix(self)
 	for key in sounds:
 		sounds[key].volume_db = volume(key)
@@ -321,6 +322,8 @@ func steer(dt, movement, boost):
 	bank = move_toward(bank,target,dt*(9.8 if target*bank<0 else 6.9))
 
 func record_id():
+	if gauntlet.active:
+		return Challenge.record("gauntlet",difficulty)
 	if vault.active>=0:
 		return Challenge.record("vault-"+str(vault.active),difficulty)
 	if command.rank:
@@ -334,6 +337,7 @@ func record_id():
 	return Challenge.record(("story-" if story.active else "secret-" if secret else "")+str(sector),difficulty)
 
 func launch():
+	gauntlet.begin(self)
 	vault.begin(self)
 	hive.begin(self)
 	siege.begin(self)
@@ -401,7 +405,9 @@ func launch():
 	support.begin(self)
 	for group in [enemies,shots,sparks,drops,beams,banners,fragments,arsenal.traces]:
 		group.clear()
-	if vault.active>=0:
+	if gauntlet.active:
+		gauntlet.start(self)
+	elif vault.active>=0:
 		vault.setup(self)
 	elif hive.active:
 		hive.enter(self,0)
@@ -446,7 +452,9 @@ func finish(success):
 			if not hive.active:
 				recover_spores([1,1,2,3][difficulty]+int(secret))
 			var source = 7+sector if secret else 3+frontier.active if frontier.active>=0 else sector
-			if vault.active>=0:
+			if gauntlet.active:
+				prize = gauntlet.prize(self)
+			elif vault.active>=0:
 				prize = gear.specimen(vault.active,difficulty)
 			else:
 				prize = hive.prize(self) if hive.active else gear.hybrid(siege.active) if siege.active>=0 else gear.relic(source)
@@ -520,6 +528,8 @@ func finish(success):
 		outcome = "Guardian defeated" if success else "Vault sealed" if hull>0 else "Ship disabled"
 	if hive.active:
 		hive.settle(self)
+	if gauntlet.active:
+		gauntlet.settle(self,success)
 	recorder.finish(self)
 	set_music()
 	persist()
@@ -538,7 +548,7 @@ func start_wave(number):
 		sfx("arrival")
 	else:
 		message("0%d   /   %s"%[wave,leg_name()])
-	if wave>1:
+	if wave>1 and not gauntlet.active:
 		shots = shots.filter(func(b): return not b.bad)
 		beams.clear()
 		var repair = wave==4 or wave==Routes.BOSS_WAVE
@@ -656,6 +666,8 @@ func burst(p,tint,count=14):
 
 func damage(amount,normal=Vector2.UP):
 	amount *= Challenge.DAMAGE[difficulty]*(1+.115*command.rank)
+	if gauntlet.active:
+		amount *= gauntlet.damage()
 	if hive.active:
 		amount = hive.incoming(amount)
 	if immune > 0:
@@ -1165,7 +1177,7 @@ func update_effects(dt):
 
 func step(dt):
 	save_tick(dt)
-	if hive.choice:
+	if hive.choice or gauntlet.choice:
 		return
 	if drill.duel>=0 and drill.update_duel(self,dt):
 		return
@@ -1266,6 +1278,8 @@ func step(dt):
 		return
 	if hull <= 0:
 		finish(false)
+	elif gauntlet.active:
+		gauntlet.tick(self)
 	elif vault.active>=0:
 		vault.end_step(self)
 	elif hive.active:

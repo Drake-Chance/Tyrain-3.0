@@ -323,7 +323,7 @@ func details():
 	var family = Bio.family(part)
 	var subtitle = "Living relic" if living and part.has("relic") else "Living tech" if living else Gear.RARITY[part.tier]
 	if living:
-		subtitle = tag.capitalize()+"    /    "+Bio.Strain.NAMES[Bio.Strain.id(part)]
+		subtitle = ("Crowned" if part.has("crown") else tag.capitalize())+"    /    "+Bio.Strain.NAMES[Bio.Strain.id(part)]
 	if part.has("mastery"):
 		subtitle += "    /    "+Gear.Mastery.name(part)
 	elif part.has("signature"):

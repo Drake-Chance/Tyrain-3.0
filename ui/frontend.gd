@@ -92,8 +92,9 @@ const LOADOUT = Rect2(837,777,248,65)
 const DECLINE = Rect2(456,514,250,56)
 const ACCEPT = Rect2(732,514,250,56)
 
-enum Page { TITLE, ROUTES, GUIDEBOOK, OPTIONS, QUIT, ABORT, STORY, CHART, JUKEBOX, HIVE, JOURNAL }
+enum Page { TITLE, ROUTES, GUIDEBOOK, OPTIONS, QUIT, ABORT, STORY, CHART, JUKEBOX, HIVE, JOURNAL, GAUNTLET }
 var journal = preload('res://ui/journal.gd').new()
+var gauntlet_menu = preload("res://ui/gauntlet_menu.gd").new()
 var hive_menu = preload('res://ui/hive_menu.gd').new()
 var jukebox = preload("res://ui/jukebox.gd").new()
 var chart = preload("res://ui/chart.gd").new()
@@ -146,6 +147,9 @@ func open(view, via_hangar=false):
 			selection = menu_memory
 		Page.JOURNAL:
 			journal.open(self)
+		Page.GAUNTLET:
+			selection = pilot.gauntlet.sample
+			Textures.request([pilot.Frontier.FLEET,pilot.FLEET])
 		Page.HIVE:
 			selection = pilot.hive.sample
 			Textures.request([pilot.Hive.Terrain,pilot.Hive.Swarm,pilot.Hive.Crown])
@@ -166,6 +170,8 @@ func open(view, via_hangar=false):
 func back():
 	if from_dock:
 		hide()
+	elif page==Page.GAUNTLET:
+		open(Page.ROUTES)
 	elif page==Page.TITLE:
 		open(Page.QUIT)
 	else:
@@ -239,6 +245,9 @@ func open_hangar():
 		return
 	pilot.vault.pending = selection if page==Page.ROUTES and vault_page else -1
 	pilot.command.pending = rank if page==Page.ROUTES else 0
+	pilot.gauntlet.pending = page==Page.GAUNTLET
+	if pilot.gauntlet.pending:
+		pilot.gauntlet.sample = selection
 	pilot.hive.pending = page==Page.HIVE
 	if pilot.hive.pending:
 		pilot.hive.sample = selection
@@ -268,7 +277,7 @@ func confirm_choice():
 				4: open(Page.GUIDEBOOK)
 				5: open(Page.OPTIONS)
 				6: open(Page.QUIT)
-		Page.HIVE:
+		Page.HIVE,Page.GAUNTLET:
 			open_hangar()
 			pilot.launch()
 		Page.CHART:
@@ -281,6 +290,7 @@ func confirm_choice():
 			if selection>Story.unlocked(pilot.gear):
 				pilot.sfx("alarm")
 				return
+			pilot.gauntlet.pending = false
 			pilot.hive.pending = false
 			pilot.frontier.pending = -1
 			pilot.siege.pending = -1
@@ -295,6 +305,7 @@ func confirm_choice():
 			if (secret_page and not pilot.gear.maps[selection]) or (vault_page and not pilot.gear.vaults[selection]):
 				pilot.sfx("alarm")
 				return
+			pilot.gauntlet.pending = false
 			pilot.hive.pending = false
 			pilot.frontier.pending = -1
 			pilot.pending_story = false
@@ -341,6 +352,9 @@ func menu_input(ev):
 	if page==Page.JOURNAL:
 		journal.input(self,ev)
 		return
+	if page==Page.GAUNTLET:
+		gauntlet_menu.input(self,ev)
+		return
 	if page==Page.HIVE:
 		hive_menu.input(self,ev)
 		return
@@ -377,6 +391,8 @@ func menu_input(ev):
 			change_level()
 		elif page==Page.GUIDEBOOK and ev.keycode==KEY_TAB:
 			choose((selection+1)%MANUAL_PAGES.size())
+		elif page==Page.ROUTES and ev.keycode==KEY_Q:
+			open(Page.GAUNTLET)
 		elif page==Page.ROUTES and ev.keycode==KEY_V:
 			toggle_vaults()
 		elif page==Page.ROUTES and ev.keycode==KEY_G:
@@ -442,6 +458,8 @@ func menu_input(ev):
 				change_level()
 			elif page==Page.ROUTES and click and (secret_page or vault_page) and VAULTS.has_point(p):
 				toggle_vaults()
+			elif page==Page.ROUTES and click and not secret_page and not vault_page and not rank and VAULTS.has_point(p):
+				open(Page.GAUNTLET)
 			elif page==Page.ROUTES and click and RANK.has_point(p):
 				overrun()
 			elif page==Page.ROUTES and click and HUNTS.has_point(p):
@@ -554,8 +572,9 @@ func routes():
 	elif secret_page or vault_page:
 		var vault_label = "Secret missions" if vault_page else "Vaults    %d / 3"%pilot.gear.vaults.count(true)
 		button(VAULTS,vault_label+("   [RS]" if pilot.controls.pad else "   [V]"),vault_page)
-	elif not hunts:
-		right(1366,105,["No commanders or specialists","1 commander    /    2 specialists","2 commanders    /    4 specialists","3 commanders    /    6 specialists"][pilot.difficulty],16,ICE,true)
+	else:
+		button(VAULTS,"Gauntlet    [RS]" if pilot.controls.pad else "Gauntlet    [Q]")
+		right(1366,105,["Cadet","2 specialists","4 specialists","6 specialists"][pilot.difficulty],15,SILVER,true)
 	var hotkey = "    [LB]" if pilot.controls.pad else "    [C]"
 	button(HUNTS,("Main sectors" if hunts else "Carrier hunts")+hotkey,hunts)
 	difficulty_button()
@@ -740,6 +759,7 @@ func _draw():
 		Page.CHART: chart.draw(self)
 		Page.JUKEBOX: jukebox.draw(self)
 		Page.HIVE: hive_menu.draw(self)
+		Page.GAUNTLET: gauntlet_menu.draw(self)
 		Page.JOURNAL: journal.draw(self)
 		Page.GUIDEBOOK: manual()
 		Page.OPTIONS: options()

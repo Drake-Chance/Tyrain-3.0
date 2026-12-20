@@ -20,6 +20,19 @@ const SOCKETS = [
 const SIZES = [Vector2(32,78),Vector2(37,64),Vector2(25,25),Vector2(39,39),Vector2(33,33),Vector2(48,68),Vector2(42,66),Vector2(23,32),Vector2(59,59),Vector2(59,59),Vector2(38,38)]
 const PAINT_ORDER = [5,7,6,4,1,0,3,2,10,8,9]
 
+const ROYAL = Color("ffc354")
+const PRONGS = [Vector2(-.27,-.36),Vector2(-.12,-.23),Vector2(0,-.44),Vector2(.12,-.23),Vector2(.27,-.36)]
+static func crown(c,p,d):
+	var path = PackedVector2Array()
+	for offset in PRONGS:
+		path.append(p+d*offset)
+	var width = maxf(.95,d.x*.053)
+	c.draw_polyline(path,Color("371709"),width*2.35,true)
+	c.draw_polyline(path,ROYAL,width,true)
+	for i in [0,2,4]:
+		c.draw_circle(path[i],width*1.52,Color("7d4011"))
+		c.draw_circle(path[i],width,Color("fff8a0"))
+
 static func tile(item):
 	var column = 3 if Bio.alien(item) else item.model
 	var row = item.slot%3
@@ -103,6 +116,8 @@ static func paint(c,parts,id,center,scale_factor,frame,flight,selected=-1,t=0.0,
 					Bio.Strain.fin(c,item,p,d)
 					casing = Bio.Strain.FINISH[item.strain]
 				sprite(c,item,rect,casing*Color(lit,lit,lit))
+				if item.has("crown"):
+					crown(c,p,d)
 				if living and item.has("relic"):
 					for sign_x in [-1,1]:
 						var root = p+Vector2(sign_x*d.x*.26,d.y*.17)

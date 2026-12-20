@@ -129,6 +129,8 @@ func install(candidates,selected):
 				tint = Hardware.Affix.COLORS[item.affix]
 			if item.has("chip"):
 				tint = [Color("ff864f"),Color("46bcff"),Color("ce82ff"),Color("67ef9d")][item.chip]
+			if item.has("crown"):
+				diadem(node,i)
 			if item.has("signature"):
 				for signum in [-1,1]:
 					var accent = Hardware.Signature.TINT[item.signature]
@@ -365,3 +367,15 @@ func growth(parent,index,n):
 	material.vertex_color_use_as_albedo = true
 	fin.material_override = material
 	parent.add_child(fin)
+
+func diadem(parent,index):
+	var previous
+	var size = Hardware.SIZES[index]
+	for n in Hardware.PRONGS.size():
+		var point = Hardware.PRONGS[n]*size
+		var tip = Vector3(point.x,-point.y,HEIGHTS[index]+(3.8 if n%2==0 else .5))
+		if n:
+			ribbon(parent,previous,tip,Hardware.ROYAL)
+		if n%2==0:
+			beacon(parent,tip,2.25,Color("fff8a0"))
+		previous = tip

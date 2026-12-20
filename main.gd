@@ -245,7 +245,7 @@ func pause_on_blur():
 	held = -1
 	if drill.active:
 		drill.stop(self)
-	elif flying and not dock and not fleet.ending and not hive.choice:
+	elif flying and not dock and not fleet.ending and not hive.choice and not gauntlet.choice:
 		change_view()
 
 func change_view():
@@ -263,7 +263,9 @@ func change_view():
 	elif not dock:
 		dock = true
 		choose_bay(0)
-		if command.rank:
+		if gauntlet.active:
+			front.open(Frontend.Page.GAUNTLET)
+		elif command.rank:
 			front.open(Frontend.Page.ROUTES)
 			front.rank = command.rank
 		elif hive.active:
@@ -301,13 +303,16 @@ func _input(event):
 		return
 	if closing or fleet.ending or controls.handle(event):
 		return
-	if flying and not dock and not hive.choice and event is InputEventKey:
+	if flying and not dock and not hive.choice and not gauntlet.choice and event is InputEventKey:
 		event = keys.translate(event)
 		if not event:
 			return
 	dispatch_input(event)
 
 func dispatch_input(event):
+	if gauntlet.choice:
+		front.gauntlet_menu.decision(self,event)
+		return
 	if hive.choice:
 		front.hive_menu.decision(self,event)
 		return
@@ -497,6 +502,7 @@ func dispatch_input(event):
 					pending_secret = false
 					pending_story = false
 					command.pending = 0
+					gauntlet.pending = false
 					hive.pending = false
 					vault.pending = -1
 					siege.pending = -1
@@ -528,6 +534,9 @@ func dispatch_input(event):
 		if DIFFICULTY.has_point(p):
 			front.change_level()
 			return
+		if gauntlet.pending and Rect2(46,808,1036,80).has_point(p):
+			front.open(Frontend.Page.GAUNTLET)
+			return
 		if command.pending and Rect2(46,808,1036,80).has_point(p):
 			front.open(Frontend.Page.ROUTES)
 			front.rank = command.pending
@@ -555,6 +564,7 @@ func dispatch_input(event):
 				pending_secret = false
 				pending_story = false
 				command.pending = 0
+				gauntlet.pending = false
 				hive.pending = false
 				vault.pending = -1
 				siege.pending = -1
@@ -772,6 +782,8 @@ func draw_details():
 	elif Gear.Bio.alien(item):
 		if item.has("strain"):
 			label(956,535,Gear.Bio.Strain.NAMES[item.strain]+"    /    "+Gear.Bio.Strain.describe(item.slot,item.strain),15,Gear.Bio.Strain.color(item),true)
+		elif item.has("crown"):
+			label(956,537,"Crowned   /   "+category,16,Hardware.ROYAL)
 		elif item.has("relic"):
 			label(956,534,"Living relic   /   "+gear.PERKS[item.slot],14,Gear.Bio.BIO)
 		else:
@@ -959,7 +971,9 @@ func hangar():
 
 func route_bar():
 	var destination_id = frontier.active if flying else frontier.pending
-	if destination_id>=0:
+	if gauntlet.active if flying else gauntlet.pending:
+		front.gauntlet_menu.bar(self)
+	elif destination_id>=0:
 		var tint = frontier.LIGHTS[destination_id]
 		label(46,839,"Flight paused" if flying else "Star chart    [N]",19,ICE,true)
 		label(46,864,"Refit your ship" if flying else "1–3   Free flight",15,DIM)
@@ -1061,12 +1075,16 @@ func hud():
 		meter(460,46,448,elapsed/Field.RAID_TIME,GREEN if field.cleared else Field.AMBER,7)
 	elif rivals.active:
 		rivals.hud(self)
+	elif gauntlet.choice:
+		middle(684,46,"FLAGSHIP DESTROYED",22,GREEN,true)
 	elif commander>=0:
 		var e = enemies[commander]
 		var nameplate = leg_name() if e.boss else Routes.ELITES[sector]
 		var display = "%s   /   %s   •   %d%%" % [nameplate.to_upper(),"PHASE II" if e.hp<e.max*.5 else "PHASE I",ceili(100.0*e.hp/e.max)]
 		if e.boss and e.has("stations"):
 			display += "    /    %d%% armor"%(18*e.stations) if e.stations else "    /    Exposed"
+		if gauntlet.active:
+			display = "%d/7    %s    •    %d%%    /    %ds"%[gauntlet.stage+1,nameplate.to_upper(),ceili(100.0*e.hp/e.max),maxi(0,ceili(gauntlet.LIMIT-leg_time))]
 		middle(684,33,display,17,RED,true)
 		meter(460,42,448,float(e.hp)/e.max,RED,7)
 		if e.boss:
@@ -1130,7 +1148,9 @@ func hud():
 		caption(1070,883,"AUTO" if auto_fire else "MANUAL",17,DIM)
 	caption(1238,883,"SCORE",17,DIM)
 	right(1410,883,"%08d"%score,21,ICE,true)
-	if hive.choice:
+	if gauntlet.choice:
+		front.gauntlet_menu.options(self)
+	elif hive.choice:
 		front.hive_menu.options(self)
 	elif not flying:
 		results()
@@ -1141,9 +1161,9 @@ func results():
 		var tint = Gear.Bio.BIO if hive.active or vault.active>=0 or siege.active>=0 else Gear.Relics.HUE
 		frame(Rect2(414,39,612,82),INK,tint)
 		icon(prize,Vector2(474,80),76)
-		caption(535,72,("SPECIMEN    /    " if vault.active>=0 else "BROOD RECOVERED    /    " if hive.active else "HYBRID RECOVERED     /     " if siege.active>=0 else "RELIC RECOVERED     /     ")+gear.SLOTS[prize.slot].to_upper(),17,tint)
+		caption(535,72,("CROWNED    /    " if gauntlet.active else "SPECIMEN    /    " if vault.active>=0 else "BROOD RECOVERED    /    " if hive.active else "HYBRID RECOVERED     /     " if siege.active>=0 else "RELIC RECOVERED     /     ")+gear.SLOTS[prize.slot].to_upper(),17,tint)
 		label(534,104,gear.title(prize),25,ICE,true)
-		right(1002,75,"Level %d"%prize.level if hive.active or vault.active>=0 else "Living relic" if siege.active>=0 else "Foundry    /    Relics",16,SILVER)
+		right(1002,75,"Level %d"%prize.level if gauntlet.active or hive.active or vault.active>=0 else "Living relic" if siege.active>=0 else "Foundry    /    Relics",16,SILVER)
 		right(1002,103,("+1 spore" if spores_earned==1 else "+%d spores"%spores_earned)+"    /    Shipyard",16,Gear.Bio.BIO,true)
 	if unlocked_ship>=0:
 		var tone = Hull.COLORS[unlocked_ship]
@@ -1164,7 +1184,9 @@ func results():
 	box(339,143,762,164,Color("01091660"))
 	box(339,305,762,3,c)
 	var heading = "SECTOR  0%d    /    %s"%[sector+1,Routes.NAMES[sector].to_upper()]
-	if command.rank:
+	if gauntlet.active:
+		heading = "FLAGSHIP GAUNTLET    /    %d OF 7"%gauntlet.cleared
+	elif command.rank:
 		heading = Commanders.LEVELS[command.rank].to_upper()+"   /   "+Routes.NAMES[sector].to_upper()
 	elif hive.active:
 		heading = "THE HIVE    /    "+Hive.NAMES[hive.chamber].to_upper()
@@ -1191,7 +1213,9 @@ func results():
 			gear.builds.icon(self,chips_earned[i],Vector2(x,396),64)
 	line(389,440,1051,440,STEEL)
 	var rows = [["Ships down",kills],["Best chain",longest_chain],["Parts found",loot_count],["Item XP",earned_xp],["Levels gained",levels_gained],["Wins",gear.records[record_id()].wins]]
-	if hive.active:
+	if gauntlet.active:
+		rows[1] = ["Risks taken",gauntlet.risks]
+	elif hive.active:
 		rows[1] = ["Chambers",hive.cleared]
 	elif vault.active>=0:
 		rows[0] = ["Seals broken",vault.broken]
@@ -1219,7 +1243,7 @@ func results():
 		button(flight_log.report_button(),"Flight log    [Y]" if controls.pad else "Flight log    [D]")
 	if gear.maps[sector]:
 		button(SECRET_MENU,"Secret missions   [RB]" if controls.pad else "Secret missions   [Tab]")
-	var action = "Vaults   [Enter]" if vault.active>=0 else "Overrun   [Enter]" if command.rank else "Hive    [Enter]" if hive.active else "Hunts    [Enter]" if siege.active>=0 else "Star chart    [Enter]" if frontier.active>=0 else "Chapters   [Enter]" if story.active else "Return to ship   [Enter]"
+	var action = "Gauntlet   [Enter]" if gauntlet.active else "Vaults   [Enter]" if vault.active>=0 else "Overrun   [Enter]" if command.rank else "Hive    [Enter]" if hive.active else "Hunts    [Enter]" if siege.active>=0 else "Star chart    [Enter]" if frontier.active>=0 else "Chapters   [Enter]" if story.active else "Return to ship   [Enter]"
 	button(SECRET_SHIP if gear.maps[sector] else RETURN_SHIP,action.replace("[Enter]","[A]") if controls.pad else action,true)
 
 func _draw():

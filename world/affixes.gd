@@ -3,6 +3,7 @@ extends RefCounted
 # Epic field drops and three fixed vault specimens carry these traits. Keep counters here so
 # switching to a second copy cannot renew the single-use rescue.
 enum { LUNGE, ANCHOR, SLIPSTREAM, WILDFIRE, SALVO, SCAVENGER, REPRIEVE, CULL }
+const CROWN = [LUNGE,SALVO,CULL,ANCHOR,REPRIEVE,WILDFIRE,SLIPSTREAM,SCAVENGER,SALVO,CULL]
 const SPECIMENS = ["Tideglass","Caldera","Afterimage"]
 const SLOTS = [2,1,6]
 const TRAITS = [SLIPSTREAM,SALVO,REPRIEVE]
@@ -28,6 +29,15 @@ var color = Color.WHITE
 var near = false
 
 static func valid(item):
+	if item.has("crown"):
+		var rank = item.crown
+		if typeof(rank) not in [TYPE_INT,TYPE_FLOAT] or rank!=int(rank) or int(rank) not in range(7) or item.level<4+int(rank):
+			return false
+		if not item.get("living",false) or item.has("vault") or item.has("relic") or item.has("signature") or typeof(item.get("affix")) not in [TYPE_INT,TYPE_FLOAT] or item.affix!=CROWN[item.slot]:
+			return false
+		item.affix = int(item.affix)
+		item.crown = int(rank)
+		return true
 	if item.has("vault"):
 		var index = item.vault
 		if typeof(index) not in [TYPE_INT,TYPE_FLOAT] or index!=int(index) or int(index) not in range(3):

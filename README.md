@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 37
+# Tyrain 3.0 · Windows Playtest 38
 
 [Download the latest Windows x64 build](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip) · [Previous builds](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
@@ -17,6 +17,19 @@ Start in the Kestrel and unlock three more ships in a single-player scrolling sh
 | 1 · The Rift | Orbital stations, a jungle river delta and crossing squadrons | Warden fires sweeping fans |
 | 2 · Ember Fault | Volcanic canyons, a geothermal foundry and diving wings | Furnace splits its fire around you |
 | 3 · Neon Reach | Neon rooftops, flooded streets and rail batteries | Archon launches rotating rings |
+
+## Flagship gauntlet
+
+Open **Fly mission → Gauntlet** with **Q** or a right stick click. Choose one of ten living parts with the arrows or **1–0**. Check its combat trait and chip before launching. Bring high-level gear, especially on Veteran and Ace.
+
+Defeat seven flagships in sequence. You have **75 seconds per fight**. Shoot the weapon pods to strip armor, dodge the telegraphed attack and hit the exposed core. Your cooldowns, shield and hull carry over. After each of the first six fights, choose with left or right and confirm with **Enter** or **A**.
+
+* **Repair and rearm** restores 35% of maximum hull, refills shield and pulse, and keeps the prize level.
+* **Raise the stakes** adds 16% of base damage and 18% of base hull to every remaining flagship. Each risk adds one prize level, one spore and 125 scrap on victory.
+
+Win all seven to earn your chosen **Crowned** part with a fixed combat trait. It starts at level 4 and comes with a fitted chip at three or more risks. Take all six risks for a level-10 part ready for mastery. Look for gold prongs on the inventory icon, the 3D model and the ship in flight. You can still evolve it to Feral or Tidal.
+
+The gauntlet has separate records for each difficulty. A timeout or hull loss ends the run. You keep collected drops and XP. To unlock the campaign rewards, play their original missions.
 
 ## Two ways to evolve living equipment
 
@@ -122,11 +135,11 @@ Avoid damage from the marked attack to expose the flagship core for four seconds
 
 ## Pilot journal
 
-Press **P** at the title or click the right stick. The journal suggests your first uncleared route and shows 35 records across sectors, chapters, planets, secrets, vaults, carrier hunts, the Hive and the five Overrun ranks in each sector. Your previous wins count. Each route counts once toward completion, with scores and clears listed separately for Cadet, Pilot, Veteran and Ace.
+Press **P** at the title or click the right stick. The journal suggests your first uncleared route and shows 36 records across sectors, chapters, planets, secrets, vaults, carrier hunts, the Hive, the gauntlet and the five Overrun ranks in each sector. Your previous wins count. Each route counts once toward completion, with scores and clears listed separately for Cadet, Pilot, Veteran and Ace.
 
 * **Left / Right** changes tabs, **Up / Down** selects a route and **H** changes difficulty. You can also use a mouse or the D-pad and **Y**.
 * Check the equipment icon, bonus objective or unlock hint. **Enter** or **A** takes you to the briefing. You can refit before taking off.
-* For a locked route, **Next step** opens the mission you need first. Try **Hidden → Undertemple** to follow the route to a living Tideglass targeting unit. **Endgame** lists the three hybrid carrier rewards and the Hive.
+* For a locked route, **Next step** opens the mission you need first. Try **Hidden → Undertemple** to follow the route to a living Tideglass targeting unit. **Endgame** lists the three hybrid carrier rewards, the Hive and the gauntlet.
 * Select **Rift I–V**, **Ember I–V** or **Neon I–V** to pick an Overrun rank directly. A level 10 Stormglass requires two commander kills and a clear in Neon Reach V.
 
 ## Equipment mastery

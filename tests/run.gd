@@ -284,6 +284,7 @@ func test_all():
 	test_arrival(path)
 	test_planets(path)
 	test_showcase(path)
+	test_gauntlet(path)
 	DirAccess.remove_absolute(game.options.path)
 	DirAccess.remove_absolute(path)
 	print(checks-failures," of ",checks," checks passed")
@@ -3762,7 +3763,7 @@ func test_journal(path):
 	game.persist()
 	var raw = FileAccess.get_file_as_string(path)
 	tap(JOY_BUTTON_RIGHT_STICK)
-	check(c.page==c.Page.JOURNAL and j.total==35 and j.cleared==0 and j.picked().id=="0","New pilot index via right stick")
+	check(c.page==c.Page.JOURNAL and j.total==36 and j.cleared==0 and j.picked().id=="0","New pilot index via right stick")
 	tap(JOY_BUTTON_DPAD_LEFT)
 	check(j.page==6 and j.row==0,"Browse to final Overrun page")
 	tap(JOY_BUTTON_DPAD_UP)
@@ -3810,7 +3811,7 @@ func test_journal(path):
 			gear.records[item.id] = {"wins":2,"score":58791}
 	check(ids.size()==j.total,"Unique mission and rank record keys")
 	c.open(c.Page.JOURNAL)
-	check(j.cleared==35 and j.picked().id=="0","All routes cleared still opens")
+	check(j.cleared==36 and j.picked().id=="0","All routes cleared still opens")
 	var level = game.difficulty
 	for g in j.groups.size():
 		for i in j.groups[g].size():
@@ -4637,3 +4638,92 @@ func test_showcase(path):
 	strains.change(g.equipped[4],0)
 	game.refresh()
 	check(not strains.shells and strains.tidal==2,"Removing a set clears its defenses")
+
+func test_gauntlet(path):
+	game.gear = Gear.new()
+	var gear = game.gear
+	gear.initial()
+	game.dock = true
+	game.set_option("difficulty",1)
+	var run = game.gauntlet
+	var c = game.front
+	c.open(c.Page.ROUTES)
+	press(KEY_Q)
+	press(KEY_2)
+	press(KEY_I)
+	check(run.pending and run.sample==1 and not c.visible,"Choose a Crowned part before outfitting")
+	press(KEY_ENTER)
+	check(run.active and game.flying and game.record_id()=="gauntlet" and game.recorder.session.name=="Gauntlet","Separate score and log")
+	check(not game.story.active and game.siege.active<0 and not game.hive.active and not game.command.rank and not game.secret,"Gauntlet route isolation")
+	for i in 7:
+		check(not run.choice and run.stage==i and game.wave==7 and game.leg_time==0,"Fresh timer for fight %d"%i)
+		check(game.field.targets.is_empty() and game.field.planes.all(func(p): return p.sites.is_empty()),"No bonus objectives in gauntlet")
+		if game.enemies.is_empty():
+			check(false,"Missing flagship")
+			return
+		var boss = game.enemies[0]
+		check(boss.boss and boss.hp==boss.max and game.frontier.active==maxi(-1,run.ORDER[i]),"Full boss hull and planet")
+		game.strike(boss,99999999)
+		for tick in 136:
+			if game.fleet.ending:
+				game.step(1.0/60)
+		check(run.cleared==i+1,"Record flagship destruction")
+		if i==6:
+			break
+		var before = game.elapsed
+		game.step(.5)
+		game.pause_on_blur()
+		press(KEY_I)
+		check(run.choice and not game.dock and game.elapsed==before and game.drops.is_empty(),"Intermission stops time and banks gear")
+		game.shield = 1
+		game.hull = 44
+		game.dash = 1.25
+		game.pulse_charge = .1
+		var old_damage = run.damage()
+		if i==0:
+			tap(JOY_BUTTON_DPAD_RIGHT)
+			tap(JOY_BUTTON_DPAD_LEFT)
+			tap(JOY_BUTTON_A)
+			check(run.risks==0 and game.hull==44+ceilf(game.stats[5]*run.REPAIR) and game.shield==game.stats[4] and game.pulse_charge==game.pulse_cost,"Repair, recharge, rearm")
+		else:
+			if i==1:
+				mouse(c.gauntlet_menu.card(1).get_center(),true)
+				mouse(c.gauntlet_menu.START.get_center(),true)
+			else:
+				press(KEY_RIGHT)
+				press(KEY_ENTER)
+			check(run.risks==i and run.damage()>old_damage and game.hull==44 and game.shield==1 and is_equal_approx(game.pulse_charge,.1),"Carry damage and power on risk")
+		check(game.dash==1.25 and game.shots.is_empty() and game.beams.is_empty(),"Keep dash cooldown and end hostile fire")
+	check(game.victory and game.outcome=="Gauntlet cleared" and not game.flying and gear.records.keys()==["gauntlet"],"Gauntlet victory does not unlock other destinations")
+	var saved = Gear.new()
+	check(saved.restore(path) and saved.records.gauntlet.wins==1 and game.prize in saved.cargo and game.prize.level==9 and game.prize.slot==1 and game.prize.crown==5,"Award chosen part and preserve rank")
+	press(KEY_ENTER)
+	check(c.page==c.Page.GAUNTLET,"Return directly to gauntlet")
+	press(KEY_H)
+	press(KEY_ENTER)
+	check(run.active and game.flying and run.risks==0 and run.cleared==0 and game.record_id()=="veteran-gauntlet","New run on Veteran")
+	game.leg_time = 75
+	game.step(.01)
+	check(not game.flying and not game.victory and game.outcome=="Time expired" and not game.prize and gear.records[game.record_id()].wins==0,"Timeout pays no trophy")
+	press(KEY_ENTER)
+	press(KEY_I)
+	press(KEY_1)
+	check(not run.pending,"Changing sector cancels the gauntlet")
+	press(KEY_ENTER)
+	check(not run.active and game.wave==1 and game.frontier.active<0,"No timers or risk after leaving")
+	game.finish(false)
+	for n in 10:
+		run.sample = n
+		for count in 7:
+			run.risks = count
+			var prize = run.prize(game)
+			check(prize.level==4+count and prize.locked and prize.crown==count and prize.get("chip",-1)==(n%4 if count>=3 else -1) and prize.affix==Gear.Affix.CROWN[n],"Reward for %d risks on %d"%[count,n])
+			game.strains.change(prize,count%3)
+			gear.cargo[0] = prize
+			check(gear.save_game(path) and saved.restore(path) and saved.cargo[0]==prize,"Crown and organic strain persist")
+	for malformed in ["bad",7,-1,1.5]:
+		gear.cargo[0].crown = malformed
+		check(gear.save_game(path) and not saved.restore(path),"Reject malformed Crown rank")
+	gear.cargo[0].crown = 6
+	gear.cargo[0].affix = Gear.Affix.ANCHOR
+	check(gear.save_game(path) and not saved.restore(path),"Crowned parts have fixed traits")
