@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 39
+# Tyrain 3.0 · Windows Playtest 40
 
 [Download the latest Windows x64 build](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip) · [Previous builds](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
@@ -17,6 +17,16 @@ Start in the Kestrel and unlock three more ships in a single-player scrolling sh
 | 1 · The Rift | Orbital stations, a jungle river delta and crossing squadrons | Warden fires sweeping fans |
 | 2 · Ember Fault | Volcanic canyons, a geothermal foundry and diving wings | Furnace splits its fire around you |
 | 3 · Neon Reach | Neon rooftops, flooded streets and rail batteries | Archon launches rotating rings |
+
+## Recover your shield
+
+On Pilot, Veteran and Ace, hits in standard sectors, Overrun and Frontier can knock **blue fragments** off your shield. A striped orange section of the shield bar shows the missing capacity. Recharge, kill bonuses and repair items can only fill the remaining space.
+
+* Catch a fragment before its ring closes to unlock its capacity and get half the charge back immediately. A fragment lasts just over five seconds. Missed capacity returns at the next wave.
+* A collector with more pickup range can catch fragments from farther away. The **Recovery** special from six Vortex chips draws in every loose fragment once it separates from your ship.
+* When you’re under heavy fire, consider dashing past a fragment or leaving it behind. Press **D** after the flight to see how much capacity you recovered.
+
+The hit itself deals the same damage. At least 28% of your shield capacity remains available on Pilot, 15% on Veteran and 8% on Ace. Cadet, story chapters, training and standalone challenges keep their previous rules.
 
 ## Compare a pickup in flight
 

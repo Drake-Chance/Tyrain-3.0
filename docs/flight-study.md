@@ -249,3 +249,16 @@ Run `godot --headless --script tests/gauntlet_flights.gd -- 2` to compare two le
 | Ace | Lost on Sundown | Lost on fight 4 | Clear in 122 s | Lost on Orchid |
 
 A full repair path still leaves the Brood ship at a low of 30 hull on Ace. A risk added early affects more fights. Waiting until the last three fights to raise the stakes also earns the chip. Try a mix of Tidal shields and Feral dash larvae to spend charged cells on defense while aiming for the weapon pods.
+
+## Testing shield pressure
+
+Run `godot --headless --script tests/pressure_flights.gd -- 2 0 0` for Veteran, starter gear with the free legendary reactor, and the Rift. Arguments are difficulty, loadout and sector, starting at zero. The same seed, target tracking, shield transfer and pulse logic run twice. The second pilot steers for a loose fragment every five frames. Random outcomes diverge once the pilots move differently. Hull loss counts all hull damage before repairs.
+
+| Difficulty and ship | Sector | Follow targets | Prioritize fragments |
+| --- | --- | --- | --- |
+| Pilot, starting gear with legendary reactor | Rift | 7 of 30 caught, 15 hull lost | 28 of 28 caught, 0 hull lost |
+| Veteran, same gear | Rift | 10 of 35 caught, 274 hull lost | 52 of 54 caught, 2 hull lost |
+| Veteran, level 10 legendary | Neon Reach | 3 of 12 caught, 0 hull lost | 8 of 8 caught, 0 hull lost |
+| Ace, level 10 living | Neon Reach | 5 of 19 caught, 16 hull lost | 26 of 26 caught, 25 hull lost |
+
+Adding `reactor` to the command disables fragment loss and compares the same builds with 0, 1.5 and 99 seconds between successful kill repairs. A 1.5-second delay reduced total reactor recovery from 349 to 195 on Pilot but left the same minimum hull. The game keeps the per-kill benefit. The player can recover shield capacity under fire or stay on course. A larger collector enables wider turns, and Vortex can recover distant fragments.

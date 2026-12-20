@@ -106,6 +106,7 @@ func finish(game):
 	session.outcome = game.outcome
 	session.links = game.reactions.counts.duplicate()
 	session.squads = [game.squadrons.stopped,game.squadrons.sent]
+	session.fragments = [game.fractures.caught,game.fractures.sent,game.fractures.recovered]
 	session.specialists = [game.specialists.wins,game.specialists.sent,game.specialists.breaks]
 	# One comparison per route and difficulty. Only aggregate values are kept.
 	if game.elapsed>=10:

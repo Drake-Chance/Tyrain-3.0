@@ -286,6 +286,7 @@ func test_all():
 	test_showcase(path)
 	test_gauntlet(path)
 	test_salvage(path)
+	test_pressure(path)
 	DirAccess.remove_absolute(game.options.path)
 	DirAccess.remove_absolute(path)
 	print(checks-failures," of ",checks," checks passed")
@@ -4828,3 +4829,76 @@ func test_salvage(path):
 			fx.tick(game,.01)
 			check(not fx.still,"Resume previews on selection change")
 	game.refresh()
+
+func test_pressure(path):
+	var inv = Gear.new()
+	game.gear = inv
+	inv.initial()
+	game.front.hide()
+	game.sector = 0
+	var fx = game.fractures
+	for difficulty in 4:
+		game.options.values.difficulty = difficulty
+		game.launch()
+		check(fx.active==(difficulty!=0) and not fx.pieces and not fx.sent,"Reset fragments and keep Cadet unchanged")
+		var original = game.shield
+		var h = game.hull
+		game.damage(10)
+		var paid = original-game.shield
+		check(game.hull==h and is_equal_approx(paid,10*game.Challenge.DAMAGE[difficulty]),"No extra damage on impact")
+		if not difficulty:
+			check(not fx.lost and fx.cap(game)==game.stats[4],"No disruption for Cadet")
+			game.finish(false)
+			continue
+		check(fx.pieces.size()==1 and fx.lost==floori(paid),"Damage ejects spent charge only")
+		game.damage(8)
+		check(fx.sent==1,"Invulnerability suppresses repeat fragments")
+		game.shield += 200
+		check(game.shield==fx.cap(game) and game.shield==original-fx.lost,"Recharge respects missing capacity")
+		var saved = fx.pieces.front()
+		fx.tick(game,.25)
+		check(fx.caught==0,"Fragment must leave the ship")
+		var radius = fx.reach(game)
+		game.pilot = saved.landing+Vector2(radius+8,3)
+		fx.tick(game,.2)
+		check(fx.caught==0,"Outside collection range")
+		game.pilot = saved.landing
+		fx.tick(game,.05)
+		check(fx.caught==1 and not fx.pieces and fx.lost==0 and fx.recovered==saved.value and is_equal_approx(game.shield,original-saved.value*.5),"Return half charge and all capacity")
+		game.immune = 0
+		game.shield = original
+		game.damage(500)
+		check(fx.held(game)==floori(original*fx.LOCK[difficulty]) and fx.cap(game)>0,"Keep a minimum usable shield")
+		game.hull = h
+		game.pilot = Vector2(720,720)
+		var held = fx.lost
+		fx.tick(game,6)
+		check(fx.pieces.is_empty() and fx.lost==held,"Expired fragments cost space for this wave")
+		game.refresh()
+		game.shield = 1000
+		check(game.shield==game.stats[4]-held,"Refreshing the build cannot clear the loss")
+		game.start_wave(2)
+		check(fx.lost==0 and fx.sent==2 and fx.cap(game)==game.stats[4],"Next wave reopens the meter")
+		game.immune = 0
+		game.shield = game.stats[4]
+		game.damage(14)
+		game.special.active = 3
+		fx.tick(game,.5)
+		check(not fx.lost and fx.caught==2,"Vortex collects distant fragments")
+		game.finish(false)
+		check(game.recorder.session.fragments==[2,3,fx.recovered],"Recovery and loss in the log")
+	game.options.values.difficulty = 1
+	game.gauntlet.pending = true
+	game.launch()
+	check(not fx.active,"Do not stack new pressure with gauntlet rules")
+	game.finish(false)
+	game.launch()
+	game.stats[7] = 120
+	var low = fx.reach(game)
+	game.stats[7] = 400
+	check(low<fx.reach(game),"Pickup equipment expands the catch radius")
+	game.shield = 12.5
+	game.immune = 0
+	game.damage(44)
+	check(fx.lost==12 and fx.pieces.front().value==12,"A partially depleted shield only ejects the energy it actually had")
+	game.finish(false)

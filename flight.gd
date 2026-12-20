@@ -96,7 +96,10 @@ var dock = true
 var pilot = Vector2(720,735)
 var velocity = Vector2.ZERO
 var hull = 0.0
-var shield = 0.0
+var fractures = preload("res://world/fractures.gd").new()
+var shield = 0.0:
+	set(value):
+		shield = minf(value,fractures.cap(self)) if fractures.lost>0 else value
 var stats = []
 var enemies = []
 var shots = []
@@ -355,6 +358,7 @@ func launch():
 	story.begin(self,pending_story and not secret and not drill.active and sector<=Story.unlocked(gear))
 	pending_story = false
 	command.begin(self)
+	fractures.begin(self)
 	specialists.reset()
 	field.convoy.deploy(self)
 	field.dread.deploy(self)
@@ -542,6 +546,7 @@ func finish(success):
 	persist()
 
 func start_wave(number):
+	fractures.rebuild()
 	wave = number
 	beat = 0
 	leg_time = 0
@@ -690,7 +695,9 @@ func damage(amount,normal=Vector2.UP):
 	if school.active:
 		hull = stats[5]
 	var absorbed = shield>0
+	var paid = minf(shield,amount)
 	shield = maxf(0,shield-amount)
+	fractures.detach(self,paid)
 	var key = "shield" if shield>0 else "fracture" if absorbed else "hit"
 	impacts.react(normal,key)
 	if key=="fracture":
@@ -757,6 +764,12 @@ func explode(pos,radius,site=null,chain_blast=false):
 			var speed = Vector2.from_angle(randf()*TAU)*randf_range(84,290)
 			fragments.append({"pos":pos,"v":speed,"life":randf_range(.24,.74),"size":randf_range(2,6),"spin":randf_range(-14,14)})
 
+func recover_kill():
+	if gear.legendary(3) and siege.sweep.jam<=0 and hive.corrosion<=0:
+		shield = minf(shield+5,stats[4])
+	if gear.legendary(5) and hive.corrosion<=0:
+		hull = minf(hull+2,stats[5])
+
 func destroy(e):
 	enemies.erase(e)
 	kills += 1
@@ -807,10 +820,7 @@ func destroy(e):
 		shots = shots.filter(func(b): return not b.bad)
 		beams.clear()
 	gear.scrap += (20 if e.boss else 3) * (2 if gear.legendary(7) else 1)
-	if gear.legendary(3) and siege.sweep.jam<=0 and hive.corrosion<=0:
-		shield = minf(shield+5,stats[4])
-	if gear.legendary(5) and hive.corrosion<=0:
-		hull = minf(hull+2,stats[5])
+	recover_kill()
 	base_xp += 22 if e.kind=="rival" else 60 if e.boss else 30 if e.elite else 15 if e.kind=="specialist" else 12 if e.kind=="pod" else 8 if e.kind in ["heavy","rail","guard","bomber"] else 3
 	var xp = roundi(base_xp*Challenge.XP[difficulty])-earned_xp
 	earned_xp += xp
@@ -1226,6 +1236,7 @@ func step(dt):
 		move = controls.direction()
 	steer(dt,move,controls.consume_dash() or keys.pressed(5))
 	flight_fx.tick(self,dt)
+	fractures.tick(self,dt)
 	traits.tick(self,dt)
 	mastery.tick(self,dt)
 	reactions.tick(self,dt)
@@ -1395,6 +1406,7 @@ func battlefield():
 		poly([-1,0,1,-.7,.7,.6,-.6,.5],Color("734f41",minf(1,part.life*4)))
 		line(-1,0,1,-.7,Color(ORANGE,minf(1,part.life*4)),.5)
 	draw_set_transform(Vector2.ZERO)
+	fractures.draw(self)
 	charged.paint(self)
 	arsenal.draw(self)
 	support.draw(self)

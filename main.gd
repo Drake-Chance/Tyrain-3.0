@@ -1078,7 +1078,7 @@ func hud():
 	label(285,33,"%d / %d"%[maxi(0,ceili(hull)),stats[5]],14)
 	label(37,58,"SHIELD",14,ICE,true)
 	meter(101,47,169,shield/maxi(1,stats[4]),AQUA,10)
-	label(285,58,"%d / %d"%[ceili(shield),stats[4]],14)
+	fractures.meter(self)
 	charged.meter(self)
 	var commander = enemies.find_custom(func(e): return e.elite)
 	var c = Routes.COLORS[sector]

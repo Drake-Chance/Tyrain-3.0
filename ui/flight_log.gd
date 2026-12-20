@@ -185,7 +185,11 @@ func damage_panel(s):
 				names.append(game.Reactions.NAMES[i]+" ×"+str(s.links[i]))
 		hint = "     ".join(names)
 	label(101,680,hint,15,SILVER)
-	label(101,713,"%s taken     /     %d shield lost     /     %d hull lost     /     %s"%[count_label(s.hits,"hit"),roundi(s.shield),roundi(s.hull),count_label(s.wrecks,"shield break")],16,ICE,true)
+	label(101,705,"%s taken     /     %d shield lost     /     %d hull lost     /     %s"%[count_label(s.hits,"hit"),roundi(s.shield),roundi(s.hull),count_label(s.wrecks,"shield break")],16,ICE,true)
+
+	var fragments = s.get("fragments",[game.fractures.caught,game.fractures.sent,game.fractures.recovered])
+	if fragments[1]:
+		label(101,728,"Shield fragments caught    %d / %d    •    %d capacity restored"%fragments,16,AQUA,true)
 
 func where(part):
 	var gear = game.gear
