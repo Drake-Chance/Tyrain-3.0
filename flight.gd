@@ -1,7 +1,27 @@
-extends "res://art.gd"
+extends "res://combat_art.gd"
 
 const Gear = preload("res://gear.gd")
+const Routes = preload("res://routes.gd")
 const SKY = preload("res://sky.png")
+const MIN_POS = Vector2(45,124)
+const MAX_POS = Vector2(1395,810)
+const PULSE_COST = 12
+var sector = 0
+var wave = 0
+var leg_time = 0.0
+var beat = 0
+var pulse_charge = 0
+var pulse_time = 0.0
+var overdrive = 0.0
+var following = false
+var destination = Vector2.ZERO
+var bank = 0.0
+var damage_flash = 0.0
+var blasts = []
+var banners = []
+var beams = []
+var music = AudioStreamPlayer.new()
+var music_on = true
 var gear = Gear.new()
 var flying = false
 var dock = true
@@ -15,10 +35,7 @@ var shots = []
 var drops = []
 var sparks = []
 var elapsed = 0.0
-var wave = 0
 var kills = 0
-var spawned = 0
-var spawn_timer = 0.0
 var reload = 0.0
 var missile_timer = 0.0
 var dash = 0.0
@@ -35,13 +52,18 @@ var sounds = {}
 var muted = false
 
 func sound_bank():
-	for key in ["fire","hit","loot","equip","dash","up"]:
-		var freq = {"fire":720,"hit":115,"loot":900,"equip":370,"dash":185,"up":550}[key]
+	music.stream = preload("res://assets/jetstream.ogg")
+	add_child(music)
+	set_music()
+	if DisplayServer.get_name() != "headless":
+		music.play()
+	for key in ["fire","hit","loot","equip","dash","up","alarm","nova","laser"]:
+		var freq = {"fire":720,"hit":115,"loot":900,"equip":370,"dash":185,"up":550,"alarm":280,"nova":85,"laser":460}[key]
 		var audio = AudioStreamWAV.new()
 		audio.format = AudioStreamWAV.FORMAT_16_BITS
 		audio.mix_rate = 22050
 		var pcm = PackedByteArray()
-		var samples = 1900 if key in ["fire","equip"] else 5500
+		var samples = 1900 if key in ["fire","equip"] else 12800 if key in ["alarm","nova","laser"] else 5500
 		pcm.resize(samples*2)
 		for i in samples:
 			var t = float(i)/samples
@@ -55,6 +77,9 @@ func sound_bank():
 		player.volume_db = -12 if key=="fire" else -6
 		add_child(player)
 		sounds[key] = player
+
+func _exit_tree():
+	music.stop()
 
 func sfx(key):
 	if not muted:
@@ -73,8 +98,51 @@ func refresh():
 	shield = minf(shield,stats[4])
 	hull = minf(hull,stats[5])
 
+func set_music():
+	music.volume_db = -80 if muted or not music_on else -20 if dock or not flying else -11
+
+func release_controls():
+	following = false
+	velocity = Vector2.ZERO
+	burst_time = 0
+	bank = 0
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func point_ship(pos):
+	if not flying or dock:
+		return
+	if pos.y < 80 or pos.y > 854:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		return
+	following = true
+	destination = pos.clamp(MIN_POS,MAX_POS)
+	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+
+func steer(dt, keys, boost):
+	if keys != Vector2.ZERO:
+		following = false
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var offset = destination-pilot
+	var direction = offset.normalized() if following else keys.normalized()
+	if boost and dash<=0 and direction!=Vector2.ZERO:
+		dash = 1.2 if gear.legendary(6) else 2.4
+		burst_time = .12
+		immune = maxf(.35,immune)
+		velocity = direction*1740
+		burst(pilot,AQUA)
+		sfx("dash")
+	if following:
+		# Keep up with small moves immediately. Cap large changes so gear and dash still matter.
+		var speed = 1740 if burst_time>0 else stats[6]*2.65
+		velocity = offset.limit_length(speed*dt)/dt
+	elif burst_time<=0:
+		velocity = velocity.lerp(direction*stats[6],1-exp(-dt*18))
+	pilot = (pilot+velocity*dt).clamp(MIN_POS,MAX_POS)
+	bank = lerpf(bank,clampf(velocity.x*.00042,-.30,.30),1-exp(-dt*12))
+
 func launch():
 	refresh()
+	release_controls()
 	hull = stats[5]
 	shield = stats[4]
 	flying = true
@@ -83,41 +151,94 @@ func launch():
 	kills = 0
 	loot_count = 0
 	elapsed = 0
-	wave = 1
-	spawned = 0
-	spawn_timer = 0.2
 	immune = 0
 	reload = 0
 	dash = 0
-	burst_time = 0
 	missile_timer = 1
 	regen_delay = 0
+	pulse_time = 0
+	pulse_charge = PULSE_COST
+	overdrive = 0
+	damage_flash = 0
 	pilot = Vector2(720,735)
-	velocity = Vector2.ZERO
-	for group in [enemies,shots,sparks,drops]:
+	for group in [enemies,shots,sparks,drops,blasts,beams,banners]:
 		group.clear()
-	message("Wave 1   /   Sweep the perimeter")
+	start_wave(1)
+	set_music()
 	sfx("dash")
 
 func finish(success):
 	flying = false
+	release_controls()
 	for drop in drops:
-		take_drop(drop)
+		if drop.has("item"):
+			take_drop(drop)
 	drops.clear()
 	gear.record = maxi(gear.record,kills)
 	toast_time = 0
 	outcome = "Sector cleared" if success else "Ship disabled"
+	set_music()
 	persist()
 
-func spawn_enemy():
-	var boss = wave == 4
-	var heavy = not boss and spawned%4 == 3
-	var hp = 900 if boss else (68 if heavy else 21)+wave*6
-	var x = 720 if boss else randf_range(155,1285)
-	enemies.append({"pos":Vector2(x,-60),"x":x,"hp":hp,"max":hp,"age":0.0,
-		"boss":boss,"heavy":heavy,"radius":82 if boss else 34 if heavy else 23,
-		"cd":1.5 if boss else randf_range(.8,1.6),"flash":0.0})
-	spawned += 1
+func start_wave(number):
+	wave = number
+	beat = 0
+	leg_time = 0
+	if wave==Routes.BOSS_WAVE:
+		spawn_enemy("boss",720)
+		message("Flagship detected   /   "+Routes.BOSSES[sector])
+		sfx("alarm")
+	else:
+		message("0%d   /   %s"%[wave,Routes.LEGS[sector][wave-1]])
+	if wave>1:
+		shots = shots.filter(func(b): return not b.bad)
+		beams.clear()
+		var repair = wave==4 or wave==Routes.BOSS_WAVE
+		shield = minf(stats[4],shield+(stats[4] if repair else 20))
+		if repair:
+			hull = minf(stats[5], hull+40)
+			pulse_charge = PULSE_COST
+			popup(pilot,"+ REPAIRS   /   PULSE READY",GREEN)
+
+func dispatch():
+	if wave==Routes.BOSS_WAVE:
+		return
+	var sequence = Routes.WAVES[sector][wave-1]
+	if beat<sequence.length() and leg_time>=beat*Routes.INTERVALS[sector]:
+		var lane = [720,350,1040,520,880,1130,400,720][(beat+2*(wave-1))%8]
+		var mirror = 1 if (beat+wave)%2==0 else -1
+		for unit in Routes.formation(sequence[beat],lane,mirror):
+			spawn_enemy(unit[0],unit[1],unit[2],unit[3])
+		beat += 1
+
+func spawn_enemy(kind="dart", x=720, offset=0, side=1):
+	var boss = kind=="boss"
+	var elite = kind=="ace" or boss
+	var hp = {"dart":27, "weaver":23, "dive":31, "heavy":115, "rail":82, "ace":890, "boss":2950}[kind]
+	hp = roundi(hp*(1.0+.24*sector+.09*(wave-1)))
+	var radius = {"dart":21,"weaver":20,"dive":19,"heavy":36,"rail":30,"ace":54,"boss":86}[kind]
+	var p = Vector2(x, -radius+offset)
+	var e = {"kind":kind,"pos":p,"x":x,"side":side,"hp":hp,"max":hp,"age":0.0,
+		"boss":boss,"elite":elite,"radius":radius,"tilt":0.0,"cycle":0,"locked":false,
+		"cd":2.1 if elite else 1.25+fposmod(x*.015,.9),"flash":0.0}
+	enemies.append(e)
+	if kind=="ace":
+		message("Interceptor   /   "+Routes.ELITES[sector])
+		sfx("alarm")
+	return e
+
+func pulse():
+	if not flying or dock or pulse_charge < PULSE_COST:
+		return
+	pulse_charge = 0
+	pulse_time = .55
+	immune = maxf(immune,.6)
+	shots = shots.filter(func(b): return not b.bad)
+	beams.clear()
+	for e in enemies.duplicate():
+		if e.pos.y>76:
+			strike(e,120 if e.elite else 65)
+	sfx("nova")
 
 func shoot(p,v,damage,hostile=false,missile=false):
 	var multiplier = 3 if gear.legendary(2) else 2
@@ -136,6 +257,8 @@ func fire():
 		for d in [-1,1]:
 			shoot(pilot+Vector2(25*d,-10),Vector2.UP.rotated(.26*d)*890,stats[0]*.55)
 	reload = [.155,.18,.265][mode]/(1.0+stats[3]*.01)
+	if overdrive>0:
+		reload *= .58
 	sfx("fire")
 
 func burst(p,tint,count=14):
@@ -145,7 +268,8 @@ func burst(p,tint,count=14):
 func damage(amount):
 	if immune > 0:
 		return
-	regen_delay = 3
+	regen_delay = 2.3
+	damage_flash = .2
 	immune = .55
 	hull -= maxf(0,amount-shield)
 	shield = maxf(0,shield-amount)
@@ -153,186 +277,322 @@ func damage(amount):
 	sfx("hit")
 
 func take_drop(drop):
+	if drop.has("power"):
+		if drop.power=="repair":
+			hull = minf(stats[5],hull+28)
+			shield = minf(stats[4],shield+22)
+			popup(pilot,"+ REPAIR",GREEN)
+		else:
+			overdrive = 8.0
+			popup(pilot,"OVERDRIVE",ORANGE)
+		sfx("up")
+		return
 	var item = drop.item
 	loot_count += 1
-	if gear.collect(item):
-		message("+  " + gear.RARITY[item.tier] + " " + gear.title(item))
-	else:
+	var waiting = gear.pending_rewards.size()
+	if not gear.collect(item):
 		message("Cargo full    +%d scrap" % gear.price(item))
+	elif gear.pending_rewards.size()>waiting:
+		message("Legendary reserved  /  Free a cargo slot")
+	else:
+		message("+  " + gear.RARITY[item.tier] + " " + gear.title(item))
 	sfx("loot")
 
 func destroy(e):
 	enemies.erase(e)
 	kills += 1
+	pulse_charge = mini(PULSE_COST,pulse_charge+1)
+	blasts.append({"pos":e.pos,"time":0.0,"size":e.radius*2.3})
 	burst(e.pos,ORANGE,60 if e.boss else 20)
 	gear.scrap += (20 if e.boss else 3) * (2 if gear.legendary(7) else 1)
 	if gear.legendary(3):
 		shield = minf(shield+5,stats[4])
 	if gear.legendary(5):
 		hull = minf(hull+2,stats[5])
-	var leveled = gear.reward(60 if e.boss else 10)
+	var xp = 60 if e.boss else 30 if e.elite else 8 if e.kind in ["heavy","rail"] else 3
+	var leveled = gear.reward(xp)
 	if leveled > 0:
 		message("%d parts leveled up" % leveled)
 		sfx("up")
 		refresh()
 	else:
 		sfx("hit")
-	if e.boss or kills == 1 or randf()<.32:
-		drops.append({"pos":e.pos,"item":gear.roll(-1,3 if e.boss else -1)})
+	if e.elite or kills == 1 or randf()<.052:
+		drops.append({"pos":e.pos,"item":gear.roll(-1,3 if e.boss else 2 if e.elite else -1)})
+	if kills%10==0 and not e.boss:
+		drops.append({"pos":e.pos+Vector2(37,0),"power":"repair" if kills%20==0 else "boost"})
 	persist()
 
 func nearest(p):
 	var target = null
 	var best = INF
 	for e in enemies:
+		if e.pos.y<76:
+			continue
 		var d = e.pos.distance_squared_to(p)
 		if d < best:
 			best = d
 			target = e
 	return target
 
+func fan(e, count, angle, speed, spread, power):
+	for i in count:
+		var ray = Vector2.DOWN.rotated(angle+spread*(i-(count-1)*.5))
+		shoot(e.pos,ray*speed,power,true)
+
+func warning_beam(e,x):
+	beams.append({"owner":e,"x":x,"time":1.15})
+
+func command_attack(e):
+	var aimed = Vector2.DOWN.angle_to(e.pos.direction_to(pilot))
+	var phase_two = e.hp<e.max*.5
+	var difficulty = sector + int(phase_two) + int(e.boss)
+	var speed = 212+difficulty*22
+	e.cd = 1.37 - difficulty*.12
+	if e.cycle%5==3:
+		# The two guide lines lock in place, leaving space to escape before ignition.
+		warning_beam(e,clampf(pilot.x,60,1380))
+		if e.boss:
+			warning_beam(e,pilot.x+(-220 if pilot.x>720 else 220))
+		e.cd = 1.9
+	elif e.cycle%5==0:
+		fan(e,5+difficulty*2,aimed,speed,.18,12)
+	else:
+		match sector:
+			0:
+				fan(e,7+difficulty,.28*sin(e.age*2),speed,.27,11)
+			1:
+				fan(e,4,aimed-.5,speed,.15,12)
+				fan(e,4,aimed+.5,speed,.15,12)
+				if phase_two:
+					fan(e,1,aimed,speed*1.45,0,14)
+			2:
+				var count = 16+difficulty*3
+				fan(e,count,e.age*.6,speed*.8,TAU/count,10)
+				fan(e,3,aimed,speed*1.25,.22,11)
+	e.cycle += 1
+
+func move_enemy(e,dt):
+	e.age += dt
+	e.cd -= dt
+	e.flash -= dt
+	var age = e.age
+	var p = e.pos
+	var aim = Vector2.DOWN.angle_to(p.direction_to(pilot))
+	match e.kind:
+		"dart":
+			e.pos.y += (142+sector*9)*dt
+			e.pos.x = e.x + sin(age*1.85)*73*e.side
+			if e.cd<=0 and p.y>95 and p.y<575:
+				fan(e,1,aim,242+sector*20,0,9)
+				e.cd = 2.65
+		"weaver":
+			e.pos.y += 165*dt
+			e.pos.x = e.x+e.side*(1-cos(maxf(0,p.y)*.0057))*530
+			if e.cd<=0 and p.y>110 and p.y<525:
+				fan(e,1,aim,256,0,9)
+				e.cd = 2.6
+		"dive":
+			if p.y<192:
+				e.pos.y += 220*dt
+				e.cd = .78
+			elif not e.locked:
+				if e.cd<=0:
+					e.locked = true
+					e.dir = Vector2(clampf(pilot.x-p.x,-530,530),maxf(245,pilot.y-p.y)).normalized()
+			else:
+				e.pos += e.dir*535*dt
+				e.tilt = Vector2.DOWN.angle_to(e.dir)
+		"heavy","rail":
+			e.pos.y += (160 if p.y<180 or age>5.5 else 45)*dt
+			e.pos.x = e.x+e.side*sin(age*1.4)*78
+			if e.cd<=0 and p.y>110 and p.y<550:
+				if e.kind=="rail":
+					warning_beam(e,p.x)
+					e.cd = 3.2
+				else:
+					fan(e,3+2*int(sector==2),aim,245,.26,11)
+					e.cd = 1.8
+		"ace","boss":
+			var enraged = e.hp<e.max*.5
+			e.pos.y = minf(221+sin(age*1.6)*(39 if enraged else 18),e.pos.y+dt*182)
+			e.pos.x = 720+sin(age*(.68+sector*.13))*395*minf(1,age*.6)
+			if enraged:
+				e.pos.x += sin(age*2.5)*73
+			if e.cd<=0 and p.y>130:
+				command_attack(e)
+	if e.kind!="dive":
+		e.tilt = lerpf(e.tilt,clampf((p.x-e.pos.x)/dt*.0005,-.48,.48),1-exp(-dt*10))
+	if e.pos.distance_to(pilot)<e.radius+11:
+		damage(19)
+	if e.pos.y>950 or e.pos.x < -100 or e.pos.x > 1540:
+		enemies.erase(e)
+
+func update_beams(dt):
+	for beam in beams.duplicate():
+		beam.time -= dt
+		if beam.time<-.36 or beam.owner.hp<=0:
+			beams.erase(beam)
+		elif beam.time<=0:
+			if beam.time+dt>0:
+				sfx("laser")
+			if absf(pilot.x-beam.x)<23 and pilot.y>beam.owner.pos.y:
+				damage(19)
+
+func strike(e,amount):
+	e.hp -= amount
+	e.flash = .065
+	if e.hp<=0:
+		destroy(e)
+
+func update_shots(dt):
+	for b in shots.duplicate():
+		if b.guided:
+			var nearest_enemy = nearest(b.pos)
+			if nearest_enemy:
+				b.v = b.pos.direction_to(nearest_enemy.pos)*720
+		b.pos += b.v*dt
+		if not Rect2(-40,45,1520,865).has_point(b.pos):
+			shots.erase(b)
+		elif b.bad:
+			if b.pos.distance_to(pilot)<17:
+				damage(b.damage)
+				shots.erase(b)
+		else:
+			for e in enemies:
+				if e.pos.y>76 and b.pos.distance_to(e.pos)<e.radius+6:
+					burst(b.pos,AQUA,4)
+					if b.crit:
+						popup(b.pos,"%d!"%roundi(b.damage),GREEN)
+					shots.erase(b)
+					strike(e,b.damage)
+					break
+
+func popup(pos,caption,tint):
+	banners.append({"pos":pos,"caption":caption,"tint":tint,"life":.84})
+
+func update_effects(dt):
+	for s in sparks.duplicate():
+		s.pos += s.v*dt
+		s.life -= dt
+		if s.life < 0:
+			sparks.erase(s)
+	for effect in blasts.duplicate():
+		effect.time += dt
+		if effect.time>.46:
+			blasts.erase(effect)
+	for b in banners.duplicate():
+		b.pos.y -= dt*62
+		b.life -= dt
+		if b.life<0:
+			banners.erase(b)
+
 func step(dt):
 	elapsed += dt
+	leg_time += dt
 	dash -= dt
 	burst_time -= dt
 	immune -= dt
 	regen_delay -= dt
 	reload -= dt
 	missile_timer -= dt
-	spawn_timer -= dt
+	pulse_time -= dt
+	overdrive -= dt
+	damage_flash -= dt
 	if regen_delay < 0:
 		shield = minf(stats[4],shield+dt*(22 if gear.legendary(4) else 10))
-	var direction = Vector2(
+	var keys = Vector2(
 		int(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT))-int(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)),
-		int(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))-int(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP))).normalized()
-	if dash <= 0 and Input.is_key_pressed(KEY_SHIFT) and direction != Vector2.ZERO:
-		dash = 1.2 if gear.legendary(6) else 2.4
-		burst_time = .12
-		immune = .35
-		velocity = direction*1450
-		burst(pilot,AQUA)
-		sfx("dash")
-	if burst_time <= 0:
-		velocity = velocity.lerp(direction*stats[6],1-exp(-dt*14))
-	pilot = (pilot+velocity*dt).clamp(Vector2(45,110),Vector2(1395,818))
+		int(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))-int(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
+	steer(dt,keys,Input.is_key_pressed(KEY_SHIFT))
+	dispatch()
 	if reload <= 0 and (auto_fire or Input.is_key_pressed(KEY_SPACE) or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)):
 		fire()
-	if missile_timer <= 0 and gear.equipped[1] and not enemies.is_empty():
+	if missile_timer <= 0 and gear.equipped[1] and nearest(pilot):
 		shoot(pilot,Vector2.UP*620,stats[1],false,true)
 		if gear.legendary(1):
 			shoot(pilot+Vector2(30,0),Vector2.UP*620,stats[1],false,true)
 		missile_timer = .86
-	var quota = 1 if wave==4 else 5+wave*3
-	if spawned < quota and spawn_timer <= 0:
-		spawn_enemy()
-		spawn_timer = .95-.1*wave
 	for e in enemies.duplicate():
-		e.age += dt
-		e.cd -= dt
-		e.flash -= dt
-		e.pos.x = e.x+sin(e.age*(.88 if e.boss else 1.7))*(435 if e.boss else 115)
-		e.pos.y = minf(190,e.pos.y+dt*110) if e.boss else e.pos.y+dt*(87 if e.heavy else 105+wave*14)
-		if e.cd <= 0 and e.pos.y > 50:
-			var count = 7 if e.boss else 3 if e.heavy else 1
-			for j in count:
-				var aim = e.pos.direction_to(pilot).rotated((j-(count-1)*.5)*.22)
-				shoot(e.pos,aim*(270+wave*18),16 if e.boss else 12,true)
-			e.cd = .67 if e.boss else 1.85
-		if e.pos.distance_to(pilot)<e.radius+18:
-			damage(24)
-		if e.pos.y>955:
-			enemies.erase(e)
-			damage(8)
-	for b in shots.duplicate():
-		if b.guided and not enemies.is_empty():
-			b.v = b.pos.direction_to(nearest(b.pos).pos)*680
-		b.pos += b.v*dt
-		if not Rect2(-40,-90,1520,1040).has_point(b.pos):
-			shots.erase(b)
-		elif b.bad:
-			if b.pos.distance_to(pilot)<19:
-				damage(b.damage)
-				shots.erase(b)
-		else:
-			for e in enemies:
-				if b.pos.distance_to(e.pos)<e.radius+5:
-					e.hp -= b.damage
-					e.flash = .08
-					burst(b.pos,AQUA,4)
-					shots.erase(b)
-					if e.hp <= 0:
-						destroy(e)
-					break
+		move_enemy(e,dt)
+	update_beams(dt)
+	update_shots(dt)
 	for d in drops.duplicate():
-		d.pos.y += dt*127
+		d.pos.y += dt*115
 		if d.pos.distance_to(pilot)<stats[7]:
-			d.pos = d.pos.move_toward(pilot,dt*760)
+			d.pos = d.pos.move_toward(pilot,dt*935)
 		if d.pos.distance_to(pilot)<38:
 			take_drop(d)
 			drops.erase(d)
 			persist()
 		elif d.pos.y > 930:
 			drops.erase(d)
-	for s in sparks.duplicate():
-		s.pos += s.v*dt
-		s.life -= dt
-		if s.life < 0:
-			sparks.erase(s)
+	update_effects(dt)
 	if hull <= 0:
 		finish(false)
-	elif spawned==quota and enemies.is_empty():
-		if wave==4:
+	elif enemies.is_empty():
+		if wave==Routes.BOSS_WAVE:
 			finish(true)
-		else:
-			wave += 1
-			spawned = 0
-			spawn_timer = 1.5
-			message("Wave %d   /   Hostiles inbound" % wave if wave<4 else "Warden   /   Flagship inbound")
-
-func enemy_art(e):
-	var tint = ORANGE if e.heavy else RED
-	var k = e.radius/25.0
-	halo(e.pos,e.radius*2,Color(tint,.32))
-	for side in [-1,1]:
-		draw_set_transform(e.pos,0,Vector2(k*side,k))
-		poly([0,-21,17,-13,27,-19,23,7,14,22,10,7,0,15],Color("461f3a"))
-		poly([4,-17,16,-9,26,-18,19,5,12,11],ICE if e.flash>0 else tint)
-		poly([0,-25,12,-7,0,16],Color("8c4264"))
-		poly([0,-15,6,-3,0,8],Color("260e29"))
-		box(0,-5,5,5,Color("fff7ac"))
-		if e.boss or e.heavy:
-			poly([17,-8,34,-16,26,14,18,26,21,3],Color("bba3cd"))
-			box(19,8,4,10,tint)
-	draw_set_transform(Vector2.ZERO)
-	if e.hp<e.max or e.boss:
-		box(e.pos.x-e.radius,e.pos.y-e.radius-10,e.radius*2,4,INK)
-		box(e.pos.x-e.radius,e.pos.y-e.radius-10,e.radius*2*e.hp/e.max,4,tint)
+		elif leg_time>=Routes.duration(sector):
+			start_wave(wave+1)
 
 func battlefield():
-	draw_texture_rect(SKY,Rect2(0,0,1440,900),false,Color(.63,.69,.84))
-	for i in 170:
-		var x = (i*283)%1440
-		var y = fmod(i*157+elapsed*(80+i%7*30),900)
-		line(x,y,x,y+3+i%5,Color("8fceff62"))
+	draw_world(sector,elapsed,pilot)
 	for d in drops:
-		var c = Color(gear.COLORS[d.item.tier])
-		halo(d.pos,44,c)
+		var c
+		if d.has("item"):
+			c = Color(gear.COLORS[d.item.tier])
+		else:
+			c = GREEN if d.power=="repair" else ORANGE
+		halo(d.pos,49+sin(clock*5)*4,c)
 		draw_circle(d.pos,21,INK)
 		ring(d.pos.x,d.pos.y,21,c,2)
-		icon(d.item,d.pos,30,c)
+		if d.has("item"):
+			icon(d.item,d.pos,30,c)
+		elif d.power=="repair":
+			box(d.pos.x-4,d.pos.y-12,8,24,c)
+			box(d.pos.x-12,d.pos.y-4,24,8,c)
+		else:
+			draw_set_transform(d.pos)
+			poly([7,-16,-10,3,-2,3,-6,16,11,-4,2,-4],c)
+			draw_set_transform(Vector2.ZERO)
+	for beam in beams:
+		beam_art(beam)
 	for e in enemies:
-		enemy_art(e)
+		enemy_art(e,sector)
+	for ex in blasts:
+		var t = ex.time/.46
+		var radius = ex.size*sqrt(t)
+		halo(ex.pos,ex.size*1.5,Color(ORANGE,1-t))
+		ring(ex.pos.x,ex.pos.y,radius,Color("ffaa51",1-t),5*(1-t)+1)
+		draw_circle(ex.pos,radius*(1-t),Color("fff1b4",maxf(0,1-2*t)))
 	for b in shots:
 		var c = RED if b.bad else ORANGE if b.guided else GREEN if b.crit else AQUA
-		halo(b.pos,20,c)
+		halo(b.pos,22,c)
 		if b.bad:
-			draw_circle(b.pos,7,RED)
-			draw_circle(b.pos,3,ICE)
+			draw_circle(b.pos,8,Color("6a112b"))
+			draw_circle(b.pos,6,Color("ff455f"))
+			draw_circle(b.pos,3,Color("fff5ce"))
 		else:
-			draw_line(b.pos,b.pos-b.v.normalized()*21,c,6,true)
-			draw_line(b.pos,b.pos-b.v.normalized()*16,ICE,2,true)
+			draw_line(b.pos,b.pos-b.v.normalized()*25,c,6,true)
+			draw_line(b.pos,b.pos-b.v.normalized()*19,ICE,2,true)
 	for s in sparks:
 		draw_line(s.pos,s.pos-s.v*.045,Color(s.c,minf(1,s.life*4)),3)
-	ship(pilot,.235,clampf(velocity.x*.0004,-.2,.2),2.8 if burst_time>0 else 1.2)
+	if pulse_time>0:
+		var r = (.55-pulse_time)*2600
+		ring(pilot.x,pilot.y,r,Color(AQUA,pulse_time*1.7),7)
+		ring(pilot.x,pilot.y,r*.92,Color(AQUA,pulse_time*.5),28)
+	if overdrive>0:
+		halo(pilot,83,Color(ORANGE,.62))
+	ship(pilot,.252,bank,2.8 if burst_time>0 else 1.2)
 	if shield>0 or immune>0:
-		ring(pilot.x,pilot.y,42,AQUA if immune>0 else Color("58caff66"),2)
+		ring(pilot.x,pilot.y,45,AQUA if immune>0 else Color("58caff66"),2)
+	# The center dot is the hit point, with an outer reticle at the mouse destination.
+	draw_circle(pilot,5,INK)
+	draw_circle(pilot,3,AQUA)
+	if following and pilot.distance_to(destination)>12:
+		ring(destination.x,destination.y,12,ICE,1.5)
+		for d in [Vector2.UP,Vector2.RIGHT,Vector2.DOWN,Vector2.LEFT]:
+			draw_line(destination+d*7,destination+d*18,AQUA,2)
+	if damage_flash>0:
+		draw_rect(Rect2(0,80,1440,774),Color(RED,damage_flash*1.7),false,18)

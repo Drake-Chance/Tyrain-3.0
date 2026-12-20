@@ -10,14 +10,26 @@ func capture(path):
 	image.save_png(path)
 
 func run():
+	seed(532)
 	var game = preload("res://main.gd").new()
-	game.save_path = "user://preview.json"
+	game.save_path = "user://preview-%d.json"%Time.get_ticks_usec()
 	root.add_child(game)
 	game.set_physics_process(false)
 	await capture("user://hangar.png")
-	game.launch()
-	for tick in 297:
-		game._process(1.0/60)
-		game.step(1.0/60)
-	await capture("user://sortie.png")
+	for i in 3:
+		game.sector = i
+		game.launch()
+		for tick in 350:
+			game._process(1.0/60)
+			game.step(1.0/60)
+		await capture("user://sortie%d.png"%i)
+		game.enemies.clear()
+		game.start_wave(7)
+		for tick in 390:
+			game._process(1.0/60)
+			game.step(1.0/60)
+		await capture("user://boss%d.png"%i)
+	DirAccess.remove_absolute(game.save_path)
+	game.music.stop()
+	await create_timer(.35).timeout
 	quit()

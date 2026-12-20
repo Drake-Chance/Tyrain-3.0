@@ -25,6 +25,7 @@ var equipped = []
 var cargo = []
 var scrap = 0
 var record = 0
+var pending_rewards = []
 
 func roll(slot = -1, quality = -1, model = -1):
 	if slot == -1:
@@ -110,9 +111,19 @@ func upgrade(item):
 	add_xp(item, need(item) - item.xp)
 	return true
 
+func deliver_rewards():
+	while not pending_rewards.is_empty():
+		var index = cargo.find(null)
+		if index < 0:
+			return
+		cargo[index] = pending_rewards.pop_front()
+
 func collect(item):
 	var index = cargo.find(null)
 	if index < 0:
+		if item.tier==3:
+			pending_rewards.append(item)
+			return true
 		scrap += price(item)
 		return false
 	cargo[index] = item
@@ -139,6 +150,7 @@ func move_item(src, dst):
 		return false
 	put(src, b)
 	put(dst, a)
+	deliver_rewards()
 	return true
 
 func salvage(index):
@@ -146,13 +158,14 @@ func salvage(index):
 		return false
 	scrap += price(cargo[index])
 	cargo[index] = null
+	deliver_rewards()
 	return true
 
 func save_game(path):
 	var file = FileAccess.open(path + ".new", FileAccess.WRITE)
 	if not file:
 		return false
-	file.store_string(JSON.stringify({"version":1, "gear":equipped, "cargo":cargo, "scrap":scrap, "record":record}))
+	file.store_string(JSON.stringify({"version":1, "gear":equipped, "cargo":cargo, "scrap":scrap, "record":record,"pending":pending_rewards}))
 	file.flush()
 	if file.get_error() != OK:
 		return false
@@ -167,7 +180,10 @@ func restore(path):
 		return false
 	if not data.get("gear") is Array or not data.get("cargo") is Array or data.gear.size() != 8 or data.cargo.size() != CAPACITY:
 		return false
-	var all_items = data.gear + data.cargo
+	var pending = data.get("pending",[])
+	if not pending is Array:
+		return false
+	var all_items = data.gear + data.cargo + pending
 	for i in all_items.size():
 		var item = all_items[i]
 		if item == null:
@@ -184,8 +200,10 @@ func restore(path):
 			if not key.is_valid_int() or int(key) not in range(8) or typeof(item.mods[key]) not in [TYPE_FLOAT,TYPE_INT]:
 				return false
 			item.mods[key] = int(item.mods[key])
+	pending_rewards = pending
 	equipped = data.gear
 	cargo = data.cargo
+	deliver_rewards()
 	scrap = int(data.get("scrap",0))
 	record = int(data.get("record",0))
 	return true

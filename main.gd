@@ -12,6 +12,7 @@ var font: Font
 var bold: Font
 
 func _ready():
+	get_window().focus_exited.connect(check_focus, CONNECT_DEFERRED)
 	init_art()
 	sound_bank()
 	font = ThemeDB.fallback_font
@@ -103,12 +104,24 @@ func toggle_item(i):
 	else:
 		swap(i,dest)
 
+func check_focus():
+	# A mouse grab can send a focus-out/focus-in pair in the same frame on X11.
+	if not get_window().has_focus():
+		pause_on_blur()
+
+func pause_on_blur():
+	held = -1
+	if flying and not dock:
+		change_view()
+
 func change_view():
 	held = -1
 	confirm = false
 	toast_time = 0
 	if flying:
 		dock = not dock
+		release_controls()
+		set_music()
 		persist()
 	elif not dock:
 		dock = true
@@ -119,6 +132,10 @@ func change_view():
 		launch()
 
 func _input(event):
+	if event is InputEventMouseMotion:
+		if event.relative != Vector2.ZERO:
+			point_ship(event.position)
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
 			KEY_I, KEY_ESCAPE:
@@ -130,6 +147,16 @@ func _input(event):
 				change_view()
 			KEY_M:
 				muted = not muted
+				set_music()
+			KEY_B:
+				music_on = not music_on
+				set_music()
+			KEY_Q:
+				pulse()
+			KEY_1, KEY_2, KEY_3:
+				if dock and not flying:
+					sector = event.keycode-KEY_1
+					sfx("equip")
 			KEY_F:
 				auto_fire = not auto_fire
 			KEY_E:
@@ -139,10 +166,18 @@ func _input(event):
 		return
 	var p = event.position
 	if not dock:
+		if event.pressed and event.button_index==MOUSE_BUTTON_RIGHT:
+			pulse()
 		if event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
 			if (flying and Rect2(1227,18,172,44).has_point(p)) or (not flying and Rect2(565,519,310,56).has_point(p)):
 				change_view()
 		return
+	if not flying and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
+		for j in Routes.NAMES.size():
+			if route_rect(j).has_point(p):
+				sector = j
+				sfx("equip")
+				return
 	var i = slot_at(p)
 	if event.button_index==MOUSE_BUTTON_RIGHT and event.pressed:
 		toggle_item(i)
@@ -170,6 +205,7 @@ func _input(event):
 		change_view()
 	elif Rect2(1255,25,135,40).has_point(p):
 		muted = not muted
+		set_music()
 	elif part and Rect2(870,706,155,48).has_point(p):
 		toggle_item(selected)
 	elif part and Rect2(1036,706,157,48).has_point(p):
@@ -183,7 +219,10 @@ func _input(event):
 		if confirm:
 			gear.salvage(selected)
 			update_gear()
-			selected = 32+part.slot
+			if gear.cargo[selected]:
+				message("Legendary delivered to cargo")
+			else:
+				selected = 32+part.slot
 		else:
 			confirm = true
 	else:
@@ -219,7 +258,7 @@ func draw_mount(i,hover):
 	var item = gear.equipped[i]
 	var c = Color(gear.COLORS[item.tier]) if item else STEEL
 	var focus = selected==i+32 or hover==i+32
-	var compatible = held>=0 and gear.at(held).slot==i
+	var compatible = held>=0 and gear.at(held) and gear.at(held).slot==i
 	frame(r,Color("172638") if focus else PANEL,c if focus or compatible else LINE.lightened(.07))
 	box(x,y,3,78,c)
 	if item:
@@ -290,7 +329,7 @@ func draw_details():
 		label(872,679,gear.PERKS[item.slot],15,ORANGE,true)
 	if selected>=32:
 		label(1121,607,"Gains XP on kills",16,GREEN)
-		label(1121,631,"10 XP  /  60 for boss",15,DIM)
+		label(1121,631,"3–8 XP  /  30–60 for elites",15,DIM)
 	else:
 		row = 0
 		values = gear.bonuses(item)
@@ -308,13 +347,18 @@ func draw_details():
 	button(Rect2(1204,706,167,48),"Confirm?" if confirm else "Salvage +%d"%gear.price(item),confirm,selected>=32)
 
 func hangar():
-	draw_texture_rect(SKY,Rect2(0,0,1440,900),false)
+	if sector==0:
+		draw_texture_rect(SKY,Rect2(0,0,1440,900),false)
+	else:
+		draw_texture_rect(WORLDS[sector],Rect2(0,-435,1440,2160),false)
 	box(0,0,1440,900,Color("04091562"))
 	draw_brand()
 	label(46,146,"Kestrel",30,ICE,true)
 	label(164,145,"/   MK I",19,DIM,true)
 	right(808,143,"EQUIPMENT   %d / 8"%(8-gear.equipped.count(null)),14,DIM,true)
 	label(850,146,"Cargo bay",28,ICE,true)
+	if not gear.pending_rewards.is_empty():
+		label(1019,144,"%d legendary waiting"%gear.pending_rewards.size(),15,ORANGE,true)
 	right(1388,143,"%d / 32   SLOTS"%(32-gear.cargo.count(null)),15,DIM,true)
 	var center = Vector2(427,365)
 	halo(center,237,Color("1f7cbe38"))
@@ -351,45 +395,96 @@ func hangar():
 	draw_details()
 	box(0,799,1440,101,Color("060e19fc"))
 	line(0,799,1440,799,LINE)
-	label(46,839,"Drag to move    /    Right-click to swap    /    Kills level equipped parts",16,ICE)
-	label(46,865,"Full cargo converts new drops to scrap.   •   Progress saves automatically.",15,DIM)
-	right(1081,839,"SECTOR  01",14,ORANGE,true)
-	right(1081,864,"The Rift",19,ICE,true)
-	button(Rect2(1110,815,280,58),"Resume flight   [I]" if flying else "Launch   [Enter]    ›",true)
-	if held>=0 and click_pos.distance_to(get_local_mouse_position())>6:
+	route_bar()
+	if held>=0 and gear.at(held) and click_pos.distance_to(get_local_mouse_position())>6:
 		var item = gear.at(held)
 		icon(item,get_local_mouse_position(),54,Color(gear.COLORS[item.tier]))
 
+func route_bar():
+	if flying:
+		label(46,839,"Flight paused    /    Swap equipment here",18,ICE,true)
+		label(46,865,"Mouse or WASD to steer     •     Right-click for pulse     •     Shift to dash",15,DIM)
+		right(1081,839,"SECTOR  0%d"%(sector+1),14,ORANGE,true)
+		right(1081,864,Routes.NAMES[sector],19,ICE,true)
+	else:
+		label(46,839,"Select sector",19,ICE,true)
+		label(46,864,"Keys  1   2   3",15,DIM)
+		for i in Routes.NAMES.size():
+			var r = route_rect(i)
+			var x = r.position.x
+			var hot = i==sector
+			var c = Routes.COLORS[i]
+			var hover = r.has_point(get_local_mouse_position())
+			frame(r,Color(c,.12) if hot or hover else PANEL,c if hot else SILVER if hover else LINE)
+			draw_texture_rect_region(WORLDS[i],Rect2(x+6,821,61,48),Rect2([212,360,20][i],460,458,360))
+			label(x+80,838,"0%d    /    %s"%[i+1,["PATROL","ASSAULT","SIEGE"][i]],12,c if hot else DIM,true)
+			label(x+80,862,Routes.NAMES[i],18,ICE if hot else SILVER,true)
+			if hot:
+				box(x,876,r.size.x,3,c)
+	button(Rect2(1110,815,280,58),"Resume flight   [I]" if flying else "Launch   [Enter]    ›",true)
+
+func route_rect(i):
+	return Rect2(235+i*283,815,265,64)
+
 func hud():
-	box(0,0,1440,80,Color("06101de3"))
+	for b in banners:
+		var x = clampf(b.pos.x,115,1325)
+		middle(x,b.pos.y+1,b.caption,17,INK,true)
+		middle(x,b.pos.y,b.caption,17,Color(b.tint,minf(1,b.life*3)),true)
+	box(0,0,1440,80,Color("06101df5"))
+	box(0,79,1440,1,LINE)
 	label(37,33,"HULL",14,ICE,true)
-	meter(101,22,185,hull/stats[5],ORANGE,10)
-	label(303,33,"%d / %d"%[maxi(0,ceili(hull)),stats[5]],14)
+	meter(101,22,169,hull/stats[5],ORANGE,10)
+	label(285,33,"%d / %d"%[maxi(0,ceili(hull)),stats[5]],14)
 	label(37,58,"SHIELD",14,ICE,true)
-	meter(101,47,185,shield/maxi(1,stats[4]),AQUA,10)
-	label(303,58,"%d / %d"%[ceili(shield),stats[4]],14)
-	middle(720,34,"THE RIFT     /     WAVE %d OF 4"%wave,18,ICE,true)
-	middle(720,59,"%d kills      •      %d parts      •      %d scrap"%[kills,loot_count,gear.scrap],15,DIM)
-	right(1196,47,"DASH READY" if dash<=0 else "DASH   %.1fs"%dash,15,GREEN if dash<=0 else DIM,true)
+	meter(101,47,169,shield/maxi(1,stats[4]),AQUA,10)
+	label(285,58,"%d / %d"%[ceili(shield),stats[4]],14)
+	var special = enemies.find_custom(func(e): return e.elite)
+	var c = Routes.COLORS[sector]
+	if special>=0:
+		var e = enemies[special]
+		var nameplate = Routes.BOSSES[sector] if e.boss else Routes.ELITES[sector]
+		middle(684,33,"%s   /   %s   •   %d%%" % [nameplate.to_upper(),"PHASE II" if e.hp<e.max*.5 else "PHASE I",ceili(100.0*e.hp/e.max)],17,RED,true)
+		meter(460,47,448,float(e.hp)/e.max,RED,8)
+	else:
+		var leg = Routes.LEGS[sector][wave-1] if wave<Routes.BOSS_WAVE else Routes.BOSSES[sector]
+		middle(684,31,"%s     /     %02d   %s"%[Routes.NAMES[sector].to_upper(),wave,leg],17,ICE,true)
+		for i in 6:
+			meter(460+i*76,45,68,1 if i+1<wave else leg_time/Routes.duration(sector) if i+1==wave else 0,c,6)
+	label(987,33,"PULSE",14,GREEN if pulse_charge==PULSE_COST else DIM,true)
+	meter(1057,24,132,float(pulse_charge)/PULSE_COST,GREEN,7)
+	label(987,58,"DASH",14,AQUA if dash<=0 else DIM,true)
+	meter(1057,49,132,1-dash/(1.2 if gear.legendary(6) else 2.4),AQUA,7)
 	button(Rect2(1227,18,172,44),"Inventory  [I]")
-	box(0,854,1440,46,Color("06101de3"))
-	middle(720,883,"WASD / arrows   Move        Shift   Dash        F   Auto-fire: %s        Space   Fire        I   Inventory        M   Sound"%("on" if auto_fire else "off"),16,DIM)
+	box(0,854,1440,46,Color("06101df4"))
+	var parts = "1 part" if loot_count==1 else "%d parts"%loot_count
+	var tally = "1 kill" if kills==1 else "%d kills"%kills
+	label(29,883,"%02d:%02d    •    %s    •    %s    •    %d scrap"%[int(elapsed)/60,int(elapsed)%60,tally,parts,gear.scrap],15,ICE,true)
+	if toast_time>0:
+		middle(720,883,toast,16,c,true)
+	elif overdrive>0:
+		middle(720,883,"OVERDRIVE   %.1fs"%overdrive,16,ORANGE,true)
+	else:
+		middle(720,883,"Mouse / WASD   Move      •      Shift   Dash      •      RMB   Pulse",15,DIM)
+	right(1410,883,"F   Auto-fire %s       B   Music %s       M   %s"%["on" if auto_fire else "off","on" if music_on else "off","Unmute" if muted else "Mute"],14,DIM)
 	if not flying:
 		box(0,0,1440,900,Color("030917bc"))
 		frame(Rect2(429,292,582,322),PANEL)
-		middle(720,352,"SECTOR  01    /    THE RIFT",16,ORANGE,true)
+		middle(720,352,"SECTOR  0%d    /    %s"%[sector+1,Routes.NAMES[sector].to_upper()],16,ORANGE,true)
 		middle(720,411,outcome,40,ICE,true)
 		middle(720,454,"%d kills    /    %d drops recovered    /    Best: %d"%[kills,loot_count,gear.record],18)
-		middle(720,487,"Equipment, XP and scrap retained",16,GREEN)
+		if gear.pending_rewards.is_empty():
+			middle(720,487,"Equipment, XP and scrap retained",16,GREEN)
+		else:
+			middle(720,487,"Free a cargo slot to receive your legendary gear",16,ORANGE)
 		button(Rect2(565,519,310,56),"Return to ship   [Enter]",true)
 
 func _draw():
 	if dock:
 		hangar()
+		if toast_time>0:
+			frame(Rect2(492,106,456,44),INK,STEEL)
+			middle(720,134,toast,16,ICE,true)
 	else:
 		battlefield()
 		hud()
-	if toast_time>0:
-		var y = 101 if not dock else 106
-		frame(Rect2(492,y,456,44),INK,STEEL)
-		middle(720,y+28,toast,16,ICE,true)

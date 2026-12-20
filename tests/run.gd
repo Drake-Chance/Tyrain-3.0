@@ -53,9 +53,12 @@ func test_all():
 	while gear.cargo.has(null):
 		gear.collect(gear.roll())
 	check(not gear.collect(gear.roll(1,2)) and gear.scrap==54,"Overflow salvage")
+	var reward = gear.roll(5,3)
+	check(gear.collect(reward) and gear.pending_rewards==[reward] and gear.scrap==54,"Store legendary overflow")
 	check(gear.save_game(path),"Write save")
 	var saved = Gear.new()
 	check(saved.restore(path) and saved.equipped==gear.equipped and saved.cargo==gear.cargo and saved.stats()==gear.stats() and saved.scrap==54,"Load save")
+	check(saved.salvage(4) and saved.cargo[4]==reward and saved.pending_rewards.is_empty(),"Deferred delivery on salvage after reload")
 	DirAccess.remove_absolute(path)
 	game = Game.new()
 	game.save_path = path
@@ -86,19 +89,84 @@ func test_all():
 	press(KEY_ENTER)
 	check(game.dock,"Return to hangar")
 	press(KEY_ENTER)
-	# Move a test pilot into firing position to exercise every wave.
-	for tick in 7200:
-		if not game.enemies.is_empty():
-			var target = game.nearest(game.pilot)
-			game.pilot.x = move_toward(game.pilot.x,target.pos.x,game.stats[6]/60.0)
-		game.step(1.0/60)
-		if not game.flying:
-			break
-	print("Sortie: ",game.outcome," / wave ",game.wave," / ",game.kills," kills / ",game.loot_count," items")
-	check(game.outcome=="Sector cleared" and game.wave==4,"Finish boss wave")
-	check(game.loot_count>0 and game.gear.equipped[0].level>1,"Combat rewards")
-	check(saved.restore(path) and saved.record==game.kills and saved.cargo==game.gear.cargo,"Persist rewards")
+	# Only movement in the playfield should steer the ship, never the launch click.
+	check(not game.following and game.pilot==Vector2(720,735),"No drift after launch")
+	var move = InputEventMouseMotion.new()
+	move.position = Vector2(530,480)
+	move.relative = Vector2(-10,10)
+	game._input(move)
+	var previous = game.pilot
+	game.steer(.016,Vector2.ZERO,false)
+	check(game.pilot.distance_to(move.position)<previous.distance_to(move.position),"Mouse motion steers immediately")
+	for i in 40:
+		game.steer(.016,Vector2.ZERO,false)
+	check(game.pilot.is_equal_approx(move.position),"Mouse stops on target")
+	game.steer(.016,Vector2.RIGHT,false)
+	check(not game.following and game.pilot.x>530,"Keyboard takes over")
+	move.position = Vector2(3,99)
+	game._input(move)
+	check(game.destination==game.MIN_POS,"Pointer clamps to playfield")
+	game.pause_on_blur()
+	move.position = Vector2(900,650)
+	game._input(move)
+	check(game.dock and not game.following,"Focus loss and menu mouse safety")
+	press(KEY_ENTER)
+	check(not game.following and game.velocity==Vector2.ZERO,"Resume ignores menu position")
+	game.shoot(game.pilot,Vector2.UP,18,true)
+	game.shoot(game.pilot,Vector2.UP,18)
+	mouse(Vector2(720,500),true,MOUSE_BUTTON_RIGHT)
+	check(game.pulse_charge==0 and game.shots.size()==1 and not game.shots[0].bad,"RMB pulse clears enemy fire")
+	game.hull = 30
+	game.shield = 0
+	game.take_drop({"power":"repair"})
+	game.take_drop({"power":"boost"})
+	check(game.hull==58 and game.shield==22 and game.overdrive>0,"Field pickups")
+	game.finish(false)
 	game.change_view()
+	for i in 3:
+		mouse(game.route_rect(i).get_center(),true)
+		check(game.sector==i,"Select sector %d"%i)
+		press(KEY_ENTER)
+		press(KEY_I)
+		press(KEY_1)
+		check(game.sector==i,"Cannot switch sectors midflight")
+		press(KEY_I)
+		var saw_midboss = false
+		var saw_beam = false
+		var before_boss = 0
+		var seen = {}
+		for tick in 60*420:
+			# Use mouse destinations, with no teleporting, health overrides or timing skips.
+			var target = game.nearest(Vector2(game.pilot.x,560))
+			if target and tick%5==0:
+				var lane = target.pos.x
+				var y = 650+sin(game.elapsed*2.3)*105
+				if target.elite:
+					lane += cos(target.age*(.68+i*.13))*120
+				for beam in game.beams:
+					if absf(lane-beam.x)<75:
+						lane += -105 if lane>720 else 105
+				game.point_ship(Vector2(lane,y))
+			if game.shots.filter(func(b): return b.bad).size()>=8:
+				game.pulse()
+			game.step(1.0/60)
+			for e in game.enemies:
+				seen[e.kind] = true
+				if e.kind=="ace":
+					saw_midboss = true
+			if game.beams.size()>0:
+				saw_beam = true
+			if game.wave==7 and before_boss==0:
+				before_boss = int(game.elapsed)
+			if not game.flying:
+				break
+		print("Sector ",i+1," / ",game.outcome," / wave ",game.wave," / ",game.kills," kills / ",game.loot_count," items / boss at ",before_boss,"s / total ",int(game.elapsed),"s / hull ",game.hull)
+		check(game.outcome=="Sector cleared" and game.wave==7,"Finish boss wave in sector %d"%i)
+		check(before_boss>=180 and saw_midboss and saw_beam and seen.size()==7,"Full encounter sequence")
+		check(game.loot_count>0 and game.gear.equipped[0].level>1,"Combat rewards")
+		check(saved.restore(path) and saved.record>=game.kills and saved.cargo==game.gear.cargo,"Persist rewards")
+		game.change_view()
+	press(KEY_1)
 	game.change_view()
 	game.gear.equipped[0] = game.gear.roll(0,3,2)
 	game.gear.equipped[1] = game.gear.roll(1,3,0)
@@ -112,7 +180,7 @@ func test_all():
 	game.stats[2] = 100
 	game.shoot(game.pilot,Vector2.UP,10)
 	check(game.shots.back().damage==30,"Legendary sensor triples critical hits")
-	game.spawn_enemy()
+	game.spawn_enemy("dart",720,200)
 	game.missile_timer = 0
 	game.step(.016)
 	check(game.shots.filter(func(b): return b.guided).size()==2,"Legendary missile rack")
