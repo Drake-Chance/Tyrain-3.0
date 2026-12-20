@@ -238,6 +238,8 @@ func parts_panel(s):
 	label(928,551,gear.SLOTS[part.slot]+"    /    Lv. %d"%part.level,16,SILVER)
 	right(1341,520,status,16,GREEN if id>=0 else ORANGE,true)
 	right(1341,549,"Living" if Gear.Bio.alien(part) else Gear.RARITY[part.tier],15,color,true)
+	if part.has("affix"):
+		label(927,576,gear.Affix.label(part),14,gear.Affix.COLORS[part.affix],true)
 	line(825,588,1337,588,LINE)
 	var dest = gear.destination(part)
 	var old = gear.at(dest)

@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 25
+# Tyrain 3.0 · Windows Playtest 26
 
 [Download the latest Windows x64 build](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip) · [Previous builds](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
@@ -15,6 +15,17 @@ Start in the Kestrel and unlock three more ships in a single-player scrolling sh
 | 1 · The Rift | Orbital stations, a jungle river delta and crossing squadrons | Warden fires sweeping fans |
 | 2 · Ember Fault | Volcanic canyons, a geothermal foundry and diving wings | Furnace splits its fire around you |
 | 3 · Neon Reach | Neon rooftops, flooded streets and rail batteries | Archon launches rotating rings |
+
+## Eight traits for epic drops
+
+New **purple parts dropped in combat** each roll a trait. Clear a commander squadron for a guaranteed epic drop, then look for the colored emblem in cargo or the flight log. The effect applies to the whole ship. It grows at levels 4, 7 and 10. Different traits work together. Duplicate traits use the highest grade.
+
+* **Lunge** boosts main gun damage near an enemy. **Anchor** boosts it after holding still for 0.7 seconds. You can combine them if you can survive close to the target.
+* **Slipstream** rewards four narrowly dodged rounds with overdrive. Taking a hit resets the four lights. **Wildfire** sends shards out of every fifth kill.
+* **Salvo** adds guided rockets when you dash with a launcher fitted. **Cull** boosts missile damage against enemies at 35% health or less.
+* **Scavenger** recharges the wings when you collect equipment. **Reprieve** repairs the hull once per flight when it falls to 30% or below. Refitting cannot reset it.
+
+Existing equipment keeps its original attributes. New traits come from drops, including caches in secret missions. Legendary perks, named weapons and living technology keep their own effects.
 
 ## Inspect your ship in 3D
 

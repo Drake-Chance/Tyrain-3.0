@@ -17,6 +17,7 @@ var hive = Hive.new()
 const Commanders = preload("res://world/commanders.gd")
 var command = Commanders.new()
 var signatures = Gear.Signature.new()
+var traits = Gear.Affix.new()
 var fleet = preload("res://world/fleet.gd").new()
 var difficulty:
 	get: return clampi(options.values.difficulty,0,3)
@@ -202,6 +203,7 @@ func save_tick(dt):
 
 func refresh():
 	stats = gear.stats()
+	traits.fit(gear.equipped+gear.supports)
 	biology.active = Gear.Bio.counts(gear.equipped+gear.supports)
 	special.fit(gear)
 	shield = minf(shield,stats[4])
@@ -273,6 +275,7 @@ func steer(dt, movement, boost):
 		relics.dash(self)
 		biology.dash(self)
 		Gear.Core.dash(self)
+		traits.dash(self)
 		burst(pilot,AQUA)
 		sfx("dash")
 	if following:
@@ -314,6 +317,7 @@ func launch():
 	command.begin(self)
 	field.convoy.deploy(self)
 	signatures.reset()
+	traits.reset()
 	refresh()
 	release_controls()
 	hull = stats[5]
@@ -616,6 +620,7 @@ func damage(amount,normal=Vector2.UP):
 	if key=="fracture":
 		relics.fracture(self)
 		biology.fracture(self)
+	traits.hit(self)
 	relics.rescue(self)
 	burst(pilot,AQUA if shield>0 else RED)
 	sfx(key)
@@ -635,6 +640,7 @@ func take_drop(drop):
 	var item = drop.item
 	relics.pickup(self)
 	biology.collect(self)
+	traits.collect(self)
 	loot_count += 1
 	var waiting = gear.pending_rewards.size()
 	var kept = gear.collect(item)
@@ -645,7 +651,8 @@ func take_drop(drop):
 		message("Legendary waiting  /  Free a slot")
 	else:
 		var label = "Reserve    " if gear.locate(item)>=Gear.RESERVE else "+  "
-		message(label + gear.RARITY[item.tier] + " " + gear.title(item))
+		var name = Gear.Affix.NAMES[item.affix]+"   /   " if item.has("affix") else gear.RARITY[item.tier]+" "
+		message(label+name+gear.title(item))
 	sfx("loot")
 
 func multiplier():
@@ -674,6 +681,7 @@ func destroy(e):
 		explode(e.pos,83)
 		sfx("blast")
 		return
+	traits.down(self,e)
 	chain += 1
 	relics.chain(self)
 	biology.on_kill(self)
@@ -722,7 +730,7 @@ func destroy(e):
 	if e.elite or e.kind=="officer" or kills == 1 or randf()<.052:
 		var chance = [0.025,0.06,0.13,0.21][difficulty]
 		var item = gear.graft(randi_range(0,9)) if e.elite and randf()<chance else gear.roll(-1,3 if e.boss else 2 if e.elite or e.kind=="officer" else -1)
-		drops.append({"pos":e.pos,"item":item})
+		drops.append({"pos":e.pos,"item":Gear.Affix.mark(item)})
 	if kills%10==0 and not e.boss and (difficulty==0 or kills%40!=0):
 		drops.append({"pos":e.pos+Vector2(37,0),"power":"repair" if kills%20==0 else "boost"})
 	if e.elite or e.kind in ["pod","officer"] or leveled>0:
@@ -921,6 +929,7 @@ func update_beams(dt):
 func strike(e,amount,channel=Logbook.GUN):
 	if e.hp<=0 or fleet.ending:
 		return
+	amount = traits.damage(self,e,amount,channel)
 	if e.kind=="officer":
 		amount = command.guard(amount)
 	elif e.kind=="hive":
@@ -990,6 +999,8 @@ func update_shots(dt):
 					burst(b.pos,HOT,7)
 				damage(b.damage,-b.v)
 				shots.erase(b)
+			else:
+				traits.dodge(self,b)
 		else:
 			var contacted = false
 			for e in enemies:
@@ -1083,6 +1094,7 @@ func step(dt):
 	if move==Vector2.ZERO:
 		move = controls.direction()
 	steer(dt,move,controls.consume_dash() or keys.pressed(5))
+	traits.tick(self,dt)
 	if school.active:
 		school.tick(self,dt)
 		if not school.active:
@@ -1218,6 +1230,7 @@ func battlefield():
 	arsenal.draw(self)
 	support.draw(self)
 	signatures.draw(self)
+	traits.draw(self)
 	special.draw(self)
 	relics.draw(self)
 	for b in shots:

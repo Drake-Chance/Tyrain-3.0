@@ -268,6 +268,7 @@ func test_all():
 	test_overrun(path)
 	test_convoy(path)
 	test_inspection(path)
+	test_affixes(path)
 	DirAccess.remove_absolute(game.options.path)
 	DirAccess.remove_absolute(path)
 	print(checks-failures," of ",checks," checks passed")
@@ -3044,3 +3045,129 @@ func test_inspection(path):
 	press(KEY_ESCAPE)
 	check(yard.visible and not view.room and game.dock,"Return to plan after trial")
 	press(KEY_ESCAPE)
+
+func test_affixes(path):
+	seed(1729)
+	game.gear = Gear.new()
+	var gear = game.gear
+	game.front.hide()
+	game.sector = 0
+	game.flying = false
+	game.dock = true
+	game.set_option("difficulty",1)
+	gear.initial()
+	var traits = game.traits
+	var ids = {}
+	for i in 120:
+		var sample = Gear.Affix.mark(gear.roll(-1,i%4))
+		if sample.tier==2:
+			ids[sample.affix] = true
+		elif sample.has("affix"):
+			ids["bad"] = true
+	check(ids.size()==8 and not ids.has("bad"),"Only epic field loot gains one of eight traits")
+	for i in 8:
+		var item = gear.roll(i,2,0)
+		item.affix = i
+		gear.equipped[i] = item
+		for n in 4:
+			item.level = 1+3*n
+			check(traits.valid(item) and traits.grade(item)==n+1 and traits.detail(item)!="","Trait at grade %d"%n)
+	gear.supports[1] = gear.roll(8,2,1)
+	gear.supports[1].affix = traits.LUNGE
+	game.launch()
+	check(traits.active==[4,4,4,4,4,4,4,4],"Best copy of each trait wins")
+	var foe = game.spawn_enemy("heavy",720)
+	foe.max = 10000
+	foe.hp = foe.max
+	foe.pos = game.pilot+Vector2.UP*261
+	game.strike(foe,100)
+	check(foe.hp==9900,"Outside Lunge range")
+	foe.pos.y += 2
+	game.strike(foe,100)
+	check(foe.hp==9725,"Lunge gun damage")
+	game.velocity = Vector2.ZERO
+	traits.tick(game,.72)
+	game.strike(foe,100)
+	check(foe.hp==9485 and traits.near,"Anchor and Lunge add together")
+	game.velocity = Vector2(20,0)
+	traits.tick(game,.02)
+	game.strike(foe,100,game.Logbook.MISSILES)
+	check(foe.hp==9385 and traits.idle==0,"Moving unlocks Anchor and gun bonuses ignore missiles")
+	foe.hp = 3500
+	game.strike(foe,100,game.Logbook.MISSILES)
+	check(is_equal_approx(foe.hp,3305.0),"Cull scales against damaged aircraft")
+	game.strike(foe,100,game.Logbook.AFT)
+	check(is_equal_approx(foe.hp,3205.0),"Cull does not affect rear shots")
+	game.steer(1.0/60,Vector2.RIGHT,true)
+	check(game.shots.size()==5 and game.shots.all(func(b): return b.guided and b.channel==game.Logbook.MISSILES),"Salvo dash fires five rockets")
+	game.shots.clear()
+	game.immune = 0
+	for i in 4:
+		game.shoot(game.pilot+Vector2(39,-4),Vector2.DOWN*300,2,true)
+		game.update_shots(.02)
+	check(traits.grazes==0 and is_equal_approx(game.overdrive,3.0),"Four separate close passes earn overdrive")
+	game.update_shots(.02)
+	check(traits.grazes==0,"A round can graze only once")
+	game.shots.clear()
+	game.support.charge = [0.0,.67]
+	game.take_drop({"item":gear.roll()})
+	check(game.support.charge==[.5,1.0],"Pickup charges each wing up to its limit")
+	for i in 5:
+		var ship = game.spawn_enemy("dart")
+		ship.pos = Vector2(135,145)
+		game.strike(ship,999)
+	check(game.shots.size()==14 and game.shots.all(func(b):return b.channel==game.Logbook.POWERS),"Wildfire launches an outward volley after five kills")
+	game.shield = 0
+	game.hull = 32
+	game.damage(12)
+	check(is_equal_approx(game.hull,96.0) and traits.spent,"Reprieve triggers once on low hull")
+	var part = gear.equipped[6]
+	gear.equipped[6] = null
+	game.refresh()
+	gear.equipped[6] = part
+	game.refresh()
+	game.immune = 0
+	game.hull = 32
+	game.damage(12)
+	check(game.hull==20 and traits.spent,"Refitting cannot grant a second repair")
+	game.finish(false)
+	var saved = Gear.new()
+	check(saved.restore(path) and saved.equipped==gear.equipped and saved.supports==gear.supports,"All traits survive a round trip")
+	game.launch()
+	check(traits.spent==false and traits.idle==0 and traits.grazes==0,"Flight resets trait state")
+	game.finish(false)
+	for value in [true,-1,8,2.1,"4",null]:
+		var bad = gear.equipped[0].duplicate(true)
+		bad.affix = value
+		check(not Gear.Affix.valid(bad),"Invalid epic trait")
+	var wrong = gear.graft(1)
+	wrong.affix = 0
+	check(not Gear.Affix.valid(wrong),"Living legendary cannot carry an epic trait")
+	var numbers = []
+	for mask in 4:
+		var preview = (gear.equipped+gear.supports).duplicate(true)
+		for n in preview.size():
+			if n>1 or not (mask&(1<<n)):
+				preview[n].erase("affix")
+			if n in [1,8,9,10]:
+				preview[n] = null
+		# Mount Anchor on the reactor so only the main gun fires in this trial.
+		if mask&2:
+			preview[3].affix = traits.ANCHOR
+		game.drill.begin(game,0,0,0,preview)
+		game.point_ship(Vector2(720,616))
+		game.pilot = Vector2(720,616)
+		game.stats[2] = 0
+		game.auto_fire = true
+		for enemy in game.enemies:
+			enemy.hp = 100000
+			enemy.max = 100000
+		for i in 600:
+			game.step(1.0/60)
+		numbers.append(snappedf(game.drill.damage/10,.01))
+		game.drill.stop(game)
+		game.yard.hide()
+	print("Range DPS at 196 units / standard, Lunge, Anchor, both ",numbers)
+	check(numbers[0]>0 and absf(numbers[1]/numbers[0]-1.75)<.01,"Measured Lunge bonus in range")
+	check(numbers[2]/numbers[0]>1.5 and numbers[2]/numbers[0]<1.65,"Anchor includes the time to hold position")
+	check(absf(numbers[3]-numbers[1]-numbers[2]+numbers[0])<.1,"Distinct effects combine additively over a ten second trial")

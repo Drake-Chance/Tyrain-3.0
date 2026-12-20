@@ -66,7 +66,15 @@ func run():
 	game.front.hide()
 	game.muted = true
 	game.options.values.difficulty = difficulty
-	prepare(game,1 if style==5 else style)
+	prepare(game,1 if style>=5 else style)
+	# Compare identical epic rolls with or without combat traits.
+	if style in [6,7]:
+		for i in 8:
+			var item = game.gear.equipped[i]
+			item.tier = 2
+			item.base = roundi(item.base*1.32/1.48)
+			if style==7:
+				item.affix = i
 	if style==5:
 		var gear = game.gear
 		gear.scrap = 4100

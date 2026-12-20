@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Affix = preload("res://world/affixes.gd")
 const Signature = preload("res://world/trophies.gd")
 const Tune = preload("res://world/tuning.gd")
 const Textures = preload("res://world/textures.gd")
@@ -106,6 +107,8 @@ static func paint(c,parts,id,center,scale_factor,frame,flight,selected=-1,t=0.0,
 						c.draw_line(root,barb,c.INK,width*2.25,true)
 						c.draw_line(root,barb,Color("ffd67c"),width,true)
 						c.draw_circle(barb,width,Bio.BIO)
+				if item.has("affix") and not flight:
+					Affix.emblem(c,item,p+Vector2(-.29*d.x,-.11*d.y),maxf(4.2,6*scale_factor))
 				if item.has("signature"):
 					Signature.emblem(c,item,p,d.x*1.30)
 				if item.has("tune"):
@@ -119,6 +122,8 @@ static func paint(c,parts,id,center,scale_factor,frame,flight,selected=-1,t=0.0,
 						c.draw_line(tip,tip+Vector2(4,-1)*scale_factor,Color("ffe3ab"),2*scale_factor)
 				if item.has("chip") or item.has("relic") or living or item.tier>0:
 					var lamp_color = tint if living else Color("ffbd62") if item.has("relic") else [c.STEEL,Color("5acfff"),Color("c18fff"),c.ORANGE][item.tier]
+					if item.has("affix"):
+						lamp_color = Affix.COLORS[item.affix]
 					if item.has("chip"):
 						lamp_color = [Color("ff864f"),Color("46bcff"),Color("ce82ff"),Color("67ef9d")][item.chip]
 					var lamp = p+Vector2(0,d.y*(.28 if index in [0,1] else -.27))

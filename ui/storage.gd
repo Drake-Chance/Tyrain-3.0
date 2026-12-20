@@ -308,7 +308,13 @@ func show_item(gear,index):
 			right(1330,421+row*33,"+%d%s"%[values[i],gear.UNITS[i]],19,tint,true)
 			values[i] = 0
 			row += 1
-	if item.tier==3:
+	if item.has("affix"):
+		label(788,532,Gear.Affix.label(item),17,Gear.Affix.COLORS[item.affix],true)
+	elif item.tier==3:
 		label(788,532,gear.PERKS[item.slot],17,ORANGE,true)
-	if item.has("relic"):
+	if item.has("signature"):
+		label(788,560,Gear.Signature.EFFECTS[item.signature],17,Gear.Signature.TINT[item.signature],true)
+	elif Gear.Bio.alien(item):
+		label(788,560,Gear.Bio.describe(item),17,Gear.Bio.BIO,true)
+	elif item.has("relic"):
 		label(788,560,Gear.Relics.HOOKS[item.relic]+"   /   "+Gear.Relics.detail(item.relic,gear.rank(item)),17,Gear.Relics.HUE,true)

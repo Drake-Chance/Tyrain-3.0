@@ -772,7 +772,9 @@ func draw_details():
 		label(872,607+row*24,"+%d%s  %s"%[values[i],gear.UNITS[i],gear.STATS[i]],16,ICE if row==0 else c)
 		values[i] = 0
 		row += 1
-	if item.tier==3:
+	if item.has("affix"):
+		label(872,679,Gear.Affix.label(item),15,Gear.Affix.COLORS[item.affix],true)
+	elif item.tier==3:
 		if item.has("relic") and Gear.Bio.alien(item):
 			label(872,679,Gear.Bio.describe(item),14,Gear.Bio.BIO,true)
 		else:

@@ -320,7 +320,9 @@ func details():
 	if not hint:
 		hint = Gear.RECIPES[[0,6,0,0,0,0,0,0,9,12][slot]+part.model][3]
 	label(987,386,hint,15,ICE)
-	if part.has("signature"):
+	if part.has("affix"):
+		label(987,410,Gear.Affix.label(part),14,Gear.Affix.COLORS[part.affix])
+	elif part.has("signature"):
 		label(987,410,Gear.Signature.EFFECTS[part.signature],15,Gear.Signature.TINT[part.signature])
 	elif part.has("relic"):
 		label(987,410,Gear.Relics.HOOKS[part.relic]+"   /   "+Gear.Relics.detail(part.relic,gear.rank(part)),15,Gear.Relics.HUE)

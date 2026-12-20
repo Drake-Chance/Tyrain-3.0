@@ -122,6 +122,8 @@ func install(candidates,selected):
 			mesh.material_override = coating
 			node.add_child(mesh)
 			var tint = Bio.BIO if Bio.alien(item) else [Color("a5c4de"),Color("46d5ff"),Color("ce90ff"),Color("ff942b")][item.tier]
+			if item.has("affix"):
+				tint = Hardware.Affix.COLORS[item.affix]
 			if item.has("chip"):
 				tint = [Color("ff864f"),Color("46bcff"),Color("ce82ff"),Color("67ef9d")][item.chip]
 			if item.has("signature"):
