@@ -298,6 +298,7 @@ func test_all():
 	test_defense(path)
 	test_damage(path)
 	test_install(path)
+	test_vanguard(path)
 	DirAccess.remove_absolute(game.options.path)
 	DirAccess.remove_absolute(path)
 	print(checks-failures," of ",checks," checks passed")
@@ -5838,3 +5839,93 @@ func test_install(_path):
 		check(gain[0]==[family,true,fx.Powers.NAMES[family]] and loss[0]==[family,false,fx.Powers.NAMES[family]],"Prioritize power gains and losses in outfitting")
 		check(fx.set_changes(parts,parts).is_empty(),"Idle preview stays quiet")
 	game.refresh()
+
+func test_vanguard(_path):
+	var g = game
+	var fx = g.cutters
+	g.front.hide()
+	g.gear = Gear.new()
+	g.gear.initial()
+	g.sector = 0
+	for rank in 4:
+		g.options.values.difficulty = rank
+		g.launch()
+		var unit = g.spawn_enemy("heavy",700)
+		g.pilot = Vector2(689,515)
+		check(not fx.active and fx.bursts==0,"Fresh cutter formation")
+		for tick in 170:
+			fx.tick(g,.1)
+			if fx.active:
+				break
+		if rank==0:
+			check(not fx.permitted(g) and not fx.active,"Cadet flight without cutters")
+			g.finish(false)
+			continue
+		check(fx.active,"Remaining on station draws a cutter")
+		fx.reset()
+		fx.target(g)
+		check(fx.warning>=1.5 and fx.level==rank,"Full warning on every difficulty")
+		var center = g.pilot
+		var side = fx.axis.orthogonal()
+		for sign_x in [-1,1]:
+			check(fx.distance(center+fx.SPAN*sign_x*fx.axis)<1,"Both cutters sit on the marked line")
+			check(fx.distance(center+sign_x*fx.axis*(fx.SPAN+47))>fx.WIDTH,"No damage beyond the ends")
+			check(fx.distance(center+sign_x*side*(fx.WIDTH+2))>fx.WIDTH,"Striped boundary is accurate")
+		fx.tick(g,fx.warning-.01)
+		check(not fx.hits and not fx.friendly,"No damage while aiming")
+		var hp = g.hull+g.shield
+		unit.pos = center+fx.axis*179
+		var score = unit.hp
+		fx.tick(g,.02)
+		check(fx.hits==1 and is_equal_approx(hp-g.shield-g.hull,fx.POWER[0]*g.Challenge.DAMAGE[rank]),"First pulse does base damage")
+		check(unit.hp<score and fx.friendly>0,"Lure a hostile into its own beam")
+		g.immune = 0
+		fx.tick(g,.77)
+		check(fx.hits==1,"Briefly overlapping the lane does not stack ticks")
+		fx.tick(g,.065)
+		check(fx.hits==2,"Continued exposure is dangerous")
+		fx.clear(g)
+		fx.target(g)
+		check(fx.lock_level==1,"Second accurate lock gains energy")
+		g.immune = 0
+		g.hull = 600
+		fx.tick(g,fx.warning+.01)
+		fx.clear(g)
+		fx.target(g)
+		check(fx.lock_level==2,"Third lock reaches maximum power")
+		g.pulse()
+		check(not fx.active and fx.broken==1 and fx.lock_level==0,"Pilot can spend a pulse to disable the cutters")
+		g.immune = 0
+		fx.target(g)
+		var hurt = fx.hits
+		for i in 7:
+			g.steer(1./60,fx.axis.orthogonal(),i==0)
+			fx.tick(g,1./60)
+		fx.tick(g,fx.warning)
+		check(fx.hits==hurt and fx.origin==center,"Dash clears the locked lane")
+		fx.clear(g)
+		g.pilot = center
+		fx.target(g)
+		g.immune = 0
+		fx.tick(g,fx.warning+.01)
+		fx.clear(g)
+		g.pilot = center+Vector2(132,0)
+		fx.tick(g,.1)
+		g.pilot = center
+		fx.target(g)
+		check(fx.lock_level==0,"Leaving the targeted area breaks successive locks")
+		g.wave = 7
+		fx.tick(g,.1)
+		check(not fx.active and not fx.permitted(g),"No crossfire during the flagship fight")
+		g.finish(false)
+	g.options.values.difficulty = 0
+	g.command.pending = 2
+	g.launch()
+	check(fx.permitted(g),"Overrun enables cutters on Cadet")
+	g.frontier.active = 1
+	check(not fx.permitted(g),"Planet weather takes priority")
+	g.frontier.active = -1
+	g.wyrm.active = true
+	check(not fx.permitted(g),"Glasswyrm has its own beam")
+	g.wyrm.active = false
+	g.finish(false)

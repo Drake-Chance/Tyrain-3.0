@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 51
+# Tyrain 3.0 · Windows Playtest 52
 
 [Download the latest Windows x64 build](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip) · [Previous builds](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
@@ -17,6 +17,17 @@ Start in the Kestrel and unlock three more ships in a single-player scrolling sh
 | 1 · The Rift | Orbital stations, a jungle river delta and crossing squadrons | Warden fires sweeping fans |
 | 2 · Ember Fault | Volcanic canyons, a geothermal foundry and diving wings | Furnace splits its fire around you |
 | 3 · Neon Reach | Neon rooftops, flooded streets and rail batteries | Archon launches rotating rings |
+
+## Evade the cutters
+
+Two drones can lock a diagonal strip across the sky during the first six waves of a standard sector.
+
+* Watch for **amber stripes**. Follow either arrow out of the lane before it turns red. The marked line stays fixed. Dash across a live beam or spend a **pulse** to cancel the attack.
+* The beam also strikes aircraft and ground targets. Draw the lane through an enemy, move aside and let the cutters do the work.
+* After a hit, a fresh lock on the same spot is stronger. Look for the three bars under the warning. Move about two ship lengths away or use a pulse to break the sequence.
+* On **Pilot**, they hunt you for holding position. **Veteran**, **Ace** and **Overrun** also send patrols against moving pilots. Regular Cadet, story, Frontier and special missions stay clear.
+
+For a hard test with your own gear, select **Fly mission**, press **H** to select Ace, then **G** five times for Overrun V. Each sector has its own rewards.
 
 ## Watch your equipment take its place
 

@@ -98,6 +98,7 @@ var pilot = Vector2(720,735)
 var velocity = Vector2.ZERO
 const Defense = preload("res://world/defense.gd")
 var defense = Defense.new()
+var cutters = preload("res://world/cutters.gd").new()
 var hull = 0.0
 var meteor = preload("res://world/meteor.gd").new()
 var fractures = preload("res://world/fractures.gd").new()
@@ -377,6 +378,7 @@ func restore_hull(source,value):
 func launch():
 	defense = Defense.new()
 	wear.reset()
+	cutters.reset()
 	gauntlet.begin(self)
 	vault.begin(self)
 	hive.begin(self)
@@ -666,6 +668,7 @@ func pulse():
 	if (school.active and school.stage<3) or fleet.ending or (drill.active and drill.duel<0) or not flying or dock or pulse_charge < pulse_cost:
 		return
 	field.battery.pulse(self)
+	cutters.pulse(self)
 	if wyrm.active:
 		wyrm.interrupt()
 	if hive.active:
@@ -1328,6 +1331,7 @@ func step(dt):
 		squadrons.tick(self,dt)
 		field.tick(self,dt)
 		flyover.ambience(self,dt)
+		cutters.tick(self,dt)
 		meteor.tick(self,dt)
 		if wyrm.active:
 			wyrm.tick(self,dt)
@@ -1487,6 +1491,7 @@ func battlefield():
 		meteor.draw(self)
 	field.battery.draw(self)
 	wear.courier.paint(self)
+	cutters.draw(self)
 	fractures.draw(self)
 	set_power.draw(self)
 	charged.paint(self)

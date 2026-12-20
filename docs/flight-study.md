@@ -323,3 +323,24 @@ In the [warning loop](https://github.com/KScl/opentyrian2000/blob/aad5aca01af139
 Tyrain uses four bands of remaining hull. Damage follows left and right mounting points in the rolling pose and on the paused ship. The final warning starts at 24% and rearms above 32%. This avoids a repeating siren when a living hull repairs a few points at a time. The emergency drone arrives after 0.65 seconds of sustained danger. Its 7.6-second flight gives a pilot time to recharge a dash. The shrinking ring and the prompt stay visible with reduced motion. The drone can be missed and never respawns in the same flight.
 
 Run `godot --headless --script tests/run.gd` to check both sides of the four airframes, sustained fire, short-lived emergencies, cooldown, high-speed catches on every difficulty, missed passes, training and Overrun exclusions, and damaged flagship mounts. Use `tests/damage_art.gd` to capture the rolled, paused and repaired ship and a flagship with its left weapon destroyed.
+
+## Starting equipment, steering and cutter locks
+
+Run `godot --headless --script tests/first_sortie.gd` for The Rift at seed 185 and repeat with `-- 1 929` for Ember Fault. The first argument is the sector index and the second is the seed. A third argument can limit the difficulty. Append `park` to run the stationary pilot only. Add `baseline` to keep the cutter patrols away, as in `-- 0 185 1 park baseline`.
+
+In the original stationary comparison on The Rift, the starter Kestrel on Pilot went down in 39 seconds. With just the six Kiln parts from its own cargo it won in 219 seconds without moving, having survived 134 hits. A level-10 living build could survive even on Veteran. The objective was to make steering important while keeping the different equipment and the 0.7-second Anchor trait useful.
+
+Paired cutters now aim at a position held within a 92-unit radius, after 5.9 seconds on Pilot, 4.8 on Veteran or 4.2 on Ace and Overrun. After the first nine seconds, Veteran and higher can also attack a moving target periodically. The center line stays fixed during the countdown. A hit enables a stronger follow-up if the ship remains in place. Successive locks deal 27, 41 and 86 base damage per hit before difficulty and mitigation, with a minimum of 0.82 seconds between beam hits. Leaving the area or pulsing breaks the sequence. The same lane damages enemies. The pilot can lure a cutter over a gun battery and dash clear.
+
+Each of the following cells reports the outcome and duration in seconds with the same steering script. It picks a target every six ticks, uses pulse, wings, specials and charged attacks, and avoids some hazards. It has no specific handling for cutters. The script does not make midflight equipment changes. The four starting ships differ only in which of the initial cargo items they fit. The last two are separate level-10 comparison ships with chips.
+
+| Equipment | Rift, Pilot | Rift, Veteran | Ember, Pilot | Ember, Veteran |
+| --- | --- | --- | --- | --- |
+| Stock | Win 211 | Lost 125 | Win 232 | Lost 181 |
+| Twin lance | Win 205 | Win 236 | Win 229 | Lost 218 |
+| Six Kiln parts | Win 200 | Win 231 | Win 222 | Win 250 |
+| Six Kiln parts and Twin lance | Win 201 | Win 224 | Win 219 | Lost 185 |
+| Level 10 legendary | Win 188 | Win 196 | Win 202 | Win 211 |
+| Level 10 living | Win 188 | Win 194 | Win 202 | Win 210 |
+
+The same 24 configurations with an idle pilot and automatic fire all lost within 64 seconds. In the steered Rift comparison on Pilot, stock took 27 hits and Kiln took 16. For the Ember Veteran run, the Kiln ship had a low of 152 hull, while the version with Twin lance lost on wave five. Changing the gun changes firing cadence, decisions, critical hits and the subsequent sequence of combat rolls. This is evidence of different outcomes on these seeds, not a ranking of weapons or an estimate of player win rates.
