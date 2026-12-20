@@ -5,7 +5,7 @@ extends "res://flight.gd"
 enum { FRAGMENT, DRONE, LANE, RAZOR, ORE, HEART, CLAW, TIDE }
 const TOPICS = ["Shield fragments","Emergency repair","Cutter patrol","Razor graft","Meteor belt","Glasswyrm","Empress","Solar tide"]
 const Wyrm = preload("res://world/wyrm.gd")
-const TIME = [10,10,15,15,26,int(Wyrm.TIME),36,20]
+const TIME = [10,10,15,15,26,int(Wyrm.TIME),36,31]
 const TARGET = [2,1,2,3,4,3,1,2]
 const ACE_OBJECTIVES = {
 	LANE:"Evade three Ace cutter locks. Take no beam hits.",
@@ -267,8 +267,8 @@ func advance(dt):
 				next_event += 4.55 if ace[task] else 5.65
 			TIDE:
 				if event_count<target():
-					tide.begin(self,event_count==0 and not ace[task])
-					next_event += tide.warn+tide.Patterns.LENGTH+.85
+					tide.begin(self,event_count==0 and not ace[task],event_count)
+					next_event += tide.warn+tide.walls.duration()+.85
 			RAZOR:
 				for i in range(-2,3):
 					shoot(Vector2(clampf(pilot.x+i*83,61,1379),122),Vector2.DOWN*316,3,true,false,"shard")
@@ -330,6 +330,8 @@ func _draw():
 	if not running:
 		return
 	battlefield()
+	if tide.active:
+		tide.hud(self)
 	box(0,0,1440,80,INK)
 	label(36,34,TOPICS[task],22,ICE,true)
 	label(36,60,("ACE   /   %02d" if ace[task] else "PRACTICE   /   %02d")%[task+1],15,ORANGE if ace[task] else AQUA,true)

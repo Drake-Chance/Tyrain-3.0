@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 62
+# Tyrain 3.0 · Windows Playtest 63
 
 **[Download for Windows x64](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip)** · [Watch the opening run](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/feedback-flight.mp4) · [Listen to five flight themes](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/flight-score.mp3) · [Equipment and combat video](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/living-flight.mp4) · [First flight video](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/first-flight.mp4) · [Previous releases](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
@@ -477,11 +477,12 @@ Watch the wings and see the damage up close in **Ship outfitting** during a flig
 The moving shelter from Sundown appears on waves **1 and 4** in The Rift, Ember Fault and Neon Reach. Veteran, Ace and Overrun add a third pass on wave **5**. The first warning comes about 13–16 seconds into the flight.
 
 * On the two-note horn, move the center dot of your ship inside the green lane. Keep firing. The arrows show which way the shelter moves. Listen for a ping on the new side just before it turns.
-* The gap reverses twice. You can follow the whole passage with the mouse, the arrow keys or the left stick. A dash gives you a moment of protection if you get stuck outside.
+* The first **Solar tide** turns twice. Wave four brings a three-turn **Switchback**. The extra **Slalom** on wave five has four turns. The green arrow shows the current direction. The amber arrow and short countdown announce the next turn before you hear the ping.
+* Use the mouse, arrow keys or left stick. A dash gives you a moment of protection outside the lane. Ships below 235 speed have extra time to steer through the same route. They also face enemy fire for longer.
 * Finish without taking a wall hit to earn **four seconds of Overdrive**. Ordinary enemies keep shooting, so use the full height of the lane. Cutters, artillery and rail weapons wait to start new locks until the tide clears.
 * Press **F2 → 8 → Enter** on the title screen to rehearse. **H** switches to three narrower Ace tides. Practice never spends your equipment.
 
-![Following the moving shelter in The Rift](docs/gallery/solar-tide.png)
+![Next-turn countdown on the fourth reversal course over Neon Reach](docs/gallery/slalom.png)
 
 ### Evade the cutters
 
@@ -896,4 +897,4 @@ python3 tools/package.py
 
 For a local Linux x86-64 build, run `./exports/linux/Tyrain.x86_64` after export.
 
-For a new playtest, match both Windows version fields in `export_presets.cfg` to the four version numbers in `project.godot`. For example, `0.1.0-prototype.62` uses `0.1.0.62`. The packaging script checks the embedded name, version and export headers and creates `exports/windows/Tyrain-Windows-x64.zip`. Include GODOT-NOTICES.txt when distributing the builds. It includes the SIL Open Font License notices for Rajdhani and Exo 2.
+For a new playtest, match both Windows version fields in `export_presets.cfg` to the four version numbers in `project.godot`. For example, `0.1.0-prototype.63` uses `0.1.0.63`. The packaging script checks the embedded name, version and export headers and creates `exports/windows/Tyrain-Windows-x64.zip`. Include GODOT-NOTICES.txt when distributing the builds. It includes the SIL Open Font License notices for Rajdhani and Exo 2.

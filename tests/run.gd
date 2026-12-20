@@ -303,6 +303,7 @@ func test_all():
 	test_install(path)
 	test_vanguard(path)
 	test_tides()
+	test_switchbacks()
 	test_guide(path)
 	test_mount_picker(path)
 	test_owned_parts(path)
@@ -6322,6 +6323,65 @@ func test_vanguard(_path):
 	g.wyrm.active = false
 	g.finish(false)
 
+func test_switchbacks():
+	var tide = game.tide
+	var dt = 1./60
+	game.front.hide()
+	game.gear = Gear.new()
+	game.gear.initial()
+	game.gear.airframe = 2
+	for i in range(4,8):
+		game.gear.equipped[i] = game.gear.roll(i,0,2 if i==6 else 1)
+	for part in game.gear.equipped+game.gear.supports:
+		if part:
+			part.mods.clear()
+	game.refresh()
+	check(game.stats[6]==150,"Heaviest Bastille fixture reaches the minimum speed")
+	for level in [1,3]:
+		game.options.values.difficulty = level
+		game.launch()
+		for speed in [150,205,235,380]:
+			game.stats[6] = speed
+			for route in 3:
+				game.wave = [1,4,5][route]
+				for x in [45,720,1395]:
+					game.pilot = Vector2(x,660)
+					game.velocity = Vector2.ZERO
+					game.following = false
+					game.immune = 0
+					tide.reset()
+					tide.begin(game,route==0)
+					var w = tide.walls
+					check(w.route==route and w.PATHS[route].size()==4+route,"Increasing number of turns")
+					check((w.pace<1)==(speed<235),"Heavy ships receive time, not wider gaps")
+					var turns = []
+					var safe = true
+					var shifts = 0
+					for tick in 715:
+						var segment = w.segment(tide.t)
+						var cue = tide.pending_turn()
+						if cue>0 and cue not in turns:
+							turns.append(cue)
+							check(w.turn_time(cue)-tide.t>tide.PING,"A visible cue precedes the ping")
+							check(tide.guidance().begins_with("Right in" if w.heading(cue)>0 else "Left in"),"Show the upcoming direction")
+						# Steer with the keyboard, reacting 120ms after the lane moves.
+						var delta = w.center(tide.t-.12)-game.pilot.x
+						game.steer(dt,Vector2(signf(delta) if absf(delta)>8 else 0.,0),false)
+						tide.tick(game,dt)
+						if w.segment(tide.t)!=segment:
+							shifts += 1
+						if w.danger(3,tide.t,game.pilot):
+							safe = false
+						if not tide.active:
+							break
+					check(turns.size()==2+route and shifts==turns.size(),"Every reversal gets one cue")
+					check(safe and tide.evaded==1 and not tide.hits,"Keyboard clearance speed %d difficulty %d route %d start %d"%[speed,level,route,x])
+		game.finish(false)
+	var walls = tide.walls
+	walls.prepare_shelter(Vector2(700,500),2,true)
+	check(walls.route==0 and walls.pace==1 and walls.duration()==walls.LENGTH and is_equal_approx(walls.center(walls.LENGTH*.25),897.0),"The Sundown battle keeps its original sine")
+	game.options.values.difficulty = 1
+
 func test_tides():
 	var g = game
 	g.gear = Gear.new()
@@ -6395,7 +6455,7 @@ func test_tides():
 		g.immune = 0
 		tide.tick(g,.67)
 		check(tide.hits==1,"No double hit through damage immunity")
-		tide.tick(g,3.0)
+		tide.tick(g,tide.walls.duration())
 		check(not tide.active and tide.evaded==1 and not g.overdrive,"No Overdrive on a failed pass")
 		g.finish(false)
 	g.options.values.difficulty = 1
@@ -6509,7 +6569,7 @@ func test_guide(path):
 			ship.advance(1./60)
 			check(ship.passed and ship.progress()==4,"All three hearts and head")
 		elif id==ship.TIDE:
-			for i in 1200:
+			for i in ship.TIME[id]*60:
 				if ship.tide.active and i%8==0:
 					ship.point_ship(Vector2(ship.tide.walls.center(ship.tide.t),640))
 				ship.advance(1./60)
@@ -6552,10 +6612,17 @@ func test_guide(path):
 	real.supports = real.builds.slots[0].slice(8,11,1,true)
 	var expected = real.builds.slots[2].duplicate(true)
 	check(ship.usable(3,4) and not ship.usable(3,1),"Razor class filters out builds without a graft")
-	var shield = real.equipped[4]
-	real.equipped[4] = null
-	check(not ship.usable(0,1),"Fragment course requires a shield")
-	real.equipped[4] = shield
+	var equipped = real.equipped
+	var supports = real.supports
+	# Other slots can roll shield bonuses. Eligibility checks total capacity.
+	real.equipped = [null,null,null,null,null,null,null,null]
+	real.supports = [null,null,null]
+	check(not ship.usable(0,1),"Fragment course requires shield capacity")
+	real.airframe = 3
+	check(ship.usable(0,1),"Oriel supplies enough shield even without a module")
+	real.airframe = 0
+	real.equipped = equipped
+	real.supports = supports
 	for id in ship.TOPICS.size():
 		game.front.exercise_index = id
 		ship.choices[id] = 0

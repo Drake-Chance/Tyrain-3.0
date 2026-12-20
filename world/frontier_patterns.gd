@@ -21,6 +21,15 @@ const RAIL_SPEED = 1030
 const ORBIT = 217
 const PETALS = 7
 const LENGTH = 3.75
+# Time and signed distance of each turning point. The first line describes
+# the original Sundown sine. Later patrols ease through uneven switchbacks.
+const PATHS = [
+	[[0.,0.],[LENGTH*.25,197.],[LENGTH*.75,-197.],[LENGTH,0.]],
+	[[0.,0.],[.83,173.],[2.15,-125.],[3.66,190.],[4.54,0.]],
+	[[0.,0.],[.73,159.],[2.03,-139.],[3.52,179.],[4.98,-154.],[5.7,0.]]
+]
+var route = 0
+var pace = 1.0
 var focus = Vector2.ZERO
 var level = 1
 var weakened = false
@@ -37,7 +46,9 @@ func prepare(game):
 		2: focus = Vector2(clampf(focus.x+turn*ORBIT,286,1154),clampf(focus.y,382,612))
 		3: prepare_shelter(focus,level,weakened)
 
-func prepare_shelter(pilot,difficulty,wide,margin=0.0):
+func prepare_shelter(pilot,difficulty,wide,margin=0.0,pattern=0,rate=1.0):
+	route = pattern
+	pace = rate
 	focus = Vector2(clampf(pilot.x,335,1105),pilot.y)
 	turn = 1 if focus.x<720 else -1
 	level = difficulty
@@ -72,8 +83,30 @@ func bud(i,t):
 func pollen():
 	return 76+level*7-int(weakened)*34
 
+func duration():
+	return PATHS[route].back()[0]/pace
+
+func turn_time(i):
+	return PATHS[route][i][0]/pace
+
+func segment(t):
+	var path = PATHS[route]
+	for i in range(1,path.size()-1):
+		if t<turn_time(i):
+			return i-1
+	return path.size()-2
+
+func heading(i):
+	return turn if i%2==0 else -turn
+
 func center(t):
-	return focus.x+turn*197*sin(maxf(0,t)*(TAU/LENGTH))
+	if route==0:
+		return focus.x+turn*197*sin(maxf(0,t)*(TAU/duration()))
+	var path = PATHS[route]
+	var i = segment(t)
+	var a = path[i]
+	var b = path[i+1]
+	return focus.x+turn*lerpf(a[1],b[1],smoothstep(a[0],b[0],t*pace))
 
 func shelter(t):
 	return 140-level*13+int(weakened)*67+extra_room+615*(1-smoothstep(0,.66,t))
@@ -194,7 +227,7 @@ func shelter_walls(c,a,t):
 	var size = shelter(maxf(.66,t))
 	var active = shelter(maxf(0,t))
 	var flicker = 0 if c.options.values.reduced_motion else sin(16*t)*5
-	var speed = signf(cos(maxf(0,t)*(TAU/LENGTH)))*turn
+	var speed = heading(segment(t))
 	c.box(x-size,78,size*2,785,Color(MINT,.115))
 	for y in range(190,850,144):
 		a.arrow(c,Vector2(x+speed*41,y),Vector2(speed,0),MINT)
