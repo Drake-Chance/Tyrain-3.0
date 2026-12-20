@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 44
+# Tyrain 3.0 · Windows Playtest 45
 
 [Download the latest Windows x64 build](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip) · [Previous builds](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
@@ -17,6 +17,16 @@ Start in the Kestrel and unlock three more ships in a single-player scrolling sh
 | 1 · The Rift | Orbital stations, a jungle river delta and crossing squadrons | Warden fires sweeping fans |
 | 2 · Ember Fault | Volcanic canyons, a geothermal foundry and diving wings | Furnace splits its fire around you |
 | 3 · Neon Reach | Neon rooftops, flooded streets and rail batteries | Archon launches rotating rings |
+
+## Low flights over the river, foundry and city
+
+* **The Rift** has falling water, ripples in the pools, mist and flocks of birds that lift from the jungle.
+* In **Ember Fault**, watch sparks rise over lava, smoke trail from chimneys and molten metal bubble in the foundry.
+* **Neon Reach** has rain on the canal and commuter trains on the curved elevated lines. The red and gold vehicles with targeting brackets are the armed convoy.
+
+Water, furnace and train sounds pan across the playfield with the landmarks. They are also available in the Jukebox. **Reduced motion** switches off the new ambient animation. Use the effects slider for sound.
+
+These details follow the actual terrain in regular flights, secret raids and story chapters. The new scenery is decorative and does not absorb weapons or deal damage.
 
 ## Plan a set from the equipment you own
 
@@ -686,7 +696,7 @@ Run `godot --headless --script tests/balance.gd -- 1` with sector 1, 2 or 3 to c
 
 To regenerate the four 13-pose airframe sheets from the 3D models, run `godot --script tools/poses.gd` with a display, then `godot --headless --import`. The checked-in sheets let players fly without rendering the 3D models at startup. `godot --script tests/controls.gd` captures customized controls and training prompts. `godot --audio-driver Dummy --script tests/performance.gd` measures the time from script startup to first draw and 180 gameplay frames. Use the same display size, graphics driver and machine load for comparisons.
 
-The included art and music are ready to use. The title illustration, sector paintings, landscapes, character portraits, spacecraft, explosion frames and structure sprites are original AI-generated art. For the procedural backdrops, tools/sky.py and tools/worlds.py use Python, NumPy, Pillow and SciPy. The 16 music cues and 42 effects are already rendered. To reproduce them with NumPy, SciPy and FFmpeg, run `python3 tools/score.py`, `python3 tools/frontier.py`, `python3 tools/raids.py`, `python3 tools/hive.py` and `python3 tools/effects.py`. Use `python3 tests/audio.py` to decode and check levels and loop boundaries. The earlier single-loop composition remains in tools/soundtrack.py.
+The included art and music are ready to use. The title illustration, sector paintings, landscapes, character portraits, spacecraft, explosion frames and structure sprites are original AI-generated art. For the procedural backdrops, tools/sky.py and tools/worlds.py use Python, NumPy, Pillow and SciPy. The 16 music cues and 45 effects are already rendered. To reproduce them with NumPy, SciPy and FFmpeg, run `python3 tools/score.py`, `python3 tools/frontier.py`, `python3 tools/raids.py`, `python3 tools/hive.py` and `python3 tools/effects.py`. Use `python3 tests/audio.py` to decode and check levels and loop boundaries. The earlier single-loop composition remains in tools/soundtrack.py.
 
 Install matching Godot export templates before building releases.
 

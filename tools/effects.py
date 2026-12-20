@@ -110,3 +110,23 @@ rip = decay(hiss(860,7400),22)*1.5+decay(tone(910,160,10,2.84,3,8),10)*.61
 shock = decay(hiss(36,370),3.98,.025)*3.1+decay(tone(147,34,15,.5,.64),4.6,.019)
 echo = decay(hiss(180,3600),5.1,.034)
 write("sunder",1.58,rip+timed(shock,.048)+timed(echo,.115)+timed(echo*.6,.262),.151)
+
+# Spatial flybys. The source crosses the pilot near the middle of a
+# two-second envelope, with the highest frequencies dropping away first.
+passage = np.sin(np.pi*np.minimum(t/1.98, 1.))**1.45
+approach = np.exp(-((t-.90)/.31)**2)
+spray = hiss(440,7720)*(.21+.06*np.sin(17*t)) + hiss(160,1400)*1.2
+falls = passage*(hiss(55,380)*3.3+spray*(.28+approach))
+for i in range(21):
+    falls += timed(decay(tone(540+94*(i%7),1720,57,1,.36),64)*.13,.32+i*.061)
+write("falls",1.98,falls,.109)
+rumble = hiss(38,182)*3.8+.16*tone(116,63,1,4,2,.32)
+furnace = passage*(rumble+(.3+.22*np.cos(9*t))*hiss(130,4150))
+for i in range(9):
+    furnace += timed(decay(hiss(1600,6100),46)*.31,.21+i*.163)
+write("furnace",1.98,furnace,.073)
+motor = tone(396,245,1.1,2,.94,.8)*.12+tone(208,166,.67,3,.78,.16)*.17
+crossing = passage*(motor+hiss(56,350)*1.54+hiss(510,3100)*approach*.61)
+for i in range(10):
+    crossing += timed(decay(hiss(264,5800)+tone(292,116,26,3.4,1.62)*.34,31,.004)*.46,.47+i*.113)
+write("crossing",1.98,crossing,.036)

@@ -56,6 +56,8 @@ const LANDMARKS = ["res://assets/wreck.png","res://assets/plant.png","res://asse
 const SMOG = [Color("b3dff0"),Color("a17d77"),Color("5e84ae")]
 const LAND = [Color(.65,.70,.76),Color(.7,.67,.71),Color(.72,.74,.82)]
 
+var flyover = preload("res://world/flyover.gd").new()
+
 func draw_surface(field):
 	var zone = field.sector
 	var edge = 205.0
@@ -100,6 +102,7 @@ func draw_surface(field):
 			for i in 42:
 				var p = Vector2(i*37-32+sin(field.clock*.45+i)*47,boundary+sin(i*2.3)*86)
 				halo(p,170+(i%7)*23,Color(SMOG[zone],.21))
+		flyover.paint(self,plane,zone,field.clock,y)
 		draw_set_transform(Vector2.ZERO)
 		for site in plane.sites:
 			if site.pos.y>990 or site.pos.y< -100:

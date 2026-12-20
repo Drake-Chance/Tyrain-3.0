@@ -291,6 +291,7 @@ func test_all():
 	test_sets(path)
 	test_meteor(path)
 	test_planner(path)
+	test_terrain(path)
 	DirAccess.remove_absolute(game.options.path)
 	DirAccess.remove_absolute(path)
 	print(checks-failures," of ",checks," checks passed")
@@ -492,7 +493,7 @@ func test_flight_feel():
 	game.launch()
 	check(game.music.current==2 and game.music.gain>0,"Flight music follows sector")
 	check(game.music.TRACKS.all(func(track): return track.loop and track.get_length()>39),"Looping music loaded")
-	check(game.sounds.size()==42 and game.sounds.values().all(func(s): return s.stream and s.stream.get_length()>0),"Playable effects bank")
+	check(game.sounds.size()==45 and game.sounds.values().all(func(s): return s.stream and s.stream.get_length()>0),"Playable effects bank")
 	check(game.volume("twin")<game.volume("blast") and game.volume("blast")<game.volume("alarm"),"Combat mix priorities")
 	game.set_option("music",false)
 	check(game.music.gain==0 and not game.muted,"Music can be silenced separately")
@@ -5217,3 +5218,35 @@ func test_planner(path):
 	press(KEY_ESCAPE)
 	game.dock = false
 	game.finish(false)
+
+func test_terrain(_path):
+	var air = game.flyover
+	var old = game.options.values.reduced_motion
+	game.options.values.reduced_motion = true
+	check(not air.moving(game,{}),"Reduce scenery motion")
+	game.options.values.reduced_motion = false
+	check(air.moving(game,{}) and not air.moving(game,{"planet":0}) and not air.moving(game,{"campaign":true}),"Animate matching terrain tiles only")
+	game.options.values.reduced_motion = old
+	for zone in 3:
+		var key = air.SOUND[zone]
+		check(key in game.sounds and game.sounds[key].stream.get_length()>1.9,"Flyby sound for sector %d"%zone)
+		check(game.volume(key)<game.volume("blast"),"Keep terrain quieter than live attacks")
+		for mark in air.AUDIO_MARKS[zone]:
+			var plane = {"flip":false,"y":373.1-mark.y*air.UNIT}
+			var x = air.crossing(plane,zone,1./60)
+			check(x>0 and x<1440,"Trigger at the mapped position")
+			plane.flip = true
+			check(is_equal_approx(x+air.crossing(plane,zone,1./60),1440.),"Mirror the stereo position on the second pass")
+			plane.y += 112./60
+			check(air.crossing(plane,zone,1./60)<0,"Only play once per crossing")
+			plane.y -= 112./60
+			plane.planet = 0
+			check(air.crossing(plane,zone,1./60)<0,"No river audio on a Frontier map")
+			plane.erase("planet")
+			plane.campaign = true
+			check(air.crossing(plane,zone,1./60)<0,"Respect the different layout of a story landmark")
+	for path in air.roads:
+		check(path.get_baked_length()>1440 and path.get_point_position(0).x==0 and path.get_point_position(path.point_count-1).x==1440,"The rail follows the curved bridge across the whole screen")
+		for n in 6:
+			var pose = path.sample_baked_with_rotation(n*226.,true)
+			check(is_equal_approx(pose.x.length(),1.) and pose.x.x>.66,"Cars travel along a smooth horizontal route")

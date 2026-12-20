@@ -267,7 +267,9 @@ func set_music():
 func volume(key):
 	var level = options.values.effects_level*.1
 	var trim = -11
-	if key in ["ping","impact"]:
+	if key in ["falls","furnace","crossing"]:
+		trim = -23
+	elif key in ["ping","impact"]:
 		trim = -26
 	elif key in ["wing","aft","primed"]:
 		trim = -25
@@ -1276,6 +1278,7 @@ func step(dt):
 		fleet.tick(self,dt)
 		squadrons.tick(self,dt)
 		field.tick(self,dt)
+		flyover.ambience(self,dt)
 		meteor.tick(self,dt)
 		if secret:
 			vault.claim(self,dt)

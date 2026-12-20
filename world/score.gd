@@ -27,7 +27,8 @@ const EFFECTS = {
 	"charge":"Wing command", "firestorm":"Firestorm", "mirror":"Mirror", "thunder":"Thunderhead", "recover":"Recovery",
 	"loot":"Pickup", "up":"Level up", "alarm":"Incoming", "secret":"Discovery", "tick":"Selection", "equip":"Confirm",
 	"primed":"Charge full", "plasma":"Plasma lance", "hail":"Flechette fan", "fork":"Arc cascade", "swarm":"Drone swarm",
-	"arrival":"Flagship horn", "sunder":"Hull breakup"
+	"arrival":"Flagship horn", "sunder":"Hull breakup",
+	"falls":"River spray", "furnace":"Molten iron", "crossing":"Night train"
 }
 const NAMES = ["Daybreak","Updraft","Crucible","Nightfall","Siege","Shelter","Pursuit",
 	"Whitewater","Switchyard","Pollination","Redshift","Undertow","Magnetite","Lights Out","Chitin","Coronation"]
