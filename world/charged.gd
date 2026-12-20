@@ -74,7 +74,7 @@ func unleash(game):
 	if game.mastery.branch[0]==1:
 		damage *= 1.50
 	if game.mastery.branch[4]==0 and game.siege.sweep.jam<=0 and game.hive.corrosion<=0:
-		game.shield = minf(game.stats[4],game.shield+8*paid)
+		game.restore_shield("Rebound mastery",minf(game.stats[4],game.shield+8*paid))
 	var muzzle = game.muzzle(0,-38)
 	flash = .3
 	game.sfx(SFX[last])

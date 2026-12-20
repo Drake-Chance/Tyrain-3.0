@@ -42,7 +42,7 @@ func activate(game):
 	game.popup(game.pilot+Vector2.UP*70,Fits.SPECIALS[kind].to_upper(),Fits.COLOR[active])
 	game.burst(game.pilot,Fits.COLOR[active],23)
 	if active==3:
-		game.hull = minf(game.stats[5],game.hull+40)
+		game.restore_hull("Recovery",minf(game.stats[5],game.hull+40))
 
 func tick(game,dt):
 	cooldown = maxf(0,cooldown-dt)
@@ -79,6 +79,7 @@ func reflect(game,shot):
 		ray = Vector2.UP
 	shot.v = ray*960
 	shot.bad = false
+	game.defense.clear_rounds("Mirror")
 	shot.channel = game.Logbook.POWERS
 	shot.age = 0
 	shot.fx = "needle"

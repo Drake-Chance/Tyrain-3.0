@@ -118,6 +118,7 @@ func hit(game,amount):
 			if shot.bad and shot.pos.distance_squared_to(game.pilot)<240*240:
 				shot.dispelled = true
 				game.shots.erase(shot)
+				game.defense.clear_rounds("Shockwave")
 	return amount
 
 func tick(game,dt):
@@ -126,7 +127,7 @@ func tick(game,dt):
 	wave -= dt
 	safe += dt
 	if branch[5]==1 and safe>=5 and game.hull>0 and game.hive.corrosion<=0:
-		game.hull = minf(game.stats[5],game.hull+dt*4)
+		game.restore_hull("Regrowth",minf(game.stats[5],game.hull+dt*4))
 
 func intercept(game,b):
 	if branch[10]!=1 or guard>0 or b.pos.y<game.pilot.y or b.v.y>=0:
@@ -138,6 +139,7 @@ func intercept(game,b):
 	game.burst(b.pos,TINT[1],9)
 	game.sfx("ping")
 	game.shots.erase(b)
+	game.defense.clear_rounds("Tail guard")
 	return true
 
 func salvo(game):

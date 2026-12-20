@@ -295,6 +295,7 @@ func test_all():
 	test_claws(path)
 	test_manual(path)
 	test_wyrm(path)
+	test_defense(path)
 	DirAccess.remove_absolute(game.options.path)
 	DirAccess.remove_absolute(path)
 	print(checks-failures," of ",checks," checks passed")
@@ -5545,3 +5546,122 @@ func test_wyrm(path):
 	game.step(.01)
 	check(game.wave==6,"Escape continues into the meteor belt")
 	game.finish(false)
+
+func test_defense(path):
+	game.front.hide()
+	game.gear = Gear.new()
+	game.gear.initial()
+	var inv = game.gear
+	game.options.values.difficulty = 2
+	game.sector = 1
+	game.launch()
+	game.persist()
+	var save = FileAccess.get_file_as_bytes(path)
+	var initial = game.defense
+	var book = game.recorder
+	check(book.session.defense==initial and initial.sources.is_empty(),"Each sortie starts clean")
+	press(KEY_I)
+	press(KEY_D)
+	var log = game.flight_log
+	var report = log.guards
+	mouse(log.DEFENSE.get_center(),true)
+	check(log.visible and report.shown and report.names.is_empty(),"Read empty report before combat")
+	tap(JOY_BUTTON_Y)
+	check(report.rates,"Defense controller rates")
+	tap(JOY_BUTTON_B)
+	check(log.visible and not report.shown,"Return to damage details")
+	axis(JOY_AXIS_TRIGGER_LEFT,1)
+	axis(JOY_AXIS_TRIGGER_LEFT,0)
+	check(report.shown and not report.rates,"Access defense by trigger")
+	press(KEY_ESCAPE)
+	press(KEY_ESCAPE)
+	press(KEY_I)
+	check(game.flying and not game.dock and save==FileAccess.get_file_as_bytes(path),"Inspecting the report never spends items")
+	game.take_drop({"power":"repair","pos":game.pilot})
+	check(initial.sources.is_empty(),"No recovery counted while full")
+	game.shield -= 17.5
+	game.hull -= 4
+	game.fractures.lost = 12
+	game.take_drop({"power":"repair","pos":game.pilot})
+	check(initial.hull==4 and initial.shield==5.5 and initial.sources["Repair pickup"].shield==5.5,"Actual recovery after shield loss cap")
+	game.fractures.rebuild()
+	game.support.charge[1] = 1.
+	game.support.command(game,1)
+	check(initial.sources["Wing transfer"].shield==12 and initial.shield==17.5,"Wing transfer only counts restored points")
+	game.shield = 0
+	game.mastery.branch[5] = 0
+	game.immune = 0
+	game.damage(20)
+	check(is_equal_approx(initial.plating,20*game.Challenge.DAMAGE[2]*.2),"Mastery credits real prevented hull damage")
+	var plated = initial.plating
+	game.damage(900)
+	check(initial.plating==plated,"Immune hit cannot earn prevention")
+	game.mastery.branch[5] = -1
+	game.immune = 0
+	game.gear.equipped[4] = game.gear.relic(9)
+	game.refresh()
+	game.shield = 1
+	game.shots.clear()
+	game.shoot(game.pilot,Vector2.DOWN,5,true)
+	for i in 4:
+		game.shoot(game.pilot+Vector2(i+45,0),Vector2.DOWN,99,true)
+	game.update_shots(.01)
+	check(game.shots.is_empty() and initial.rounds==4 and initial.sources["Night Veil"].rounds==4,"Veil clears follow-up bullets, excluding the impact")
+	game.shoot(game.pilot,Vector2.UP,3)
+	for i in 6:
+		game.shoot(game.pilot,Vector2.DOWN,3,true)
+	game.pulse()
+	check(initial.rounds==10 and initial.sources.Pulse.rounds==6 and game.shots.size()==1,"Count only hostile shots removed by pulse")
+	game.shots.clear()
+	game.special.active = 1
+	game.shoot(game.pilot,Vector2.DOWN,3,true)
+	game.update_shots(.01)
+	check(initial.sources.Mirror.rounds==1 and not game.shots[0].bad,"Reflected projectile counts once")
+	game.special.active = -1
+	game.shots.clear()
+	game.mastery.branch[4] = 1
+	game.immune = 0
+	game.shield = 1
+	game.shoot(game.pilot,Vector2.DOWN,4,true)
+	for i in 2:
+		game.shoot(game.pilot+Vector2(142+i,12),Vector2.DOWN,5,true)
+	game.update_shots(.01)
+	check(initial.sources.Shockwave.rounds==2 and initial.rounds==13,"Shockwave intercepts count once")
+	game.hull = 10
+	game.restore_hull("Small",10.25)
+	check(initial.sources.Small.hull==.25,"Track fractional healing before rounding")
+	game.elapsed = 40
+	game.finish(false)
+	press(KEY_D)
+	press(KEY_V)
+	check(report.shown and report.names.size()==7,"Separate protection sources")
+	mouse(log.COMPARE.get_center(),true)
+	check(report.rates and report.value(32,40)==48,"Per-minute normalizing")
+	check(report.value(1,0)==60,"No divide by zero for fresh flights")
+	press(KEY_D)
+	check(not log.visible,"D closes defense and log")
+	press(KEY_ENTER)
+	game.launch()
+	check(book.last.defense==initial and game.defense!=initial and game.defense.sources.is_empty(),"New flight preserves an independent previous snapshot")
+	game.defense.clear_rounds("New",27)
+	check(book.last.defense.rounds==13,"New values cannot leak into history")
+	for i in 30:
+		game.defense.charge("Test %d"%i,1+i)
+	press(KEY_I)
+	press(KEY_D)
+	press(KEY_V)
+	check(report.pages==2 and report.names.front()=="Test 29","Rank by restored values and paginate all sources")
+	mouse(report.NEXT.get_center(),true)
+	check(report.page==1,"Second page of defense")
+	press(KEY_PAGEUP)
+	check(report.page==0,"Return with Page Up")
+	press(KEY_D)
+	press(KEY_I)
+	game.finish(false)
+	var previous = book.session.defense
+	game.dock = true
+	game.drill.begin(game,0,0,0)
+	game.defense.clear_rounds("Pulse",40)
+	game.drill.stop(game)
+	game.loadout.hide()
+	check(book.session.defense==previous and previous.rounds==27,"Practice shots cannot rewrite a report")

@@ -96,6 +96,8 @@ var flying = false
 var dock = true
 var pilot = Vector2(720,735)
 var velocity = Vector2.ZERO
+const Defense = preload("res://world/defense.gd")
+var defense = Defense.new()
 var hull = 0.0
 var meteor = preload("res://world/meteor.gd").new()
 var fractures = preload("res://world/fractures.gd").new()
@@ -312,7 +314,7 @@ func steer(dt, movement, boost):
 	if boost and dash<=0 and direction!=Vector2.ZERO:
 		dash = dash_seconds
 		if 5 in hive.mutations:
-			shield = minf(stats[4],shield+10)
+			restore_shield("Hive mutation",minf(stats[4],shield+10))
 		burst_time = .12
 		immune = maxf(.35,immune)
 		velocity = direction*1740
@@ -358,7 +360,18 @@ func record_id():
 func standard_sector():
 	return not story.active and not school.active and not drill.active and not secret and not gauntlet.active and siege.active<0 and not hive.active and vault.active<0
 
+func restore_shield(source,value):
+	var before = shield
+	shield = value
+	defense.charge(source,shield-before)
+
+func restore_hull(source,value):
+	var before = maxf(0,hull)
+	hull = value
+	defense.health(source,hull-before)
+
 func launch():
+	defense = Defense.new()
 	gauntlet.begin(self)
 	vault.begin(self)
 	hive.begin(self)
@@ -582,9 +595,9 @@ func start_wave(number):
 		shots = shots.filter(func(b): return not b.bad)
 		beams.clear()
 		var repair = wave==4 or wave==Routes.BOSS_WAVE
-		shield = minf(stats[4],shield+(stats[4] if repair else Challenge.RESUPPLY[difficulty]))
+		restore_shield("Wave resupply",minf(stats[4],shield+(stats[4] if repair else Challenge.RESUPPLY[difficulty])))
 		if repair:
-			hull = minf(stats[5], hull+Challenge.REARM[difficulty])
+			restore_hull("Wave resupply",minf(stats[5], hull+Challenge.REARM[difficulty]))
 			pulse_charge = pulse_cost
 			popup(pilot,"+ REPAIRS   /   PULSE READY",GREEN)
 
@@ -655,9 +668,11 @@ func pulse():
 	pulse_charge = 0
 	pulse_time = .55
 	if 3 in hive.mutations:
-		hull = minf(stats[5],hull+12)
+		restore_hull("Hive mutation",minf(stats[5],hull+12))
 	immune = maxf(immune,.6)
+	var before = shots.size()
 	shots = shots.filter(func(b): return not b.bad)
+	defense.clear_rounds("Pulse",before-shots.size())
 	beams.clear()
 	for e in enemies.duplicate():
 		if e.pos.y>76:
@@ -709,7 +724,9 @@ func damage(amount,normal=Vector2.UP):
 		return
 	chain = 0
 	chain_window = 0
+	var exposure = minf(hull,maxf(0,amount-shield))
 	amount = mastery.hit(self,amount)
+	defense.plating += maxf(0,exposure-minf(hull,maxf(0,amount-shield)))
 	recorder.incoming(self,amount)
 	regen_delay = Challenge.RECOVERY[difficulty]
 	damage_flash = .2
@@ -747,9 +764,9 @@ func store_drop(item):
 func take_drop(drop):
 	if drop.has("power"):
 		if drop.power=="repair":
-			hull = minf(stats[5],hull+28*Challenge.REPAIR[difficulty])
+			restore_hull("Repair pickup",minf(stats[5],hull+28*Challenge.REPAIR[difficulty]))
 			siege.sweep.jam = 0
-			shield = minf(stats[4],shield+22*Challenge.REPAIR[difficulty])
+			restore_shield("Repair pickup",minf(stats[4],shield+22*Challenge.REPAIR[difficulty]))
 			popup(pilot,"+ REPAIR",GREEN)
 		else:
 			overdrive = [8.0,5.0,4.0,3.25][difficulty]
@@ -789,9 +806,9 @@ func explode(pos,radius,site=null,chain_blast=false):
 
 func recover_kill():
 	if gear.legendary(3) and siege.sweep.jam<=0 and hive.corrosion<=0:
-		shield = minf(shield+5,stats[4])
+		restore_shield("Legendary reactor",minf(shield+5,stats[4]))
 	if gear.legendary(5) and hive.corrosion<=0:
-		hull = minf(hull+2,stats[5])
+		restore_hull("Legendary hull",minf(hull+2,stats[5]))
 
 func destroy(e):
 	enemies.erase(e)
@@ -1173,8 +1190,9 @@ func update_shots(dt):
 					explode(b.pos,58)
 				else:
 					burst(b.pos,HOT,7)
-				damage(b.damage,-b.v)
+				# The impact itself cannot count as a shot cleared by a shield break.
 				shots.erase(b)
+				damage(b.damage,-b.v)
 			else:
 				traits.dodge(self,b)
 		else:
@@ -1267,7 +1285,7 @@ func step(dt):
 	if regen_delay<0 and siege.sweep.jam<=0:
 		if shield<=0 and stats[4]>0:
 			sfx("reform")
-		shield = minf(stats[4],shield+dt*Challenge.REGEN[difficulty]*(2.2 if gear.legendary(4) else 1.0))
+		restore_shield("Shield recharge",minf(stats[4],shield+dt*Challenge.REGEN[difficulty]*(2.2 if gear.legendary(4) else 1.0)))
 	var move = keys.direction()
 	if move==Vector2.ZERO:
 		move = controls.direction()

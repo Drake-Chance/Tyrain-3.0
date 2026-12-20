@@ -42,7 +42,7 @@ func begin(game):
 		"ship":game.Hull.NAMES[game.gear.airframe],"duration":0.0,"damage":values,
 		"total":0.0,"hull":0.0,"shield":0.0,"hits":0,"wrecks":0,"ground":0,
 		"refits":0,"kills":0,"outcome":"In flight","scrap":0,"overflow":0,"filtered":0,
-		"accepted":0,"source":names(game)}
+		"accepted":0,"source":names(game),"defense":game.defense}
 
 func names(game):
 	var gear = game.gear

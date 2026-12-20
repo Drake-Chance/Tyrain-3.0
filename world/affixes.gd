@@ -155,7 +155,7 @@ func hit(game):
 	grazes = 0
 	if active[REPRIEVE] and not spent and game.hull<=game.stats[5]*.30:
 		spent = true
-		game.hull = minf(game.stats[5],game.hull+28+12*active[REPRIEVE])
+		game.restore_hull("Reprieve",minf(game.stats[5],game.hull+28+12*active[REPRIEVE]))
 		var jets = game.gear.equipped[6]
 		if jets and jets.has("vault"):
 			for i in 8:

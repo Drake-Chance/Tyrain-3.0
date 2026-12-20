@@ -27,7 +27,7 @@ static func apply(stats,id):
 static func pulse(game):
 	if game.gear.core!=0 or game.fleet.ending:
 		return
-	game.shield = minf(game.stats[4],game.shield+40)
+	game.restore_shield("Rebound core",minf(game.stats[4],game.shield+40))
 	for i in 8:
 		game.shoot(game.pilot,Vector2.UP.rotated(TAU*i/8)*693,game.stats[0]*2,false,false,"arc",game.Logbook.CORE)
 		game.shots.back().jumps = 1

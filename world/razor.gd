@@ -47,6 +47,7 @@ func tick(g,dt):
 		remaining -= 1
 		caught += 1
 		g.shots.remove_at(i)
+		g.defense.clear_rounds("Razor")
 		var target = g.nearest(b.pos)
 		var ray = b.pos.direction_to(target.pos) if target else Vector2.UP
 		g.shoot(b.pos,(ray if ray!=Vector2.ZERO else Vector2.UP)*653,g.stats[0]*1.8,false,true,"spine",g.Logbook.LIVING)

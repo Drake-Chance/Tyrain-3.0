@@ -130,7 +130,7 @@ func rescue(game):
 	var amount = power(game,3)
 	if not rescued and amount and game.hull<=0:
 		rescued = true
-		game.hull = ceilf(game.stats[5]*amount*.01)
+		game.restore_hull("White Keel",ceilf(game.stats[5]*amount*.01))
 		game.immune = 2.0
 		signal_event(game,3)
 		game.sfx("recover")
@@ -148,7 +148,7 @@ func switch_mode(game):
 func command(game,wing):
 	var amount = power(game,5,wing)
 	if amount:
-		game.shield = minf(game.stats[4],game.shield+amount)
+		game.restore_shield("Firefly",minf(game.stats[4],game.shield+amount))
 		game.arsenal.trace(game.support.position[wing],game.pilot,false)
 		signal_event(game,5)
 
@@ -178,7 +178,9 @@ func fracture(game):
 	discharge = .26
 	for b in game.shots.duplicate():
 		if b.bad and game.pilot.distance_to(b.pos)<=veil:
+			b.dispelled = true
 			game.shots.erase(b)
+			game.defense.clear_rounds("Night Veil")
 	signal_event(game,9)
 
 func draw(game):

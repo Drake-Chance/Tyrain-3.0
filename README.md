@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 48
+# Tyrain 3.0 · Windows Playtest 49
 
 [Download the latest Windows x64 build](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip) · [Previous builds](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
@@ -17,6 +17,15 @@ Start in the Kestrel and unlock three more ships in a single-player scrolling sh
 | 1 · The Rift | Orbital stations, a jungle river delta and crossing squadrons | Warden fires sweeping fans |
 | 2 · Ember Fault | Volcanic canyons, a geothermal foundry and diving wings | Furnace splits its fire around you |
 | 3 · Neon Reach | Neon rooftops, flooded streets and rail batteries | Archon launches rotating rings |
+
+## See what kept your ship alive
+
+In the **Flight log**, press **V** or click **Defense**. Open the log with **D** after a flight, or pause with **I** first. On a controller use **LT** in the log.
+
+* See how much hull and shield each part, perk and supply pickup actually restored. A repair that exceeds your capacity only gets credit for the points you gained. Repairs can fill the extra capacity from leveling equipment.
+* Check rounds cleared by Pulse and Ice Wall, reflected by Mirror, converted by Razor or caught by other gear. Hull damage prevented by Plating has its own counter.
+* Press **Tab** or **Y** to switch to rates per minute. Fly the same route again on the same difficulty to compare with the last flight lasting at least ten seconds. Trials leave this report alone. Flight logs last until you quit.
+* **Night Veil** now clears nearby fire immediately, including shots already queued to move this frame. The shot that broke your shield counts as a hit.
 
 ## Hunt the Glasswyrm
 

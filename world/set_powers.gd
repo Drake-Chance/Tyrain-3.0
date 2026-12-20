@@ -123,6 +123,7 @@ func tick(g,dt):
 					g.shots.remove_at(i)
 					g.impacts.impact(b.pos,Vector2.UP,false)
 					stops += 1
+					g.defense.clear_rounds("Ice wall")
 		FIRE:
 			for i in range(fired,3):
 				var target = targets[i]
@@ -157,7 +158,7 @@ func tick(g,dt):
 					g.strike(target,power*1.23,g.Logbook.LIVING)
 					if target.hp<before and g.hive.corrosion<=0:
 						var hp = g.hull
-						g.hull = minf(g.stats[5],hp+2)
+						g.restore_hull("Bloodroot",minf(g.stats[5],hp+2))
 						healed += g.hull-hp
 			if targets.is_empty():
 				end()

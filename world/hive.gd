@@ -86,7 +86,7 @@ func enter(game,index):
 	choice = false
 	game.toast_time = 0
 	game.immune = 1.5
-	game.shield = game.stats[4]
+	game.restore_shield("Hive checkpoint",game.stats[4])
 	game.pulse_charge = game.pulse_cost
 	game.field.radio(ORDERS[index])
 	next = 0
@@ -131,7 +131,7 @@ func choose(game):
 		var mutation = deck[chamber*2+selected]
 		mutations.append(mutation)
 		if mutation==3:
-			game.hull = minf(game.stats[5],game.hull+.35*game.stats[5])
+			game.restore_hull("Hive mutation",minf(game.stats[5],game.hull+.35*game.stats[5]))
 		enter(game,chamber+1)
 		game.sfx("dash")
 
@@ -358,7 +358,7 @@ func thorns(game,e):
 
 func defeated(game,e):
 	if 7 in mutations and corrosion<=0:
-		game.hull = minf(game.stats[5],game.hull+3)
+		game.restore_hull("Hive mutation",minf(game.stats[5],game.hull+3))
 	match e.species:
 		CLAW:
 			pincers.sever(game,e)

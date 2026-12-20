@@ -111,6 +111,7 @@ func intercept(game,b):
 		return false
 	shells.pop_front()
 	game.shots.erase(b)
+	game.defense.clear_rounds("Tidal shells")
 	flash = .21
 	game.burst(b.pos,TINT[TIDAL],7)
 	game.sfx("shield",b.pos.x)

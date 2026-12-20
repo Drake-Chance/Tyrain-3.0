@@ -67,7 +67,7 @@ func tick(g,dt):
 		if g.special.active==3 or bit.pos.distance_squared_to(g.pilot)<=pow(reach(g),2):
 			var prior = g.shield
 			lost -= bit.value
-			g.shield = minf(cap(g),prior+bit.value*.5)
+			g.restore_shield("Shield fragments",minf(cap(g),prior+bit.value*.5))
 			recovered += bit.value
 			caught += 1
 			pieces.remove_at(i)

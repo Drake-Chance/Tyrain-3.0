@@ -121,7 +121,7 @@ func command(game,i):
 				game.shoot(origin,ray.rotated(n*.37)*630,power*1.25,false,true,"rocket",game.Logbook.LEFT+i)
 		1:
 			game.siege.sweep.jam = 0
-			game.shield = minf(game.stats[4],game.shield+power*2.8*game.Challenge.REPAIR[game.difficulty])
+			game.restore_shield("Wing transfer",minf(game.stats[4],game.shield+power*2.8*game.Challenge.REPAIR[game.difficulty]))
 			if gear.has("signature"):
 				game.signatures.screens[i] = 3.0
 				game.popup(game.pilot,"SENTRY ACTIVE",game.AQUA)

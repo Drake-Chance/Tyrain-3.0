@@ -144,7 +144,7 @@ func impact(game,shot,first):
 			apply_hit(game,next,shot.damage*maxf(.3,.75-.22*n),shot.get("channel",game.Logbook.GUN),shot.get("socket",-2))
 			game.burst(position,BOLT,5)
 	elif shot.fx=="repair" and game.siege.sweep.jam<=0:
-		game.shield = minf(game.stats[4],game.shield+(2 if game.difficulty==0 else 1))
+		game.restore_shield("Mender hits",minf(game.stats[4],game.shield+(2 if game.difficulty==0 else 1)))
 	elif shot.fx in ["bomb","spore"]:
 		var radius = shot.get("radius",155)
 		game.explode(position,radius*.95)

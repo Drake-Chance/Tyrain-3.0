@@ -116,8 +116,8 @@ func accept(g):
 	if selection:
 		risks += 1
 	else:
-		g.shield = g.stats[4]
-		g.hull = minf(g.stats[5],g.hull+ceilf(g.stats[5]*REPAIR))
+		g.restore_shield("Repair and rearm",g.stats[4])
+		g.restore_hull("Repair and rearm",minf(g.stats[5],g.hull+ceilf(g.stats[5]*REPAIR)))
 		g.pulse_charge = g.pulse_cost
 	stage += 1
 	g.sfx("equip")

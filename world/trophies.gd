@@ -56,6 +56,7 @@ func block(game,bullet):
 		if screens[i]>0 and bullet.pos.distance_squared_to(game.support.position[i])<122*122:
 			game.burst(bullet.pos,TINT[0],4)
 			game.shots.erase(bullet)
+			game.defense.clear_rounds("Sentry")
 			return true
 	return false
 

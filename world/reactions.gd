@@ -119,7 +119,7 @@ func trigger(game,target,n):
 				game.shoot(p+ray*(target.radius+11),ray*625,game.stats[0]*1.2,false,false,"pellet",game.Logbook.POWERS)
 		TRANSFER:
 			if game.siege.sweep.jam<=0 and game.hive.corrosion<=0:
-				game.shield = minf(game.stats[4],game.shield+10)
+				game.restore_shield("Induction",minf(game.stats[4],game.shield+10))
 		STASIS:
 			zones.append({"pos":p,"life":2.0})
 		SURGE:

@@ -117,7 +117,7 @@ func begin_operation(game):
 	game.shots.clear()
 	game.beams.clear()
 	game.pulse_charge = game.pulse_cost
-	game.shield = game.stats[4]
+	game.restore_shield("Mission resupply",game.stats[4])
 	var hint = {"rescue":"Fly through the green rings","escort":"Blast incoming mines before impact",
 		"sweep":"Follow the red beacons","sabotage":"Target the violet generators"}
 	game.field.radio(hint[operation])
@@ -189,7 +189,7 @@ func tick(game,dt):
 					marks += 1
 					game.sfx("loot")
 					game.popup(game.pilot,"LIFEBOAT SAFE",game.GREEN)
-					game.shield = minf(game.shield+18,game.stats[4])
+					game.restore_shield("Mission resupply",minf(game.shield+18,game.stats[4]))
 					pods.remove_at(i)
 				elif pods[i].y>880:
 					pods.remove_at(i)

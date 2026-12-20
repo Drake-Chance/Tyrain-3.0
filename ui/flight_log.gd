@@ -3,6 +3,7 @@ extends "res://ui/canvas.gd"
 const Gear = preload("res://gear.gd")
 const Book = preload("res://world/recorder.gd")
 const ENTRY = Rect2(907,23,136,43)
+const DEFENSE = Rect2(687,789,182,57)
 const BACK = Rect2(74,789,235,57)
 const PIN = Rect2(882,789,179,57)
 const INSPECT = Rect2(1073,783,295,69)
@@ -16,6 +17,7 @@ var logbook
 var index = 0
 var display = []
 var rates = false
+var guards = preload("res://ui/defense_report.gd").new()
 
 func _ready():
 	game = get_parent()
@@ -42,6 +44,7 @@ func open():
 	display.sort_custom(priority)
 	index = 0
 	rates = false
+	guards.shown = false
 	show()
 	game.sfx("equip")
 
@@ -93,6 +96,12 @@ func mark():
 	game.sfx("tick")
 
 func handle(event):
+	if guards.shown:
+		guards.handle(self,event)
+		return
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_V:
+		guards.open(self)
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
 			KEY_LEFT: choose(index-1)
@@ -124,6 +133,8 @@ func handle(event):
 	if BACK.has_point(p):
 		hide()
 		game.sfx("tick")
+	elif DEFENSE.has_point(p):
+		guards.open(self)
 	elif COMPARE.has_point(p):
 		rates = not rates
 	elif INSPECT.has_point(p):
@@ -296,8 +307,12 @@ func _draw():
 			summary = "%d filtered    /    "%s.filtered+summary
 	right(1366,104,summary,16,SILVER)
 	line(74,136,1366,136,STEEL)
+	if guards.shown:
+		guards.draw(self,s,pad)
+		return
 	damage_panel(s)
 	parts_panel(s)
+	button(DEFENSE,"Defense  [LT]" if pad else "Defense   [V]")
 	button(BACK,"‹    Back    [B]" if pad else "‹    Back    [Esc]")
 	button(COMPARE,("Show totals" if rates else "Compare DPS")+("   [Y]" if pad else "   [Tab]"),rates)
 	var item = display[index].item if display else null
