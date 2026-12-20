@@ -75,5 +75,36 @@ def cutters():
     c.write("cutter", 1.22)
 
 
+def solar_tide():
+    # A paired horn opens a fifth and hangs just above the engine noise.
+    c = Cue(1.47, 411)
+    t = c.t
+    for start, root in [(0, 220), (.31, 329.63)]:
+        hz = root * (1 - .16*np.exp(-22*t) + .008*np.sin(24*t))
+        c.add(start, c.fm(hz, 1, .83+.28*np.sin(11*t), .41), 1.09, .045, 2.96, .64)
+        c.add(start+.02, c.fm(hz*2.008, 3, .33), 1.01, .088, 3.83, .32)
+        c.add(start+.32, c.fm(hz*1.997, 1, .21), .77, .032, 4, .12)
+    c.add(0, c.band(280, 2200), 1.38, .13, 2.94, .12)
+    c.write("tide")
+
+    # Two turbines sweep in from the edges, timed to the 660 ms closure.
+    c = Cue(1.34, 763)
+    t = c.t
+    for start, root in [(0, 73), (.056, 109.5)]:
+        hz = root * (1 + 1.35*np.sin(np.minimum(1, t/.61)*np.pi*.5)**3)
+        c.add(start, c.fm(hz, 1.5, .81, .68), 1.21, .58, 1.48, .55)
+    c.add(.02, c.band(220, 2940), 1.1, .47, 1.92, .29)
+    c.add(.56, c.band(65, 762), .65, .073, 6.92, .34)
+    c.write("curtain")
+
+    # A short locator ping leads each change of direction.
+    c = Cue(.37, 525)
+    for i, note in enumerate([659.25, 987.77]):
+        c.add(.093*i, c.fm(note, 2, .33), .271, .008, 17, .65)
+        c.add(.093*i, c.band(2410, 5490), .1, .002, 35, .09)
+    c.write("rudder")
+
+
 if __name__ == "__main__":
     cutters()
+    solar_tide()

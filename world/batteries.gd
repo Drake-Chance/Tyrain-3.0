@@ -45,6 +45,8 @@ func acquire(g,gun):
 	g.sfx("lock",gun.pos.x,.81)
 
 func track(g,gun,dt):
+	if g.tide.active and not gun.has("mark"):
+		return
 	gun.cd -= dt
 	if not gun.has("mark") and gun.cd<=WARN:
 		acquire(g,gun)

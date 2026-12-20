@@ -30,7 +30,8 @@ const EFFECTS = {
 	"arrival":"Flagship horn", "sunder":"Hull breakup",
 	"falls":"River spray", "furnace":"Molten iron", "crossing":"Night train",
 	"critical":"Critical hull", "weld":"Plate repaired", "install":"Coupling lock", "graft":"Living graft",
-	"clamp":"Cutter motors", "ignition":"Cutter countdown", "cutter":"Cutter beam"
+	"clamp":"Cutter motors", "ignition":"Cutter countdown", "cutter":"Cutter beam",
+	"tide":"Solar tide", "curtain":"Closing walls", "rudder":"Turn signal"
 }
 const NAMES = ["Daybreak","Updraft","Crucible","Nightfall","Siege","Shelter","Pursuit",
 	"Whitewater","Switchyard","Pollination","Redshift","Undertow","Magnetite","Lights Out","Chitin","Coronation"]

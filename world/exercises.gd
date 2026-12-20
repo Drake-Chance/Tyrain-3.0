@@ -2,16 +2,17 @@ extends "res://flight.gd"
 
 # An independent pilot runs the actual combat systems. The only shared
 # objects are the live input device and the output mixer.
-enum { FRAGMENT, DRONE, LANE, RAZOR, ORE, HEART, CLAW }
-const TOPICS = ["Shield fragments","Emergency repair","Cutter patrol","Razor graft","Meteor belt","Glasswyrm","Empress"]
+enum { FRAGMENT, DRONE, LANE, RAZOR, ORE, HEART, CLAW, TIDE }
+const TOPICS = ["Shield fragments","Emergency repair","Cutter patrol","Razor graft","Meteor belt","Glasswyrm","Empress","Solar tide"]
 const Wyrm = preload("res://world/wyrm.gd")
-const TIME = [10,10,15,15,26,int(Wyrm.TIME),36]
-const TARGET = [2,1,2,3,4,3,1]
+const TIME = [10,10,15,15,26,int(Wyrm.TIME),36,20]
+const TARGET = [2,1,2,3,4,3,1,2]
 const ACE_OBJECTIVES = {
 	LANE:"Evade three Ace cutter locks. Take no beam hits.",
 	ORE:"Mine all seven bright cores. Every one counts.",
 	HEART:"Overrun V. Destroy all three hearts, then the head.",
-	CLAW:"Sever both claws before the Empress falls."
+	CLAW:"Sever both claws before the Empress falls.",
+	TIDE:"Dodge three narrow tides without taking a wall hit."
 }
 const OBJECTIVES = [
 	"Fly over two loose blue fragments to rebuild your shield.",
@@ -20,7 +21,8 @@ const OBJECTIVES = [
 	"Dash through the pink rounds to return three thorns.",
 	"Fire at glowing rocks or dash through them to mine four.",
 	"Destroy all three green hearts before killing the head.",
-	"Sever one claw. Aim for the green gland when it opens."
+	"Sever one claw. Aim for the green gland when it opens.",
+	"Follow the green gap twice without taking a wall hit."
 ]
 # One missed opportunity, based on actions in the flight that just ended.
 # Results stay live while the pilot borrows a practice ship.
@@ -33,6 +35,8 @@ static func suggest(g):
 		return [CLAW,"Claws severed    %d / 2"%g.hive.pincers.severed]
 	if g.wyrm.seen and g.wyrm.broken<3:
 		return [HEART,"Hearts destroyed    %d / 3"%g.wyrm.broken]
+	if g.tide.hits>0:
+		return [TIDE,"Wall hits    %d"%g.tide.hits]
 	if g.cutters.hits>0:
 		return [LANE,"Beam hits    %d"%g.cutters.hits]
 	if g.wear.courier.sent and not g.wear.courier.caught:
@@ -50,8 +54,8 @@ const AGAIN = Rect2(490,507,214,59)
 const NEXT = Rect2(720,507,231,59)
 const SWITCH_SHIP = Rect2(477,592,486,51)
 const SOURCES = ["Loaner","Equipped","Saved 1","Saved 2","Saved 3"]
-var choices = [0,0,0,0,0,0,0]
-var ace = [false,false,false,false,false,false,false]
+var choices = []
+var ace = []
 var trophies = {}
 var last_attempt = {}
 var previous = {}
@@ -63,11 +67,16 @@ var result = ""
 var passed = false
 var next_event = 0.
 var event_count = 0
-var medals = [false,false,false,false,false,false,false]
+var medals = []
 var running = false
 
 func _ready():
 	instructor = get_parent().pilot
+	tide.scheduled = false
+	for i in TOPICS.size():
+		choices.append(0)
+		ace.append(false)
+		medals.append(false)
 	controls.free()
 	controls = instructor.controls
 	add_child(music)
@@ -116,7 +125,7 @@ func mode(id):
 		instructor.sfx("equip")
 
 func target():
-	return [2,1,3,3,7,4,2][task] if ace[task] else TARGET[task]
+	return [2,1,3,3,7,4,2,3][task] if ace[task] else TARGET[task]
 
 func objective(id):
 	return ACE_OBJECTIVES[id] if ace[id] else OBJECTIVES[id]
@@ -155,7 +164,7 @@ func begin(id):
 	running = true
 	gear = Gear.new()
 	gear.initial()
-	sector = [0,0,0,2,1,0,0][id]
+	sector = [0,0,0,2,1,0,0,0][id]
 	options.values = instructor.options.values.duplicate()
 	keys.codes = instructor.keys.codes.duplicate()
 	options.values.difficulty = 3 if ace[id] else 2 if id==HEART else 1
@@ -226,6 +235,7 @@ func progress():
 		FRAGMENT: return fractures.caught
 		DRONE: return int(wear.courier.caught)
 		LANE: return cutters.bursts-int(cutters.active)
+		TIDE: return tide.evaded
 		RAZOR: return razor.caught
 		ORE: return meteor.ore
 		HEART: return wyrm.broken+int(ace[task] and wyrm.defeated and wyrm.broken==3)
@@ -257,6 +267,10 @@ func advance(dt):
 				if event_count<target():
 					cutters.target(self)
 				next_event += 4.55 if ace[task] else 5.65
+			TIDE:
+				if event_count<target():
+					tide.begin(self,event_count==0 and not ace[task])
+					next_event += tide.warn+tide.Patterns.LENGTH+.85
 			RAZOR:
 				for i in range(-2,3):
 					shoot(Vector2(clampf(pilot.x+i*83,61,1379),122),Vector2.DOWN*316,3,true,false,"shard")
@@ -266,7 +280,9 @@ func advance(dt):
 		event_count += 1
 	clock += dt
 	step(dt)
-	if task==LANE and cutters.hits:
+	if task==TIDE and tide.hits:
+		judge(false,"Keep the center of your ship inside the green gap.")
+	elif task==LANE and cutters.hits:
 		judge(false,"Leave the striped lane before the countdown ends.")
 	elif progress()>=target():
 		judge(true,"Objective complete")
@@ -360,6 +376,6 @@ func _draw():
 			var other = SOURCES[next_ship(task)]
 			button(SWITCH_SHIP,"Fly again    /    "+other+("    [Y]" if controls.pad else "    [R]"))
 		else:
-			middle(720,625,"Cleared this session    %d / 7"%medals.count(true),18,SILVER)
+			middle(720,625,"Cleared this session    %d / %d"%[medals.count(true),TOPICS.size()],18,SILVER)
 		button(AGAIN,"Retry   [A]" if controls.pad else "Retry   [Enter]",true)
 		button(NEXT,"Next   [RB]" if controls.pad else "Next   [Tab]")

@@ -160,7 +160,9 @@ func test_all():
 		for tick in 60*420:
 			# Use mouse destinations, with no teleporting, health overrides or timing skips.
 			var target = game.nearest(Vector2(game.pilot.x,560))
-			if target and tick%5==0:
+			if game.tide.active and tick%5==0:
+				game.point_ship(Vector2(game.tide.walls.center(game.tide.t),650+sin(game.elapsed*2.3)*105))
+			elif target and tick%5==0:
 				var lane = target.pos.x
 				var y = 650+sin(game.elapsed*2.3)*105
 				if target.elite:
@@ -186,6 +188,7 @@ func test_all():
 		print("Reward updates saved ",game.save_count-writes," times for ",game.kills," kills")
 		check(game.save_count-writes<game.kills/2,"Flight batches routine reward saves")
 		check(game.outcome=="Sector cleared" and game.wave==7,"Finish boss wave in sector %d"%i)
+		check(game.tide.sent==2 and game.tide.evaded==2,"Follow both tides in sector %d"%i)
 		var expected = ["dart","weaver","dive","heavy","rail","ace","boss","pod","lancer","guard","bomber","rival","officer"]
 		check(before_boss>=180 and saw_midboss and saw_beam and expected.all(func(kind): return seen.has(kind)),"Full encounter sequence in sector %d"%i)
 		# Howitzer can fall before launching its first mine. The other officers
@@ -299,6 +302,7 @@ func test_all():
 	test_damage(path)
 	test_install(path)
 	test_vanguard(path)
+	test_tides()
 	test_guide(path)
 	test_mount_picker(path)
 	DirAccess.remove_absolute(game.options.path)
@@ -612,7 +616,7 @@ func test_flight_feel():
 	game.launch()
 	check(game.music.current==2 and game.music.gain>0,"Flight music follows sector")
 	check(game.music.TRACKS.all(func(track): return track.loop and track.get_length()>39),"Looping music loaded")
-	check(game.sounds.size()==52 and game.sounds.values().all(func(s): return s.stream and s.stream.get_length()>0),"Playable effects bank")
+	check(game.sounds.size()==55 and game.sounds.values().all(func(s): return s.stream and s.stream.get_length()>0),"Playable effects bank")
 	check(game.volume("twin")<game.volume("blast") and game.volume("blast")<game.volume("alarm"),"Combat mix priorities")
 	game.set_option("music",false)
 	check(game.music.gain==0 and not game.muted,"Music can be silenced separately")
@@ -6057,6 +6061,84 @@ func test_vanguard(_path):
 	g.wyrm.active = false
 	g.finish(false)
 
+func test_tides():
+	var g = game
+	g.gear = Gear.new()
+	g.gear.initial()
+	g.front.hide()
+	var tide = g.tide
+	check(g.sounds.rudder.stream.get_length()<.4 and g.sounds.tide.stream.get_length()<1.56,"Both tide cues finish before the next action")
+	var dt = 1./60
+	for level in 4:
+		g.options.values.difficulty = level
+		g.sector = level%3
+		g.launch()
+		check(not tide.active and not tide.sent and not tide.hits,"New flight resets tide state")
+		var start = g.Routes.INTERVALS[g.sector]*5-6.2
+		for wave in range(1,8):
+			g.wave = wave
+			g.leg_time = start-.05
+			check(not tide.ready(g),"No early walls")
+			g.leg_time = start+.05
+			check(tide.ready(g)==(wave in [1,4] or (wave==5 and level>=2)),"Tide schedule by wave and difficulty")
+		g.wave = 1
+		g.frontier.active = 3
+		check(not tide.ready(g),"The original Sundown is independent")
+		g.frontier.active = -1
+		g.secret = true
+		check(not tide.ready(g),"No tides in secret missions")
+		g.secret = false
+		g.cutters.active = true
+		check(not tide.ready(g),"Wait for a live cutter")
+		g.cutters.active = false
+		g.pilot = g.MIN_POS if level%2 else g.MAX_POS
+		tide.tick(g,dt)
+		check(tide.active and tide.t< -1.9 and tide.sent==1,"Warn before closing the first gap")
+		var gap = tide.walls.shelter(1)
+		check(gap>140-level*13 and gap<197,"Opening lesson is wider but parking is unsafe")
+		g.warning_beam({},716)
+		var gun = {"cd":.85}
+		g.field.battery.track(g,gun,.06)
+		check(not g.beams and not gun.has("mark"),"No new rail or artillery locks while following arrows")
+		g.cutters.wake = 0
+		g.cutters.dwell = 100
+		var before = g.hull+g.shield
+		for tick in 380:
+			var offset = tide.walls.center(tide.t)-g.pilot.x
+			g.steer(dt,Vector2(signf(offset) if absf(offset)>11 else 0.,0),false)
+			tide.tick(g,dt)
+			g.cutters.tick(g,dt)
+			if not tide.active:
+				break
+		check(not g.cutters.active and tide.evaded==1 and tide.sent==1,"Keyboard flight from each edge can clear a tide")
+		check(not tide.hits and g.hull+g.shield==before and g.overdrive==4,"Clean dodge grants Overdrive")
+		check(not tide.ready(g),"Do not repeat a pass in one wave")
+		g.wave = 4
+		g.overdrive = 0
+		g.pilot = Vector2(720,628)
+		g.immune = 0
+		tide.tick(g,dt)
+		check(tide.sent==2 and tide.walls.shelter(1)==140-level*13,"Second pass matches the Sundown opening")
+		var x = tide.walls.center(1)+tide.walls.shelter(1)
+		check(tide.walls.danger(3,1,Vector2(x+.1,300)) and not tide.walls.danger(3,1,Vector2(x-.1,745)),"Wall edge uses the ship center across all heights")
+		g.pilot = g.MIN_POS
+		tide.tick(g,tide.warn-.03)
+		check(not tide.hits and g.hull+g.shield==before,"No wall damage during warning")
+		g.pulse_charge = g.pulse_cost
+		g.pulse()
+		tide.tick(g,.48)
+		check(tide.active and not tide.hits,"Pulse provides brief protection without clearing walls")
+		g.immune = 0
+		tide.tick(g,.3)
+		check(tide.hits==1 and not tide.clean and g.hull+g.shield<before,"Leaving the shelter costs health")
+		g.immune = 0
+		tide.tick(g,.67)
+		check(tide.hits==1,"No double hit through damage immunity")
+		tide.tick(g,3.0)
+		check(not tide.active and tide.evaded==1 and not g.overdrive,"No Overdrive on a failed pass")
+		g.finish(false)
+	g.options.values.difficulty = 1
+
 func test_guide(path):
 	game.gear = Gear.new()
 	game.gear.initial()
@@ -6076,10 +6158,10 @@ func test_guide(path):
 	if not ship:
 		return
 	press(KEY_UP)
-	check(page.exercise_index==6,"Wrap practice list")
+	check(page.exercise_index==ship.TIDE,"Wrap practice list")
 	check(ship.TIME[ship.HEART]==ship.wyrm.TIME,"Exercise clock matches the actual escape")
 	press(KEY_DOWN)
-	for n in 7:
+	for n in ship.TOPICS.size():
 		mouse(page.practice_row(n).get_center(),true)
 		check(page.exercise_index==n,"Mouse picks exercise")
 		press(KEY_ENTER)
@@ -6122,6 +6204,9 @@ func test_guide(path):
 					if ship.hive.pincers.arms:
 						var p = ship.hive.pincers.arms[0].pos
 						ship.point_ship(Vector2(p.x,715))
+				7:
+					if ship.tide.active:
+						ship.point_ship(Vector2(ship.tide.walls.center(ship.tide.t),614))
 			if n>=4 and ship.charged.reserve>=3 and (n!=6 or ship.elapsed>3):
 				ship.charged.requested = true
 			ship.advance(1./60)
@@ -6134,14 +6219,14 @@ func test_guide(path):
 		check(is_same(gear_before,game.gear) and is_same(last,game.recorder.session),"No inventory or log changes")
 		check(FileAccess.get_file_as_bytes(path)==snapshot,"Original file stays intact")
 	var normal = game.options.values.difficulty
-	for id in 7:
+	for id in ship.TOPICS.size():
 		page.exercise_index = id
 		press(KEY_H)
-		check(ship.ace[id]==(id in [2,4,5,6]),"Ace availability by objective")
+		check(ship.ace[id]==(id in [2,4,5,6,7]),"Ace availability by objective")
 		if not ship.ace[id]:
 			continue
 		press(KEY_ENTER)
-		check(ship.difficulty==3 and ship.target()==[0,0,3,0,7,4,2][id],"Ace objective and actual difficulty")
+		check(ship.difficulty==3 and ship.target()==[0,0,3,0,7,4,2,3][id],"Ace objective and actual difficulty")
 		check(ship.command.rank==(5 if id==5 else 0),"Ace Glasswyrm in Overrun V")
 		if id==2:
 			for i in 840:
@@ -6162,6 +6247,12 @@ func test_guide(path):
 			ship.wyrm.down(ship,ship.wyrm.organs[0])
 			ship.advance(1./60)
 			check(ship.passed and ship.progress()==4,"All three hearts and head")
+		elif id==ship.TIDE:
+			for i in 1200:
+				if ship.tide.active and i%8==0:
+					ship.point_ship(Vector2(ship.tide.walls.center(ship.tide.t),640))
+				ship.advance(1./60)
+			check(ship.passed and ship.progress()==3 and ship.trophies.has(id),"Follow three full speed tides")
 		else:
 			check(ship.special.kind==1,"Mirror loaner for both claws")
 			ship.hive.pincers.severed = 1
@@ -6204,7 +6295,7 @@ func test_guide(path):
 	real.equipped[4] = null
 	check(not ship.usable(0,1),"Fragment course requires a shield")
 	real.equipped[4] = shield
-	for id in 7:
+	for id in ship.TOPICS.size():
 		game.front.exercise_index = id
 		ship.choices[id] = 0
 		mouse(page.CHANGE.get_center(),true)

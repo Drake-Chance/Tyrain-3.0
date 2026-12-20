@@ -97,7 +97,7 @@ func pulse(g):
 
 func tick(g,dt):
 	departure = maxf(0,departure-dt)
-	if not permitted(g):
+	if g.tide.active or not permitted(g):
 		if active:
 			clear(g)
 		return

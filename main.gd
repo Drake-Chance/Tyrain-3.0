@@ -1251,7 +1251,10 @@ func hud():
 	support.hud(self)
 	var notice = ""
 	var ink = c
-	if field.alert>0:
+	if tide.active:
+		notice = tide.guidance()
+		ink = tide.Patterns.MINT
+	elif field.alert>0:
 		notice = field.notice
 		ink = Field.AMBER
 	elif toast_time>0:

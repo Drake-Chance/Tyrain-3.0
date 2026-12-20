@@ -99,6 +99,7 @@ var velocity = Vector2.ZERO
 const Defense = preload("res://world/defense.gd")
 var defense = Defense.new()
 var cutters = preload("res://world/cutters.gd").new()
+var tide = preload("res://world/solar_tide.gd").new()
 var hull = 0.0
 var meteor = preload("res://world/meteor.gd").new()
 var fractures = preload("res://world/fractures.gd").new()
@@ -285,6 +286,8 @@ func volume(key):
 		trim = -21
 	elif key in ["clamp","ignition","cutter"]:
 		trim = -16 if key=="clamp" else -13
+	elif key in ["tide","curtain","rudder"]:
+		trim = -17 if key=="curtain" else -14
 	elif key in ["scatter","arc","rail","rocket","blast","reform","install","graft","turret","lock","detonate","plasma","hail","fork","swarm"]:
 		trim = -17
 	elif key in ["secret","rupture","nova","sunder"]:
@@ -381,6 +384,7 @@ func launch():
 	defense = Defense.new()
 	wear.reset()
 	cutters.reset()
+	tide.reset()
 	gauntlet.begin(self)
 	vault.begin(self)
 	hive.begin(self)
@@ -493,6 +497,7 @@ func finish(success):
 	if not flying:
 		return
 	flying = false
+	tide.active = false
 	fleet.ending = false
 	dock = false
 	victory = success
@@ -949,6 +954,8 @@ func fan(e, count, angle, speed, spread, power):
 		shoot(origin,ray*speed,power,true,false,effect)
 
 func warning_beam(e,x):
+	if tide.active:
+		return
 	sfx("lock",x)
 	beams.append({"owner":e,"x":x,"time":1.15})
 
@@ -1333,6 +1340,7 @@ func step(dt):
 		squadrons.tick(self,dt)
 		field.tick(self,dt)
 		flyover.ambience(self,dt)
+		tide.tick(self,dt)
 		cutters.tick(self,dt)
 		meteor.tick(self,dt)
 		if wyrm.active:
@@ -1493,6 +1501,7 @@ func battlefield():
 		meteor.draw(self)
 	field.battery.draw(self)
 	wear.courier.paint(self)
+	tide.draw(self)
 	cutters.draw(self)
 	fractures.draw(self)
 	set_power.draw(self)

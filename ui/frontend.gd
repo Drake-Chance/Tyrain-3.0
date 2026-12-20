@@ -423,7 +423,7 @@ func menu_input(ev):
 		elif page==Page.GUIDEBOOK and selection==7 and ev.keycode in [KEY_UP,KEY_W,KEY_DOWN,KEY_S]:
 			exercise_index = posmod(exercise_index+(-1 if ev.keycode in [KEY_UP,KEY_W] else 1),Exercise.TOPICS.size())
 			pilot.sfx("tick")
-		elif page==Page.GUIDEBOOK and selection==7 and ev.keycode>=KEY_1 and ev.keycode<=KEY_7:
+		elif page==Page.GUIDEBOOK and selection==7 and ev.keycode>=KEY_1 and ev.keycode<KEY_1+Exercise.TOPICS.size():
 			exercise_index = ev.keycode-KEY_1
 			pilot.sfx("tick")
 		elif page==Page.GUIDEBOOK and ev.keycode==KEY_TAB:
@@ -897,12 +897,13 @@ const TIPS = [
 	["Watch the pink rounds and dash as they arrive.","Your loaned Molt jets turn nearby rounds into thorns."],
 	["Only the bright cores count. Dodge the dark rocks.","Use a charged shot to destroy a rock from a distance."],
 	["Each heart blocks 21% of damage to the head.","Avoid the beam and wait for the second blast."],
-	["Move out of the amber circle before the lunge.","Fire at the exposed gland for double damage."]
+	["Move out of the amber circle before the lunge.","Fire at the exposed gland for double damage."],
+	["Watch the green arrows. The gap reverses twice.","Dodge the walls to earn four seconds of Overdrive."]
 ]
-const ART_TINT = [AQUA,GREEN,ORANGE,Color("fb87c1"),Color("ffb241"),Color("bdff71"),Color("d59aff")]
+const ART_TINT = [AQUA,GREEN,ORANGE,Color("fb87c1"),Color("ffb241"),Color("bdff71"),Color("d59aff"),Color("61ffbf")]
 
 func practice_row(i):
-	return Rect2(74,152+i*87,404,78)
+	return Rect2(74,152+i*76,404,68)
 
 # Show the eleven real mounts, active set wings and core. The loaner
 # illustration stays wide until a personal build has been selected.
@@ -935,17 +936,17 @@ func practice_page():
 		frame(r,Color(tint,.15) if hot else PANEL,tint if hot else LINE)
 		if i==id:
 			box(74,y,4,r.size.y,tint)
-		label(94,y+46,"0%d"%(i+1),18,tint,true)
-		label(140,y+34,Exercise.TOPICS[i],23,ICE,true)
+		label(94,y+41,"0%d"%(i+1),18,tint,true)
+		label(140,y+29,Exercise.TOPICS[i],23,ICE,true)
 		var done = exercise.trophies.has(i)
-		label(140,y+58,"Ace cleared" if done else "Cleared" if exercise.medals[i] else "Practice",16,ORANGE if done else GREEN if exercise.medals[i] else DIM,true)
-		right(452,y+45,"%d s"%Exercise.TIME[i],18,SILVER,true)
+		label(140,y+53,"Ace cleared" if done else "Cleared" if exercise.medals[i] else "Practice",16,ORANGE if done else GREEN if exercise.medals[i] else DIM,true)
+		right(452,y+40,"%d s"%Exercise.TIME[i],18,SILVER,true)
 	var panel = Rect2(505,152,862,600)
 	frame(panel,PANEL,LINE)
 	var source = exercise.selected_ship(id)
 	var image = Textures.fetch(MANUAL_ART)
 	if source:
-		var offset = [215,260,52,160,160,52,289][id]
+		var offset = [215,260,52,160,160,52,289,109][id]
 		draw_texture_rect_region(image,Rect2(506,153,608,202),Rect2(offset,id*256,768,256))
 		draw_practice_ship(exercise.loadout(source),color)
 	else:
@@ -976,7 +977,7 @@ func practice_page():
 		var gun = pilot.gear.title(parts[0]) if parts[0] else "Backup gun"
 		safety = "%s    /    %d damage    •    %d hull    •    %d shield"%[gun,numbers[0],numbers[5],numbers[4]]
 	label(540,654,safety,18,SILVER)
-	label(540,702,"%d / 7 cleared   •   %d / 4 Ace"%[exercise.medals.count(true),exercise.trophies.size()],18,GREEN,true)
+	label(540,702,"%d / %d cleared   •   %d / %d Ace"%[exercise.medals.count(true),Exercise.TOPICS.size(),exercise.trophies.size(),Exercise.ACE_OBJECTIVES.size()],18,GREEN,true)
 	if Exercise.ACE_OBJECTIVES.has(id):
 		var key = "LT" if pilot.controls.pad else "H"
 		button(ACE_GOAL,("Ace" if exercise.ace[id] else "Standard")+"    ["+key+"]",exercise.ace[id])

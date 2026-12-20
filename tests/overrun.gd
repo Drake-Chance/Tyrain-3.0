@@ -43,6 +43,8 @@ func counter(game,tick,park):
 			py = shelter
 		if battle.linked and game.dash<=0:
 			game.steer(.016,Vector2.DOWN,true)
+		if game.tide.active:
+			px = game.tide.walls.center(game.tide.t)
 		game.point_ship(Vector2(px,py))
 	if game.shots.filter(func(b): return b.bad).size()>=11:
 		game.pulse()

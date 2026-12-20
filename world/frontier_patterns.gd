@@ -25,6 +25,7 @@ var focus = Vector2.ZERO
 var level = 1
 var weakened = false
 var turn = 1
+var extra_room = 0.0
 
 func prepare(game):
 	level = game.difficulty
@@ -34,7 +35,14 @@ func prepare(game):
 	match game.frontier.active:
 		0: focus.x = clampf(focus.x,285,1155)
 		2: focus = Vector2(clampf(focus.x+turn*ORBIT,286,1154),clampf(focus.y,382,612))
-		3: focus.x = clampf(focus.x,335,1105)
+		3: prepare_shelter(focus,level,weakened)
+
+func prepare_shelter(pilot,difficulty,wide,margin=0.0):
+	focus = Vector2(clampf(pilot.x,335,1105),pilot.y)
+	turn = 1 if focus.x<720 else -1
+	level = difficulty
+	weakened = wide
+	extra_room = margin
 
 func gap(i):
 	return focus.x+turn*[120,-106,93][i]
@@ -68,7 +76,7 @@ func center(t):
 	return focus.x+turn*197*sin(maxf(0,t)*(TAU/LENGTH))
 
 func shelter(t):
-	return 140-level*13+int(weakened)*67+615*(1-smoothstep(0,.66,t))
+	return 140-level*13+int(weakened)*67+extra_room+615*(1-smoothstep(0,.66,t))
 
 func danger(world,t,p):
 	if t<0:

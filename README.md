@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 56
+# Tyrain 3.0 · Windows Playtest 57
 
 **[Download for Windows x64](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip)** · [Equipment and combat video](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/living-flight.mp4) · [First flight video](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/first-flight.mp4) · [Previous releases](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
@@ -34,10 +34,10 @@ Defeat leaves your gear, levels and scrap intact. Windows profiles are in `%APPD
 
 ### Practice a difficult encounter
 
-Press **F2** on the title screen, click **Practice** or pull **RT**. The Flight manual includes seven short playable lessons. Choose one with **1–7**, the arrow keys, the D-pad or the mouse. Press **Enter** or **A** to launch.
+Press **F2** on the title screen, click **Practice** or pull **RT**. The Flight manual includes eight short playable lessons. Choose one with **1–8**, the arrow keys, the D-pad or the mouse. Press **Enter** or **A** to launch.
 
 * Press **R** or **Y** to cycle through a loaner, your equipped ship and up to three saved builds. The Razor drill requires a Razor part and the shield drill needs at least 32 shield capacity. A suitable loaner is always available.
-* Choose **H** or **LT** for an optional **Ace** challenge in lessons **3, 5, 6 and 7**. Dodge three cutter locks, mine all seven cores, kill the Glasswyrm after its hearts on Overrun V or sever both Empress claws. The Ace boss loaners include Firestorm for the Glasswyrm and Mirror for the Empress. Use **E** or **Y** in combat to activate them.
+* Choose **H** or **LT** for an optional **Ace** challenge in lessons **3, 5, 6, 7 and 8**. Dodge three cutter locks, mine all seven cores, kill the Glasswyrm after its hearts on Overrun V, sever both Empress claws or evade three narrow solar tides. The Ace boss loaners include Firestorm for the Glasswyrm and Mirror for the Empress. Use **E** or **Y** in combat to activate them.
 * Results compare time, progress and remaining hull with your previous attempt in that lesson and mode. Press **R** or **Y** there to immediately try the next eligible ship. Practice uses copies of your equipment. Check the illustrated preview for the mounted parts, set wings and core of a personal ship.
 * Learn to catch shield fragments, dash through a repair drone and escape a cutter beam. Try reflecting incoming rounds with a Razor graft.
 * Mine the meteor belt, hunt three Glasswyrm hearts or sever an Empress claw. The loaner ships and targets use the same combat systems as the campaign.
@@ -462,6 +462,17 @@ Watch the wings and see the damage up close in **Ship outfitting** during a flig
 * A destroyed flagship gun now leaves a burning socket. Interceptors and flagships show more damage at 48% and 21% health.
 * **Reduced motion** disables smoke and flying sparks. **Low flash** keeps the burn marks steady. The Jukebox includes the new hull warning and repair sounds.
 
+### Ride a solar tide
+
+The moving shelter from Sundown appears on waves **1 and 4** in The Rift, Ember Fault and Neon Reach. Veteran, Ace and Overrun add a third pass on wave **5**. The first warning comes about 13–16 seconds into the flight.
+
+* On the two-note horn, move the center dot of your ship inside the green lane. Keep firing. The arrows show which way the shelter moves. Listen for a ping on the new side just before it turns.
+* The gap reverses twice. You can follow the whole passage with the mouse, the arrow keys or the left stick. A dash gives you a moment of protection if you get stuck outside.
+* Finish without taking a wall hit to earn **four seconds of Overdrive**. Ordinary enemies keep shooting, so use the full height of the lane. Cutters, artillery and rail weapons wait to start new locks until the tide clears.
+* Press **F2 → 8 → Enter** on the title screen to rehearse. **H** switches to three narrower Ace tides. Practice never spends your equipment.
+
+![Following the moving shelter in The Rift](docs/gallery/solar-tide.png)
+
 ### Evade the cutters
 
 Two drones can lock a diagonal strip across the sky during the first six waves of a standard sector. Watch the amber lens between the curved arms. Listen for the motors and a rising three-note warning half a second before they fire. Press **F2 → 3 → Enter** from the title to practice.
@@ -832,7 +843,7 @@ Run `godot --headless --script tests/balance.gd -- 1` with sector 1, 2 or 3 to c
 
 To regenerate the four 13-pose airframe sheets from the 3D models, run `godot --script tools/poses.gd` with a display, then `godot --headless --import`. The checked-in sheets let players fly without rendering the 3D models at startup. `godot --script tests/controls.gd` captures customized controls and training prompts. `godot --audio-driver Dummy --script tests/performance.gd` measures the time from script startup to first draw and 180 gameplay frames. Use the same display size, graphics driver and machine load for comparisons.
 
-The included art and music are ready to use. The title illustration, sector paintings, landscapes, character portraits, spacecraft, explosion frames and structure sprites are original AI-generated art. For the procedural backdrops, tools/sky.py and tools/worlds.py use Python, NumPy, Pillow and SciPy. The 16 music cues and 52 effects are already rendered. To reproduce them with NumPy, SciPy and FFmpeg, run `python3 tools/score.py`, `python3 tools/frontier.py`, `python3 tools/raids.py`, `python3 tools/hive.py` `python3 tools/effects.py` and `python3 tools/signals.py`. Use `python3 tests/audio.py` to decode and check levels and loop boundaries. The earlier single-loop composition remains in tools/soundtrack.py.
+The included art and music are ready to use. The title illustration, sector paintings, landscapes, character portraits, spacecraft, explosion frames and structure sprites are original AI-generated art. For the procedural backdrops, tools/sky.py and tools/worlds.py use Python, NumPy, Pillow and SciPy. The 16 music cues and 55 effects are already rendered. To reproduce them with NumPy, SciPy and FFmpeg, run `python3 tools/score.py`, `python3 tools/frontier.py`, `python3 tools/raids.py`, `python3 tools/hive.py` `python3 tools/effects.py` and `python3 tools/signals.py`. Use `python3 tests/audio.py` to decode and check levels and loop boundaries. The earlier single-loop composition remains in tools/soundtrack.py.
 
 Install matching Godot export templates before building releases.
 
@@ -845,4 +856,4 @@ python3 tools/package.py
 
 For a local Linux x86-64 build, run `./exports/linux/Tyrain.x86_64` after export.
 
-For a new playtest, match both Windows version fields in `export_presets.cfg` to the four version numbers in `project.godot`. For example, `0.1.0-prototype.56` uses `0.1.0.56`. The packaging script checks the embedded name, version and export headers and creates `exports/windows/Tyrain-Windows-x64.zip`. Include GODOT-NOTICES.txt when distributing the builds. It includes the SIL Open Font License notices for Rajdhani and Exo 2.
+For a new playtest, match both Windows version fields in `export_presets.cfg` to the four version numbers in `project.godot`. For example, `0.1.0-prototype.57` uses `0.1.0.57`. The packaging script checks the embedded name, version and export headers and creates `exports/windows/Tyrain-Windows-x64.zip`. Include GODOT-NOTICES.txt when distributing the builds. It includes the SIL Open Font License notices for Rajdhani and Exo 2.
