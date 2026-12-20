@@ -21,6 +21,7 @@ const INTERVAL = 4.5
 const AMBER = Color("ffca58")
 const KEYS = ["cache","gun","relay","fuel"]
 
+var convoy = preload("res://world/convoy.gd").new()
 var sector = 0
 var covert = false
 var clock = 0.0
@@ -34,6 +35,7 @@ var notice = ""
 var alert = 0.0
 
 func begin(zone, secret):
+	convoy.reset()
 	sector = zone
 	covert = secret
 	clock = 0
@@ -100,8 +102,11 @@ func position_planes(elapsed):
 		if plane.y>1000 or plane.y+HEIGHT<0:
 			continue
 		for target in plane.sites:
+			if target.has("convoy") and not convoy.locate(target,plane,elapsed):
+				target.pos = Vector2(-1000,-1000)
+				continue
 			target.pos = target.local+Vector2(0,plane.y)
-			if target.hp>0 and target.pos.y>=86 and target.pos.y<879:
+			if target.hp>0 and target.pos.y>=86 and target.pos.y<879 and target.pos.x>=0 and target.pos.x<=1440:
 				targets.append(target)
 
 func radio(text):
@@ -118,6 +123,9 @@ func tick(game,dt):
 		if target.age==0 and not covert and target.kind=="relay" and not game.gear.maps[sector]:
 			radio("Encrypted signal    /    Fire on the gold dish")
 		target.age += dt
+		if target.has("convoy"):
+			convoy.tick(game,target,dt)
+			continue
 		if target.kind!="gun" or target.pos.y>=620:
 			continue
 		target.cd -= dt
@@ -155,7 +163,9 @@ func strike(game,target,damage,channel=0):
 	game.score += 500
 	game.explode(target.pos,target.radius*2.2,target,true)
 	game.sfx("detonate" if target.kind=="fuel" else "blast")
-	if target.kind=="coil":
+	if target.has("convoy"):
+		convoy.down(game,target)
+	elif target.kind=="coil":
 		game.frontier.count(game)
 	elif target.objective and covert:
 		progress += 1

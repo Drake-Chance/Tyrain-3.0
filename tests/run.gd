@@ -266,6 +266,7 @@ func test_all():
 	test_hive(path)
 	test_tuning(path)
 	test_overrun(path)
+	test_convoy(path)
 	DirAccess.remove_absolute(game.options.path)
 	DirAccess.remove_absolute(path)
 	print(checks-failures," of ",checks," checks passed")
@@ -2889,3 +2890,74 @@ func test_overrun(path):
 		var copy = gear.equipped[0].duplicate(true)
 		copy.signature = v
 		check(not signature.valid(copy),"Reject invalid signature")
+
+func test_convoy(path):
+	seed(115)
+	game.gear = Gear.new()
+	var gear = game.gear
+	gear.initial()
+	game.front.hide()
+	game.set_option("difficulty",1)
+	var field = game.field
+	var traffic = field.convoy
+	for z in 3:
+		game.sector = z
+		game.launch()
+		var spores = gear.spores
+		check(traffic.groups.size()==4 and traffic.secured==0,"Four supply lines per sector")
+		for i in 4:
+			var pack = traffic.groups[i]
+			var plane = field.planes[i]
+			var units = plane.sites.slice(-3)
+			var curve = pack.path
+			var route = pack.route
+			var start = curve.sample_baked(0)*traffic.SCALE
+			var end = curve.sample_baked(curve.get_baked_length())*traffic.SCALE
+			start.y += plane.base+pack.start*field.SPEED
+			end.y += plane.base+(pack.start+(curve.get_baked_length()-156)/traffic.SPEED[route])*field.SPEED
+			check((start.y<30 or start.x< -50 or start.x>1490) and (end.y>905 or end.x< -50 or end.x>1490),"Enter and leave outside play area %d"%route)
+			game.elapsed = pack.start+[11,6.4,5.8,4,3.9,3.8][route]
+			field.tick(game,.02)
+			check(units.all(func(e):return e in field.targets),"Three interceptable vehicles %d"%route)
+			var local = units[1].local
+			var pos = units[1].pos
+			field.position_planes(game.elapsed+.25)
+			check(local.distance_to(units[1].local)>12,"Moving relative to ground")
+			field.position_planes(game.elapsed)
+			check(pos.is_equal_approx(units[1].pos),"Vehicle path tied to terrain clock")
+			if i==0:
+				game.shots.clear()
+				traffic.tick(game,units[0],1.41)
+				check(game.shots.size()==3 and game.shots[0].fx==traffic.AMMO[z],"Three themed rounds")
+				game.shoot(units[0].pos,Vector2.UP*700,900,false,true,"rocket")
+				field.hit(game,game.shots.back())
+				check(units[0].hp==units[0].max,"Seeking weapons ignore moving ground targets")
+			for n in [2,0,1]:
+				game.shoot(units[n].pos,Vector2.UP*700,800)
+				field.hit(game,game.shots.back())
+			check(pack.won and pack.guards==0 and traffic.secured==i+1 and gear.spores==spores+i+1,"Two escorts first preserves the shipment")
+			field.strike(game,units[1],999)
+			field.position_planes(game.elapsed+.35)
+			check(local==units[1].local and gear.spores==spores+i+1,"Wreck stops and cannot be looted twice")
+		var saved = Gear.new()
+		check(saved.restore(path) and saved.spores==gear.spores and saved.cargo.any(func(e): return Gear.Bio.alien(e) and e.slot==traffic.REWARD[z] and e.locked),"Four shipments save a protected living part")
+		game.finish(false)
+	game.sector = 0
+	game.command.pending = 2
+	game.launch()
+	var team = field.planes.front().sites.slice(-3)
+	game.elapsed = 16.16
+	field.tick(game,.02)
+	var before = gear.spores
+	var target = game.spawn_enemy("heavy",500)
+	target.pos = team[1].pos
+	var previous = target.hp
+	field.strike(game,team[1],999)
+	check(team.all(func(u):return u.hp<=0) and gear.spores==before and target.hp<previous,"Cargo first consumes sample and blasts escorts and aircraft")
+	check(game.recorder.session.ground==3 and traffic.groups.front().lost,"Three separate ground kills recorded")
+	game.finish(false)
+	gear.maps[0] = true
+	game.pending_secret = true
+	game.launch()
+	check(traffic.groups.is_empty() and traffic.secured==0 and field.planes.all(func(p):return p.sites.size()==3),"Secret objectives unaffected")
+	game.finish(false)

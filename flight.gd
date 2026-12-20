@@ -312,6 +312,7 @@ func launch():
 	story.begin(self,pending_story and not secret and not drill.active and sector<=Story.unlocked(gear))
 	pending_story = false
 	command.begin(self)
+	field.convoy.deploy(self)
 	signatures.reset()
 	refresh()
 	release_controls()

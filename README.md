@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 23
+# Tyrain 3.0 · Windows Playtest 24
 
 [Download the latest Windows x64 build](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip) · [Previous builds](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
@@ -15,6 +15,14 @@ Start in the Kestrel and unlock three more ships in a single-player scrolling sh
 | 1 · The Rift | Orbital stations, a jungle river delta and crossing squadrons | Warden fires sweeping fans |
 | 2 · Ember Fault | Volcanic canyons, a geothermal foundry and diving wings | Furnace splits its fire around you |
 | 3 · Neon Reach | Neon rooftops, flooded streets and rail batteries | Archon launches rotating rings |
+
+## Ambush the supply lines
+
+Standard and Overrun sectors now have four moving convoys per flight. Follow river patrols through The Rift, hit fuel trucks on the foundry bridge in Ember Fault, or chase express freight along the highways above Neon Reach.
+
+* Shoot both red escorts, then the gold freighter. Two lights on the freighter turn green as its guards go down. Finish the job for **one spore and 2,750 bonus points**. Use direct fire to pick targets. Seeking missiles stay on aircraft.
+* Need a quick escape? Shoot the freighter first to set off its cargo. The blast catches nearby aircraft and escorts at the cost of the sample.
+* Recover all four shipments in one flight for a pinned living part. The Rift carries **Molt jets**, Ember Fault carries **Second heart**, and Neon Reach carries **Hunt eye**. You'll keep recovered spores and parts even if you lose the ship.
 
 ## New squadrons and five Overrun ranks
 

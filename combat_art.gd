@@ -61,7 +61,7 @@ func draw_surface(field):
 	var edge = 205.0
 	var tint = LAND[zone]
 	for plane in field.planes:
-		if plane.y>1050 or plane.y+field.HEIGHT< -160:
+		if plane.y>1000 or plane.y+field.HEIGHT< -160:
 			continue
 		var texture = LANDMARKS[zone] if plane.get("campaign",false) else TERRAIN[zone]
 		if plane.has("planet"):
@@ -102,7 +102,9 @@ func draw_surface(field):
 		for site in plane.sites:
 			if site.pos.y>990 or site.pos.y< -100:
 				continue
-			if site.kind=="coil" and site.hp>0:
+			if site.has("convoy") and site.hp>0:
+				field.convoy.draw(self,site,field.clock)
+			elif site.kind=="coil" and site.hp>0:
 				Frontier.art(self,site)
 			else:
 				draw_site(site,field)

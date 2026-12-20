@@ -1027,6 +1027,8 @@ func hud():
 			meter(460+i*76,45,68,1 if i+1<wave else leg_time/duration() if i+1==wave else 0,c,6)
 	if command.rank and not fleet.ending and commander<0 and not rivals.active:
 		middle(684,73,"%d / 2 COMMANDERS    •    %s"%[mini(command.defeated,2),Gear.Signature.NAMES[sector].to_upper()],14,GREEN if command.defeated>=2 else ORANGE,true)
+	elif not fleet.ending and commander<0 and not rivals.active and not field.convoy.groups.is_empty():
+		field.convoy.hud(self)
 	label(987,33,"PULSE",14,GREEN if pulse_charge==pulse_cost else DIM,true)
 	meter(1057,24,132,float(pulse_charge)/pulse_cost,GREEN,7)
 	label(987,58,"DASH",14,AQUA if dash<=0 else DIM,true)
