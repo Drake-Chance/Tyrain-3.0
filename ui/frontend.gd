@@ -62,7 +62,8 @@ const LOADOUT = Rect2(837,777,248,65)
 const DECLINE = Rect2(456,514,250,56)
 const ACCEPT = Rect2(732,514,250,56)
 
-enum Page { TITLE, ROUTES, GUIDEBOOK, OPTIONS, QUIT, ABORT, STORY, CHART }
+enum Page { TITLE, ROUTES, GUIDEBOOK, OPTIONS, QUIT, ABORT, STORY, CHART, JUKEBOX }
+var jukebox = preload("res://ui/jukebox.gd").new()
 var chart = preload("res://ui/chart.gd").new()
 var page = Page.TITLE
 var selection = 0
@@ -86,15 +87,24 @@ func _ready():
 	title_gradient.fill_from = Vector2.ZERO
 	title_gradient.fill_to = Vector2.RIGHT
 
+func _exit_tree():
+	jukebox.detach()
+
 func _process(dt):
 	if not visible:
 		return
+	if page==Page.JUKEBOX:
+		jukebox.update(pilot,dt)
 	time += dt
 	entered += dt
 	queue_redraw()
 
 func open(view, via_hangar=false):
+	if page==Page.JUKEBOX:
+		jukebox.exit(pilot)
 	page = view
+	if page==Page.JUKEBOX:
+		jukebox.enter(pilot)
 	chart.set_visible(page==Page.CHART)
 	from_dock = via_hangar
 	slider_index = -1
@@ -233,6 +243,9 @@ func slide(x):
 		pilot.set_option(key,value)
 
 func menu_input(ev):
+	if page==Page.JUKEBOX:
+		jukebox.input(self,ev)
+		return
 	if ev is InputEventKey and ev.pressed and not ev.echo:
 		if ev.keycode==KEY_ESCAPE:
 			back()
@@ -242,6 +255,8 @@ func menu_input(ev):
 			choose(ev.keycode-KEY_1)
 		elif page==Page.TITLE and ev.keycode==KEY_T:
 			pilot.school.begin(pilot)
+		elif page==Page.TITLE and ev.keycode in [KEY_J,KEY_I]:
+			open(Page.JUKEBOX)
 		elif page==Page.TITLE and ev.keycode==KEY_N:
 			open(Page.CHART)
 		elif page in [Page.STORY,Page.ROUTES] and ev.keycode in [KEY_1,KEY_2,KEY_3]:
@@ -279,6 +294,9 @@ func menu_input(ev):
 		return
 	match page:
 		Page.TITLE:
+			if click and jukebox.ENTRY.has_point(p):
+				open(Page.JUKEBOX)
+				return
 			if click and pilot.school.CARD.has_point(p):
 				pilot.school.begin(pilot)
 				return
@@ -372,7 +390,9 @@ func title_screen():
 	line(252,y-15,252,y,STEEL)
 	caption(275,y,"%d SCRAP"%pilot.gear.scrap,16,SILVER)
 	caption(94,868,"VIEW    /    CONTROLLER GUIDE" if pilot.controls.pad else "F1    /    CONTROLS",16,ICE)
-	right(1370,839,"PLAYTEST  %02d"%int(ProjectSettings.get_setting("application/config/version").get_slice(".",3)),14,ICE,true)
+	button(jukebox.ENTRY,"Jukebox    [X]" if pilot.controls.pad else "Jukebox    [J]")
+	box(855,811,145,44,Color("06101ccb"))
+	right(986,839,"PLAYTEST  %02d"%int(ProjectSettings.get_setting("application/config/version").get_slice(".",3)),14,ICE,true)
 
 func pilot_light(x,y):
 	var r = 66+sin(time*13)*10
@@ -505,6 +525,7 @@ func _draw():
 		Page.ROUTES: routes()
 		Page.STORY: chapters()
 		Page.CHART: chart.draw(self)
+		Page.JUKEBOX: jukebox.draw(self)
 		Page.GUIDEBOOK: manual()
 		Page.OPTIONS: options()
 		Page.ABORT,Page.QUIT: confirm_dialog()

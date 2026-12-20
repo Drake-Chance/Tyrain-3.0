@@ -11,11 +11,30 @@ const TRACKS = [
 	preload("res://assets/score/whitewater.ogg"),
 	preload("res://assets/score/switchyard.ogg"),
 	preload("res://assets/score/pollination.ogg"),
-	preload("res://assets/score/redshift.ogg")
+	preload("res://assets/score/redshift.ogg"),
+	preload("res://assets/score/undertow.ogg"),
+	preload("res://assets/score/magnetite.ogg"),
+	preload("res://assets/score/lightsout.ogg")
 ]
+const EFFECTS = {
+	"fire":"Pulse cannon", "twin":"Twin lance", "scatter":"Scattergun", "drone":"Drone wing", "arc":"Arc discharge",
+	"rail":"Railgun", "rocket":"Rocket motor", "laser":"Flagship beam", "wing":"Wing gun", "aft":"Rear gun",
+	"turret":"Heavy turret", "lock":"Beam lock", "impact":"Armor impact", "ping":"Critical hit", "shield":"Shield hit",
+	"fracture":"Shield depleted", "hit":"Hull impact", "reform":"Shield reforming", "blast":"Fighter explosion",
+	"detonate":"Fuel tank", "aftershock":"Secondary blast", "rupture":"Core rupture", "dash":"Thrusters", "nova":"Pulse",
+	"charge":"Wing command", "firestorm":"Firestorm", "mirror":"Mirror", "thunder":"Thunderhead", "recover":"Recovery",
+	"loot":"Pickup", "up":"Level up", "alarm":"Incoming", "secret":"Discovery", "tick":"Selection", "equip":"Confirm"
+}
+const NAMES = ["Daybreak","Updraft","Crucible","Nightfall","Siege","Shelter","Pursuit",
+	"Whitewater","Switchyard","Pollination","Redshift","Undertow","Magnetite","Lights Out"]
+const BPM = [84,126,116,134,152,128,144,127,148,111,158,132,150,140]
+const PLACES = ["Hangar","The Rift","Ember Fault","Neon Reach","Flagships","First operation",
+	"Second operation","Iona","Red Mesa","Nacre","The Boneyard","Ghost Current","Magma Siphon","Blackout"]
+const RAIDS = 11
 const FRONTIER = 7
 const SHELTER = 5
 const PURSUIT = 6
+var preview = -1
 var resume_at = {}
 var players = []
 var current = -1
@@ -31,10 +50,16 @@ func _ready():
 
 func cue(track,level):
 	gain = level
+	if preview==-2:
+		return
+	if preview>=0:
+		track = preview
 	if track!=current:
 		# Resume the sector phrase after an operation. A new sortie starts
 		# from the beginning, and an interlude always starts on its downbeat.
-		if track in [SHELTER,PURSUIT] and current in [1,2,3]:
+		if preview>=0:
+			resume_at.clear()
+		elif track in [SHELTER,PURSUIT] and current in [1,2,3]:
 			resume_at[current] = players[current].get_playback_position()
 		elif track==0:
 			resume_at.clear()
@@ -56,5 +81,9 @@ func _process(dt):
 			p.stop()
 
 func stop():
+	current = -1
+	resume_at.clear()
 	for player in players:
 		player.stop()
+		player.stream_paused = false
+		player.volume_linear = 0

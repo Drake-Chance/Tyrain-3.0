@@ -74,3 +74,13 @@ write("firestorm",1.08,chime([50,57,62,65,69],.056)+decay(hiss(110,1800),3,.17)*
 write("mirror",1.19,chime([62,81,78,81,86],.093)+decay(tone(185,587,7,2,.76),4,.091)*.68,.128)
 write("thunder",1.25,chime([62,65,74,77],.045)+decay(tone(1034,71,8,2.48,3.1),4,.018)*.65+decay(hiss(810,7600),4,.036)*.68,.15)
 write("recover",1.33,chime([62,66,69,71,76,81],.102)+decay(tone(212,440,9,2,.99),3,.066)*.39,.18)
+# Short, separated cues for metal, fuel and electricity. These are authored
+# at the same peak level as the older bank, then mixed by role in Godot.
+write("fracture",.64,decay(tone(993,241,8,3,2.79),9)+decay(hiss(2200,7800),12)*.61+decay(tone(770,109,5,.5,1.2),7),.074)
+write("reform",.45,chime([62,69,76],.05)*.92+decay(tone(260,785,5),9,.018),.06)
+write("detonate",.98,decay(hiss(60,420),7,.012)*4.1+decay(hiss(130,2200),8,.027)+decay(tone(252,39,33),9.4),.16)
+write("turret",.32,decay(hiss(310,2300),24)*1.1+decay(tone(254,57,21,.5,2.8),17)+punch,.045)
+write("ping",.14,decay(tone(887,478,39,2.42,1.41),39)+snap,.019)
+write("impact",.24,decay(tone(370,126,32,3.84,2.62),28)*.83+decay(hiss(420,3100),31)+punch*.32,.022)
+write("lock",.59,chime([74,81,74],.084)*.58+decay(tone(425,843,4,2,1.63),6,.049),.051)
+write("aftershock",.39,decay(hiss(87,850),16)*2.65+decay(hiss(370,3600),15)+decay(tone(86,39,45),11),.061)

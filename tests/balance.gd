@@ -9,11 +9,11 @@ class Pilot extends "res://main.gd":
 	func persist():
 		save_due = -1.0
 		save_count += 1
-	func damage(amount):
+	func damage(amount,normal=Vector2.UP):
 		if immune<=0:
 			hits += 1
 			incoming += amount*Challenge.DAMAGE[difficulty]
-		super.damage(amount)
+		super.damage(amount,normal)
 		low = minf(low,hull)
 
 func _initialize():

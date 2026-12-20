@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 13
+# Tyrain 3.0 · Windows Playtest 14
 
 [Download the latest Windows x64 build](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip) · [Previous builds](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
@@ -15,6 +15,12 @@ Start in the Kestrel and unlock three more ships in a single-player scrolling sh
 | 1 · The Rift | Orbital stations, a jungle river delta and crossing squadrons | Warden fires sweeping fans |
 | 2 · Ember Fault | Volcanic canyons, a geothermal foundry and diving wings | Furnace splits its fire around you |
 | 3 · Neon Reach | Neon rooftops, flooded streets and rail batteries | Archon launches rotating rings |
+
+## Jukebox and combat audio
+
+Choose **Jukebox** on the title screen or press **J**. On a controller press **X**. Click any track or use the arrows to start it. The spectrum follows the live audio. **Space** pauses and resumes, **R** restarts, and **L** switches between the whole playlist and repeating a single track. **Tab** isolates the effects. On a controller use **A** to pause or replay a sample, **Y** to switch repeat modes and **RB** to change tabs. The player uses your existing audio settings.
+
+The three secret sorties have their own FM pieces. Listen for the descending warning when the shield breaks and the rising notes when regeneration starts. A blue arc shows which side absorbed the hit. Amber marks a broken shield and red signals hull damage. A two-tone lock warning precedes a beam. Leave the marked lane before the shot ignites.
 
 ## Flight school · Breakwater
 
@@ -237,9 +243,9 @@ godot --headless --script tests/run.gd
 godot
 ```
 
-Run `godot --headless --script tests/balance.gd -- 1` with sector 1, 2 or 3 to compare parked and steered flights at each difficulty with the same seed and starter gear. Append `ships` to compare all four airframes on steered flights instead. The tests use isolated saves and fly through all three sectors, three secret missions, three story chapters and four planets using mouse targets. With a display, `godot --script tests/screens.gd` captures menu, hangar, flight, boss and result images under user://. Use `godot --script tests/chart.gd` to capture the planets, armored train and four flagships. Use `godot --script tests/school.gd` to capture the training lessons and `godot --script tests/ships.gd` for all four ship previews, hangars and flight poses. The suite injects Godot controller events. Check the controller mapping on physical hardware as part of a platform playtest.
+Run `godot --headless --script tests/balance.gd -- 1` with sector 1, 2 or 3 to compare parked and steered flights at each difficulty with the same seed and starter gear. Append `ships` to compare all four airframes on steered flights instead. The tests use isolated saves and fly through all three sectors, three secret missions, three story chapters and four planets using mouse targets. With a display, `godot --script tests/screens.gd` captures menu, hangar, flight, boss and result images under user://. Use `godot --script tests/chart.gd` to capture the planets, armored train and four flagships. Use `godot --script tests/school.gd` to capture the training lessons and `godot --script tests/ships.gd` for all four ship previews, hangars and flight poses. With a display, `godot --audio-driver Dummy --script tests/jukebox.gd` checks live playback, transport, automatic advance and spectrum data. The suite injects Godot controller events. Check the controller mapping on physical hardware as part of a platform playtest.
 
-The included art and music are ready to use. The title illustration, sector paintings, landscapes, character portraits, spacecraft and structure sprites are original AI-generated art. For the procedural backdrops, tools/sky.py and tools/worlds.py use Python, NumPy, Pillow and SciPy. The eleven music cues and 27 effects are already rendered. To reproduce them with NumPy, SciPy and FFmpeg, run `python3 tools/score.py`, `python3 tools/frontier.py` and `python3 tools/effects.py`. Use `python3 tests/audio.py` to decode and check levels and loop boundaries. The earlier single-loop composition remains in tools/soundtrack.py.
+The included art and music are ready to use. The title illustration, sector paintings, landscapes, character portraits, spacecraft, explosion frames and structure sprites are original AI-generated art. For the procedural backdrops, tools/sky.py and tools/worlds.py use Python, NumPy, Pillow and SciPy. The 14 music cues and 35 effects are already rendered. To reproduce them with NumPy, SciPy and FFmpeg, run `python3 tools/score.py`, `python3 tools/frontier.py`, `python3 tools/raids.py` and `python3 tools/effects.py`. Use `python3 tests/audio.py` to decode and check levels and loop boundaries. The earlier single-loop composition remains in tools/soundtrack.py.
 
 Install matching Godot export templates before building releases.
 

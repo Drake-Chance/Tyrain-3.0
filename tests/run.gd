@@ -250,6 +250,7 @@ func test_all():
 	test_controls()
 	test_school(path)
 	test_ships(path)
+	test_music_and_impacts()
 	DirAccess.remove_absolute(game.options.path)
 	DirAccess.remove_absolute(path)
 	print(checks-failures," of ",checks," checks passed")
@@ -451,7 +452,7 @@ func test_flight_feel():
 	game.launch()
 	check(game.music.current==2 and game.music.gain>0,"Flight music follows sector")
 	check(game.music.TRACKS.all(func(track): return track.loop and track.get_length()>39),"Looping music loaded")
-	check(game.sounds.size()==27 and game.sounds.values().all(func(s): return s.stream and s.stream.get_length()>0),"Playable effects bank")
+	check(game.sounds.size()==35 and game.sounds.values().all(func(s): return s.stream and s.stream.get_length()>0),"Playable effects bank")
 	check(game.volume("twin")<game.volume("blast") and game.volume("blast")<game.volume("alarm"),"Combat mix priorities")
 	game.set_option("music",false)
 	check(game.music.gain==0 and not game.muted,"Music can be silenced separately")
@@ -1457,3 +1458,79 @@ func test_ships(path):
 	file.close()
 	check(not saved.restore(path) and saved.airframe==0,"Reject malformed loadout frame")
 	game.persist()
+
+func test_music_and_impacts():
+	game.front.open(game.Frontend.Page.TITLE)
+	var music = game.music
+	var j = game.front.jukebox
+	var total = music.TRACKS.size()
+	check(total==14 and music.BPM.size()==total and music.PLACES.size()==total and music.NAMES.size()==total,"Each song has an index, tempo and placement")
+	check(AudioServer.get_bus_effect_count(0)>0 and AudioServer.get_bus_effect(0,0) is AudioEffectHardLimiter,"Peak limiter on master bus")
+	var old_save = FileAccess.get_file_as_string(game.save_path)
+	press(KEY_J)
+	check(game.front.page==game.Frontend.Page.JUKEBOX and music.preview==0,"J opens jukebox")
+	press(KEY_LEFT)
+	check(music.current==total-1 and j.track==13,"Wrap back to last track")
+	press(KEY_SPACE)
+	check(j.paused,"Pause selected track")
+	press(KEY_R)
+	check(not j.paused and j.position==0.0,"Restart paused track")
+	press(KEY_L)
+	check(j.repeat,"Switch to repeat")
+	for i in total:
+		mouse(j.region(i).get_center(),true)
+		check(music.current==i and music.preview==i and j.track==i,"Play track %d from grid"%i)
+	press(KEY_M)
+	check(game.muted and music.gain==0 and music.current==13,"Mute preserves selection")
+	press(KEY_M)
+	mouse(j.SWITCH.get_center(),true)
+	check(j.fx and music.preview==-2 and music.current==-1,"Isolate effects")
+	for i in music.EFFECTS.size():
+		mouse(j.region(i).get_center(),true)
+		check(j.effect==i and game.sounds.has(music.EFFECTS.keys()[i]),"Audition effect %d"%i)
+	press(KEY_RIGHT)
+	check(j.effect==0,"Wrap effects")
+	tap(JOY_BUTTON_RIGHT_SHOULDER)
+	tap(JOY_BUTTON_DPAD_RIGHT)
+	check(not j.fx and music.current==0,"Controller track selection")
+	tap(JOY_BUTTON_B)
+	check(music.preview==-1 and music.current==0 and game.front.page==game.Frontend.Page.TITLE,"Leave jukebox")
+	mouse(j.ENTRY.get_center(),true)
+	press(KEY_TAB)
+	press(KEY_ESCAPE)
+	check(music.current==0 and FileAccess.get_file_as_string(game.save_path)==old_save,"Listening does not modify the pilot")
+	game.front.hide()
+	for i in 3:
+		game.gear.maps[i] = true
+		game.pending_secret = true
+		game.sector = i
+		game.launch()
+		check(music.current==music.RAIDS+i and music.TRACKS[music.current].get_length()>game.Field.RAID_TIME,"Original music lasts the raid %d"%i)
+		game.finish(false)
+	game.launch()
+	var vfx = game.impacts
+	game.damage(3,Vector2.LEFT)
+	check(vfx.contact=="shield" and is_equal_approx(absf(vfx.angle),PI),"Directional shield impact")
+	game.damage(500,Vector2.RIGHT)
+	check(vfx.contact=="shield","Immunity preserves incoming direction")
+	game.immune = 0.0
+	game.damage(game.shield+1)
+	check(game.shield==0 and vfx.contact=="fracture","Depletion and armor hits separated")
+	game.immune = 0
+	game.damage(1)
+	check(vfx.contact=="hit","Unshielded damage cue")
+	var site = {"kind":"fuel","pos":Vector2(133,144)}
+	vfx.detonate(site.pos,81,site,true)
+	var first = vfx.burns.front()
+	check(vfx.burns.size()==4 and vfx.burns[1].age<0,"Fuel secondaries have separate ignition times")
+	site.pos += Vector2(0,38)
+	vfx.tick(game,.11)
+	check(vfx.center(first)==site.pos and vfx.burns[1].age>0 and vfx.burns[2].age<0,"Secondary blasts stay attached to a moving structure")
+	var kills = game.kills
+	for i in 180:
+		vfx.detonate(Vector2.ZERO,100,null,true)
+		vfx.impact(Vector2.ZERO,Vector2.UP,false)
+	check(vfx.burns.size()==vfx.MAX_BURSTS and vfx.marks.size()==vfx.MAX_MARKS,"Effects pool is bounded")
+	vfx.tick(game,1.4)
+	check(vfx.burns.is_empty() and vfx.marks.is_empty() and game.kills==kills,"Cosmetic events expire without extra damage")
+	game.finish(false)

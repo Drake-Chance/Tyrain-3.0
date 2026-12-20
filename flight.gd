@@ -39,7 +39,8 @@ var following = false
 var destination = Vector2.ZERO
 var bank = 0.0
 var damage_flash = 0.0
-var blasts = []
+var impacts = preload("res://world/impact.gd").new()
+var sound_times = {}
 var banners = []
 var beams = []
 var music = preload("res://world/score.gd").new()
@@ -106,6 +107,9 @@ func set_option(key,value):
 		options.apply_display()
 	if key=="mouse":
 		release_controls()
+	if key=="sound" and muted:
+		for sound in sounds.values():
+			sound.stop()
 	if key in ["sound","music","effects_level","music_level"]:
 		set_music()
 	sfx("tick")
@@ -127,8 +131,7 @@ func sound_bank():
 	set_music()
 	# Short samples are authored separately from music, with quiet gunfire
 	# and extra polyphony for overlapping impacts.
-	for key in ["fire","twin","scatter","drone","arc","rail","rocket","laser","hit","shield",
-			"blast","rupture","dash","nova","tick","equip","loot","up","alarm","secret","wing","aft","charge","firestorm","mirror","thunder","recover"]:
+	for key in music.EFFECTS:
 		var player = AudioStreamPlayer.new()
 		player.stream = load("res://assets/effects/"+key+".wav")
 		player.volume_db = volume(key)
@@ -144,8 +147,14 @@ func stop_audio():
 func _exit_tree():
 	stop_audio()
 
+const INTERVAL = {"aftershock":.092,"ping":.08,"impact":.094,"blast":.059,"lock":.45,"turret":.16,"laser":.06,"reform":1.0}
+
 func sfx(key):
 	if not muted and options.values.effects_level>0 and DisplayServer.get_name()!="headless":
+		if INTERVAL.has(key):
+			if clock<sound_times.get(key,-1.0):
+				return
+			sound_times[key] = clock+INTERVAL[key]
 		sounds[key].play()
 
 func message(value):
@@ -185,20 +194,24 @@ func set_music():
 		track = 4 if wave==Routes.BOSS_WAVE else sector+1
 		if frontier.active>=0 and wave!=Routes.BOSS_WAVE:
 			track = music.FRONTIER+frontier.active
+		if secret:
+			track = music.RAIDS+sector
 		if story.operation!="":
 			track = music.SHELTER if story.phase==0 else music.PURSUIT
-	music.cue(track,0 if muted or not music_on else level*(.22 if dock or not flying else .38))
+	music.cue(track,0 if muted or not music_on else level*(.38 if music.preview>=0 or (flying and not dock) else .22))
 	for key in sounds:
 		sounds[key].volume_db = volume(key)
 
 func volume(key):
 	var level = options.values.effects_level*.1
 	var trim = -11
-	if key in ["wing","aft"]:
+	if key in ["ping","impact"]:
+		trim = -26
+	elif key in ["wing","aft"]:
 		trim = -25
-	elif key in ["fire","twin","drone","tick"]:
+	elif key in ["fire","twin","drone","tick","aftershock"]:
 		trim = -21
-	elif key in ["scatter","arc","rail","rocket","blast"]:
+	elif key in ["scatter","arc","rail","rocket","blast","reform","turret","lock","detonate"]:
 		trim = -17
 	elif key in ["secret","rupture","nova"]:
 		trim = -8
@@ -295,11 +308,12 @@ func launch():
 	damage_flash = 0
 	pilot = Vector2(720,735)
 	fleet.reset()
+	impacts.reset()
 	special.reset()
 	arsenal.volley = 0
 	arsenal.salvos = 0
 	support.begin(self)
-	for group in [enemies,shots,sparks,drops,blasts,beams,banners,fragments,arsenal.traces]:
+	for group in [enemies,shots,sparks,drops,beams,banners,fragments,arsenal.traces]:
 		group.clear()
 	start_wave(1)
 	frontier.setup(self)
@@ -464,7 +478,7 @@ func shoot(p,v,damage,hostile=false,missile=false,effect=""):
 		effect = "tracer"
 	var start = .50 if missile else .66 if effect in ["torpedo","seeker"] else 1.0
 	var speed = (670 if effect=="bomb" else 796) if missile else v.length()
-	shots.append({"pos":p,"v":v*start,"damage":damage*(multiplier if crit else 1),
+	shots.append({"pos":p,"origin":p,"v":v*start,"damage":damage*(multiplier if crit else 1),
 		"bad":hostile,"guided":missile,"crit":crit,"fx":effect,"age":0.0,
 		"speed":speed,"tail":[],"sampling":0.0})
 
@@ -485,7 +499,7 @@ func burst(p,tint,count=14):
 	for i in count:
 		sparks.append({"pos":p,"v":Vector2.from_angle(randf()*TAU)*randf_range(60,345),"life":randf_range(.15,.52),"c":tint})
 
-func damage(amount):
+func damage(amount,normal=Vector2.UP):
 	amount *= Challenge.DAMAGE[difficulty]
 	if immune > 0:
 		return
@@ -497,9 +511,12 @@ func damage(amount):
 	hull -= maxf(0,amount-shield)
 	if school.active:
 		hull = stats[5]
+	var absorbed = shield>0
 	shield = maxf(0,shield-amount)
-	burst(pilot,RED)
-	sfx("shield" if shield>0 else "hit")
+	var key = "shield" if shield>0 else "fracture" if absorbed else "hit"
+	impacts.react(normal,key)
+	burst(pilot,AQUA if shield>0 else RED)
+	sfx(key)
 
 func take_drop(drop):
 	if drop.has("power"):
@@ -527,8 +544,8 @@ func take_drop(drop):
 func multiplier():
 	return 1+mini(4,floori(chain/5.0))
 
-func explode(pos,radius):
-	blasts.append({"pos":pos,"time":0.0,"size":radius})
+func explode(pos,radius,site=null,chain_blast=false):
+	impacts.detonate(pos,radius,site,chain_blast)
 	burst(pos,ORANGE,14 if radius<75 else 40)
 	if not options.values.reduced_motion:
 		for i in (5 if radius<75 else 13):
@@ -555,7 +572,7 @@ func destroy(e):
 	if chain in [5,10,15,20]:
 		popup(e.pos,"×%d  CHAIN"%multiplier(),ORANGE)
 	pulse_charge = mini(pulse_cost,pulse_charge+1)
-	explode(e.pos,e.radius*2.3)
+	explode(e.pos,e.radius*2.3,null,e.kind in ["guard","heavy","bomber","pod","ace","engine"])
 	if e.elite:
 		sfx("rupture")
 		shots = shots.filter(func(b): return not b.bad)
@@ -602,6 +619,8 @@ func nearest(p):
 
 func fan(e, count, angle, speed, spread, power):
 	var style = "tracer"
+	if e.kind in ["gun","heavy","pod"]:
+		sfx("turret")
 	match e.kind:
 		"weaver","ice","bloom":
 			style = "shard"
@@ -631,6 +650,7 @@ func fan(e, count, angle, speed, spread, power):
 		shoot(origin,ray*speed,power,true,false,effect)
 
 func warning_beam(e,x):
+	sfx("lock")
 	beams.append({"owner":e,"x":x,"time":1.15})
 
 func command_attack(e):
@@ -727,7 +747,7 @@ func move_enemy(e,dt):
 	if e.kind not in ["dive","mine","node"] and e.kind not in fleet.TYPES and e.kind not in frontier.TYPES:
 		e.tilt = lerpf(e.tilt,clampf((p.x-e.pos.x)/dt*.0005,-.48,.48),1-exp(-dt*10))
 	if e.pos.y<860 and e.pos.distance_to(pilot)<e.radius+11 and not frontier.trains(e):
-		damage(19)
+		damage(19,e.pos-pilot)
 	if e.pos.y>950 or e.pos.x < -100 or e.pos.x > 1540:
 		enemies.erase(e)
 
@@ -740,7 +760,7 @@ func update_beams(dt):
 			if beam.time+dt>0:
 				sfx("laser")
 			if absf(pilot.x-beam.x)<23 and pilot.y>beam.owner.pos.y+18:
-				damage(34 if beam.owner.elite or beam.owner.kind=="pod" else 25)
+				damage(34 if beam.owner.elite or beam.owner.kind=="pod" else 25,Vector2.UP)
 
 func strike(e,amount):
 	if e.hp<=0 or fleet.ending:
@@ -805,7 +825,7 @@ func update_shots(dt):
 					explode(b.pos,58)
 				else:
 					burst(b.pos,HOT,7)
-				damage(b.damage)
+				damage(b.damage,-b.v)
 				shots.erase(b)
 		else:
 			var contacted = false
@@ -821,6 +841,8 @@ func update_shots(dt):
 						contacted = true
 						break
 					burst(b.pos,AQUA,4)
+					impacts.impact(b.pos,b.v,b.crit)
+					sfx("ping" if b.crit else "impact")
 					if b.crit and options.values.damage_numbers:
 						popup(b.pos,"%d!"%roundi(b.damage),GREEN)
 					shots.erase(b)
@@ -847,10 +869,7 @@ func update_effects(dt):
 		s.life -= dt
 		if s.life < 0:
 			sparks.erase(s)
-	for effect in blasts.duplicate():
-		effect.time += dt
-		if effect.time>.46:
-			blasts.erase(effect)
+	impacts.tick(self,dt)
 	for b in banners.duplicate():
 		b.pos.y -= dt*62
 		b.life -= dt
@@ -877,6 +896,8 @@ func step(dt):
 	if chain_window<=0:
 		chain = 0
 	if regen_delay < 0:
+		if shield<=0 and stats[4]>0:
+			sfx("reform")
 		shield = minf(stats[4],shield+dt*Challenge.REGEN[difficulty]*(2.2 if gear.legendary(4) else 1.0))
 	var keys = Vector2(
 		int(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT))-int(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)),
@@ -954,6 +975,7 @@ func battlefield():
 			frontier.weather(self)
 		if story.active:
 			story.draw(self)
+	impacts.draw(self)
 	for d in drops:
 		var c
 		if d.has("item"):
@@ -985,13 +1007,7 @@ func battlefield():
 		else:
 			enemy_art(e,sector)
 	fleet.alerts(self)
-	for ex in blasts:
-		var t = ex.time/.46
-		var radius = ex.size*sqrt(t)
-		halo(ex.pos,ex.size*1.5,Color(ORANGE,(.28 if options.values.low_flash else 1.0)*(1-t)))
-		ring(ex.pos.x,ex.pos.y,radius,Color("ffaa51",1-t),5*(1-t)+1)
-		if not options.values.low_flash:
-			draw_circle(ex.pos,radius*(1-t),Color("fff1b4",maxf(0,1-2*t)))
+	impacts.draw_marks(self)
 	for part in fragments:
 		draw_set_transform(part.pos,part.life*part.spin,Vector2.ONE*part.size)
 		poly([-1,0,1,-.7,.7,.6,-.6,.5],Color("734f41",minf(1,part.life*4)))
@@ -1001,7 +1017,7 @@ func battlefield():
 	support.draw(self)
 	special.draw(self)
 	for b in shots:
-		round_art(b,options.values.reduced_motion)
+		round_art(b,options.values.reduced_motion,options.values.low_flash)
 	for s in sparks:
 		draw_line(s.pos,s.pos-s.v*.045,Color(s.c,minf(.41 if options.values.low_flash else 1.0,s.life*4)),3)
 	if pulse_time>0 and not options.values.low_flash:
@@ -1014,6 +1030,7 @@ func battlefield():
 	support.draw_turret(self)
 	if shield>0 or immune>0:
 		ring(pilot.x,pilot.y,45,AQUA if immune>0 else Color("58caff66"),2)
+	impacts.shield_art(self)
 	# The center dot is the hit point, with an outer reticle at the mouse destination.
 	draw_circle(pilot,5,INK)
 	draw_circle(pilot,3,AQUA)

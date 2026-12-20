@@ -87,6 +87,16 @@ The [ship data reader](https://github.com/KScl/opentyrian2000/blob/aad5aca01af13
 
 In Tyrain each airframe has a separate mesh, cockpit profile, engine spacing and projected nozzle positions. Shrike has swept wings and light armor. Bastille has two large engine pods and separate cannon barrels. Oriel’s crescent follows a curved spar. All use the same heading and camera. Projectile tests use an ellipse around the blue dot, independent of the projected wing tips. This keeps the vulnerable area consistent through a bank. Ship selection also affects dash recharge, firing patterns or pulse charge. The four-way balance run holds components and random seed fixed while measuring hits taken, health and flight times.
 
+## Impacts and the jukebox in Playtest 14
+
+The port [selects separate groups of sprites for ground and airborne explosions](https://github.com/KScl/opentyrian2000/blob/aad5aca01af139c0b089237c38ef765f7a84355d/src/varz.c#L970-L1014). [A timed sequence](https://github.com/KScl/opentyrian2000/blob/aad5aca01af139c0b089237c38ef765f7a84355d/src/tyrian2.c#L1897-L1969) moves the source, picks the next position and queues a sound. That makes a large enemy come apart over several frames. When the shield absorbs a hit, the game [places a group of effects around the player](https://github.com/KScl/opentyrian2000/blob/aad5aca01af139c0b089237c38ef765f7a84355d/src/varz.c#L1076-L1096). The drawing code can translate those effects as the pilot moves.
+
+Our ships show the incoming direction on the shield. The arc follows the pilot, changing color and splitting as the shield breaks. The firing sound, lock warning and impact each have their own timing. A ground fire follows its platform. Secondary bursts follow a fixed schedule, so playing more explosions cannot change loot rolls or additional damage. A fuel depot's chain reaction remains a separate part of the combat rules. Fire and smoke render behind surviving ships, pickups and shots so you can still see a round crossing a wreck.
+
+The port's [jukebox](https://github.com/KScl/opentyrian2000/blob/aad5aca01af139c0b089237c38ef765f7a84355d/src/jukebox.c#L37-L177) has a star field, a track selector and sample playback. It can fade a loop into another piece. Tyrain shows a frequency spectrum from the live mix and plays tracks in order, with a repeat option. The effects tab stops the score so you can compare the sound of a shield hit, a break and a hull strike at their in-game levels.
+
+The three secret missions use original tracker arrangements. Listen for the plucked bass and flute in **Undertow**, the clipped double-time riff in **Magnetite** and the rapid chord figures behind the reed line in **Lights Out**. Each version runs for a full extraction. The instruments use separately decaying modulators, short glides and delayed vibrato. Their pitch updates on the sequencer clock while the oscillators keep continuous phase. The drum hits use synthesized noise and pitched envelopes.
+
 ## Playtest protocol
 
 1. Sweep left, stop, then dash right. Compare the nose to a vertical line through the blue center dot. Observe the canopy and exhausts. Hold against the edge and check that the ship levels.

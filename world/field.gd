@@ -147,8 +147,8 @@ func strike(game,target,damage):
 	broken += 1
 	game.gear.scrap += 10
 	game.score += 500
-	game.explode(target.pos,target.radius*2.2)
-	game.sfx("blast")
+	game.explode(target.pos,target.radius*2.2,target,true)
+	game.sfx("detonate" if target.kind=="fuel" else "blast")
 	if target.kind=="coil":
 		game.frontier.count(game)
 	elif target.objective and covert:
