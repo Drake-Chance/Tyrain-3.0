@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 42
+# Tyrain 3.0 · Windows Playtest 43
 
 [Download the latest Windows x64 build](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip) · [Previous builds](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
@@ -17,6 +17,17 @@ Start in the Kestrel and unlock three more ships in a single-player scrolling sh
 | 1 · The Rift | Orbital stations, a jungle river delta and crossing squadrons | Warden fires sweeping fans |
 | 2 · Ember Fault | Volcanic canyons, a geothermal foundry and diving wings | Furnace splits its fire around you |
 | 3 · Neon Reach | Neon rooftops, flooded streets and rail batteries | Archon launches rotating rings |
+
+## Mine the meteor belt
+
+In wave six of a regular sector or Overrun, look for seven tumbling rocks with glowing veins. Use them for cover, mine them with direct fire or dash through them. A normal collision destroys the rock and damages your ship. Guided weapons stay on enemy aircraft.
+
+* Every glowing core mined adds one charge cell, up to three.
+* Mine **four cores** to earn a pinned **level 7** part. The Rift gives Glacier equipment, Ember Fault gives Kiln and Neon Reach gives Raptor.
+* To choose the part, mark a mechanical set slot in **Loot rules** before the belt. Otherwise the game looks for a missing or undertrained part, starting with targeting.
+* Ace and Overrun III–V give legendary equipment. The other ranks give epic equipment.
+
+Use the pickup shortcut, **Tab**, to compare your reward during flight.
 
 ## Turn ground fire against the enemy
 

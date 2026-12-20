@@ -262,3 +262,24 @@ Run `godot --headless --script tests/pressure_flights.gd -- 2 0 0` for Veteran, 
 | Ace, level 10 living | Neon Reach | 5 of 19 caught, 16 hull lost | 26 of 26 caught, 25 hull lost |
 
 Adding `reactor` to the command disables fragment loss and compares the same builds with 0, 1.5 and 99 seconds between successful kill repairs. A 1.5-second delay reduced total reactor recovery from 349 to 195 on Pilot but left the same minimum hull. The game keeps the per-kill benefit. The player can recover shield capacity under fire or stay on course. A larger collector enables wider turns, and Vortex can recover distant fragments.
+
+## Cover and ore in the last regular wave
+
+The second low pass and freighter already have scheduled targets. The meteor belt comes after both of them in wave six. Test a thirty-two second slice with six fixed pilots per sector.
+
+```
+godot --headless --script tests/meteor_flights.gd
+```
+
+Each row uses the same equipment and random seed across three runs in a sector. The first pilot follows ships. The second prioritizes ore with direct fire. The third also tries to dash into nearby cores. These are scripted tests of a short encounter, so they do not predict a human success rate or a full flight's difficulty.
+
+| Pilot and gear | Sector | Ship targets | Aim at ore | Aim and dash |
+| --- | --- | --- | --- | --- |
+| Pilot with starter gear | The Rift | 1 | 7 | 6 |
+| Pilot with starter gear | Ember Fault | 3 | 7 | 7 |
+| Pilot with starter gear | Neon Reach | 1 | 7 | 6 |
+| Ace with a level 10 Shrike | The Rift | 3 | 7 | 5 |
+| Ace with a level 10 Shrike | Ember Fault | 1 | 7 | 7 |
+| Ace with a level 10 Shrike | Neon Reach | 1 | 6 | 5 |
+
+The reward threshold is four of seven cores. The route and the armor of the cores keep the reward attainable on starting equipment while requiring some attention even on the Shrike. The HUD hides the convoy tally during the belt. Each rock's curved surface comes from a displaced sphere, with mineral seams shaded in local coordinates so they turn with the rock.

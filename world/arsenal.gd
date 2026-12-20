@@ -103,6 +103,8 @@ func apply_hit(game,target,damage,channel,socket=-2):
 func rail(game,origin,damage,channel=0):
 	var end = Vector2(origin.x,79)
 	trace(origin,end,true)
+	if game.meteor.live:
+		game.meteor.pierce(game,origin,damage*3.25)
 	for target in game.enemies+game.field.targets:
 		if target.hp<=0 or target.pos.y<76 or target.pos.y>origin.y:
 			continue

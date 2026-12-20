@@ -289,6 +289,7 @@ func test_all():
 	test_pressure(path)
 	test_batteries(path)
 	test_sets(path)
+	test_meteor(path)
 	DirAccess.remove_absolute(game.options.path)
 	DirAccess.remove_absolute(path)
 	print(checks-failures," of ",checks," checks passed")
@@ -5059,3 +5060,74 @@ func test_sets(path):
 	press(KEY_TAB)
 	check(not yard.full and inv.equipped[0].level==1,"Restore the original choices")
 	press(KEY_ESCAPE)
+
+func test_meteor(path):
+	game.front.hide()
+	var belt = game.meteor
+	for zone in 3:
+		game.gear = Gear.new()
+		var inv = game.gear
+		inv.initial()
+		game.sector = zone
+		game.options.values.difficulty = [0,2,3][zone]
+		inv.priority_slot = zone+4
+		game.launch()
+		game.start_wave(5)
+		belt.tick(game,.01)
+		check(not belt.live,"No mining during rival encounters")
+		game.start_wave(6)
+		belt.tick(game,.01)
+		check(belt.live and belt.slot==zone+4 and not belt.sent,"Loot priority chooses which mount to mine")
+		game.leg_time = belt.TIME
+		belt.tick(game,.01)
+		check(belt.bodies.size()==3 and belt.sent==1,"Three tumbling rocks in each cluster")
+		var core = belt.bodies[0]
+		core.pos = Vector2(541,485)
+		game.shoot(core.pos,Vector2.DOWN,14,true)
+		game.update_shots(.01)
+		check(game.shots.is_empty() and belt.cover==1 and core.hp==core.max,"Solid cover stops enemy fire")
+		game.shoot(core.pos,Vector2.UP,18)
+		game.update_shots(.01)
+		check(game.shots.is_empty() and core.hp<core.max and core.flash>0,"Direct fire cracks ore")
+		game.shoot(core.pos,Vector2.UP,9999)
+		game.update_shots(.01)
+		check(belt.ore==1 and core not in belt.bodies and game.charged.reserve==1,"Harvested ore adds a cell")
+		var old = game.shield
+		game.immune = 0
+		belt.bodies[0].pos = game.pilot
+		belt.tick(game,.01)
+		check(game.shield<old and belt.bodies.size()==1,"An unprotected collision costs shield")
+		belt.bodies[0].pos = Vector2(200,260)
+		game.arsenal.rail(game,Vector2(200,660),500)
+		check(belt.bodies.is_empty() and belt.ore==1,"Sunrail drills through rocks")
+		for cluster in range(1,7):
+			game.leg_time = belt.TIME+cluster*belt.GAP
+			belt.tick(game,.01)
+			belt.bodies[0].pos = game.pilot
+			game.burst_time = .09
+			belt.tick(game,.01)
+			check(belt.rammed==cluster and belt.ore==cluster+1,"Dash mines ore in cluster %d"%cluster)
+			if cluster<3:
+				check(belt.prize==null,"Need four cores to claim equipment")
+			belt.bodies.clear()
+		var p = belt.prize
+		check(game.loot_count==1 and p.slot==zone+4 and p.level==7 and p.locked and p.tier==(3 if zone==2 else 2),"One fitted-level reward per sector")
+		check(game.Gear.Bio.family(p)==zone and game.charged.reserve==3,"Reward contributes to the local set")
+		var reloaded = Gear.new()
+		reloaded.restore(path)
+		check(p in reloaded.cargo,"Mining prize persists with all modifiers")
+		game.start_wave(7)
+		belt.tick(game,.01)
+		check(not belt.live and belt.bodies.is_empty(),"Clear the sky for the flagship")
+		game.finish(false)
+	game.dock = true
+	game.debrief = ""
+	var plain = Gear.new()
+	plain.initial()
+	game.gear = plain
+	game.sector = 0
+	for i in range(2,8):
+		check(belt.select_slot(game)==i,"Mine the first missing or undertrained socket")
+		plain.equipped[i] = plain.roll(i,2,0)
+		plain.equipped[i].level = 7
+	check(belt.select_slot(game)==2,"Start rotating rewards after completing the set")

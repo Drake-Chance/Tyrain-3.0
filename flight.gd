@@ -96,6 +96,7 @@ var dock = true
 var pilot = Vector2(720,735)
 var velocity = Vector2.ZERO
 var hull = 0.0
+var meteor = preload("res://world/meteor.gd").new()
 var fractures = preload("res://world/fractures.gd").new()
 var shield = 0.0:
 	set(value):
@@ -364,6 +365,7 @@ func launch():
 	story.begin(self,pending_story and not secret and not drill.active and sector<=Story.unlocked(gear))
 	pending_story = false
 	command.begin(self)
+	meteor.reset()
 	fractures.begin(self)
 	specialists.reset()
 	field.convoy.deploy(self)
@@ -1136,6 +1138,8 @@ func update_shots(dt):
 		advance_round(b,dt*rate)
 		if b.age>5 or not Rect2(-40,45,1520,865).has_point(b.pos):
 			shots.erase(b)
+		elif meteor.live and meteor.block(self,b):
+			shots.erase(b)
 		elif b.bad:
 			if signatures.block(self,b) or special.reflect(self,b) or mastery.intercept(self,b) or strains.intercept(self,b):
 				continue
@@ -1272,6 +1276,7 @@ func step(dt):
 		fleet.tick(self,dt)
 		squadrons.tick(self,dt)
 		field.tick(self,dt)
+		meteor.tick(self,dt)
 		if secret:
 			vault.claim(self,dt)
 		special.tick(self,dt)
@@ -1418,6 +1423,8 @@ func battlefield():
 		poly([-1,0,1,-.7,.7,.6,-.6,.5],Color("734f41",minf(1,part.life*4)))
 		line(-1,0,1,-.7,Color(ORANGE,minf(1,part.life*4)),.5)
 	draw_set_transform(Vector2.ZERO)
+	if meteor.live:
+		meteor.draw(self)
 	field.battery.draw(self)
 	fractures.draw(self)
 	set_power.draw(self)

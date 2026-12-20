@@ -1133,6 +1133,8 @@ func hud():
 			meter(460+i*76,45,68,1 if i+1<wave else leg_time/duration() if i+1==wave else 0,c,6)
 	if field.dread.active and not field.dread.missed and not field.dread.prize and not fleet.ending and commander<0 and not rivals.active:
 		field.dread.hud(self)
+	elif meteor.live and not fleet.ending and commander<0 and not rivals.active:
+		meteor.hud(self)
 	elif command.rank and not fleet.ending and commander<0 and not rivals.active:
 		middle(684,73,"%d / 2 COMMANDERS    •    %s"%[mini(command.defeated,2),Gear.Signature.NAMES[sector].to_upper()],14,GREEN if command.defeated>=2 else ORANGE,true)
 	elif not fleet.ending and commander<0 and not rivals.active and not field.convoy.groups.is_empty():
