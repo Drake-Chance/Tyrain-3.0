@@ -157,3 +157,9 @@ The [OpenTyrian 2000 enemy destruction path](https://github.com/KScl/opentyrian2
 In Tyrain, the final marked target in each secret mission drops a ring if the pilot has broken all six. A pilot must fly through it. Collector range and Vortex cannot pick it up. This permanently opens an optional guardian fight without replacing the current mission, so the player can finish the run and refit before tackling it. An audio cue and a radio message confirm the discovery. The three encounters use separate records, original art and fixed combinations of living equipment and combat traits.
 
 Run `godot --headless --script tests/depth.gd -- 3 1` for a scripted Ace run with level ten legendaries. Change the last argument to `2` to test an all-living loadout, or to `0` to use the leveled starter gear. The pilot tracks one seal at a time, uses a pulse when under heavy fire and moves away from the sight lines and heat vents. The script reports incoming damage, lowest hull and when the seals broke.
+
+## How much does socket placement matter?
+
+Use `godot --headless --script tests/depth.gd -- 3 1 solid` and repeat with `breach`. Both ships have the same eleven items, six Ember chips, five Bastion chips, stats and special. The first carries Ember on all five weapons. The second carries Ember on the main gun and Bastion on its other four weapons. To remove the chips entirely, use `empty`.
+
+In one script run, the solid setup defeated the crab in 40.8 seconds and the drake in 46.4. The mixed setup activated Breach 19 and 22 times and won in 31.1 and 37.2 seconds. Both lost to the Oracle. The test ship without chips lost all three. This controlled steering pattern helps check balance. A human pilot can use different lines and earlier charged attacks.

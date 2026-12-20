@@ -271,6 +271,7 @@ func test_all():
 	test_affixes(path)
 	test_charged()
 	test_vault(path)
+	test_links(path)
 	DirAccess.remove_absolute(game.options.path)
 	DirAccess.remove_absolute(path)
 	print(checks-failures," of ",checks," checks passed")
@@ -3369,3 +3370,124 @@ func test_vault(path):
 	game.traits.hit(game)
 	check(game.traits.spent and game.shots.filter(func(b): return b.fx=="spore").size()==8,"Afterimage rescue casts one ring")
 	game.finish(false)
+
+func test_links(path):
+	var fx = game.reactions
+	game.gear = Gear.new()
+	var inv = game.gear
+	inv.initial()
+	game.refresh()
+	game.dock = true
+	game.front.hide()
+	game.selected = 32
+	game.set_option("difficulty",1)
+	press(KEY_K)
+	var menu = game.loadout
+	check(menu.visible and not menu.links.shown,"Socket list opens")
+	mouse(menu.links.TAB.get_center(),true)
+	check(menu.links.shown and menu.links.index==0,"Weapon links by mouse")
+	tap(JOY_BUTTON_DPAD_RIGHT)
+	tap(JOY_BUTTON_A)
+	check(not menu.links.shown and menu.mount==1,"Inspect missile socket with controller")
+	tap(JOY_BUTTON_RIGHT_SHOULDER)
+	check(menu.links.shown and menu.links.index==1,"Link view by controller")
+	press(KEY_5)
+	check(not menu.links.shown and menu.mount==10,"Rear gun shortcut")
+	press(KEY_L)
+	mouse(menu.links.tile(2).get_center(),true)
+	check(menu.mount==8 and not menu.links.shown,"Port wing shortcut")
+	press(KEY_L)
+	press(KEY_ESCAPE)
+	press(KEY_ESCAPE)
+	check(not menu.visible and game.dock,"Link panel leaves socket selection intact")
+	var weapon = inv.equipped[0]
+	var rack = inv.equipped[1]
+	weapon.level = 7
+	rack.level = 7
+	inv.equipped[4].level = 4
+	inv.equipped[4].chip = 3
+	for chip in [-1,0,1,2,3]:
+		if chip>=0:
+			weapon.chip = chip
+			rack.chip = chip
+		game.launch()
+		check(not fx.enabled,"Hull colors never prime a link")
+		var e = game.spawn_enemy("heavy")
+		e.pos = Vector2(690,215)
+		var hp = e.hp
+		game.strike(e,12,game.Logbook.GUN)
+		game.strike(e,12,game.Logbook.MISSILES)
+		check(e.hp==hp-24 and fx.counts.count(0)==6,"Empty and matching sockets keep base damage")
+		game.finish(false)
+	for n in 6:
+		var colors = fx.PAIRS[n]
+		weapon.chip = colors[0]
+		rack.chip = colors[1]
+		game.launch()
+		check(fx.enabled and fx.cooldown<=0 and fx.counts.count(0)==6,"Fresh links")
+		var e = game.spawn_enemy("heavy")
+		e.pos = Vector2(720,348)
+		e.hp = 20000
+		e.mark = 644.0
+		e.max = e.hp
+		for i in 4:
+			var foe = game.spawn_enemy("heavy")
+			foe.pos = Vector2(835+i*86,318)
+			foe.hp = 2500
+		game.strike(e,10,game.Logbook.GUN)
+		game.strike(e,10,game.Logbook.GUN,colors[1])
+		game.strike(e,10,game.Logbook.POWERS)
+		check(fx.counts[n]==0,"Same mount and secondary damage never link")
+		game.elapsed += fx.WINDOW+.01
+		game.strike(e,10,game.Logbook.GUN)
+		check(fx.counts[n]==0,"Expired marks stay expired")
+		game.shield = 0
+		var before = e.hp
+		game.strike(e,100,game.Logbook.MISSILES)
+		check(fx.counts[n]==1 and fx.cooldown>0,"Trigger link %d"%n)
+		check(e.mark==644.0,"Chip mark does not change rival aim")
+		check(is_equal_approx(float(before-e.hp),130.0 if n==0 else 100.0),"Breach applies on triggering shot")
+		game.refresh()
+		game.strike(e,10,game.Logbook.GUN)
+		game.strike(e,10,game.Logbook.MISSILES)
+		check(fx.counts[n]==1,"Refitting cannot clear cooldown")
+		match n:
+			fx.BREACH:
+				game.elapsed += 3.1
+				before = e.hp
+				game.strike(e,100)
+				check(e.hp==before-100,"Breach expires")
+			fx.ARC:
+				check(fx.arcs.size()==3,"Three lightning arcs")
+				fx.tick(game,.05)
+				var subtotal = game.recorder.session.total
+				check(game.enemies.filter(func(foe): return foe.hp<2500).size()==3,"Arc damages separate targets")
+				fx.tick(game,.02)
+				check(subtotal==game.recorder.session.total,"Lightning only strikes once")
+			fx.FLARE:
+				check(game.shots.size()==10 and game.shots.all(func(s): return s.channel==game.Logbook.POWERS and s.socket<0),"No recursion from shrapnel")
+			fx.TRANSFER:
+				check(game.shield==10,"Induction restores shields")
+			fx.STASIS:
+				game.shoot(e.pos,Vector2(100,0),1,true)
+				game.shoot(e.pos+Vector2(0,300),Vector2(100,0),1,true)
+				var p = game.shots[0].pos
+				game.update_shots(.1)
+				check(is_equal_approx(game.shots[0].pos.x-p.x,.35*(game.shots[1].pos.x-p.x)),"Stasis affects only nearby hostile rounds")
+			fx.SURGE:
+				check(game.charged.reserve==.5,"Surge adds half a cell")
+		fx.tick(game,2.1)
+		check(fx.zones.is_empty() and fx.bursts.is_empty() and fx.arcs.is_empty(),"Temporary effects expire")
+		game.strike(e,1,game.Logbook.MISSILES)
+		game.strike(e,1,game.Logbook.GUN)
+		check(fx.counts[n]==2,"Reverse order works")
+		game.finish(false)
+		check(game.recorder.session.links[n]==2,"Flight log stores reaction count")
+	game.launch()
+	game.shoot(game.pilot,Vector2.UP*700,10)
+	weapon.chip = 0
+	game.refresh()
+	check(game.shots.back().socket==2 and fx.color(game.Logbook.GUN)==0,"In-flight refit preserves already fired payloads")
+	game.finish(false)
+	var copy = Gear.new()
+	check(copy.restore(path) and fx.read(copy.equipped+copy.supports)==fx.socket,"Links derive from saved equipment")

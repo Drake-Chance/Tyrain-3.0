@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 28
+# Tyrain 3.0 · Windows Playtest 29
 
 [Download the latest Windows x64 build](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip) · [Previous builds](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
@@ -15,6 +15,23 @@ Start in the Kestrel and unlock three more ships in a single-player scrolling sh
 | 1 · The Rift | Orbital stations, a jungle river delta and crossing squadrons | Warden fires sweeping fans |
 | 2 · Ember Fault | Volcanic canyons, a geothermal foundry and diving wings | Furnace splits its fire around you |
 | 3 · Neon Reach | Neon rooftops, flooded streets and rail batteries | Archon launches rotating rings |
+
+## Weapon links
+
+In **Ship outfitting**, press **K** for chip sockets and **L** for Weapon links. Use **RB** from the controller’s socket screen. Click any of the five weapons or press **1–5** to edit its socket. Level 4 opens the socket. Removing a chip returns it to storage.
+
+Hit one enemy with two different weapons carrying different chip colors within 1.65 seconds. A small colored mark shows the first hit. The second weapon triggers the pair in either order. All pairs share a 1.4-second cooldown.
+
+| Weapon chips | Result |
+| --- | --- |
+| Ember + Bastion | **Breach** increases weapon damage to this enemy by 30% for three seconds. |
+| Ember + Storm | **Arc flash** chains lightning to up to three nearby enemies. |
+| Ember + Vortex | **Flare** fires ten fragments outward from the target. |
+| Bastion + Storm | **Induction** restores 10 shield unless jammed or corroded. |
+| Bastion + Vortex | **Stasis** slows hostile rounds in the field by 65% for two seconds. |
+| Storm + Vortex | **Surge** banks half a cell for a charged shot. |
+
+All eleven sockets still contribute to set bonuses. For a focused build, use **Ember** on the main gun and **Bastion** on the other four weapons, then put five Embers and one Bastion on the remaining parts. You get Breach, Firestorm and the Bastion hull bonus. Check the flight log to see which links fired.
 
 ## Three vaults hidden in secret missions
 

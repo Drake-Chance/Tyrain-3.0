@@ -20,6 +20,8 @@ const Commanders = preload("res://world/commanders.gd")
 var command = Commanders.new()
 var signatures = Gear.Signature.new()
 var traits = Gear.Affix.new()
+const Reactions = preload("res://world/reactions.gd")
+var reactions = Reactions.new()
 var charged = preload("res://world/charged.gd").new()
 var fleet = preload("res://world/fleet.gd").new()
 var difficulty:
@@ -207,6 +209,7 @@ func save_tick(dt):
 func refresh():
 	stats = gear.stats()
 	traits.fit(gear.equipped+gear.supports)
+	reactions.fit(gear.equipped+gear.supports)
 	biology.active = Gear.Bio.counts(gear.equipped+gear.supports)
 	special.fit(gear)
 	shield = minf(shield,stats[4])
@@ -327,6 +330,7 @@ func launch():
 	field.convoy.deploy(self)
 	signatures.reset()
 	traits.reset()
+	reactions.reset()
 	charged.reset()
 	refresh()
 	release_controls()
@@ -599,7 +603,7 @@ func shoot(p,v,damage,hostile=false,missile=false,effect="",channel=Logbook.GUN)
 	var start = .50 if missile else .66 if effect in ["torpedo","seeker"] else 1.0
 	var speed = (670 if effect=="bomb" else 796) if missile else v.length()
 	shots.append({"pos":p,"origin":p,"v":v*start,"damage":damage*(multiplier if crit else 1),
-		"channel":channel,"bad":hostile,"guided":missile,"crit":crit,"fx":effect,"age":0.0,
+		"channel":channel,"socket":-1 if hostile else reactions.color(channel),"bad":hostile,"guided":missile,"crit":crit,"fx":effect,"age":0.0,
 		"speed":speed,"tail":[],"sampling":0.0})
 
 func muzzle(x,y,z=0.0):
@@ -951,7 +955,7 @@ func update_beams(dt):
 			if absf(pilot.x-beam.x)<23 and pilot.y>beam.owner.pos.y+18:
 				damage(34 if beam.owner.elite or beam.owner.kind=="pod" else 25,Vector2.UP)
 
-func strike(e,amount,channel=Logbook.GUN):
+func strike(e,amount,channel=Logbook.GUN,socket=-2):
 	if e.hp<=0 or fleet.ending:
 		return
 	amount = traits.damage(self,e,amount,channel)
@@ -972,6 +976,8 @@ func strike(e,amount,channel=Logbook.GUN):
 		if guard:
 			amount *= .36
 			guard.flash = .05
+	if reactions.enabled or e.has("breach"):
+		amount = reactions.react(self,e,amount,channel,socket)
 	if drill.active:
 		drill.hit(self,e,amount)
 	recorder.hit(e,amount,channel)
@@ -1014,7 +1020,8 @@ func update_shots(dt):
 	for b in shots.duplicate():
 		if fleet.ending:
 			break
-		advance_round(b,dt)
+		var rate = reactions.speed(b.pos) if b.bad and reactions.zones else 1.0
+		advance_round(b,dt*rate)
 		if b.age>5 or not Rect2(-40,45,1520,865).has_point(b.pos):
 			shots.erase(b)
 		elif b.bad:
@@ -1054,7 +1061,7 @@ func update_shots(dt):
 					if b.crit and options.values.damage_numbers:
 						popup(b.pos,"%d!"%roundi(b.damage),GREEN)
 					shots.erase(b)
-					strike(e,b.damage,b.channel)
+					strike(e,b.damage,b.channel,b.get("socket",-2))
 					arsenal.impact(self,b,e)
 					contacted = true
 					break
@@ -1124,6 +1131,9 @@ func step(dt):
 		move = controls.direction()
 	steer(dt,move,controls.consume_dash() or keys.pressed(5))
 	traits.tick(self,dt)
+	reactions.tick(self,dt)
+	if fleet.ending:
+		return
 	if school.active:
 		school.tick(self,dt)
 		if not school.active:
@@ -1272,6 +1282,8 @@ func battlefield():
 	support.draw(self)
 	signatures.draw(self)
 	traits.draw(self)
+	if reactions.enabled or reactions.zones or reactions.bursts or reactions.arcs:
+		reactions.draw(self)
 	special.draw(self)
 	relics.draw(self)
 	for b in shots:

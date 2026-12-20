@@ -178,6 +178,12 @@ func damage_panel(s):
 	var hint = "Direct and splash damage after armor. Excess damage is excluded."
 	if rates:
 		hint = "Compared with your previous %02d:%02d flight here on %s."%[int(prior.duration+.00001)/60,int(prior.duration+.00001)%60,s.difficulty] if paired else "Fly this route again on %s to compare DPS. Minimum 10 seconds."%s.difficulty
+	if not rates and s.has("links") and s.links.max()>0:
+		var names = []
+		for i in 6:
+			if s.links[i]:
+				names.append(game.Reactions.NAMES[i]+" ×"+str(s.links[i]))
+		hint = "     ".join(names)
 	label(101,680,hint,15,SILVER)
 	label(101,713,"%s taken     /     %d shield lost     /     %d hull lost     /     %s"%[count_label(s.hits,"hit"),roundi(s.shield),roundi(s.hull),count_label(s.wrecks,"shield break")],16,ICE,true)
 

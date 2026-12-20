@@ -3,6 +3,7 @@ extends "res://ui/canvas.gd"
 const Fits = preload("res://world/loadouts.gd")
 const Hull = preload("res://world/airframes.gd")
 const PAGES = [Rect2(389,65,181,54),Rect2(581,65,183,54),Rect2(775,65,168,54),Rect2(954,65,155,54)]
+var links = preload("res://ui/weapon_links.gd").new()
 var computer = 0
 const Rivals = preload("res://world/rivals.gd")
 var hull = 0
@@ -28,6 +29,7 @@ func _process(dt):
 		queue_redraw()
 
 func open(tab=0):
+	links.shown = false
 	page = tab
 	hull = game.gear.airframe
 	computer = maxi(0,game.gear.core if game.gear.core>=0 else game.gear.cores.find(true))
@@ -181,6 +183,12 @@ func profile(i):
 	return Rect2(72,164+i*178,1296,165)
 
 func handle(event):
+	if links.shown:
+		links.input(self,event)
+		return
+	if page==0 and ((event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_L) or (event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT and links.TAB.has_point(event.position))):
+		links.open(self)
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
 			KEY_ESCAPE,KEY_K,KEY_P:
@@ -251,6 +259,9 @@ func handle(event):
 
 func _draw():
 	var gear = game.gear
+	if links.shown:
+		links.draw(self,gear)
+		return
 	box(0,0,1440,900,INK)
 	caption(73,48,Hull.NAMES[gear.airframe].to_upper()+"     /     SHIP OUTFITTING",17,ORANGE)
 	label(70,108,"Loadouts",45,ICE,true)
@@ -299,7 +310,7 @@ func sockets(gear):
 	var selected = parts[mount]
 	var kind = gear.SLOTS[mount] if mount<8 else gear.SUPPORT_LABELS[mount-8]
 	caption(483,178,kind.to_upper()+"    /    SELECT A CHIP",18,AQUA)
-	label(482,213,"Level 4 opens one socket per part. Removing a chip returns it to storage.",18,SILVER)
+	links.preview(self,parts)
 	for i in 4:
 		var r = card(i)
 		var x = r.position.x

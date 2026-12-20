@@ -38,6 +38,16 @@ func run():
 	var ok = true
 	for route in 3:
 		prepare(game,style)
+		# Compare 6 Ember + 5 Bastion with the same chip counts, gun, and AI.
+		if "solid" in args:
+			for i in 11:
+				game.gear.at(game.gear.builds.MOUNTS[i]).chip = 0 if i in [0,1,2,8,9,10] else 1
+		if "breach" in args:
+			for i in 11:
+				game.gear.at(game.gear.builds.MOUNTS[i]).chip = 0 if i in [0,2,3,4,5,6] else 1
+		if "empty" in args:
+			for part in game.gear.equipped+game.gear.supports:
+				part.erase("chip")
 		game.gear.maps[route] = true
 		game.gear.vaults[route] = true
 		game.vault.pending = route
@@ -54,6 +64,6 @@ func run():
 			if game.vault.broken>times.size():
 				times.append(roundi(game.elapsed))
 		ok = ok and not game.flying
-		print("%s / preset %d / %s / %s  %.1fs  hits %d  incoming %d  low %d   hp %d  "%[game.Challenge.NAMES[difficulty],style,game.Vault.NAMES[route],game.outcome,game.elapsed,game.hits,game.incoming,game.low,game.vault.core.hp],times)
+		print("%s / preset %d / %s / %s  %.1fs  hits %d  incoming %d  low %d   hp %d  "%[game.Challenge.NAMES[difficulty],style,game.Vault.NAMES[route],game.outcome,game.elapsed,game.hits,game.incoming,game.low,game.vault.core.hp],times,"   links ",game.reactions.counts)
 	game.stop_audio()
 	quit(0 if ok else 1)
