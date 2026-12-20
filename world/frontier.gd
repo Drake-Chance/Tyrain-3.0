@@ -274,7 +274,7 @@ static func art(game,e):
 	var id = TYPES.find(e.kind)
 	var p = e.pos
 	sprite(game,id,p,e.get("tilt",0),SCALE[id])
-	if e.flash>0:
+	if e.flash>0 and not game.options.values.low_flash:
 		game.halo(p,58,Color(game.ICE,.6))
 	var c = Color("ffdc71")
 	if e.kind in ["ice","bloom"] and e.cd<1.1:

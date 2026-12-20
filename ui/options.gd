@@ -4,7 +4,7 @@ extends RefCounted
 const DEFAULTS = {
 	"fullscreen":false, "auto_fire":true, "mouse":true, "reduced_motion":false,
 	"sound":true, "music":true, "effects_level":8, "music_level":7,
-	"damage_numbers":true, "difficulty":1
+	"damage_numbers":true, "difficulty":1, "stick_deadzone":4, "low_flash":false
 }
 var values = DEFAULTS.duplicate()
 var path = ""

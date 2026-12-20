@@ -13,7 +13,9 @@ const SETTINGS = [
 	["sound","Game audio","M"],
 	["effects_level","Effects volume",""],
 	["music","Music","B"],
-	["music_level","Music volume",""]
+	["music_level","Music volume",""],
+	["low_flash","Reduced flashes",""],
+	["stick_deadzone","Stick dead zone",""]
 ]
 const GUIDE = [
 	["Steer","MOUSE","Move the pointer anywhere over the playfield. No click needed."],
@@ -127,13 +129,13 @@ func card_rect(i):
 	return Rect2(74+i*438,172,416,556)
 
 func setting_rect(i):
-	return Rect2(288,176+i*62,864,59)
+	return Rect2(288,163+i*54,864,51)
 
 func change_level():
 	pilot.set_option("difficulty",(pilot.difficulty+1)%4)
 
 func difficulty_button():
-	button(LEVEL,pilot.Challenge.NAMES[pilot.difficulty]+"    [H]")
+	button(LEVEL,pilot.Challenge.NAMES[pilot.difficulty]+("    [Y]" if pilot.controls.pad else "    [H]"))
 
 func toggle_chart():
 	secret_page = not secret_page
@@ -238,6 +240,8 @@ func menu_input(ev):
 			confirm_choice()
 		elif page==Page.CHART and ev.keycode in [KEY_1,KEY_2,KEY_3,KEY_4]:
 			choose(ev.keycode-KEY_1)
+		elif page==Page.TITLE and ev.keycode==KEY_T:
+			pilot.school.begin(pilot)
 		elif page==Page.TITLE and ev.keycode==KEY_N:
 			open(Page.CHART)
 		elif page in [Page.STORY,Page.ROUTES] and ev.keycode in [KEY_1,KEY_2,KEY_3]:
@@ -275,6 +279,9 @@ func menu_input(ev):
 		return
 	match page:
 		Page.TITLE:
+			if click and pilot.school.CARD.has_point(p):
+				pilot.school.begin(pilot)
+				return
 			for i in MENU.size():
 				if title_rect(i).has_point(p):
 					choose(i)
@@ -349,6 +356,7 @@ func title_screen():
 		pilot_light(798,594+drift)
 		pilot_light(929,643+drift)
 	wordmark(Vector2(103,164),.99)
+	pilot.school.card(self)
 	for i in MENU.size():
 		var r = title_rect(i)
 		var active = i==selection
@@ -363,6 +371,7 @@ func title_screen():
 	caption(115,y,"LOCAL PROFILE",16,SILVER)
 	line(252,y-15,252,y,STEEL)
 	caption(275,y,"%d SCRAP"%pilot.gear.scrap,16,SILVER)
+	caption(94,868,"VIEW    /    CONTROLLER GUIDE" if pilot.controls.pad else "F1    /    CONTROLS",16,ICE)
 	right(1370,839,"PLAYTEST  %02d"%int(ProjectSettings.get_setting("application/config/version").get_slice(".",3)),14,ICE,true)
 
 func pilot_light(x,y):
@@ -376,7 +385,7 @@ func subpage(title, subtitle):
 	label(71,121,title,46,ICE,true)
 	right(1366,115,subtitle,16,SILVER)
 	line(74,143,1366,143,STEEL)
-	button(BACK,"‹    Back    Esc")
+	button(BACK,"‹    Back    B" if pilot.controls.pad else "‹    Back    Esc")
 
 func routes():
 	subpage("Secret missions" if secret_page else "Mission select",pilot.Challenge.HINT[pilot.difficulty])
@@ -434,9 +443,10 @@ func routes():
 		if not chosen:
 			draw_rect(r,Color("020a1526"))
 	var locked = secret_page and not pilot.gear.maps[selection]
-	button(SWITCH,"Main sectors    [Tab]" if secret_page else "Secret missions    %d / 3    [Tab]"%pilot.gear.maps.count(true))
-	button(LOADOUT,"Ship outfitting   [I]")
-	button(ACTION,"Signal locked" if locked else "Launch    [Enter]    ›",true,locked)
+	var switch_text = "Main sectors" if secret_page else "Secret missions    %d / 3"%pilot.gear.maps.count(true)
+	button(SWITCH,switch_text+("   [RB]" if pilot.controls.pad else "   [Tab]"))
+	button(LOADOUT,"Ship outfitting   [X]" if pilot.controls.pad else "Ship outfitting   [I]")
+	button(ACTION,"Signal locked" if locked else "Launch   [A]   ›" if pilot.controls.pad else "Launch    [Enter]    ›",true,locked)
 
 func options():
 	subpage("Settings","Changes save automatically" if pilot.options.last_error==OK else "Could not save settings")
@@ -458,8 +468,8 @@ func options():
 		else:
 			for n in 10:
 				box(840+n*24,y-8,20,16,AQUA if n<value else STEEL)
-			right(1120,y+7,value*10,17,ICE,true)
-	caption(332,817,"UP / DOWN    Select           LEFT / RIGHT    Adjust           ENTER    Toggle",19,SILVER)
+			right(1120,y+7,(str(10+value*2.5)+"%") if row[0]=="stick_deadzone" else str(value*10),17,ICE,true)
+	caption(332,817,"D-PAD    Select or adjust           A    Toggle" if pilot.controls.pad else "UP / DOWN    Select           LEFT / RIGHT    Adjust           ENTER    Toggle",19,SILVER)
 
 func manual_tab(i):
 	return Rect2(456+i*270,784,252,54)
@@ -474,7 +484,7 @@ func manual():
 		middle(172,y+8,rows[i][1],18,AQUA,true)
 		label(309,y+8,rows[i][0],23,ICE,true)
 		label(540,y+7,rows[i][2],19,SILVER)
-	label(270,817,"Switch with Tab",17,DIM)
+	label(270,817,"Switch with RB" if pilot.controls.pad else "Switch with Tab",17,DIM)
 	for i in MANUAL_PAGES.size():
 		button(manual_tab(i),MANUAL_TABS[i],selection==i)
 
@@ -556,5 +566,5 @@ func chapters():
 		right(1338,704,"Best score    %08d"%pilot.gear.records.get(id,{}).get("score",0),16,hue,true)
 	elif not locked:
 		right(1338,704,"4–6 minutes",16,hue,true)
-	button(LOADOUT,"Outfitting    [I]",false,locked)
+	button(LOADOUT,"Outfitting    [X]" if pilot.controls.pad else "Outfitting    [I]",false,locked)
 	button(ACTION,"Locked" if locked else "Replay chapter" if cleared else "Begin chapter",not locked,locked)

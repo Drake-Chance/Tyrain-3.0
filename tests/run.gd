@@ -247,6 +247,8 @@ func test_all():
 	test_loadouts(path)
 	test_specials(path)
 	test_frontier(path)
+	test_controls()
+	test_school(path)
 	DirAccess.remove_absolute(game.options.path)
 	DirAccess.remove_absolute(path)
 	print(checks-failures," of ",checks," checks passed")
@@ -1167,3 +1169,184 @@ func fly_planet(n):
 			if game.shield<22:
 				game.support.command(game,1)
 		game.step(1.0/60)
+
+func pad_button(id,down=true):
+	var event = InputEventJoypadButton.new()
+	event.device = 2
+	event.button_index = id
+	event.pressed = down
+	game._input(event)
+
+func tap(id):
+	pad_button(id)
+	pad_button(id,false)
+
+func axis(id,value):
+	var event = InputEventJoypadMotion.new()
+	event.device = 2
+	event.axis = id
+	event.axis_value = value
+	game._input(event)
+
+func test_controls():
+	var control = game.controls
+	game.gear = Gear.new()
+	game.gear.initial()
+	game.gear.scrap = 500
+	game.options.values = game.options.DEFAULTS.duplicate()
+	game.choose_bay(0)
+	game.front.menu_memory = 0
+	game.front.open(game.Frontend.Page.TITLE)
+	press(KEY_F1)
+	press(KEY_RIGHT)
+	check(control.guide and control.section==1 and game.front.selection==0,"Guide intercepts input")
+	tap(JOY_BUTTON_BACK)
+	check(not control.guide and control.pad,"View returns to menu")
+	axis(JOY_AXIS_LEFT_Y,.71)
+	axis(JOY_AXIS_LEFT_Y,.53)
+	check(game.front.selection==1,"Analog menu flick and hysteresis")
+	control._process(.35)
+	check(game.front.selection==2,"Hold to repeat")
+	axis(JOY_AXIS_LEFT_Y,0)
+	tap(JOY_BUTTON_DPAD_UP)
+	tap(JOY_BUTTON_A)
+	check(game.dock and not game.front.visible,"Enter hangar by pad")
+	for bay in 2:
+		var found = {32:true}
+		for step in 20:
+			for id in found.keys():
+				for key in control.ARROWS:
+					found[control.next_slot(id,bay,key)] = true
+		check(found.size()==43 and found.has(bay*40+31) and found.has(74) and not found.has((1-bay)*40),"Reach every mount and bay %d slot"%bay)
+	press(KEY_LEFT)
+	check(game.selected==36 and not control.pad,"Navigate from cargo to right mounts")
+	press(KEY_DOWN)
+	press(KEY_DOWN)
+	press(KEY_DOWN)
+	press(KEY_DOWN)
+	press(KEY_LEFT)
+	check(game.selected==74,"Reach rear turret")
+	press(KEY_C)
+	press(KEY_C)
+	tap(JOY_BUTTON_Y)
+	check(game.gear.at(0).level==2 and game.gear.scrap==470,"Upgrade with pad")
+	tap(JOY_BUTTON_X)
+	tap(JOY_BUTTON_RIGHT_STICK)
+	check(not game.confirm and game.gear.protected_item(game.gear.at(0)),"Pin protects controller salvage")
+	axis(JOY_AXIS_TRIGGER_RIGHT,.85)
+	axis(JOY_AXIS_TRIGGER_RIGHT,0)
+	check(game.bay==1 and game.selected==40,"Transfer with trigger")
+	tap(JOY_BUTTON_A)
+	check(game.selected==32 and game.gear.equipped[0].level==2,"Equip from reserve")
+	axis(JOY_AXIS_TRIGGER_LEFT,.86)
+	axis(JOY_AXIS_TRIGGER_LEFT,0)
+	check(game.bay==0,"Change bays with trigger")
+	tap(JOY_BUTTON_RIGHT_STICK)
+	check(game.confirm,"Salvage waits for confirmation")
+	tap(JOY_BUTTON_DPAD_RIGHT)
+	check(not game.confirm,"Navigation disarms salvage")
+	tap(JOY_BUTTON_RIGHT_SHOULDER)
+	tap(JOY_BUTTON_Y)
+	check(game.loadout.visible and game.loadout.page==1,"Controller builds tab")
+	tap(JOY_BUTTON_B)
+	tap(JOY_BUTTON_LEFT_SHOULDER)
+	tap(JOY_BUTTON_X)
+	tap(JOY_BUTTON_DPAD_RIGHT)
+	check(game.drill.active and game.drill.part.level==10,"Controller level 10 range")
+	tap(JOY_BUTTON_START)
+	tap(JOY_BUTTON_B)
+	tap(JOY_BUTTON_START)
+	check(game.flying and not game.drill.active and not game.dock,"Launch via Start")
+	game.point_ship(Vector2(860,625))
+	axis(JOY_AXIS_LEFT_X,.08)
+	game.step(.016)
+	check(game.following,"Controller drift does not cancel mouse steering")
+	axis(JOY_AXIS_LEFT_X,.60)
+	game.step(.016)
+	check(not game.following and is_equal_approx(control.direction().x,.5),"Stick half speed after radial dead zone")
+	axis(JOY_AXIS_LEFT_Y,1.0)
+	check(is_equal_approx(control.direction().length(),1),"Diagonal speed cap")
+	tap(JOY_BUTTON_B)
+	game.step(.016)
+	check(game.dash>0 and not control.dash_requested,"One dash per press")
+	tap(JOY_BUTTON_X)
+	check(game.pulse_charge==0,"X clears threats")
+	tap(JOY_BUTTON_RIGHT_STICK)
+	check(game.support.backward,"Thumbstick switches turret")
+	var elapsed = game.elapsed
+	tap(JOY_BUTTON_BACK)
+	game._physics_process(.2)
+	check(control.guide and game.elapsed==elapsed,"Guide pauses combat clock")
+	tap(JOY_BUTTON_B)
+	pad_button(JOY_BUTTON_A)
+	check(control.firing(),"Controller trigger held")
+	control.connection(2,false)
+	check(game.dock and not control.firing() and control.direction()==Vector2.ZERO,"Disconnect clears inputs and pauses")
+	tap(JOY_BUTTON_B)
+	check(game.front.visible and game.front.page==game.Frontend.Page.ABORT,"End flight still requires confirmation")
+	tap(JOY_BUTTON_DPAD_RIGHT)
+	tap(JOY_BUTTON_A)
+	check(not game.flying,"Confirm return with controller")
+	game.set_option("stick_deadzone",8)
+	game.set_option("low_flash",true)
+	var saved = preload("res://ui/options.gd").new()
+	saved.load_settings(game.options.path)
+	check(saved.values.stick_deadzone==8 and saved.values.low_flash,"Persist comfort settings")
+
+func test_school(path):
+	var school = game.school
+	var pilot = game.gear
+	game.front.open(game.Frontend.Page.TITLE)
+	game.persist()
+	var original = FileAccess.get_file_as_string(path)
+	mouse(school.CARD.get_center(),true)
+	check(school.active and game.gear!=pilot and game.flying,"Training loaner ship")
+	game.gear.scrap += 42
+	game.damage(5000)
+	check(game.hull==game.stats[5],"Training cannot kill a new pilot")
+	game.persist()
+	game.pause_on_blur()
+	check(school.active and game.dock and FileAccess.get_file_as_string(path)==original,"Focus loss and window saves never write loaner gear")
+	press(KEY_ESCAPE)
+	check(not school.active and game.gear==pilot and game.front.visible,"Leave school safely")
+	var scrap = pilot.scrap
+	for trial in 2:
+		if trial==0:
+			press(KEY_T)
+		else:
+			tap(JOY_BUTTON_Y)
+		var seen = []
+		var missiles = false
+		for tick in 60*110:
+			if not school.active:
+				break
+			if school.stage not in seen:
+				seen.append(school.stage)
+			if tick%5==0 and school.age>=1.84 and school.delay<=0:
+				match school.stage:
+					0,1:
+						game.point_ship(school.GATES[school.gate])
+						if school.stage==1 and not school.boosted:
+							tap(JOY_BUTTON_B)
+					2:
+						if not game.field.targets.is_empty():
+							game.point_ship(Vector2(game.field.targets.front().pos.x,776))
+					3: press(KEY_Q)
+					4: press(KEY_Z)
+					5:
+						var target = game.nearest(game.pilot)
+						if target:
+							game.point_ship(Vector2(target.pos.x,705))
+			game.step(1.0/60)
+			if school.stage==4 and school.delay>0 and game.shots.any(func(s): return s.guided):
+				missiles = true
+		print("Breakwater course ",trial+1," / ",seen," / ",int(school.elapsed)," s / ",game.kills-school.kills," interceptions")
+		check(school.report and seen==[0,1,2,3,4,5] and missiles,"Six training lessons with live command salvo")
+		check(game.gear==pilot and game.gear.scrap==scrap+90 and school.issued==(trial==0),"One certification award across replays")
+		var saved = Gear.new()
+		check(saved.restore(path) and saved.records.get("school",{}).get("wins")==trial+1 and saved.equipped==pilot.equipped,"Personal ship restored after school")
+		tap(JOY_BUTTON_B if trial==0 else JOY_BUTTON_A)
+		check(not school.report and game.front.visible==(trial==0),"School report returns to title or outfitting")
+		if school.active:
+			school.stop(game,false)
+			return

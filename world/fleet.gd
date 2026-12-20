@@ -195,7 +195,7 @@ func paint(game,e):
 	game.draw_set_transform(e.pos+Vector2(10,13),e.tilt)
 	game.draw_texture_rect_region(SHIPS,dest,source,Color("00081b8e"))
 	game.draw_set_transform(e.pos,e.tilt)
-	game.draw_texture_rect_region(SHIPS,dest,source,Color(2,2,2) if e.flash>0 else Color.WHITE)
+	game.draw_texture_rect_region(SHIPS,dest,source,Color(2,2,2) if e.flash>0 and not game.options.values.low_flash else Color.WHITE)
 	var light = clampf(1-e.cd/.5,0,1)
 	game.halo(Vector2.DOWN*width*.23,16+light*23,Color(color,.42+light*.45))
 	game.draw_set_transform(Vector2.ZERO)

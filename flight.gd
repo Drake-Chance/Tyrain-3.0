@@ -12,6 +12,7 @@ var difficulty:
 var special = preload("res://world/special.gd").new()
 var support = preload("res://world/support.gd").new()
 var arsenal = preload("res://world/arsenal.gd").new()
+var school = preload("res://world/academy.gd").new()
 var drill = preload("res://world/drill.gd").new()
 var secret = false
 var pending_secret = false
@@ -39,7 +40,7 @@ var blasts = []
 var banners = []
 var beams = []
 var music = preload("res://world/score.gd").new()
-var options = preload("res://ui/options.gd").new()
+var controls = preload("res://ui/controls.gd").new()
 var music_on:
 	get: return options.values.music
 var score = 0
@@ -147,7 +148,7 @@ func message(value):
 	toast_time = 2.3
 
 func persist():
-	if drill.active:
+	if drill.active or school.active:
 		return
 	if gear.save_game(save_path):
 		save_count += 1
@@ -161,7 +162,7 @@ func queue_rewards():
 		save_due = 4.0
 
 func save_tick(dt):
-	if save_due>=0 and not drill.active:
+	if save_due>=0 and not drill.active and not school.active:
 		save_due -= dt
 		if save_due<=0:
 			persist()
@@ -199,6 +200,7 @@ func volume(key):
 	return -80 if level<=0 else trim+linear_to_db(level)
 
 func release_controls():
+	controls.reset()
 	following = false
 	velocity = Vector2.ZERO
 	burst_time = 0
@@ -233,7 +235,7 @@ func steer(dt, keys, boost):
 		var speed = 1740 if burst_time>0 else stats[6]*2.65
 		velocity = offset.limit_length(speed*dt)/dt
 	elif burst_time<=0:
-		velocity = velocity.lerp(direction*stats[6],1-exp(-dt*18))
+		velocity = velocity.lerp(keys.limit_length()*stats[6],1-exp(-dt*18))
 	var old_x = pilot.x
 	pilot = (pilot+velocity*dt).clamp(MIN_POS,MAX_POS)
 	# Use actual displacement so steering into a wall or arriving at the cursor
@@ -428,7 +430,7 @@ func spawn_enemy(kind="dart", x=720, offset=0, side=1):
 	return e
 
 func pulse():
-	if fleet.ending or drill.active or not flying or dock or pulse_charge < PULSE_COST:
+	if (school.active and school.stage<3) or fleet.ending or drill.active or not flying or dock or pulse_charge < PULSE_COST:
 		return
 	pulse_charge = 0
 	pulse_time = .55
@@ -478,6 +480,8 @@ func damage(amount):
 	damage_flash = .2
 	immune = .55
 	hull -= maxf(0,amount-shield)
+	if school.active:
+		hull = stats[5]
 	shield = maxf(0,shield-amount)
 	burst(pilot,RED)
 	sfx("shield" if shield>0 else "hit")
@@ -519,7 +523,7 @@ func explode(pos,radius):
 func destroy(e):
 	enemies.erase(e)
 	kills += 1
-	if drill.active:
+	if drill.active or school.active:
 		explode(e.pos,83)
 		sfx("blast")
 		return
@@ -862,8 +866,14 @@ func step(dt):
 	var keys = Vector2(
 		int(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT))-int(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)),
 		int(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))-int(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
-	steer(dt,keys,Input.is_key_pressed(KEY_SHIFT))
-	if drill.active:
+	if keys==Vector2.ZERO:
+		keys = controls.direction()
+	steer(dt,keys,controls.consume_dash() or Input.is_key_pressed(KEY_SHIFT))
+	if school.active:
+		school.tick(self,dt)
+		if not school.active:
+			return
+	elif drill.active:
 		drill.tick(self,dt)
 	else:
 		if story.operation=="":
@@ -874,7 +884,9 @@ func step(dt):
 		special.tick(self,dt)
 		if fleet.ending:
 			return
-	var trigger = auto_fire or Input.is_key_pressed(KEY_SPACE) or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	var trigger = auto_fire or controls.firing() or Input.is_key_pressed(KEY_SPACE) or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	if school.active and (school.stage<2 or school.stage==3 or school.delay>0):
+		trigger = false
 	var preview_rack = drill.active and drill.part.slot!=0
 	if reload <= 0 and trigger and not preview_rack:
 		fire()
@@ -898,7 +910,7 @@ func step(dt):
 		elif d.pos.y > 930:
 			drops.erase(d)
 	update_effects(dt)
-	if drill.active or fleet.ending:
+	if drill.active or school.active or fleet.ending:
 		return
 	if hull <= 0:
 		finish(false)
@@ -915,8 +927,11 @@ func step(dt):
 				start_wave(wave+1)
 
 func battlefield():
-	draw_world(sector,elapsed,Vector2(720,450) if options.values.reduced_motion else pilot)
-	if drill.active:
+	if not school.active:
+		draw_world(sector,elapsed,Vector2(720,450) if options.values.reduced_motion else pilot)
+	if school.active:
+		school.draw(self)
+	elif drill.active:
 		drill.draw(self)
 	else:
 		draw_surface(field)
@@ -958,9 +973,10 @@ func battlefield():
 	for ex in blasts:
 		var t = ex.time/.46
 		var radius = ex.size*sqrt(t)
-		halo(ex.pos,ex.size*1.5,Color(ORANGE,1-t))
+		halo(ex.pos,ex.size*1.5,Color(ORANGE,(.28 if options.values.low_flash else 1.0)*(1-t)))
 		ring(ex.pos.x,ex.pos.y,radius,Color("ffaa51",1-t),5*(1-t)+1)
-		draw_circle(ex.pos,radius*(1-t),Color("fff1b4",maxf(0,1-2*t)))
+		if not options.values.low_flash:
+			draw_circle(ex.pos,radius*(1-t),Color("fff1b4",maxf(0,1-2*t)))
 	for part in fragments:
 		draw_set_transform(part.pos,part.life*part.spin,Vector2.ONE*part.size)
 		poly([-1,0,1,-.7,.7,.6,-.6,.5],Color("734f41",minf(1,part.life*4)))
@@ -972,8 +988,8 @@ func battlefield():
 	for b in shots:
 		round_art(b,options.values.reduced_motion)
 	for s in sparks:
-		draw_line(s.pos,s.pos-s.v*.045,Color(s.c,minf(1,s.life*4)),3)
-	if pulse_time>0:
+		draw_line(s.pos,s.pos-s.v*.045,Color(s.c,minf(.41 if options.values.low_flash else 1.0,s.life*4)),3)
+	if pulse_time>0 and not options.values.low_flash:
 		var r = (.55-pulse_time)*2600
 		ring(pilot.x,pilot.y,r,Color(AQUA,pulse_time*1.7),7)
 		ring(pilot.x,pilot.y,r*.92,Color(AQUA,pulse_time*.5),28)
@@ -990,5 +1006,5 @@ func battlefield():
 		ring(destination.x,destination.y,12,ICE,1.5)
 		for d in [Vector2.UP,Vector2.RIGHT,Vector2.DOWN,Vector2.LEFT]:
 			draw_line(destination+d*7,destination+d*18,AQUA,2)
-	if damage_flash>0 and not options.values.reduced_motion:
+	if damage_flash>0 and not (options.values.reduced_motion or options.values.low_flash):
 		draw_rect(Rect2(0,80,1440,774),Color(RED,damage_flash*1.7),false,18)

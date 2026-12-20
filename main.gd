@@ -45,6 +45,7 @@ func _ready():
 	workshop.hide()
 	add_child(loadout)
 	loadout.hide()
+	add_child(controls)
 
 func load_profile(legacy,backup_on_open):
 	# The backup is the last validated session start. Never replace a good
@@ -79,6 +80,9 @@ func _process(dt):
 	queue_redraw()
 
 func _physics_process(dt):
+	if controls.guide:
+		save_tick(dt)
+		return
 	if closing:
 		return
 	if flying and not dock:
@@ -213,6 +217,7 @@ func check_focus():
 		pause_on_blur()
 
 func pause_on_blur():
+	controls.reset()
 	held = -1
 	if drill.active:
 		drill.stop(self)
@@ -251,14 +256,19 @@ func open_secrets():
 	set_music()
 
 func _input(event):
-	if closing or fleet.ending:
+	if closing or fleet.ending or controls.handle(event):
 		return
+	dispatch_input(event)
+
+func dispatch_input(event):
 	if event is InputEventKey and event.pressed and not event.echo:
 		var shortcuts = {KEY_F11:"fullscreen", KEY_B:"music", KEY_M:"sound", KEY_F:"auto_fire"}
 		if event.keycode in shortcuts:
 			var setting = shortcuts[event.keycode]
 			set_option(setting,not options.values[setting])
 			return
+	if (school.active or school.report) and school.handle(self,event):
+		return
 	if flying and not dock and not front.visible:
 		if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_E:
 			special.activate(self)
@@ -307,6 +317,26 @@ func _input(event):
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
+			KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT:
+				if dock:
+					selected = controls.next_slot(selected,bay,event.keycode)
+					held = -1
+					confirm = false
+					bulk = false
+					toast_time = 0
+					sfx("tick")
+			KEY_END:
+				if dock and flying:
+					front.open(Frontend.Page.ABORT,true)
+			KEY_DELETE:
+				if dock:
+					salvage_selected()
+			KEY_HOME:
+				if dock:
+					sort_parts()
+			KEY_U:
+				if dock:
+					upgrade_selected()
 			KEY_N:
 				if not flying:
 					front.open(Frontend.Page.CHART)
@@ -442,13 +472,26 @@ func _input(event):
 	elif part and Rect2(870,706,155,48).has_point(p):
 		toggle_item(selected)
 	elif part and Rect2(1036,706,157,48).has_point(p):
+		upgrade_selected()
+	elif part and not gear.mounted(selected) and Rect2(1204,706,167,48).has_point(p):
+		salvage_selected()
+	else:
+		confirm = false
+
+func upgrade_selected():
+	var part = gear.at(selected)
+	if part:
 		if gear.upgrade(part):
 			update_gear()
 			sfx("up")
 			message("Level %d   /   %s" % [part.level,gear.title(part)])
 		else:
 			message("Maximum level" if part.level==gear.MAX_LEVEL else "Earn scrap from kills or salvage")
-	elif part and not gear.mounted(selected) and Rect2(1204,706,167,48).has_point(p):
+
+func salvage_selected():
+	var part = gear.at(selected)
+	bulk = false
+	if part and not gear.mounted(selected):
 		if gear.builds.holds(part):
 			message("Clear this part from saved ships first    [K]")
 		elif part.has("chip"):
@@ -464,8 +507,6 @@ func _input(event):
 				selected = gear.destination(part)
 		else:
 			confirm = true
-	else:
-		confirm = false
 
 func draw_brand():
 	box(0,0,1440,90,Color("07101df5"))
@@ -475,10 +516,10 @@ func draw_brand():
 	label(104,58,"TYRAIN",34,ICE,true)
 	label(238,57,"3.0",22,ORANGE,true)
 	line(296,25,296,65,LINE)
-	button(BUILDS,"Builds   [K]")
-	button(FOUNDRY,"Foundry   [G]")
+	button(BUILDS,"Builds   [RB]" if controls.pad else "Builds   [K]")
+	button(FOUNDRY,"Foundry   [LB]" if controls.pad else "Foundry   [G]")
 	button(SETTINGS,"Settings")
-	button(MENU,"End flight" if flying else "Main menu  [Esc]")
+	button(MENU,"End flight" if flying else "Main menu  [B]" if controls.pad else "Main menu  [Esc]")
 	draw_set_transform(Vector2(990,44))
 	for k in 3:
 		poly([0,-10+k*5,12,-4+k*5,0,2+k*5,-12,-4+k*5],ORANGE)
@@ -614,9 +655,10 @@ func draw_details():
 				row += 1
 		if row==0:
 			label(1121,607,"Same stats",16,DIM)
-	button(Rect2(870,706,155,48),"Unequip" if gear.mounted(selected) else "Equip  [E]",true)
+	var prompt = "Unequip" if gear.mounted(selected) else "Equip"
+	button(Rect2(870,706,155,48),prompt+("  [A]" if controls.pad else "  [E]"),true)
 	var cost = gear.upgrade_cost(item)
-	button(Rect2(1036,706,157,48),"Max level" if item.level==10 else "Level up · %d"%cost,false,gear.scrap<cost or item.level==10)
+	button(Rect2(1036,706,157,48),"Max level" if item.level==10 else ("Level   [Y]  ·  %d" if controls.pad else "Level up · %d")%cost,false,gear.scrap<cost or item.level==10)
 	var locked = not gear.can_recycle(item)
 	var status = "Saved ship" if gear.builds.holds(item) else "Chip fitted" if item.has("chip") else "Pinned"
 	button(Rect2(1204,706,167,48),status if locked else "Confirm?" if confirm else "Salvage +%d"%gear.price(item),confirm,gear.mounted(selected) or locked)
@@ -630,7 +672,7 @@ func hangar():
 	draw_brand()
 	label(46,146,"Kestrel",30,ICE,true)
 	label(164,145,"/   MK I",19,DIM,true)
-	button(DIFFICULTY,Challenge.NAMES[difficulty]+("    [H]" if not flying else ""),false,flying)
+	button(DIFFICULTY,Challenge.NAMES[difficulty]+("    [H]" if not flying and not controls.pad else ""),false,flying)
 	if gear.pending_rewards.is_empty():
 		right(808,143,"EQUIPMENT   %d / 11"%(11-gear.equipped.count(null)-gear.supports.count(null)),14,DIM,true)
 	bay_tabs()
@@ -680,6 +722,11 @@ func hangar():
 	box(0,799,1440,101,Color("060e19fc"))
 	line(0,799,1440,799,LINE)
 	route_bar()
+	if controls.keyboard_focus:
+		var focus = slot_rect(selected).grow(2)
+		draw_rect(focus,ORANGE,false,3)
+		for p in [focus.position,focus.end]:
+			draw_rect(Rect2(p-Vector2(3,3),Vector2(6,6)),ICE)
 	if held>=0 and gear.at(held) and click_pos.distance_to(get_local_mouse_position())>6:
 		var item = gear.at(held)
 		icon(item,get_local_mouse_position(),54,Color(gear.COLORS[item.tier]))
@@ -696,12 +743,12 @@ func route_bar():
 		right(1050,854,frontier.ORDERS[destination_id],18,ICE,true)
 	elif flying:
 		label(46,839,"Flight paused    /    Swap equipment here",18,ICE,true)
-		label(46,865,"Mouse or WASD to steer     •     Right-click for pulse     •     Shift to dash",15,DIM)
+		label(46,865,"Left stick to steer     •     X to pulse     •     B to dash     •     View for controls" if controls.pad else "Mouse or WASD to steer     •     Right-click for pulse     •     Shift to dash",15,DIM)
 		right(1081,839,"CHAPTER  0%d"%(sector+1) if story.active else "SECRET MISSION" if secret else "SECTOR  0%d"%(sector+1),14,ORANGE,true)
 		right(1081,864,Story.TITLES[sector] if story.active else Field.NAMES[sector] if secret else Routes.NAMES[sector],19,ICE,true)
 	else:
 		label(46,839,"Select sector",19,ICE,true)
-		label(46,864,"Secrets   [Tab]" if gear.maps.has(true) else "Keys  1   2   3",15,DIM)
+		label(46,864,"View   /   Guide" if controls.pad else "Secrets   [Tab]" if gear.maps.has(true) else "Keys  1   2   3",15,DIM)
 		for i in Routes.NAMES.size():
 			var r = route_rect(i)
 			var x = r.position.x
@@ -716,7 +763,10 @@ func route_bar():
 			label(x+80,862,Story.TITLES[i] if chapter else Field.NAMES[i] if special else Routes.NAMES[i],18,ICE if hot else SILVER,true)
 			if hot:
 				box(x,876,r.size.x,3,c)
-	button(Rect2(1110,815,280,58),"Resume flight   [I]" if flying else "Launch   [Enter]    ›",true)
+	var launch_text = "Resume flight   [I]" if flying else "Launch   [Enter]    ›"
+	if controls.pad:
+		launch_text = "Resume   [Start]" if flying else "Launch   [Start]"
+	button(Rect2(1110,815,280,58),launch_text,true)
 
 func route_rect(i):
 	return Rect2(235+i*283,815,265,64)
@@ -779,7 +829,7 @@ func hud():
 	if special.kind>=0:
 		special.hud(self)
 	else:
-		button(Rect2(1227,18,172,44),"Inventory  [I]")
+		button(Rect2(1227,18,172,44),"Gear   [Start]" if controls.pad else "Inventory  [I]")
 	box(0,854,1440,46,Color("06101df4"))
 	var parts = "1 part" if loot_count==1 else "%d parts"%loot_count
 	var tally = "1 kill" if kills==1 else "%d kills"%kills
@@ -859,11 +909,18 @@ func results():
 		else:
 			middle(720,626,"Free a slot to receive your legendary gear",16,ORANGE)
 	if gear.maps[sector]:
-		button(SECRET_MENU,"Secret missions   [Tab]")
+		button(SECRET_MENU,"Secret missions   [RB]" if controls.pad else "Secret missions   [Tab]")
 	var action = "Star chart    [Enter]" if frontier.active>=0 else "Chapters   [Enter]" if story.active else "Return to ship   [Enter]"
-	button(SECRET_SHIP if gear.maps[sector] else RETURN_SHIP,action,true)
+	button(SECRET_SHIP if gear.maps[sector] else RETURN_SHIP,action.replace("[Enter]","[A]") if controls.pad else action,true)
 
 func _draw():
+	if school.active:
+		battlefield()
+		school.hud(self)
+		return
+	if school.report:
+		school.panel(self,true)
+		return
 	if loadout.visible or workshop.visible or (front.visible and front.page!=Frontend.Page.ABORT):
 		return
 	if dock:

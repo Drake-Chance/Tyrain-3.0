@@ -205,14 +205,14 @@ func _draw():
 	right(1368,101,"%d   SCRAP"%gear.scrap,22,ORANGE,true)
 	for i in 2:
 		button(PAGES[i],["Chip sockets","Saved ships"][i],page==i)
-	label(957,99,"Tab to switch",15,SILVER)
+	label(957,99,"Y to switch" if game.controls.pad else "Tab to switch",15,SILVER)
 	line(72,139,1368,139,STEEL)
 	if page==0:
 		sockets(gear)
 	else:
 		presets(gear)
 	line(72,764,1368,764,STEEL)
-	button(BACK,"Cancel   [Esc]" if armed else "‹    Outfitting    [Esc]")
+	button(BACK,("Cancel" if armed else "‹    Outfitting")+("    [B]" if game.controls.pad else "    [Esc]"))
 	if time>0:
 		middle(480 if page==1 else 558,823,note,15,GREEN,true)
 
@@ -265,14 +265,14 @@ func sockets(gear):
 	label(482,681,Fits.SPECIALS[chip]+"   /   "+Fits.NOTES[chip],19,color,true)
 	label(482,721,"Match 3 chips for a stat bonus. Match 6 to unlock a special in flight.",17,SILVER)
 	var attached = selected.get("chip",-1) if selected else -1
-	var title = "Fit "+Fits.NAMES[chip]+"    [Enter]"
+	var title = "Fit "+Fits.NAMES[chip]+("    [A]" if game.controls.pad else "    [Enter]")
 	if not selected or selected.level<4:
 		title = "Opens at level 4"
 	elif attached==chip:
 		title = "Fitted"
 	elif stock[chip]==0:
 		title = ("Confirm" if armed=="buy" else "Build and fit")+"    ·    %d scrap"%Fits.PRICE
-	button(SECOND,"Remove    [R]",false,attached<0)
+	button(SECOND,"Remove    [X]" if game.controls.pad else "Remove    [R]",false,attached<0)
 	var available = selected and selected.level>=4 and attached!=chip and (stock[chip]>0 or gear.scrap>=Fits.PRICE)
 	button(ACTION,title,available,not available)
 	if time<=0:
@@ -322,5 +322,5 @@ func presets(gear):
 		middle(470,823,"1–3   Select loadout",16,DIM)
 	if not empty:
 		button(CLEAR,"Confirm?" if armed=="clear" else "Clear   [Del]")
-		button(SECOND,"Confirm?" if armed=="save" else "Overwrite    [R]")
-	button(ACTION,"Save ship    [Enter]" if empty else "Equip ship    [Enter]",true)
+		button(SECOND,"Confirm?" if armed=="save" else "Overwrite    [X]" if game.controls.pad else "Overwrite    [R]")
+	button(ACTION,("Save ship" if empty else "Equip ship")+("    [A]" if game.controls.pad else "    [Enter]"),true)

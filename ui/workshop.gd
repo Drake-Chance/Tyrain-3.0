@@ -179,8 +179,8 @@ func _draw():
 	elif pilot.gear.scrap<Gear.COST[quality]:
 		summary = "Earn %d more scrap in flight or salvage unwanted parts."%(Gear.COST[quality]-pilot.gear.scrap)
 	right(1366,728,summary,17,SILVER if can_build() else ORANGE)
-	button(BACK,"Cancel    [Esc]" if armed else "‹   Ship outfitting",false)
+	button(BACK,("Cancel" if armed else "‹   Ship outfitting")+("    [B]" if pilot.controls.pad else "    [Esc]"),false)
 	caption(329,805,"UP / DOWN    Weapon",17,SILVER)
 	caption(329,829,"LEFT / RIGHT    Rarity",17,SILVER)
-	button(TEST,"Dock to test" if pilot.flying else "Firing range    [R]",false,pilot.flying)
-	button(BUILD,("Confirm    /    %d scrap"%Gear.COST[quality]) if armed else "Build %s    [Enter]"%nameplate,true,not can_build())
+	button(TEST,"Dock to test" if pilot.flying else "Firing range    [X]" if pilot.controls.pad else "Firing range    [R]",false,pilot.flying)
+	button(BUILD,("Confirm    /    %d scrap"%Gear.COST[quality]) if armed else ("Build %s    [A]" if pilot.controls.pad else "Build %s    [Enter]")%nameplate,true,not can_build())

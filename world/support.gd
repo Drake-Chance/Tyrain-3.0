@@ -165,10 +165,10 @@ func hud(game):
 		var text = "Empty"
 		var color = game.DIM
 		if c and i<2:
-			text = game.gear.title(c)+"   ["+("Z" if i==0 else "X")+"]"
+			text = game.gear.title(c)+"   ["+(["LB","RB"] if game.controls.pad else ["Z","X"])[i]+"]"
 			color = COLOR[c.model] if charge[i]>=1 else game.DIM
 		elif c:
-			text = ("Rear fire" if backward else "Tracking")+"   [V]"
+			text = ("Rear fire" if backward else "Tracking")+("   [RS]" if game.controls.pad else "   [V]")
 			color = game.ORANGE if backward else game.AQUA
 		var over = r.has_point(game.get_local_mouse_position())
 		game.frame(r,game.LINE if over else game.PANEL,color if over else game.STEEL)

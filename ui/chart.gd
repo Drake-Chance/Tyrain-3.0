@@ -94,7 +94,7 @@ func draw(c):
 		c.middle(p.x,y,"%02d   %s"%[i+1,Mission.NAMES[i]],16,ink,true)
 		c.middle(p.x,y+34,"CLEARED" if done else "OPEN" if open else "LOCKED",13,c.GREEN if done else c.SILVER if open else c.DIM,true)
 	c.caption(99,204,"OUTER SYSTEM     /     01 – 04",16,c.SILVER)
-	c.caption(99,716,"ARROWS   /   SELECT PLANET",16,c.SILVER)
+	c.caption(99,716,"D-PAD   /   SELECT PLANET" if game.controls.pad else "ARROWS   /   SELECT PLANET",16,c.SILVER)
 	c.caption(273,817,"%d OF 4 WORLDS CLEARED"%completed,18,c.SILVER)
 	var tint = Mission.LIGHTS[selection]
 	var lock = not Mission.unlocked(game.gear,selection)
@@ -121,5 +121,5 @@ func draw(c):
 	else:
 		c.caption(927,713,"BEST SCORE",17,c.SILVER)
 		c.right(1339,714,"%08d"%best.get("score",0),21,tint,true)
-	c.button(c.LOADOUT,"Outfitting   [I]",false,lock)
-	c.button(c.ACTION,"Locked" if lock else "Launch    [Enter]    ›",not lock,lock)
+	c.button(c.LOADOUT,"Outfitting   [X]" if game.controls.pad else "Outfitting   [I]",false,lock)
+	c.button(c.ACTION,"Locked" if lock else "Launch    [A]    ›" if game.controls.pad else "Launch    [Enter]    ›",not lock,lock)

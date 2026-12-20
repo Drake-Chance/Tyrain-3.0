@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 11
+# Tyrain 3.0 · Windows Playtest 12
 
 [Download the latest Windows x64 build](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip) · [Previous builds](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
@@ -15,6 +15,12 @@ Pilot the Kestrel in a single-player scrolling shooter built in Godot 4.7.2. Cho
 | 1 · The Rift | Orbital stations, a jungle river delta and crossing squadrons | Warden fires sweeping fans |
 | 2 · Ember Fault | Volcanic canyons, a geothermal foundry and diving wings | Furnace splits its fire around you |
 | 3 · Neon Reach | Neon rooftops, flooded streets and rail batteries | Archon launches rotating rings |
+
+## Flight school · Breakwater
+
+Choose **Flight school** on the title screen, press **T** or use **Y** on a controller. Captain Jade walks you through steering, dashing, strafing two supply crates, clearing an incoming volley, commanding a sidekick and intercepting a formation above the harbor. A self-repairing loaner lets you practice each maneuver at your own pace. Pause with **Esc** or **Start**. From there, use **Enter** or **A** to resume, or **Esc** or **B** to leave.
+
+Your first graduation earns 90 scrap. The course keeps your own equipment, inventory and XP separate. Use **F1** or the **View** button for the controls guide, including during practice or combat. Opening the guide freezes the flight. Cycle the three pages with the arrow keys or bumpers.
 
 ## Star chart · Frontier
 
@@ -85,6 +91,8 @@ In The Rift, look left of the first bridge around 20 seconds into the flight. Li
 
 | Input | Action |
 | --- | --- |
+| T at the title | Start flight school |
+| F1 | Pause to view controls |
 | Mouse movement | Steer in flight |
 | WASD or arrows | Take over steering until you move the mouse again |
 | Shift while moving | Dash with brief invulnerability |
@@ -102,7 +110,11 @@ In The Rift, look left of the first bridge around 20 seconds into the flight. Li
 | Esc in hangar | Cancel a salvage request or return to the main menu |
 | M / B | Mute all audio / toggle music |
 | 1, 2, 3 in hangar | Select a sector |
-| Left click on a part | Inspect its stats and compare with the installed part |
+| Left click on a part or arrows in the hangar | Inspect stats and compare with the installed part |
+| U | Spend scrap to level the selected part |
+| Home | Sort the current bay |
+| Delete twice | Confirm salvage of one unprotected stored part |
+| End while paused | Open the end-flight confirmation |
 | K in the hangar | Open chip sockets. Tab switches to saved ships. |
 | Tab in the flight manual | Cycle through flight, equipment and tactics |
 | G in the hangar | Open the foundry |
@@ -121,6 +133,22 @@ A pulse starts charged and refills after 12 kills. Red arrows mark a laser lane 
 Each kill extends a five-second chain. Every fifth kill raises the multiplier up to ×5. Taking damage breaks the chain. A clear earns 5,000 extra points plus up to 2,000 for remaining hull. The mission cards track the best score and clear count for each sector. **End flight** on the pause screen returns you to the results with your earned gear.
 
 Use **Settings** in the main menu or hangar to adjust volume, mouse steering, automatic fire, fullscreen, critical hit numbers and reduced motion. These preferences live in `user://hangar-v1.cfg` beside the save.
+
+## Controller
+
+Use an Xbox-style controller recognized by Godot. The game follows the last active input device. Unplugging the active controller pauses the flight. **Settings** includes an adjustable stick dead zone from 10% to 35% and a separate **Reduced flashes** switch. This dims explosions, removes the broad pulse rings and turns off bright hit effects. The game still contains moving lights and gunfire.
+
+| Where | Controls |
+| --- | --- |
+| Menus | D-pad or stick to move, A to confirm, B to go back, View for controls |
+| Mission selection | X to refit, Y for difficulty, either bumper for secret routes in free flight |
+| Flying | Left stick for proportional speed, D-pad for full speed, B or LT to dash |
+| Weapons | A or RT for manual fire, X for pulse, Y for special, LB and RB for sidekicks, press right stick for rear aim |
+| Outfitting | Start to pause, launch or resume. B returns to the title or asks before ending a paused sortie. |
+| Parts | A to equip or remove, X to pin, Y to level, LT to change bays, RT to transfer |
+| Storage | Press left stick to sort. Press right stick twice to salvage. |
+| Foundry and builds | Open with LB or RB from outfitting. Y changes tabs, X enters the range, removes a chip or overwrites a loadout. |
+| Firing range | Left stick to fly. D-pad up, down, left or right for levels 1, 4, 7 or 10. Start returns to the foundry. |
 
 ## Equipment and progression
 
@@ -195,7 +223,9 @@ godot --headless --script tests/run.gd
 godot
 ```
 
-Run `godot --headless --script tests/balance.gd -- 1` with sector 1, 2 or 3 to compare parked and steered flights at each difficulty with the same seed and starter gear. The tests use isolated saves and fly through all three sectors, three secret missions, three story chapters and four planets using mouse targets. With a display, `godot --script tests/screens.gd` captures menu, hangar, flight, boss and result images under user://. Use `godot --script tests/chart.gd` to capture the planets, armored train and four flagships. The included art and music are ready to use. The title illustration, sector paintings, landscapes, character portraits, spacecraft and structure sprites are original AI-generated art. For the procedural backdrops, tools/sky.py and tools/worlds.py use Python, NumPy, Pillow and SciPy. The eleven music cues and 27 effects are already rendered. To reproduce them with NumPy, SciPy and FFmpeg, run `python3 tools/score.py`, `python3 tools/frontier.py` and `python3 tools/effects.py`. Use `python3 tests/audio.py` to decode and check levels and loop boundaries. The earlier single-loop composition remains in tools/soundtrack.py.
+Run `godot --headless --script tests/balance.gd -- 1` with sector 1, 2 or 3 to compare parked and steered flights at each difficulty with the same seed and starter gear. The tests use isolated saves and fly through all three sectors, three secret missions, three story chapters and four planets using mouse targets. With a display, `godot --script tests/screens.gd` captures menu, hangar, flight, boss and result images under user://. Use `godot --script tests/chart.gd` to capture the planets, armored train and four flagships. Use `godot --script tests/school.gd` to capture the training lessons. The suite injects Godot controller events. Check the controller mapping on physical hardware as part of a platform playtest.
+
+The included art and music are ready to use. The title illustration, sector paintings, landscapes, character portraits, spacecraft and structure sprites are original AI-generated art. For the procedural backdrops, tools/sky.py and tools/worlds.py use Python, NumPy, Pillow and SciPy. The eleven music cues and 27 effects are already rendered. To reproduce them with NumPy, SciPy and FFmpeg, run `python3 tools/score.py`, `python3 tools/frontier.py` and `python3 tools/effects.py`. Use `python3 tests/audio.py` to decode and check levels and loop boundaries. The earlier single-loop composition remains in tools/soundtrack.py.
 
 Install matching Godot export templates before building releases.
 
@@ -203,6 +233,7 @@ Install matching Godot export templates before building releases.
 mkdir -p exports/linux exports/windows
 godot --headless --export-release Linux
 godot --headless --export-release Windows
+python3 tools/package.py
 ```
 
-Include GODOT-NOTICES.txt when distributing the builds. It includes the SIL Open Font License notices for Rajdhani and Exo 2.
+The packaging script checks the Windows export headers and creates `exports/windows/Tyrain-Windows-x64.zip`. Include GODOT-NOTICES.txt when distributing the builds. It includes the SIL Open Font License notices for Rajdhani and Exo 2.

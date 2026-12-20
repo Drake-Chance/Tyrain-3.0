@@ -75,6 +75,12 @@ The port [draws the origin, destinations and dotted routes](https://github.com/K
 
 Our chart keeps the four selectable planets in place so they stay under the mouse. Rotating spheres, a star field and moving dots identify the connected routes. Reduced motion freezes all three. Selecting a locked destination still shows the landscape and its objective. Each planet takes a different approach to secondary targets. The ore train is a moving line of targets along an unbroken railway. The Boneyard ties the last fight to the pilot’s destruction of ground installations earlier in the flight.
 
+## Analog flight and menu control in Playtest 12
+
+OpenTyrian [subtracts a threshold from each axis and scales what remains](https://github.com/KScl/opentyrian2000/blob/aad5aca01af139c0b089237c38ef765f7a84355d/src/joystick.c#L51-L78). The [flight update](https://github.com/KScl/opentyrian2000/blob/aad5aca01af139c0b089237c38ef765f7a84355d/src/mainint.c#L3679-L3708) distinguishes variable analog movement from fixed-speed directional input. In menus, the port [tracks the initial press and subsequent repeat](https://github.com/KScl/opentyrian2000/blob/aad5aca01af139c0b089237c38ef765f7a84355d/src/joystick.c#L156-L191) and [sends keyboard events](https://github.com/KScl/opentyrian2000/blob/aad5aca01af139c0b089237c38ef765f7a84355d/src/joystick.c#L234-L261).
+
+For Tyrain the dead zone is a circle. The stick angle stays constant through it and diagonal movement has the same maximum speed as horizontal movement. At a 20% dead zone, moving 60% to the right requests half speed. Menu navigation takes a larger deflection and waits for a partial return to center before accepting another flick. A held direction repeats. A held command like salvage must be released and pressed again to confirm it. Disconnecting the active device pauses play and clears held inputs.
+
 ## Playtest protocol
 
 1. Sweep left, stop, then dash right. Compare the nose to a vertical line through the blue center dot. Observe the canopy and exhausts. Hold against the edge and check that the ship levels.

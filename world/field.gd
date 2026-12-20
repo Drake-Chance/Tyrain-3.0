@@ -151,7 +151,7 @@ func strike(game,target,damage):
 	game.sfx("blast")
 	if target.kind=="coil":
 		game.frontier.count(game)
-	elif target.objective:
+	elif target.objective and covert:
 		progress += 1
 		if progress>=QUOTA[sector] and not cleared:
 			cleared = true

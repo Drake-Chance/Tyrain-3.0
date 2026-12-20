@@ -109,16 +109,18 @@ func hud(game):
 	game.middle(700,48,"%d DAMAGE    /    %d TARGETS"%[roundi(damage),game.kills],18,game.ICE,true)
 	var rate = damage/maxf(1,game.elapsed)
 	game.right(1082,48,"%.1f DPS"%rate,21,game.GREEN,true)
-	game.button(RETURN,"Back to foundry    [Esc]",true)
+	game.button(RETURN,"Return    [Start]" if game.controls.pad else "Back to foundry    [Esc]",true)
 	game.box(0,854,1440,46,game.INK)
 	var hint = "F   Auto-fire on" if game.auto_fire else "F   Auto-fire off"
 	match part.slot:
 		1: hint = "Auto-seeking"
 		8: hint = "Z   Wing command"
 		9: hint = "V   Rear fire" if game.support.backward else "V   Tracking"
-	game.caption(41,884,"TEST LEVEL    /    KEYS  1–4",19,game.SILVER)
+	game.caption(41,884,"D-PAD    /    ↑   ↓   ←   →" if game.controls.pad else "TEST LEVEL    /    KEYS  1–4",19,game.SILVER)
 	for i in 4:
 		game.button(tier_button(i),"Lv. %d"%LEVELS[i],part.level==LEVELS[i])
 	var pattern = game.gear.pattern(part) if part.slot<2 else "No scrap spent"
 	game.label(707,883,pattern,17,game.AQUA,true)
+	if game.controls.pad:
+		hint = hint.replace("V   ","RS   ").replace("Z   ","LB   ").replace("F   ","")
 	game.right(1392,883,hint,16,game.SILVER,true)

@@ -1,5 +1,6 @@
 extends "res://world/ordnance.gd"
 
+var options = preload("res://ui/options.gd").new()
 const Frontier = preload("res://world/frontier.gd")
 const WORLDS = [preload("res://assets/orbit.webp"),preload("res://assets/fault.webp"),preload("res://assets/city.webp")]
 const ACCENTS = [Color("51caff"),Color("fca74c"),Color("3df7d0")]
@@ -133,7 +134,7 @@ func enemy_art(e,zone):
 	var dest = Rect2((region.position-center)*scale_factor,region.size*scale_factor)
 	var angle = e.tilt*(.31 if e.elite else 1)
 	var thrust = 1.0+.16*sin(clock*25+p.x*.03)
-	var damaged = e.flash>0
+	var damaged = e.flash>0 and not options.values.low_flash
 	halo(p,radius*1.85,Color(color,.32))
 	draw_set_transform(p+Vector2(9,13),angle)
 	draw_texture_rect_region(texture,dest,region,Color("01020a98"))
@@ -223,7 +224,7 @@ func draw_site(site,field):
 	draw_set_transform(p+Vector2(7,12),angle)
 	draw_texture_rect_region(STRUCTURES,dest,source,Color("05060cd5"))
 	draw_set_transform(p,angle)
-	draw_texture_rect_region(STRUCTURES,dest,source,Color(2.5,2.5,2.5) if site.flash>0 else Color.WHITE)
+	draw_texture_rect_region(STRUCTURES,dest,source,Color(2.5,2.5,2.5) if site.flash>0 and not options.values.low_flash else Color.WHITE)
 	if site.kind=="gun" and site.cd<=.42 and p.y<620:
 		for x in [-10,10]:
 			halo(Vector2(x,62),23,c)

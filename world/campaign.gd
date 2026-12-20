@@ -289,7 +289,7 @@ func hazard_art(game,e):
 	game.draw_texture_rect_region(CONVOY,dest,src,Color("0004158f"))
 	game.draw_set_transform(e.pos,angle)
 	game.halo(Vector2.ZERO,86 if node else 48,Color(tint,.56))
-	game.draw_texture_rect_region(CONVOY,dest,src,Color(2,2,2) if e.flash>0 else Color.WHITE)
+	game.draw_texture_rect_region(CONVOY,dest,src,Color(2,2,2) if e.flash>0 and not game.options.values.low_flash else Color.WHITE)
 	game.draw_set_transform(Vector2.ZERO)
 	if node:
 		game.meter(e.pos.x-42,e.pos.y-70,84,float(e.hp)/e.max,tint,6)
