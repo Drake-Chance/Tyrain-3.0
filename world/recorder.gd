@@ -108,6 +108,9 @@ func finish(game):
 	session.squads = [game.squadrons.stopped,game.squadrons.sent]
 	session.fragments = [game.fractures.caught,game.fractures.sent,game.fractures.recovered]
 	session.specialists = [game.specialists.wins,game.specialists.sent,game.specialists.breaks]
+	if game.tide.sent:
+		session.tides = [game.tide.evaded,game.tide.sent,game.tide.centered,game.tide.turns,game.tide.perfect]
+		session.spore = game.tide.earned
 	# One comparison per route and difficulty. Only aggregate values are kept.
 	if game.elapsed>=10:
 		history[session.route] = session

@@ -105,6 +105,18 @@ def solar_tide():
     c.write("rudder")
 
 
+def centered():
+    # A glassy response to the rudder ping. Its pitch steps up with each
+    # centered turn. Keep the decay short so it leaves room for the next cue.
+    c = Cue(.42, 852)
+    for start, root, gain in [(0, 493.88, .68), (.035, 739.99, .27), (.068, 987.77, .35)]:
+        hz = root*(1+.045*np.exp(-68*c.t))
+        c.add(start, c.fm(hz, 3, .22+1.7*np.exp(-54*c.t)), .35, .004, 12.2, gain)
+    c.add(0, c.band(2370, 6710), .038, .003, 65, .08)
+    c.write("centered")
+
+
 if __name__ == "__main__":
     cutters()
     solar_tide()
+    centered()

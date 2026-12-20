@@ -49,6 +49,8 @@ func test_all():
 			if turn>0 and turn>expected:
 				await capture("skybridge-%d"%turn)
 				expected = turn
+			if tide.centered==1 and tide.t-tide.walls.turn_time(1)<.0167:
+				await capture("first-center")
 			game.point_ship(Vector2(tide.walls.center(tide.t),675))
 		elif tick%5==0:
 			var target = game.nearest(Vector2(game.pilot.x,560))
@@ -62,6 +64,9 @@ func test_all():
 	print("Wave ",game.wave," / ",expected," turns / ",tide.evaded," evaded / ",game.leg_time,"s / ",game.hull," hull / sent ",tide.sent)
 	check(expected==4 and tide.evaded==1,"All reversals on the live route")
 	game.finish(false)
+	press(KEY_D)
+	press(KEY_V)
+	await capture("tide-defense")
 	game.stop_audio()
 	DirAccess.remove_absolute(game.options.path)
 	DirAccess.remove_absolute(game.save_path)

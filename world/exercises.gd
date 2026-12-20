@@ -22,7 +22,7 @@ const OBJECTIVES = [
 	"Fire at glowing rocks or dash through them to mine four.",
 	"Destroy all three green hearts before killing the head.",
 	"Sever one claw. Aim for the green gland when it opens.",
-	"Follow the green gap twice without taking a wall hit."
+	"Follow the green gap twice. Gold marks are optional."
 ]
 # One missed opportunity, based on actions in the flight that just ended.
 # Results stay live while the pilot borrows a practice ship.
@@ -372,6 +372,8 @@ func _draw():
 			right(713,y,"%d / %d"%[attempt.progress,target()],19,GREEN if attempt.passed else ORANGE,true)
 			right(850,y,"%.2f s"%attempt.elapsed,19,text_color,true)
 			right(1025,y,"%d hull"%attempt.hull,19,text_color,true)
+		if task==TIDE:
+			middle(720,482,"Centered turns   %d / %d    •    Perfect tides   %d"%[tide.centered,tide.turns,tide.perfect],17,tide.GOLD,true)
 		if next_ship(task)!=source:
 			var other = SOURCES[next_ship(task)]
 			button(SWITCH_SHIP,"Fly again    /    "+other+("    [Y]" if controls.pad else "    [R]"))

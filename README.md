@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 64
+# Tyrain 3.0 · Windows Playtest 65
 
 **[Download for Windows x64](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip)** · [Watch the opening run](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/feedback-flight.mp4) · [Download the music kit](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/Tyrain-Music-Kit.zip) · [Listen to five flight themes](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/flight-score.mp3) · [Equipment and combat video](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/living-flight.mp4) · [First flight video](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/first-flight.mp4) · [Previous releases](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
@@ -480,9 +480,11 @@ The moving shelter from Sundown appears on waves **1 and 4** in The Rift, Ember 
 * The first **Solar tide** turns twice. Wave four brings a three-turn **Switchback**. The extra **Slalom** on wave five has four turns. The green arrow shows the current direction. The amber arrow and short countdown announce the next turn before you hear the ping.
 * Use the mouse, arrow keys or left stick. A dash gives you a moment of protection outside the lane. Ships below 235 speed have extra time to steer through the same route. They also face enemy fire for longer.
 * Finish without taking a wall hit to earn **four seconds of Overdrive**. Ordinary enemies keep shooting, so use the full height of the lane. Cutters, artillery and rail weapons wait to start new locks until the tide clears.
+* For **150 points** per turn, line up your cockpit dot with the gold brackets just as the arrows reverse. Any height works. A rising note and a gold dot confirm the turn.
+* Center every turn without taking a wall hit for a **perfect tide**. Win the sector with two perfect tides for **one bonus spore**. Check the totals under **Flight log → Defense** with **D → V** after the run. Practice tracks your accuracy without awarding points or spores.
 * Press **F2 → 8 → Enter** on the title screen to rehearse. **H** switches to three narrower Ace tides. Practice never spends your equipment.
 
-![Next-turn countdown on the fourth reversal course over Neon Reach](docs/gallery/slalom.png)
+![Gold turn target and the next reversal over Neon Reach](docs/gallery/perfect-turn.png)
 
 ### Evade the cutters
 
@@ -827,7 +829,7 @@ Choose **Jukebox** on the title screen or press **J**. On a controller press **X
 
 The starter cannon gives a short pulse. Twin Lance fires a double note, Scattergun rattles, the arc weapon crackles, Railgun charges before a sharp crack and Drone Wing fires a rising triplet. Listen for a lower resonance under living weapons. Each gun varies its pitch slightly across a long burst.
 
-A round that just misses the cockpit whistles past on the side it passed you. Slipstream still requires four close passes to earn Overdrive. Important countdowns and the low hull alarm briefly lower ordinary combat noise and music. All 57 effects are available in the jukebox.
+A round that just misses the cockpit whistles past on the side it passed you. Slipstream still requires four close passes to earn Overdrive. Important countdowns and the low hull alarm briefly lower ordinary combat noise and music. All 58 effects are available in the jukebox.
 
 The three secret sorties have their own FM pieces. Listen for the descending warning when the shield breaks and the rising notes when regeneration starts. A blue arc shows which side absorbed the hit. Amber marks a broken shield and red signals hull damage. A two-tone lock warning precedes a beam. Leave the marked lane before the shot ignites.
 
@@ -894,7 +896,7 @@ Run `godot --headless --script tests/balance.gd -- 1` with sector 1, 2 or 3 to c
 
 To regenerate the four 13-pose airframe sheets from the 3D models, run `godot --script tools/poses.gd` with a display, then `godot --headless --import`. The checked-in sheets let players fly without rendering the 3D models at startup. `godot --script tests/controls.gd` captures customized controls and training prompts. `godot --audio-driver Dummy --script tests/performance.gd` measures the time from script startup to first draw and 180 gameplay frames. Use the same display size, graphics driver and machine load for comparisons.
 
-The included art and music are ready to use. The title illustration, sector paintings, landscapes, character portraits, spacecraft, explosion frames and structure sprites are original AI-generated art. For the procedural backdrops, tools/sky.py and tools/worlds.py use Python, NumPy, Pillow and SciPy. The 16 music cues and 57 effects are already rendered. To reproduce them with NumPy, SciPy and FFmpeg, run `python3 tools/score.py`, `python3 tools/frontier.py`, `python3 tools/raids.py`, `python3 tools/hive.py`, `python3 tools/effects.py` and `python3 tools/signals.py`. Use `python3 tests/audio.py` to decode and check levels and loop boundaries. The earlier single-loop composition remains in tools/soundtrack.py.
+The included art and music are ready to use. The title illustration, sector paintings, landscapes, character portraits, spacecraft, explosion frames and structure sprites are original AI-generated art. For the procedural backdrops, tools/sky.py and tools/worlds.py use Python, NumPy, Pillow and SciPy. The 16 music cues and 58 effects are already rendered. To reproduce them with NumPy, SciPy and FFmpeg, run `python3 tools/score.py`, `python3 tools/frontier.py`, `python3 tools/raids.py`, `python3 tools/hive.py`, `python3 tools/effects.py` and `python3 tools/signals.py`. Use `python3 tests/audio.py` to decode and check levels and loop boundaries. The earlier single-loop composition remains in tools/soundtrack.py.
 
 Install matching Godot export templates before building releases.
 
@@ -907,4 +909,4 @@ python3 tools/package.py
 
 For a local Linux x86-64 build, run `./exports/linux/Tyrain.x86_64` after export.
 
-For a new playtest, match both Windows version fields in `export_presets.cfg` to the four version numbers in `project.godot`. For example, `0.1.0-prototype.64` uses `0.1.0.64`. The packaging script checks the embedded name, version and export headers and creates `exports/windows/Tyrain-Windows-x64.zip`. Include GODOT-NOTICES.txt when distributing the builds. It includes the SIL Open Font License notices for Rajdhani and Exo 2.
+For a new playtest, match both Windows version fields in `export_presets.cfg` to the four version numbers in `project.godot`. For example, `0.1.0-prototype.65` uses `0.1.0.65`. The packaging script checks the embedded name, version and export headers and creates `exports/windows/Tyrain-Windows-x64.zip`. Include GODOT-NOTICES.txt when distributing the builds. It includes the SIL Open Font License notices for Rajdhani and Exo 2.

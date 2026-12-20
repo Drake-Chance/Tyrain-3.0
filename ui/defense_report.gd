@@ -122,7 +122,11 @@ func draw(c,s,pad):
 				c.label(x+33,556,"A redirection, reflection or clear counts as one round.",17,c.ICE)
 				c.label(x+33,589,"Repairs can fill new capacity gained by leveling up.",17,c.SILVER)
 				c.label(x+33,640,"Plating shows hull damage your armor prevented.",17,c.ORANGE)
-	c.label(76,737,"Only actual repairs count. Rounds include projectiles cleared by pulse, reflected by Mirror or caught by equipment.",17,c.ICE)
+	if s.has("tides"):
+		c.label(76,737,"Tides evaded    %d / %d     •     Centered turns    %d / %d     •     Perfect tides    %d"%s.tides,17,c.ICE,true)
+		c.right(1366,737,"+1 bonus spore" if s.spore else "Win with two perfect tides for a spore",17,c.ORANGE,true)
+	else:
+		c.label(76,737,"Only actual repairs count. Rounds include projectiles cleared by pulse, reflected by Mirror or caught by equipment.",17,c.ICE)
 	var hint = "Previous flight on this route   %02d:%02d"%[int(prev.duration+.00001)/60,int(prev.duration+.00001)%60] if prev else "Fly this route again for a comparison. The previous flight must last 10 seconds."
 	c.label(76,765,hint,16,c.SILVER)
 	c.button(c.BACK,"‹   Flight log"+("    [B]" if pad else "    [Esc]"))

@@ -304,6 +304,7 @@ func test_all():
 	test_vanguard(path)
 	test_tides()
 	test_switchbacks()
+	test_centered_turns(path)
 	test_guide(path)
 	test_mount_picker(path)
 	test_owned_parts(path)
@@ -6373,6 +6374,58 @@ func test_vanguard(_path):
 	g.wyrm.active = false
 	g.finish(false)
 
+func test_centered_turns(path):
+	game.gear = Gear.new()
+	game.gear.initial()
+	game.front.hide()
+	game.sector = 0
+	game.options.values.difficulty = 1
+	game.refresh()
+	var tide = game.tide
+	for run in 4:
+		game.launch()
+		var start = game.gear.spores
+		var before = game.score
+		var exact = 0
+		var count = 0
+		for wave in [1,4,5]:
+			game.wave = wave
+			tide.begin(game,wave==1)
+			var walls = tide.walls
+			var first = walls.turn_time(1)
+			game.pilot.x = walls.center(first-.2)
+			tide.tick(game,tide.warn+first-.2)
+			check(tide.pending_turn()==1 and tide.centered==exact,"No early turn reward")
+			for i in range(1,walls.PATHS[walls.route].size()-1):
+				var at = walls.turn_time(i)
+				var offset = (tide.BAND+.1 if (run==0 or (run==1 and wave>1)) else tide.BAND)
+				game.pilot.x = walls.center(at)+offset
+				tide.tick(game,at-tide.t+.002)
+				if offset<=tide.BAND:
+					exact += 1
+				count += 1
+				var points = game.score
+				tide.tick(game,.004)
+				check(tide.turns==count and tide.centered==exact and game.score==points,"One grade per turn on either side of the accuracy threshold")
+			game.pilot.x = walls.focus.x
+			tide.tick(game,walls.duration()-tide.t+.01)
+			check(tide.evaded==tide.sent,"Clean passes always grant Overdrive")
+			check(game.overdrive==4. and game.gear.spores==start,"No materials until the flagship falls")
+		check(tide.perfect==[0,1,3,3][run] and game.score-before==tide.POINTS*exact,"Independent points for centered turns")
+		game.finish(run!=2)
+		var bonus = run==3
+		check(tide.earned==bonus and game.gear.spores==start+int(game.victory)+int(bonus),"Spore reward needs victory and two full routes")
+		var paid = game.gear.spores
+		tide.award(game)
+		check(game.gear.spores==paid,"Award once per flight")
+		var record = game.recorder.session
+		check(record.tides==[3,3,exact,count,tide.perfect] and record.spore==bonus,"Defense log stores achieved turns and bonus")
+		var saved = Gear.new()
+		check(saved.restore(path) and saved.spores==paid,"Save and restore the exact reward")
+	game.launch()
+	check(tide.centered==0 and tide.turns==0 and not tide.earned and not tide.perfect,"Fresh flight resets accuracy")
+	game.finish(false)
+
 func test_switchbacks():
 	var tide = game.tide
 	var dt = 1./60
@@ -6624,6 +6677,7 @@ func test_guide(path):
 					ship.point_ship(Vector2(ship.tide.walls.center(ship.tide.t),640))
 				ship.advance(1./60)
 			check(ship.passed and ship.progress()==3 and ship.trophies.has(id),"Follow three full speed tides")
+			check(ship.tide.perfect==3 and ship.score==0 and not ship.tide.earned and not ship.gear.spores,"Perfect practice turns do not pay points or spores")
 		else:
 			check(ship.special.kind==1,"Mirror loaner for both claws")
 			ship.hive.pincers.severed = 1

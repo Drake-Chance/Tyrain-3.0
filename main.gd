@@ -1380,7 +1380,12 @@ func results():
 	else:
 		if debrief!="":
 			middle(720,599,debrief,18,Field.AMBER,true)
-		if gear.pending_rewards.is_empty():
+		if tide.earned:
+			var summary = "Perfect tides    %d    /    +1 bonus spore included"%tide.perfect
+			if not gear.pending_rewards.is_empty():
+				summary = "+1 bonus spore    /    Free a slot to receive your queued gear"
+			middle(720,626,summary,16,tide.GOLD,true)
+		elif gear.pending_rewards.is_empty():
 			middle(720,626,"Equipment, XP and scrap retained",16,GREEN)
 		else:
 			middle(720,626,"Free a slot to receive your queued gear",16,ORANGE)

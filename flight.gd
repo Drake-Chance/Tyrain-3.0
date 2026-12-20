@@ -286,6 +286,8 @@ func volume(key):
 		trim = -16 if key=="clamp" else -13
 	elif key in ["tide","curtain","rudder"]:
 		trim = -17 if key=="curtain" else -14
+	elif key=="centered":
+		trim = -16
 	elif key in ["flyby","symbiote"]:
 		trim = -19 if key=="flyby" else -22
 	elif key in ["scatter","arc","rail","rocket","blast","reform","install","graft","turret","lock","detonate","plasma","hail","fork","swarm"]:
@@ -506,6 +508,7 @@ func finish(success):
 		if not drill.active and not school.active:
 			if not hive.active:
 				recover_spores([1,1,2,3][difficulty]+int(secret))
+			tide.award(self)
 			var source = 7+sector if secret else 3+frontier.active if frontier.active>=0 else sector
 			if gauntlet.active:
 				prize = gauntlet.prize(self)
