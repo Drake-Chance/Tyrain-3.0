@@ -14,6 +14,7 @@ var analog = Vector2.ZERO
 var held = {}
 var dash_requested = false
 var repeat = 0
+var cycling = false
 var delay = 0.0
 var keyboard_focus = false
 var guide = false
@@ -34,6 +35,7 @@ func connection(id,connected):
 		queue_redraw()
 
 func reset():
+	cycling = false
 	held.clear()
 	analog = Vector2.ZERO
 	repeat = 0
@@ -117,6 +119,14 @@ func handle(event):
 		if event is InputEventJoypadMotion:
 			if event.axis in [JOY_AXIS_RIGHT_X,JOY_AXIS_RIGHT_Y] and game.yard.visible and game.yard.inspection.room and not guide and pad and device==event.device:
 				game.yard.inspection.axis[event.axis-JOY_AXIS_RIGHT_X] = event.axis_value
+				return true
+			if event.axis==JOY_AXIS_RIGHT_X and pad and event.device==device:
+				if absf(event.axis_value)<.39:
+					cycling = false
+				elif not cycling and absf(event.axis_value)>.65:
+					cycling = true
+					if not guide and game.browsing_gear() and game.picker.port>=0:
+						send(KEY_PAGEDOWN if event.axis_value>0 else KEY_PAGEUP)
 				return true
 			if event.axis not in [JOY_AXIS_LEFT_X,JOY_AXIS_LEFT_Y,JOY_AXIS_TRIGGER_LEFT,JOY_AXIS_TRIGGER_RIGHT]:
 				return true

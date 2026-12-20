@@ -270,6 +270,19 @@ func destination(item):
 func mounted(index):
 	return (index>=CAPACITY and index<RESERVE) or (index>=SUPPORT and index<END)
 
+func alternatives(port):
+	# Use addresses, not item equality. Identical rolls can have different
+	# pins and saved ships. A fitted sidekick isn't a spare for the other wing.
+	var result = []
+	if mounted(port):
+		var kind = mount_type(port)
+		for base in [0,RESERVE]:
+			for i in CAPACITY:
+				var part = at(base+i)
+				if part and part.slot==kind:
+					result.append(base+i)
+	return result
+
 func at(index):
 	if index<0 or index>=END:
 		return null

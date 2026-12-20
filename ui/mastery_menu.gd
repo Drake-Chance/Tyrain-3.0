@@ -25,7 +25,7 @@ func open():
 	item = game.gear.at(address)
 	if not item or item.level!=10:
 		return
-	var target = address if game.gear.mounted(address) else game.gear.destination(item)
+	var target = address if game.gear.mounted(address) else game.fitting_port(item)
 	mount = Gear.Loadouts.MOUNTS.find(target)
 	if mount<0:
 		return

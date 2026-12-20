@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 54
+# Tyrain 3.0 · Windows Playtest 55
 
 **[Download for Windows x64](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip)** · [Equipment and combat video](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/living-flight.mp4) · [First flight video](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/first-flight.mp4) · [Previous releases](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
@@ -64,6 +64,12 @@ Spend scrap to buy the next level or select Salvage twice to recycle unwanted ca
 Equipment, XP, scrap and pending rewards persist through defeat. Closing the game ends the sortie. When no current profile exists the game checks for earlier profiles, starting with the save shared by Playtests 13–17. This build writes to `user://hangar-v7.json` and keeps a backup from the start of the last session. The old files stay unchanged. Playtests 1–17 continue to use their own saves. On Windows, the files are in `%APPDATA%\Godot\app_userdata\Tyrain 3.0`.
 
 ### Watch your equipment take its place
+
+Click a mounted weapon on the ship or select its card. Cyan outlines and two pointers mark every matching spare, even on an empty mount. Cargo and Reserve count matches separately. You can still see and select other gear.
+
+* Click **Next fit**, scroll over the grid or use **Page Up / Page Down** to browse matching parts across both bays. On a controller, select a mount with the D-pad and flick the right stick left or right. **Show all** clears the highlight.
+* For a specific wing, select that sidekick first. The preview, **Compare**, **Tune part**, **Mastery** and **Equip** follow that wing. You can also drag a spare directly onto the ship.
+* The Shipyard labels the source of each design. **Fitted** marks current gear, **Cargo** and **Reserve** identify stored copies, and **Build** or **Grow** indicates a blueprint. Use **Compare** from outfitting to check every individual roll.
 
 Open **Ship outfitting**, select a part and press **E**. The outgoing part pulls away and the new one moves into place. Paired guns travel to both wings. Living parts grow veins toward the hull and pulse as they attach. Both types have new sounds in the Jukebox.
 
@@ -837,4 +843,4 @@ python3 tools/package.py
 
 For a local Linux x86-64 build, run `./exports/linux/Tyrain.x86_64` after export.
 
-For a new playtest, match both Windows version fields in `export_presets.cfg` to the four version numbers in `project.godot`. For example, `0.1.0-prototype.54` uses `0.1.0.54`. The packaging script checks the embedded name, version and export headers and creates `exports/windows/Tyrain-Windows-x64.zip`. Include GODOT-NOTICES.txt when distributing the builds. It includes the SIL Open Font License notices for Rajdhani and Exo 2.
+For a new playtest, match both Windows version fields in `export_presets.cfg` to the four version numbers in `project.godot`. For example, `0.1.0-prototype.55` uses `0.1.0.55`. The packaging script checks the embedded name, version and export headers and creates `exports/windows/Tyrain-Windows-x64.zip`. Include GODOT-NOTICES.txt when distributing the builds. It includes the SIL Open Font License notices for Rajdhani and Exo 2.

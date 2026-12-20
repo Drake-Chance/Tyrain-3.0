@@ -44,7 +44,7 @@ func open():
 	if not item:
 		game.message("Select a part first")
 		return
-	mount = PORTS.find(address if game.gear.mounted(address) else game.gear.destination(item))
+	mount = PORTS.find(address if game.gear.mounted(address) else game.fitting_port(item))
 	sources = Tune.sources(item)
 	if item.has("tune"):
 		source = item.tune.source

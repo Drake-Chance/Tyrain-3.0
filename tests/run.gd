@@ -300,10 +300,121 @@ func test_all():
 	test_install(path)
 	test_vanguard(path)
 	test_guide(path)
+	test_mount_picker(path)
 	DirAccess.remove_absolute(game.options.path)
 	DirAccess.remove_absolute(path)
 	print(checks-failures," of ",checks," checks passed")
 	quit(1 if failures else 0)
+
+func click_part(p):
+	mouse(p,true)
+	mouse(p,false)
+
+func test_mount_picker(path):
+	var g = Gear.new()
+	g.initial()
+	game.gear = g
+	game.front.hide()
+	game.flying = false
+	game.dock = true
+	game.choose_bay(0)
+	game.refit.begin(game)
+	game.refresh()
+	var picker = game.picker
+	var ports = Gear.Loadouts.MOUNTS
+	for id in 4:
+		g.airframe = id
+		game.options.values.reduced_motion = id%2==0
+		for n in ports.size():
+			var index = ports[n]
+			var card = game.slot_rect(index).get_center()
+			click_part(card)
+			check(game.selected==index and picker.port==index,"Select card %d on airframe %d"%[n,id])
+			for side in [-1,1] if game.Hardware.paired(n) else [1]:
+				var spot = game.refit.anchor(game,picker.origin(game),n,side)
+				check(game.slot_at(spot)==index,"Direct hotspot %d on airframe %d"%[n,id])
+				click_part(spot)
+				check(game.selected==index and picker.port==index and not game.yard.visible,"Click ship %d on airframe %d"%[n,id])
+			check(g.alternatives(index).all(func(address): return picker.matches(g,g.at(address))),"Mark each suitable spare")
+	g.airframe = 0
+	g.reserve[6] = g.cargo[9].duplicate(true)
+	g.reserve[6].locked = true
+	game.persist()
+	var before = FileAccess.get_file_as_bytes(path)
+	click_part(game.slot_rect(32).get_center())
+	check(g.alternatives(32)==[0,9,46] and g.alternatives(0).is_empty(),"Only matching spares from both bays")
+	press(KEY_PAGEDOWN)
+	check(game.selected==0 and picker.port==32 and not game.confirm,"First spare")
+	click_part(picker.NEXT.get_center())
+	check(game.selected==9 and picker.port==32 and game.bay==0,"Next fit within cargo")
+	mouse(game.slot_rect(9).get_center(),true,MOUSE_BUTTON_WHEEL_DOWN)
+	check(game.selected==46 and game.bay==1 and picker.port==32,"Wheel across bays")
+	press(KEY_PAGEDOWN)
+	check(game.selected==0 and game.bay==0,"Wrap back to cargo")
+	press(KEY_PAGEUP)
+	check(game.selected==46 and game.bay==1,"Wrap back to reserve")
+	axis(JOY_AXIS_LEFT_X,.5)
+	axis(JOY_AXIS_LEFT_X,0)
+	axis(JOY_AXIS_RIGHT_X,.81)
+	axis(JOY_AXIS_RIGHT_X,.84)
+	check(game.selected==0 and picker.port==32,"One matching spare per right stick flick")
+	axis(JOY_AXIS_RIGHT_X,0)
+	axis(JOY_AXIS_RIGHT_X,-.87)
+	axis(JOY_AXIS_RIGHT_X,0)
+	check(game.selected==46 and picker.port==32,"Right stick can go back across bays")
+	click_part(game.BAYS[0].get_center())
+	check(picker.port==32 and game.selected==32 and game.bay==0,"Bay click keeps the selected mount")
+	press(KEY_C)
+	check(game.selected==46 and picker.port==32 and game.bay==1,"Key targets matching reserve item")
+	press(KEY_X)
+	check(game.comparison.copies==g.alternatives(32) and game.comparison.selected==2,"Compare follows the exact reserve copy")
+	press(KEY_ESCAPE)
+	click_part(picker.CLEAR.get_center())
+	check(picker.port<0 and game.selected==46 and before==FileAccess.get_file_as_bytes(path),"Clear and browse without changing inventory")
+	var left = g.supports[0]
+	var right_wing = g.supports[1]
+	var replacement = g.graft(8)
+	replacement.level = 10
+	g.reserve[17] = replacement
+	click_part(game.slot_rect(Gear.SUPPORT+1).get_center())
+	click_part(game.slot_rect(57).get_center())
+	check(game.fitting_port(replacement)==73 and game.fitting_port(g.cargo[9])==32,"Retain right wing without stealing other types")
+	press(KEY_X)
+	check(game.comparison.mount==9 and is_same(game.comparison.proposed[9],replacement),"Compare on explicit right wing")
+	press(KEY_ESCAPE)
+	press(KEY_O)
+	check(game.yard.mount==9 and game.yard.sources[game.yard.mode]==57 and game.yard.availability(game.yard.mode)=="Reserve","Shipyard points to chosen spare")
+	press(KEY_ESCAPE)
+	press(KEY_V)
+	check(game.tuning.mount==9,"Tune on chosen wing")
+	press(KEY_ESCAPE)
+	press(KEY_U)
+	check(game.master_panel.mount==9,"Specialize on chosen wing")
+	press(KEY_ESCAPE)
+	click_part(picker.CLEAR.get_center())
+	check(picker.port<0 and game.fitting_port(replacement)==73,"Show all keeps the displayed equip destination")
+	press(KEY_E)
+	check(is_same(g.supports[1],replacement) and is_same(g.supports[0],left) and is_same(g.reserve[17],right_wing),"Equip on right wing and store exactly its old sidekick")
+	click_part(game.slot_rect(73).get_center())
+	mouse(game.slot_rect(57).get_center(),true,MOUSE_BUTTON_RIGHT)
+	check(is_same(g.supports[1],right_wing) and is_same(g.supports[0],left),"Right click respects right mount")
+	var old = g.supports[2]
+	g.supports[2] = null
+	click_part(game.slot_rect(74).get_center())
+	check(picker.port==74 and game.held<0 and not g.alternatives(74),"Empty mount with no matches")
+	g.cargo[21] = old
+	press(KEY_PAGEDOWN)
+	press(KEY_E)
+	check(is_same(g.supports[2],old) and g.cargo[21]==null,"Fill empty rear gun across bays")
+	var main = g.cargo[0]
+	var to_port = game.refit.anchor(game,picker.origin(game),0,1)
+	mouse(game.slot_rect(0).get_center(),true)
+	mouse(to_port,false)
+	check(is_same(g.equipped[0],main),"Drag straight onto a weapon")
+	click_part(game.slot_rect(32).get_center())
+	click_part(game.slot_rect(1).get_center())
+	check(picker.port<0 and game.selected==1,"Selecting unrelated gear releases the previous filter")
+	game.front.open(game.Frontend.Page.TITLE)
 
 func test_surfaces(path):
 	var saved = Gear.new()

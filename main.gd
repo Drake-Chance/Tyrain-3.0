@@ -30,9 +30,15 @@ const SECRET_MENU = Rect2(363,650,231,58)
 const SECRET_SHIP = Rect2(796,650,281,58)
 const RETURN_SHIP = Rect2(666,650,312,58)
 var front = Frontend.new()
-const GRID = Vector2(850,173)
+const GRID = Vector2(850,166)
 const CELL = 68
-var selected = 0
+var picker = preload("res://ui/mount_picker.gd").new()
+var selected = 0:
+	set(address):
+		# Only explicit choices in the hangar should keep a target across
+		# selections. A pickup or a jump from the flight log starts fresh.
+		selected = address
+		picker.reset()
 var held = -1
 var click_pos = Vector2.ZERO
 var confirm = false
@@ -100,11 +106,14 @@ func load_profile(legacy,backup_on_open):
 			message("Backup unavailable    /    Check storage")
 	persist()
 
+func browsing_gear():
+	return dock and not (front.visible or loadout.visible or yard.visible or comparison.visible or tuning.visible or master_panel.visible or storage.visible or workshop.visible or flight_log.visible)
+
 func _process(dt):
 	Textures.update()
 	clock += dt
 	toast_time -= dt
-	if dock and not (front.visible or loadout.visible or yard.visible or comparison.visible or tuning.visible or master_panel.visible or storage.visible or workshop.visible):
+	if browsing_gear():
 		refit.tick(self,dt)
 	queue_redraw()
 
@@ -139,7 +148,10 @@ func slot_at(p):
 	for i in 40:
 		if slot_rect(i).has_point(p):
 			return i+bay*Gear.RESERVE if i<32 else i
-	return -1
+	return picker.pick_model(self,p)
+
+func fitting_port(item):
+	return picker.target(self,item)
 
 func update_gear():
 	var cue = refit.commit(self)
@@ -162,7 +174,7 @@ func swap(a,b):
 func toggle_item(i):
 	if i<0 or not gear.at(i):
 		return
-	var dest = gear.free_slot(bay==1) if gear.mounted(i) else gear.destination(gear.at(i))
+	var dest = gear.free_slot(bay==1) if gear.mounted(i) else fitting_port(gear.at(i))
 	if dest < 0:
 		message("Cargo full   /   Swap or salvage a part")
 	else:
@@ -188,7 +200,7 @@ func sort_parts():
 	gear.sort_bay(bay)
 	var address = gear.locate(item)
 	if address>=0:
-		selected = address
+		picker.select(self,address)
 	update_gear()
 
 func recycle_common():
@@ -231,12 +243,18 @@ func toggle_foundry():
 	workshop.open()
 	sfx("equip")
 
-func bay_tabs():
+func bay_tabs(items):
 	for i in 2:
 		var qty = 32-(gear.cargo if i==0 else gear.reserve).count(null)
 		var r = BAYS[i]
 		var title = "Cargo" if i==0 else "Reserve"
-		button(r,"%s   %d/32"%[title,qty])
+		if picker.port>=0:
+			var count = 0
+			for address in items:
+				count += int(int(address>=Gear.RESERVE)==i)
+			picker.tab(self,i,r,title,qty,count)
+		else:
+			button(r,"%s   %d/32"%[title,qty])
 		if i==bay:
 			box(r.position.x,r.end.y-3,r.size.x,3,AQUA)
 	button(SORT_BAY,"Sort")
@@ -259,6 +277,7 @@ func pause_on_blur():
 		change_view()
 
 func change_view():
+	picker.reset()
 	bulk = false
 	held = -1
 	confirm = false
@@ -442,12 +461,11 @@ func dispatch_input(event):
 		match event.keycode:
 			KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT:
 				if dock:
-					selected = controls.next_slot(selected,bay,event.keycode)
-					held = -1
-					confirm = false
-					bulk = false
-					toast_time = 0
+					picker.select(self,controls.next_slot(selected,bay,event.keycode))
 					sfx("tick")
+			KEY_PAGEUP, KEY_PAGEDOWN:
+				if dock:
+					picker.cycle(self,-1 if event.keycode==KEY_PAGEUP else 1)
 			KEY_END:
 				if dock and flying:
 					front.open(Frontend.Page.ABORT,true)
@@ -468,7 +486,7 @@ func dispatch_input(event):
 					front.change_level()
 			KEY_C:
 				if dock:
-					choose_bay(1-bay)
+					picker.switch(self,1-bay,true)
 			KEY_X:
 				if dock:
 					comparison.open()
@@ -614,6 +632,10 @@ func dispatch_input(event):
 				sfx("equip")
 				return
 	var i = slot_at(p)
+	if event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+		if picker.port>=0 and (i>=0 or picker.NEXT.has_point(p)):
+			picker.cycle(self,-1 if event.button_index==MOUSE_BUTTON_WHEEL_UP else 1)
+		return
 	if event.button_index==MOUSE_BUTTON_RIGHT and event.pressed:
 		toggle_item(i)
 		return
@@ -627,8 +649,13 @@ func dispatch_input(event):
 	held = -1
 	if i>=0:
 		confirm = false
+		if gear.at(i) or gear.mounted(i):
+			picker.select(self,i)
+			if gear.mounted(i):
+				sfx("tick")
+		else:
+			picker.show_all(self)
 		if gear.at(i):
-			selected = i
 			if event.shift_pressed:
 				transfer(i)
 			elif event.double_click:
@@ -639,8 +666,13 @@ func dispatch_input(event):
 		return
 	var part = gear.at(selected)
 	if BAYS[0].has_point(p) or BAYS[1].has_point(p):
-		choose_bay(int(BAYS[1].has_point(p)))
+		picker.switch(self,int(BAYS[1].has_point(p)),false)
 		sfx("equip")
+	elif picker.port>=0 and picker.NEXT.has_point(p):
+		picker.cycle(self,1)
+	elif picker.port>=0 and picker.CLEAR.has_point(p):
+		picker.show_all(self)
+		sfx("tick")
 	elif SORT_BAY.has_point(p):
 		sort_parts()
 	elif BULK.has_point(p):
@@ -649,7 +681,7 @@ func dispatch_input(event):
 		comparison.open()
 	elif RIVAL_PAGE.has_point(p):
 		open_builds(3)
-	elif yard.ENTRY.has_point(p) or Rect2(245,167,362,280).has_point(p):
+	elif yard.ENTRY.has_point(p) or picker.MODEL.has_point(p):
 		yard.open()
 	elif STORAGE.has_point(p):
 		storage.open()
@@ -771,6 +803,8 @@ func draw_mount(index,hover):
 		middle(x+33,y+48,"+",28,STEEL)
 		label(x+62,y+36,title,16,DIM,true)
 		label(x+62,y+57,"Empty",14,DIM)
+	if picker.port==index:
+		picker.mark(self,r,false)
 
 func draw_cargo(i,hover):
 	var r = slot_rect(i)
@@ -801,6 +835,10 @@ func draw_cargo(i,hover):
 			middle(p.x,p.y+29,"NEW",11,GREEN,true)
 		if selected==i:
 			draw_rect(r.grow(1),ICE,false,2)
+		if picker.matches(gear,part):
+			picker.mark(self,r,selected==i or hover==i)
+		elif picker.port>=0 and hover!=i:
+			draw_rect(r,Color("030f20a8"))
 	elif hover!=i:
 		draw_circle(r.get_center(),1.6,LINE)
 
@@ -808,7 +846,13 @@ func draw_details():
 	var item = gear.at(selected)
 	frame(Rect2(850,465,538,313),PANEL)
 	if not item:
-		middle(1119,617,"Select a part to inspect",19,DIM)
+		if picker.port>=0:
+			var title = yard.mount_title(Gear.Loadouts.MOUNTS.find(picker.port))
+			middle(1119,601,title+" empty",24,ICE,true)
+			var help = "Select a highlighted part, then equip it." if gear.alternatives(picker.port) else "Open the Shipyard to see available designs."
+			middle(1119,636,help,17,SILVER)
+		else:
+			middle(1119,617,"Select a part to inspect",19,DIM)
 		return
 	var c = Gear.Bio.BIO if Gear.Bio.alien(item) else Color(gear.COLORS[item.tier])
 	box(850,465,538,2,c)
@@ -846,7 +890,8 @@ func draw_details():
 	right(1366,529,("%d / %d XP" % [item.xp,gear.need(item)]) if item.level<10 else "MAX",13,DIM)
 	meter(1270,539,96,1.0 if item.level==10 else float(item.xp)/gear.need(item),c,4)
 	line(870,557,1368,557,LINE)
-	var mounted = gear.at(gear.destination(item))
+	var port = selected if gear.mounted(selected) else fitting_port(item)
+	var mounted = gear.at(port)
 	var values = gear.bonuses(item)
 	var old = gear.bonuses(mounted)
 	var row = 0
@@ -858,7 +903,7 @@ func draw_details():
 	middle(entry.get_center().x,581,("Tuned   %d"%(item.tune.grade+1) if tuned else "Tune part")+shortcut,14,tone,true)
 	var hint = "CHANGE IF EQUIPPED"
 	if item.slot==8:
-		hint = "CHANGE ON "+Gear.SUPPORT_LABELS[gear.destination(item)-Gear.SUPPORT].to_upper()
+		hint = "CHANGE ON "+Gear.SUPPORT_LABELS[port-Gear.SUPPORT].to_upper()
 	label(1121,581,"EQUIPPED" if gear.mounted(selected) else hint,13,DIM,true)
 	for i in [item.slot]+range(8):
 		if values[i]==0:
@@ -899,7 +944,7 @@ func draw_details():
 	else:
 		row = 0
 		var preview = gear.equipped+gear.supports
-		preview[gear.builds.MOUNTS.find(gear.destination(item))] = item
+		preview[gear.builds.MOUNTS.find(port)] = item
 		var changed = gear.stats_for(preview)
 		for i in 10:
 			var delta = changed[i]-stats[i] if i<8 else gear.bonuses(item)[i]-old[i]
@@ -940,16 +985,19 @@ func hangar():
 	var count = gear.pending_rewards.size()
 	var title = "Manage storage" if count==0 else "Storage   /   %d waiting"%count
 	button(STORAGE,title+("    [LB×2]" if controls.pad else "    [R]"))
-	bay_tabs()
+	var items = gear.alternatives(picker.port)
+	bay_tabs(items)
 	var center = Vector2(427,317)
 	var hover = slot_at(get_local_mouse_position())
 	var inspecting = held if held>=0 else hover if hover>=0 and gear.at(hover) and not controls.keyboard_focus else selected
+	if picker.port>=0 and inspecting!=selected and not picker.matches(gear,gear.at(inspecting)):
+		inspecting = selected
 	if refit.still and (refit.timer>0 or gear.mounted(selected)):
 		inspecting = selected if gear.mounted(selected) else Gear.Loadouts.MOUNTS[refit.mounts[0]]
 	var fit = gear.at(inspecting)
 	var preview = gear.equipped+gear.supports
 	var previewing = fit!=null and not gear.mounted(inspecting)
-	var focus = gear.builds.MOUNTS.find(gear.destination(fit) if previewing else inspecting)
+	var focus = gear.builds.MOUNTS.find(fitting_port(fit) if previewing else inspecting)
 	if previewing:
 		preview[focus] = fit
 	var projected = gear.stats_for(preview) if previewing else stats
@@ -959,7 +1007,7 @@ func hangar():
 	for i in 72:
 		var u = Vector2.from_angle(TAU*i/72)
 		draw_line(center+u*149,center+u*(159 if i%6==0 else 154),Color("87caed75"),1,true)
-	var origin = center+Vector2(0,0 if options.values.reduced_motion else 4*sin(clock*1.8))
+	var origin = picker.origin(self)
 	for i in 8:
 		var p = slot_rect(32+i).get_center()
 		var side = -1 if i<4 else 1
@@ -1023,6 +1071,7 @@ func hangar():
 			label(x+72,y+24,"%+d"%delta+gear.UNITS[i],18,GREEN if delta>0 else RED,true)
 	for i in 32:
 		draw_cargo(i+bay*Gear.RESERVE,hover)
+	picker.strip(self,items)
 	draw_details()
 	box(0,799,1440,101,Color("060e19fc"))
 	line(0,799,1440,799,LINE)

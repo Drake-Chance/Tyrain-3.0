@@ -48,7 +48,7 @@ func open():
 	var index = game.selected
 	var item = game.gear.at(index)
 	if item and not game.gear.mounted(index):
-		select_port(PORTS.find(game.gear.destination(item)))
+		select_port(PORTS.find(game.fitting_port(item)))
 		mode = choices.size()-1 if Bio.alien(item) else item.model
 		choices[mode] = item
 		sources[mode] = index
@@ -200,6 +200,14 @@ func tile(i):
 func option(i):
 	return Rect2(986+i*55,219,51,62)
 
+func availability(index):
+	var address = sources[index]
+	if address==PORTS[mount]:
+		return "Fitted"
+	if address>=0:
+		return "Cargo" if address<Gear.RESERVE else "Reserve"
+	return "Grow" if Bio.alien(choices[index]) else "Build"
+
 func handle(event):
 	if growth.active:
 		growth.handle(self,event)
@@ -335,10 +343,16 @@ func details():
 		right(1360,188,tag,15,c,true)
 	for n in choices.size():
 		var r = option(n)
-		frame(r,Color("18324a") if mode==n else INK,c if mode==n else STEEL if r.has_point(get_local_mouse_position()) else LINE)
+		var tone = GREEN if sources[n]==PORTS[mount] else AQUA if sources[n]>=0 else DIM
+		var over = r.has_point(get_local_mouse_position())
+		frame(r,Color(tone,.21) if sources[n]>=0 else INK,tone if sources[n]>=0 else LINE)
 		icon(choices[n],r.get_center(),45)
-		if sources[n]>=0:
-			box(r.position.x+10,276,31,3,GREEN if sources[n]==PORTS[mount] else AQUA)
+		if n==mode or over:
+			draw_rect(r.grow(.5),ICE if over else ORANGE,false,2)
+		if n==mode:
+			var x = r.get_center().x
+			poly([x-7,208,x+7,208,x,215],ORANGE)
+		middle(r.get_center().x,296,availability(n),12,tone,true)
 	label(987,327,gear.title(part),27,c,true)
 	right(1360,327,"Lv. %d"%part.level,17,ICE,true)
 	var family = Bio.family(part)

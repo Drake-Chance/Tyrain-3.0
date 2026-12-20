@@ -40,7 +40,7 @@ func open():
 	var gear = game.gear
 	var address = game.selected
 	var item = gear.at(address)
-	var port = Ports.find(address) if gear.mounted(address) else Ports.find(gear.destination(item)) if item else 0
+	var port = Ports.find(address) if gear.mounted(address) else Ports.find(game.fitting_port(item)) if item else 0
 	game.held = -1
 	game.confirm = false
 	game.bulk = false
@@ -53,14 +53,7 @@ func open():
 func select_port(i,preferred=-1):
 	var gear = game.gear
 	mount = posmod(i,Ports.size())
-	copies.clear()
-	var slot = gear.mount_type(Ports[mount])
-	for address in Gear.SUPPORT:
-		if gear.mounted(address):
-			continue
-		var item = gear.at(address)
-		if item and item.slot==slot:
-			copies.append(address)
+	copies = gear.alternatives(Ports[mount])
 	choose(maxi(0,copies.find(preferred)))
 
 func cycle(n):
