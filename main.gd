@@ -5,6 +5,7 @@ const RIVAL_PAGE = Rect2(429,449,149,43)
 const STORAGE = Rect2(545,109,263,44)
 const RELIC_TAB = Rect2(1242,675,127,26)
 var flight_log = preload("res://ui/flight_log.gd").new()
+var tuning = preload("res://ui/tuning_menu.gd").new()
 var yard = preload("res://ui/shipyard.gd").new()
 var storage = preload("res://ui/storage.gd").new()
 const SHIP_SELECT = Rect2(46,109,219,44)
@@ -54,6 +55,8 @@ func _ready():
 	loadout.hide()
 	add_child(storage)
 	storage.hide()
+	add_child(tuning)
+	tuning.hide()
 	add_child(yard)
 	yard.hide()
 	add_child(flight_log)
@@ -329,11 +332,18 @@ func dispatch_input(event):
 		if event is InputEventKey and event.pressed and not event.echo:
 			if event.keycode in [KEY_ESCAPE,KEY_I,KEY_G,KEY_R,KEY_ENTER]:
 				drill.stop(self)
-			elif event.keycode in [KEY_1,KEY_2,KEY_3,KEY_4]:
+			elif drill.tuning and event.keycode in [KEY_1,KEY_2]:
+				drill.compare(self,event.keycode-KEY_1)
+			elif not drill.tuning and event.keycode in [KEY_1,KEY_2,KEY_3,KEY_4]:
 				drill.change_level(self,event.keycode-KEY_1)
 		elif event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
 			if drill.RETURN.has_point(event.position):
 				drill.stop(self)
+			elif drill.tuning:
+				for i in 2:
+					if drill.comparison(i).has_point(event.position):
+						drill.compare(self,i)
+						return
 			else:
 				for i in 4:
 					if drill.tier_button(i).has_point(event.position):
@@ -344,6 +354,9 @@ func dispatch_input(event):
 		return
 	if flight_log.visible:
 		flight_log.handle(event)
+		return
+	if tuning.visible:
+		tuning.handle(event)
 		return
 	if yard.visible:
 		yard.handle(event)
@@ -401,6 +414,9 @@ func dispatch_input(event):
 			KEY_C:
 				if dock:
 					choose_bay(1-bay)
+			KEY_V:
+				if dock:
+					tuning.open()
 			KEY_O:
 				if dock:
 					yard.open()
@@ -546,6 +562,8 @@ func dispatch_input(event):
 	elif RELIC_TAB.has_point(p) and part and part.has("relic"):
 		toggle_foundry()
 		workshop.trophies.enter(workshop,part.relic)
+	elif tuning.ENTRY.has_point(p) and part:
+		tuning.open()
 	elif MARK.has_point(p):
 		mark_item()
 	elif STORE.has_point(p):
@@ -727,7 +745,12 @@ func draw_details():
 	var values = gear.bonuses(item)
 	var old = gear.bonuses(mounted)
 	var row = 0
-	label(872,581,"PART STATS",13,DIM,true)
+	var tuned = item.has("tune")
+	var tone = Gear.Tune.COLORS[item.tune.target] if tuned else AQUA
+	var entry = tuning.ENTRY
+	frame(entry,Color(tone,.15),tone if entry.has_point(get_local_mouse_position()) else LINE)
+	var shortcut = "   LB › RB" if controls.pad else "    [V]"
+	middle(entry.get_center().x,581,("Tuned   %d"%(item.tune.grade+1) if tuned else "Tune part")+shortcut,14,tone,true)
 	var hint = "CHANGE IF EQUIPPED"
 	if item.slot==8:
 		hint = "CHANGE ON "+Gear.SUPPORT_LABELS[gear.destination(item)-Gear.SUPPORT].to_upper()
@@ -1108,7 +1131,7 @@ func _draw():
 	if school.report:
 		school.panel(self,true)
 		return
-	if flight_log.visible or yard.visible or storage.visible or loadout.visible or workshop.visible or (front.visible and front.page!=Frontend.Page.ABORT):
+	if flight_log.visible or tuning.visible or yard.visible or storage.visible or loadout.visible or workshop.visible or (front.visible and front.page!=Frontend.Page.ABORT):
 		return
 	if dock:
 		hangar()

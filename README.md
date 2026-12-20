@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 21
+# Tyrain 3.0 · Windows Playtest 22
 
 [Download the latest Windows x64 build](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip) · [Previous builds](https://github.com/Drake-Chance/Tyrain-3.0/releases)
 
@@ -15,6 +15,19 @@ Start in the Kestrel and unlock three more ships in a single-player scrolling sh
 | 1 · The Rift | Orbital stations, a jungle river delta and crossing squadrons | Warden fires sweeping fans |
 | 2 · Ember Fault | Volcanic canyons, a geothermal foundry and diving wings | Furnace splits its fire around you |
 | 3 · Neon Reach | Neon rooftops, flooded streets and rail batteries | Archon launches rotating rings |
+
+## Tune the equipment you actually fly
+
+Select any owned part in Ship outfitting and press **V** or click **Tune part**. On a controller use **LB**, then **RB**.
+
+* Replace one secondary stat or add one to a blank part. Choose the bonus with **Tab**, pick its replacement with the arrow keys, and compare the projected totals. The primary stat and second bonus stay intact.
+* Four grades open at levels 1, 4, 7 and 10. Tuning costs scrap. Higher grades use 1, 3 or 6 spores in total. Changing the target keeps the grade you paid for. Colored marks identify the tune on the part.
+* Try the proposed equipment with **R** before paying. In the range, switch between **1** for current and **2** for proposed to compare damage per second. **Esc** returns without spending anything.
+* Confirm a purchase twice. The part is pinned and updates in every saved ship that uses it. Restore the exact original roll with **Delete** and confirm. Spent materials stay spent.
+
+Grade selection uses **1–4**. On a controller, use **Y** to change the bonus slot, the D-pad to pick a replacement, **LB/RB** for grade, **A** to approve, **B** to cancel and **Start** to request a reset. Press **X** to try the proposed ship and D-pad **Up/Down** to compare. The firing range is available before launch. In a paused flight you can still preview and apply a tune.
+
+The workbench compares the same part before and after the change. A stored part is shown as if installed on the ship. The item keeps its location, level, XP, chip and special effects. One bonus may be tuned at a time. Restore first to work on a different bonus. Each tune costs 60 scrap plus 15 per item level and 30 per rarity step above common.
 
 ## The Hive
 

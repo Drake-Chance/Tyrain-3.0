@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Tune = preload("res://world/tuning.gd")
 const Textures = preload("res://world/textures.gd")
 const Bio = preload("res://world/biology.gd")
 const Hull = preload("res://world/airframes.gd")
@@ -104,6 +105,9 @@ static func paint(c,parts,id,center,scale_factor,frame,flight,selected=-1,t=0.0,
 						c.draw_line(root,barb,c.INK,width*2.25,true)
 						c.draw_line(root,barb,Color("ffd67c"),width,true)
 						c.draw_circle(barb,width,Bio.BIO)
+				if item.has("tune"):
+					var tip = p+Vector2(d.x*.24,d.y*.13)
+					Tune.facets(c,item,tip,maxf(1.25,4*scale_factor),flight)
 				if item.level>=4 and not flight:
 					var tier = 1+(item.level-4)/3
 					for pip in tier:

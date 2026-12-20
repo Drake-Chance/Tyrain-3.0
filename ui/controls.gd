@@ -206,6 +206,10 @@ func button_press(index,down):
 	elif game.loadout.visible and game.loadout.page==0 and index==JOY_BUTTON_RIGHT_STICK and game.recorder.session:
 		game.loadout.hide()
 		game.flight_log.open()
+	elif game.tuning.visible:
+		send({JOY_BUTTON_A:KEY_ENTER,JOY_BUTTON_B:KEY_ESCAPE,JOY_BUTTON_X:KEY_R,
+			JOY_BUTTON_Y:KEY_TAB,JOY_BUTTON_LEFT_SHOULDER:KEY_PAGEUP,
+			JOY_BUTTON_RIGHT_SHOULDER:KEY_PAGEDOWN,JOY_BUTTON_START:KEY_DELETE}.get(index,0))
 	elif game.yard.visible:
 		send({JOY_BUTTON_A:KEY_E,JOY_BUTTON_X:KEY_R,JOY_BUTTON_Y:KEY_TAB,JOY_BUTTON_B:KEY_ESCAPE}.get(index,0))
 	elif game.loadout.visible and index==JOY_BUTTON_LEFT_SHOULDER:
@@ -214,6 +218,9 @@ func button_press(index,down):
 		send({JOY_BUTTON_A:KEY_ENTER,JOY_BUTTON_B:KEY_ESCAPE,JOY_BUTTON_X:KEY_E,
 			JOY_BUTTON_Y:KEY_G,JOY_BUTTON_START:KEY_DELETE,JOY_BUTTON_LEFT_SHOULDER:KEY_TAB,
 			JOY_BUTTON_RIGHT_SHOULDER:KEY_C,LT:KEY_X}.get(index,0))
+	elif game.workshop.visible and index==JOY_BUTTON_RIGHT_SHOULDER:
+		game.workshop.hide()
+		game.tuning.open()
 	elif game.workshop.visible and index==JOY_BUTTON_LEFT_SHOULDER:
 		game.storage.open()
 	elif game.workshop.visible or game.loadout.visible:

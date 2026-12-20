@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Tune = preload("res://world/tuning.gd")
 const Core = preload("res://world/cores.gd")
 var core = -1
 var cores = [false,false,false,false,false,false]
@@ -170,8 +171,12 @@ func bonuses(item):
 	var result = [0,0,0,0,0,0,0,0,0,0]
 	if item:
 		result[item.slot] = power(item)
+		var tuned = item.get("tune")
 		for key in item.mods:
-			result[int(key)] += item.mods[key]
+			if not tuned or int(key)!=tuned.source:
+				result[int(key)] += item.mods[key]
+		if tuned:
+			result[tuned.target] += Tune.amount(POWER,tuned.target,tuned.grade)
 	return result
 
 func legendary(slot):
@@ -446,6 +451,8 @@ func restore(path):
 			if not key.is_valid_int() or int(key) not in range(8) or typeof(item.mods[key]) not in [TYPE_FLOAT,TYPE_INT]:
 				return false
 			item.mods[key] = int(item.mods[key])
+		if not Tune.valid(item):
+			return false
 	var unlocked = data.get("cores",[false,false,false,false,false,false])
 	if not unlocked is Array or unlocked.size()!=Core.NAMES.size() or not unlocked.all(func(v): return v is bool):
 		return false

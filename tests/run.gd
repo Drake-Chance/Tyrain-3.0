@@ -259,6 +259,7 @@ func test_all():
 	test_rivals(path)
 	test_logbook(path)
 	test_hive(path)
+	test_tuning(path)
 	DirAccess.remove_absolute(game.options.path)
 	DirAccess.remove_absolute(path)
 	print(checks-failures," of ",checks," checks passed")
@@ -2596,4 +2597,127 @@ func test_hive(path):
 	press(KEY_ENTER)
 	press(KEY_ENTER)
 	check(not hive.active and hive.mutations.is_empty() and not hive.eyes and hive.corrosion==0 and game.dash_seconds==delay,"No mutation carries into free flight")
+	game.finish(false)
+
+func test_tuning(path):
+	seed(212)
+	game.front.hide()
+	game.gear = Gear.new()
+	var gear = game.gear
+	gear.initial()
+	game.dock = true
+	game.flying = false
+	game.selected = 32
+	game.bay = 0
+	var part = gear.hybrid(0)
+	part.level = 10
+	part.chip = 2
+	part.mods = {"1":7,"4":9}
+	gear.equipped[0] = part
+	game.refresh()
+	var menu = game.tuning
+	var tune = Gear.Tune
+	gear.builds.assign(gear,0)
+	gear.builds.assign(gear,1)
+	var old = gear.stats()
+	press(KEY_V)
+	check(menu.visible and menu.item==part and menu.source==1,"Open tuning on a mounted hybrid")
+	check(menu.sources==[1,4] and not tune.allowed(part,1,0) and not tune.allowed(part,1,4),"Exclude primary and other bonus")
+	press(KEY_TAB)
+	check(menu.source==4,"Switch bonus to replace")
+	mouse(menu.target_rect(3).get_center(),true)
+	press(KEY_4)
+	check(menu.after[4]==old[4]-9 and menu.after[3]==old[3]+12,"Preview shows whole ship with actual lost stat")
+	press(KEY_ENTER)
+	check(not menu.armed and not part.has("tune") and gear.scrap==0,"Unaffordable tuning blocked")
+	gear.scrap = 2400
+	press(KEY_ENTER)
+	check(not menu.armed and not part.has("tune") and gear.scrap==2400,"Spore cost enforced independently")
+	gear.spores = 8
+	gear.save_game(path)
+	var raw = FileAccess.get_file_as_string(path)
+	var trial = menu.after.duplicate()
+	press(KEY_R)
+	check(game.drill.tuning and game.drill.active and game.stats==trial and not menu.visible,"Trial uses the proposed equipment")
+	check(game.gear!=gear and not is_same(game.gear.equipped[0],part),"Trial never borrows original items")
+	for i in 90:
+		game.step(1.0/60)
+	var trial_total = game.drill.damage
+	press(KEY_1)
+	check(trial_total>0 and is_equal_approx(game.drill.samples[1],trial_total/1.5) and game.stats==old and game.elapsed==0 and game.drill.damage==0,"Compare against current hardware in a fresh range")
+	tap(JOY_BUTTON_DPAD_DOWN)
+	check(game.drill.stage_id==1 and game.stats==trial,"Controller returns to proposal")
+	mouse(game.drill.comparison(0).get_center(),true)
+	check(game.drill.stage_id==0 and game.stats==old,"Mouse switches to baseline")
+	press(KEY_ESCAPE)
+	check(game.gear==gear and menu.visible and game.stats==old and FileAccess.get_file_as_string(path)==raw,"Trial returns to the proposal with no save or cost")
+	press(KEY_ENTER)
+	press(KEY_LEFT)
+	check(menu.armed and menu.target==3 and not part.has("tune"),"Confirm locks the chosen stat")
+	press(KEY_ESCAPE)
+	check(menu.visible and not menu.armed and gear.scrap==2400,"Escape cancels purchase")
+	mouse(menu.APPLY.get_center(),true)
+	mouse(menu.APPLY.get_center(),true)
+	check(not menu.visible and game.stats==trial and part.tune.target==3 and part.tune.source==4,"Mouse applies preview")
+	check(gear.scrap==2100 and gear.spores==2 and part.locked,"Charge scrap and spores once")
+	check(part.mods=={"1":7,"4":9} and part.chip==2 and part.relic==7 and part.living,"Original roll, chip and hybrid properties intact")
+	check(gear.builds.current(gear,0) and gear.builds.current(gear,1),"Both saved ships reference the tuned item")
+	var saved = Gear.new()
+	check(saved.restore(path) and saved.stats()==trial and saved.builds.current(saved,0) and saved.equipped[0].tune==part.tune,"Tuning survives JSON round trip")
+	check(not tune.install(gear,part,4,3,3) and not tune.install(gear,part,1,3,3),"No duplicate charge and no second affix")
+	check(not tune.install(gear,part,4,5,0) and gear.scrap==2100,"No accidental downgrade")
+	tap(JOY_BUTTON_LEFT_SHOULDER)
+	tap(JOY_BUTTON_RIGHT_SHOULDER)
+	check(menu.visible and not game.workshop.visible and menu.grade==3,"Controller opens tuned part")
+	tap(JOY_BUTTON_Y)
+	check(menu.source==4,"Source stays fixed until reset")
+	menu.select_target(5)
+	tap(JOY_BUTTON_A)
+	tap(JOY_BUTTON_A)
+	check(not menu.visible and gear.scrap==1800 and gear.spores==2 and part.tune.target==5,"Moving a graded bonus preserves spore investment")
+	mouse(menu.ENTRY.get_center(),true)
+	press(KEY_DELETE)
+	check(menu.resetting and menu.after==old and part.has("tune"),"Preview factory reset")
+	press(KEY_ESCAPE)
+	check(not menu.resetting and part.has("tune"),"Reset is cancellable")
+	tap(JOY_BUTTON_START)
+	tap(JOY_BUTTON_A)
+	check(not menu.visible and not part.has("tune") and part.locked and game.stats==old and gear.scrap==1800 and gear.spores==2,"Restore exact original, no refund")
+	var wing = gear.supports[1]
+	game.selected = Gear.SUPPORT+1
+	press(KEY_V)
+	check(menu.visible and menu.mount==9 and menu.sources==[-1] and is_same(menu.candidate[8],gear.supports[0]),"Blank right wing tunes independently")
+	press(KEY_3)
+	check(menu.grade==0 and not tune.install(gear,wing,-1,4,1),"Grade gated by item level")
+	menu.select_target(4)
+	press(KEY_ENTER)
+	press(KEY_ENTER)
+	check(wing.tune.target==4 and game.stats[4]==old[4]+17 and gear.scrap==1725 and wing.locked,"Level one part gains shield")
+	var sample = gear.cargo[0]
+	sample.level = 7
+	var source = tune.sources(sample).front()
+	var target = 1
+	while not tune.allowed(sample,source,target):
+		target += 1
+	gear.spores = 4
+	check(tune.install(gear,sample,source,target,1) and gear.spores==3,"Level four grade costs one spore")
+	check(tune.install(gear,sample,source,target,2) and gear.spores==1,"Higher grade charges difference")
+	check(not tune.install(gear,sample.duplicate(true),source,target,2),"Unowned copy rejected")
+	gear.save_game(path)
+	var data = JSON.parse_string(FileAccess.get_file_as_string(path))
+	for bad in [null,[],{},{"source":-1,"target":1,"grade":1},{"source":-1,"target":8,"grade":0},{"source":0,"target":3,"grade":0},{"source":-1,"target":3,"grade":-1},{"source":-1,"target":3.2,"grade":0},{"source":-1,"target":2,"grade":true}]:
+		data.supports[1].tune = bad
+		var f = FileAccess.open(path,FileAccess.WRITE)
+		f.store_string(JSON.stringify(data))
+		f.close()
+		check(not saved.restore(path),"Reject malformed or over-level tuning")
+	gear.save_game(path)
+	game.selected = 0
+	game.launch()
+	press(KEY_I)
+	press(KEY_V)
+	press(KEY_R)
+	check(menu.visible and game.flying and game.dock and not game.drill.active,"No nested trials in a paused sortie")
+	press(KEY_ESCAPE)
+	press(KEY_I)
 	game.finish(false)

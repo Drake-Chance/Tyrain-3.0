@@ -102,6 +102,11 @@ const SUPPORT_ART = "res://assets/auxiliary.png"
 const TROPHIES = ["res://assets/relics.png","res://assets/rare.png"]
 
 func icon(item,center,size,_tint=Color.WHITE):
+	draw_part(item,center,size)
+	if item.has("tune"):
+		Hardware.Tune.facets(self,item,center+Vector2(.27,-.25)*size,clampf(size*.093,3.2,7))
+
+func draw_part(item,center,size):
 	if not item.has("relic"):
 		var box_size = Vector2.ONE*size
 		Hardware.sprite(self,item,Rect2(center-box_size*.5,box_size))
