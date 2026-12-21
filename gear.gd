@@ -7,6 +7,7 @@ const Mastery = preload("res://world/mastery.gd")
 const Affix = preload("res://world/affixes.gd")
 const Wanted = preload("res://world/wanted_rewards.gd")
 const Freight = preload("res://world/freight.gd")
+const Foundry = preload("res://world/foundry_loot.gd")
 const Signature = preload("res://world/trophies.gd")
 const Tune = preload("res://world/tuning.gd")
 const Core = preload("res://world/cores.gd")
@@ -160,6 +161,8 @@ func specimen(index,difficulty):
 	return part
 
 func title(item):
+	if Foundry.fitted(item):
+		return Foundry.NAME
 	if item.has("freight"):
 		return Freight.prize(item.freight)
 	if item.has("bounty"):
@@ -502,7 +505,7 @@ func restore(path):
 			if i>=all_items.size()-pending.size():
 				return false
 			continue
-		if not item is Dictionary or not item.get("mods") is Dictionary:
+		if not item is Dictionary or not item.get("mods") is Dictionary or not Foundry.valid(item):
 			return false
 		for key in ["slot","tier","model","xp","level","base"]:
 			if typeof(item.get(key)) not in [TYPE_INT,TYPE_FLOAT]:
@@ -515,6 +518,8 @@ func restore(path):
 		if item.slot not in range(SLOTS.size()) or item.tier not in range(4) or item.model not in range(NAMES[item.slot].size()) or item.level < 1 or item.level > MAX_LEVEL:
 			return false
 		if item.base<1 or item.xp<0 or item.get("locked",false) is not bool:
+			return false
+		if item.has("bellwire") and item.xp>=maxi(1,need(item)):
 			return false
 		if not Relics.valid(item) or not Bio.valid(item) or not Signature.valid(item) or not Affix.valid(item) or not Mastery.valid(item) or not Wanted.valid(item) or not Freight.valid(item):
 			return false

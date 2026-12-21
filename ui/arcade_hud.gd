@@ -11,6 +11,7 @@ const Radio = preload("res://ui/radio.gd")
 const Freight = preload("res://world/freight.gd")
 const ConvoyArt = preload("res://ui/convoy_art.gd")
 const Tide = preload("res://world/tide.gd")
+const Foundry = preload("res://ui/foundry_hud.gd")
 const Coast = preload("res://ui/brine_hud.gd")
 const Outfit = Rect2(1114,328,169,58)
 const GOLD = View.GOLD
@@ -60,12 +61,36 @@ var loot_rect = Rect2()
 var bridge_rect = Rect2()
 var flagship = preload("res://ui/bridge_hud.gd").new()
 var loot = preload("res://ui/salvage_notice.gd").new()
+var report = preload("res://ui/waypoint_intel.gd").new()
+var region_sizes = []
+var wing_obscured = 0.0
+
+# Use the final camera position, including the impulse from the hit.
+# Keep the layout stable for a moment after the cable passes.
+func clear_wire(dt):
+	var run = a.run
+	var d = a.offset()
+	var top = Rect2(25,108,235,99)
+	var lower = Rect2(25,424,235,99)
+	flagship.hide_map = .4 if Foundry.danger(run,d,LOCAL_MAP) else maxf(0,flagship.hide_map-dt)
+	flagship.lower_wing = .4 if Foundry.danger(run,d,top) else maxf(0,flagship.lower_wing-dt)
+	wing_obscured = .35 if flagship.lower_wing and Foundry.danger(run,d,lower) else maxf(0,wing_obscured-dt)
+	if loot.left>0 and Foundry.danger(run,d,loot.AREA):
+		loot.obscured = .35
+	if a.radio.left>0 and Foundry.danger(run,d,a.radio.LINK.grow(22)):
+		a.radio.obscured = .35
 
 func halo(p,radius,tint):
 	draw_texture_rect(a.glow,Rect2(p-Vector2.ONE*radius,Vector2.ONE*2*radius),false,tint)
 
 func _ready():
 	a = get_parent()
+	for kind in Sector.KINDS:
+		var region = "EXPLORE    /    "+kind
+		var pt = 17
+		while pt>12 and SECTION_FONT.get_string_size(region,HORIZONTAL_ALIGNMENT_LEFT,-1,pt).x>286:
+			pt -= 1
+		region_sizes.append(pt)
 
 func inventory():
 	var exact = loot.inspect(a.gear)
@@ -111,7 +136,8 @@ func open(page):
 		if a.run.record.seen(Tide.ZONE):
 			Textures.request([Coast.Descent.REEF])
 		var next = chart.bearing.waypoint(a)
-		selected = (next if next>0 else a.anchor.get("area",1))-1
+		var launch = a.anchor.get("area",report.departure(a.run.record))
+		selected = maxi(0,destinations().find(next if next>0 else launch))
 	if page=="map":
 		chart.build(self)
 	if page=="stash":
@@ -154,16 +180,30 @@ func address(idx):
 		return -1
 	return idx if idx<32 else a.gear.RESERVE+idx-32
 
+# Below-deck recall can be active before the coast has been discovered.
+# Keep the temporary beacon separate from the numbered waypoint list.
+func destinations():
+	var ids = [1,2,3,4,5]
+	if a.run.record.seen(Tide.ZONE):
+		ids.append(Tide.ZONE)
+	if a.anchor.get("area")==Sector.ASH:
+		ids.append(Sector.ASH)
+	return ids
+
 func count():
 	if panel=="jumps":
-		return 6 if a.run.record.seen(Tide.ZONE) else 5
+		return destinations().size()
 	return {"shop":10,"gamble":10,"crew":3,"stash":64}.get(panel,0)
 
 func row(i):
 	match panel:
 		"crew": return Rect2(158+i*381,230,362,367)
 		"stash": return Rect2(160+(i%8)*57+(i/32)*482,291+((i%32)/8)*50,53,46)
-		"jumps": return Rect2(158,216+i*76,525,69) if count()==6 else Rect2(158,219+i*83,525,73)
+		"jumps":
+			match count():
+				7: return Rect2(158,212+i*66,525,61)
+				6: return Rect2(158,216+i*76,525,69)
+				_: return Rect2(158,219+i*83,525,73)
 	return Rect2(155+(i/5)*345,213+(i%5)*87,334,78)
 
 func choose(i):
@@ -214,8 +254,16 @@ func equip():
 	selling = false
 	var gear = a.gear
 	var item = gear.at(address(selected))
-	if item and gear.move_item(address(selected),destination(item)):
-		note(gear.title(item)+" fitted",true)
+	if not item:
+		return
+	var chip = item.get("chip",-1)
+	var current = gear.Loadouts.counts(gear.equipped+gear.supports) if chip>=0 else []
+	if gear.move_item(address(selected),destination(item)):
+		var message = gear.title(item)+" fitted"
+		if chip>=0 and current[chip]==2 and gear.Loadouts.counts(gear.equipped+gear.supports)[chip]==3:
+			var stat = gear.Loadouts.BOOST[chip]
+			message = "%s ×3    /    +%d%s %s"%[gear.Loadouts.NAMES[chip],gear.Loadouts.EXTRA[chip],gear.UNITS[stat],gear.STATS[stat]]
+		note(message,true)
 
 func sell():
 	if a.run.map.area!=0 or selected<0:
@@ -300,8 +348,9 @@ func confirm():
 		"shop","gamble": buy()
 		"crew": hire()
 		"jumps":
-			if not a.jump(selected+1):
-				note("Reach this area in flight to activate it")
+			var zone = destinations()[selected]
+			if not a.jump(zone):
+				note(report.path_hint(a.run.record,zone))
 		"evidence":
 			a.run.briefing = -1
 			if a.run.hull<=0:
@@ -517,7 +566,7 @@ func nav():
 	var zone = run.map.area
 	box(0,0,1440,81,Color("04101df6"))
 	line(0,81,1440,81,STEEL)
-	caption(30,30,"EXPLORE    /    "+Sector.KINDS[zone],17,AQUA)
+	caption(30,30,"EXPLORE    /    "+Sector.KINDS[zone],region_sizes[zone],AQUA)
 	label(29,64,Sector.NAMES[zone],29,ICE,true)
 	if not zone:
 		caption(393,31,"SAFE HARBOR    /    DIFFICULTY   "+a.g.Challenge.NAMES[a.g.difficulty].to_upper(),17,GREEN)
@@ -550,8 +599,8 @@ func nav():
 			var action = "Inspect  " if site.kind=="stargate" else "Open  " if site.kind in ["cache","witness"] else "Enter  "
 			button(PROMPT,action+site.title+("     [A]" if a.controller else "     [E]"),true)
 		elif a.recall>0:
-			middle(720,648 if flagship.below>0 else 720,"Returning to port   %.1f"%a.recall,22,AQUA,true)
-		if run.record.enlisted():
+			middle(720,648 if flagship.below>0 else 720,"Returning to port   %.1f"%(ceilf(a.recall*10)*.1),22,AQUA,true)
+		if run.record.enlisted() and (zone!=Sector.ASH or wing_obscured<=0):
 			a.crew.draw(self,424 if flagship.lower_wing>0 else 108)
 		frame(Rect2(0,806,1440,94),Color("030d19ee"))
 		if run.bridge.active:
@@ -560,6 +609,8 @@ func nav():
 			convoy_orders()
 		elif zone==Sector.SALT:
 			Coast.orders(self)
+		elif zone==Sector.ASH:
+			Foundry.orders(self)
 		else:
 			var help = a.lantern.hint(a)
 			var rescue = help!="" and (incoming_rescue() or chart.bearing.id.begins_with("lantern-"))
@@ -582,7 +633,7 @@ func nav():
 			if not i and t<=0 and run.record.enlisted() and not run.guard and a.crew.opening:
 				label(x,873,"Through fire",19,GOLD,true)
 			else:
-				label(x,873,"Ready" if t<=0 else "%.1f s"%t,19,GREEN if t<=0 else SILVER,true)
+				label(x,873,"Ready" if t<=0 else "%.1f s"%(ceilf(t*10)*.1),19,GREEN if t<=0 else SILVER,true)
 		caption(1174,839,"RECALL    [LB]" if a.controller else "RECALL    [T]",18,GOLD)
 		label(1174,873,"Return to port",19,ICE,true)
 	else:
@@ -590,7 +641,7 @@ func nav():
 		var hop = chart.bearing.waypoint(a)
 		var course = "GATE LEAD" if chart.bearing.lead.active() else "BOUNTY"
 		caption(28,849,course if hop>0 else "NEXT MOVE",17,ORANGE)
-		var order = "Launch to "+Sector.NAMES[hop] if hop>0 else "Review your case file" if run.record.evidence(2) else "Travel to High Court" if run.record.unlocked(4) else "Recover both flight logs" if run.record.seen(1) else "Launch into Picket Drift"
+		var order = "Launch to "+Sector.NAMES[hop] if hop>0 else report.orders(run.record)
 		label(28,880,order,20,ICE,true)
 		if run.notice_time>0:
 			middle(720,870,run.noticed,17,ICE,true)
@@ -682,7 +733,7 @@ func case_map():
 			label(x,y+34,Record.FILES[i][1],24,ICE,true)
 			label(x,y+65,Record.FILES[i][0],18,SILVER)
 			line(x,y+88,1280,y+88,LINE)
-	if a.run.map.area!=Tide.ZONE:
+	if a.run.map.area not in [Tide.ZONE,Sector.ASH]:
 		label(902,656,"Witnesses    %d / 3     + Living part"%a.run.record.witnesses(),18,GREEN,true)
 	label(164,748,"Broadcasts sent    %d"%a.run.record.wins,19,GOLD,true)
 	if can_reset():
@@ -700,12 +751,13 @@ func waypoints():
 	var state = a.run.record
 	var lead = chart.bearing.lead
 	var next = chart.bearing.waypoint(a)
-	for i in count():
-		var id = i+1
+	var places = destinations()
+	for i in places.size():
+		var id = places[i]
 		var unlocked = id==1 or state.seen(id)
 		var r = row(i)
 		frame(r,Color("15354a") if i==selected else PANEL,AQUA if i==selected else LINE)
-		label(179,r.position.y+45,"%02d    %s"%[id,Sector.NAMES[id]],21,ICE if unlocked else DIM,true)
+		label(179,r.position.y+45,"%02d    %s"%[i+1,Sector.NAMES[id]],21,ICE if unlocked else DIM,true)
 		var anchored = a.anchor.get("area")==id
 		var status = "Beacon" if anchored else "Online" if unlocked else "Unvisited"
 		if freight_signal(id):
@@ -713,22 +765,18 @@ func waypoints():
 		if next==id:
 			status = ("Beacon   /   " if anchored else "")+("Gate lead" if lead.active() else "Bounty")
 		right(664,r.position.y+43,status,16,GOLD if anchored or next==id else GREEN if unlocked else DIM,true)
-	var zone = selected+1
+	var zone = places[selected]
 	if zone==Tide.ZONE:
 		Coast.planet(self)
+	elif zone==Sector.ASH:
+		report.beacon(self,state)
 	else:
 		View.sprite(self,[3,1,1,3,2][selected],Vector2(977,345),394 if zone in [2,3] else 224)
 	caption(732,514,Sector.KINDS[zone],20,AQUA)
-	var lines = [
-		["Gold stargates lead to combat flights.","Board the derelicts to the northwest and northeast."],
-		["Ministry customs have the bridge key.","Check the north holds for Major Locke."],
-		["Inspect the south wards. Inspector Gray","is destroying the last witness records."],
-		["Marshal Pell guards the Court approach.","Destroy his gunship for docking clearance."],
-		["Pryce holds the key to the transmitter.","Breach the bridge and face Chancellor Voss."],
-		Coast.waypoint(state)
-	][selected]
-	if zone==Sector.DRIFT and Tide.available(state) and not state.seen(Tide.ZONE):
-		lines = ["Saltglass is open northeast of the Rift.","Descend to the coast to hunt Dredge Nine."]
+	var gates = state.gates.found(zone)
+	if gates and (zone==1 or state.seen(zone)):
+		right(1280,514,"Charted gates    %d"%gates.size(),17,GOLD,true)
+	var lines = report.briefing(state,zone)
 	for i in 2:
 		label(732,555+29*i,lines[i],19,ICE)
 	if freight_signal(zone):
@@ -739,12 +787,18 @@ func waypoints():
 		label(798,651,"Track on arrival   %s     /     %s"%[chart_key,Freight.prize(zone)],18,ICE,true)
 	elif zone==Tide.ZONE:
 		Coast.report(self,state)
+	elif zone in [Sector.CINDER,Sector.ASH] and Sector.Ash.available(state):
+		report.recorder(self,state,zone)
 	if next>0 and lead.active():
 		caption(160,733,"TRACKING    /    "+state.gates.get_site(lead.id).title.to_upper(),18,GOLD)
 		label(160,767,lead.hint(a),18,ICE,true)
 	elif next>0:
 		caption(160,733,"MINISTRY BOUNTY",18,GOLD)
 		label(160,767,chart.bearing.hunt.hint(a),18,ICE,true)
+	elif a.anchor.get("area")==zone:
+		label(160,746,"Resume at your beacon in "+Sector.NAMES[zone]+".",18,GOLD,true)
+	elif not state.seen(zone) and zone!=Sector.DRIFT:
+		label(160,746,report.path_hint(state,zone),18,SILVER)
 	else:
 		label(160,746,"Visit a destination in flight to unlock its waypoint.",18,SILVER)
 	button(GO,"Launch    [A]" if a.controller else "Launch    [Enter]",true,not (zone==1 or state.seen(zone)))
@@ -778,6 +832,8 @@ func stash():
 		frame(r,Color("1c364e") if selected==i else PANEL,color if item else LINE)
 		if item:
 			icon(item,r.get_center(),39)
+			if item.has("chip"):
+				gear.Loadouts.icon(self,item.chip,r.end-Vector2(11,11),20)
 			if not gear.can_recycle(item):
 				mounts.lock_icon(self,r.position+Vector2(12,12))
 			if finds.has(i):
@@ -793,6 +849,8 @@ func stash():
 		var equipped = gear.at(destination(part))
 		var color = Color(gear.COLORS[part.tier])
 		icon(part,Vector2(208,579),80)
+		if part.has("chip"):
+			gear.Loadouts.icon(self,part.chip,Vector2(233,603),28)
 		label(268,560,gear.title(part),23,color,true)
 		mounts.progress(self,part)
 		var installed = gear.title(equipped)+"    /    Lv %d"%equipped.level if equipped else "Empty"
@@ -806,6 +864,8 @@ func stash():
 		while size>13 and font.get_string_size(hint,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x>455:
 			size -= 1
 		label(160,654,hint,size,GOLD)
+		if part.has("chip"):
+			mounts.chip_line(self,part,equipped)
 		caption(628,511,"SHIP TOTALS    /    CHANGE IF FITTED",18,AQUA)
 		var note = Fit.breakpoint_note(preview)
 		var note_size = 16
@@ -879,6 +939,8 @@ func _draw():
 	if panel=="":
 		bridge_rect = flagship.draw(self)
 		loot_rect = Rect2() if bridge_rect.has_area() else loot.draw(self)
+		if a.run.map.area==Sector.ASH:
+			Foundry.draw(self)
 		if incoming_rescue() and chart.bearing.tracked=="" and not chart.bearing.lead.active() and not a.run.path:
 			chart.bearing.marker = Rect2()
 		else:

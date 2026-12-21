@@ -6,34 +6,42 @@ extends RefCounted
 const Map = preload("res://world/rogue_map.gd")
 const DURATION = .58
 const GLIDE = .32
+const LIFT_TIME = .70
 const LIGHTS = [Color("5aeebb"),Color("6cdaff"),Color("ffac56"),
-	Color("61ffdb"),Color("96a2ff"),Color("ff6452"),Color("80fce1")]
+	Color("61ffdb"),Color("96a2ff"),Color("ff6452"),Color("80fce1"),Color("ffb04f")]
 const STEEL = Color("233f5e")
 var elapsed = DURATION
+var span = DURATION
+var lift = false
 var area = -1
 var collar = false
 var reverse = false
 var climbing = false
 
 func begin(origin,destination):
-	elapsed = 0.0 if origin!=destination else DURATION
+	lift = destination==Map.ASH or (origin==Map.ASH and destination==Map.CINDER)
+	span = LIFT_TIME if lift else DURATION
+	elapsed = 0.0 if origin!=destination else span
 	area = destination
 	collar = destination in [Map.CINDER,Map.MERCY,Map.COURT]
 	reverse = destination==Map.PORT
 	climbing = origin==Map.SALT and destination==Map.DRIFT
 
 func finish():
-	elapsed = DURATION
+	elapsed = span
 
 func advance(dt):
-	elapsed = minf(DURATION,elapsed+dt)
+	elapsed = minf(span,elapsed+dt)
 
 func active(a):
-	return elapsed<DURATION and a.hud.panel=="" and a.visible
+	return elapsed<span and a.hud.panel=="" and a.visible
 
 func scale_for(a):
 	if not active(a) or a.options.values.reduced_motion or a.options.values.low_flash:
 		return 1.0
+	if lift:
+		var depth = 1.0-smoothstep(0,.57,elapsed)
+		return 1.0+(.33 if area==Map.ASH else -.26)*depth
 	if area==Map.SALT:
 		return 1.0+.47*(1.0-smoothstep(0,.51,elapsed))
 	var reach = 1.0-smoothstep(0,GLIDE,elapsed)
@@ -42,7 +50,7 @@ func scale_for(a):
 func paint(a):
 	if not active(a):
 		return
-	var t = elapsed/DURATION
+	var t = elapsed/span
 	var p = a.hero.position
 	var ink = LIGHTS[area]
 	var fade = pow(1.0-t,2)
@@ -52,7 +60,9 @@ func paint(a):
 		return
 	a.box(0,81,1440,725,Color("030c18",.67*fade))
 	var amount = 1-smoothstep(.18,.95,t)
-	if area==Map.SALT or climbing:
+	if lift:
+		hoist(a,p,ink,t,area==Map.ASH)
+	elif area==Map.SALT or climbing:
 		atmosphere(a,p,ink,t,amount)
 	elif collar:
 		airlock(a,p,ink,t,amount)
@@ -60,6 +70,48 @@ func paint(a):
 		dock(a,p,ink,t,amount)
 	else:
 		launch(a,p,ink,t,amount)
+
+# Side rails move apart as the freight cage opens. Shafts travel in the
+# opposite direction on the climb back out. Leave the center clear to fly.
+static func hoist(a,p,ink,t,down):
+	var piston = smoothstep(.06,.92,t)
+	var dist = 102+638*piston*piston
+	var opacity = 1-smoothstep(.43,1.0,t)
+	var travel = (1 if down else -1)*smoothstep(0,.91,t)
+	var black = Color("050a12",opacity*.91)
+	var steel = Color("525460",opacity)
+	var bevel = Color("c6b4a4",opacity*.74)
+	var hot = Color(ink,opacity)
+	for sign_x in [-1,1]:
+		var side = Vector2(sign_x,0)
+		var foot = p+side*dist
+		var edge = Vector2(0,384)
+		a.draw_line(foot-edge,foot+edge,black,80,true)
+		for k in [-1,1]:
+			var track = foot+side*k*29
+			a.draw_line(track-edge,track+edge,steel,14,true)
+			a.draw_line(track-edge-side*5,track+edge-side*5,bevel,2,true)
+		for i in 9:
+			var y = fposmod(88*i-741*travel,792)-396
+			var joint = foot+Vector2(0,y)
+			a.draw_line(joint-side*21,joint+side*21+Vector2(0,38),steel,9,true)
+			a.draw_line(joint+side*21+Vector2(0,38),joint-side*21+Vector2(0,86),steel,9,true)
+			a.draw_circle(joint-side*24,5,black)
+			a.draw_circle(joint-side*24,2,bevel)
+			if i%2:
+				a.draw_line(joint+side*28,joint+side*28+Vector2(0,26),hot,5,true)
+		for k in [-1,1]:
+			var bolt = foot+Vector2(0,k*(95+piston*252))
+			var inner = bolt-side*(dist-39-piston*434)
+			a.draw_line(inner,bolt+side*47,black,30,true)
+			a.draw_line(inner,bolt+side*47,steel,16,true)
+			a.draw_line(inner,bolt,bevel,3,true)
+			for i in 3:
+				var at = inner+side*(10+i*14)
+				a.draw_line(at-Vector2(0,10),at+side*8+Vector2(0,10),hot,6,true)
+			a.halo(bolt,62,Color(ink,.78*opacity))
+			a.draw_circle(bolt,8,black)
+			a.draw_circle(bolt,5,hot)
 
 func atmosphere(c,p,ink,t,amount):
 	# Fly through two loose layers of mist. The first layer clears the

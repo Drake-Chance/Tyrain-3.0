@@ -4,6 +4,7 @@ const Sector = preload("res://world/rogue_map.gd")
 const Effects = preload("res://ui/explore_fx_props.gd")
 const Sea = preload("res://ui/salt_sea.gd")
 const Works = preload("res://ui/salt_works.gd")
+const Heat = preload("res://ui/forge_heat.gd")
 const ATMOSPHERE = preload("res://ui/explore_fx_space.gdshader")
 const DREADNOUGHT = "res://assets/dreadnought.png"
 const SCREEN = Rect2(-140,-140,1720,1180)
@@ -14,7 +15,9 @@ var mines = Effects.new()
 var marks = Effects.new()
 var sea = Sea.new()
 var works = Works.new()
+var heat = Heat.new()
 var warmed = false
+var foundry_warmed = false
 
 static func prepare(c,area,images):
 	if DisplayServer.get_name()=="headless":
@@ -30,8 +33,9 @@ static func prepare(c,area,images):
 	layer.mines.reset()
 	layer.marks.reset()
 	layer.warmed = false
-	layer.visible = area in [Sector.DRIFT,Sector.REACH,Sector.SALT]
-	var program = Sea.WATER if area==Sector.SALT else ATMOSPHERE
+	layer.foundry_warmed = false
+	layer.visible = area in [Sector.DRIFT,Sector.REACH,Sector.SALT,Sector.ASH]
+	var program = Sea.WATER if area==Sector.SALT else Heat.SHADER if area==Sector.ASH else ATMOSPHERE
 	if not layer.material or layer.material.shader!=program:
 		layer.material = ShaderMaterial.new()
 		layer.material.shader = program
@@ -44,6 +48,9 @@ static func prepare(c,area,images):
 		layer.sea.prepare(layer,c)
 		layer.works.prepare()
 		return
+	if area==Sector.ASH:
+		layer.heat.prepare(layer,c)
+		return
 	var crown = area==Sector.REACH
 	layer.texture = c.Textures.fetch(SKY)
 	layer.scale = Vector2(1440,900)/layer.texture.get_size()
@@ -52,7 +59,7 @@ static func prepare(c,area,images):
 	images.append(DREADNOUGHT if crown else c.View.Port.Freight.ART)
 
 func _process(_dt):
-	if not is_visible_in_tree() or material.shader==Sea.WATER:
+	if not is_visible_in_tree() or material.shader!=ATMOSPHERE:
 		return
 	var c = get_parent()
 	var quiet = c.options.values.reduced_motion

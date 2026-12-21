@@ -14,7 +14,7 @@ static func project(gear,item,destination):
 	var before = gear.stats_for(parts)
 	var old_families = Gear.Bio.counts(parts)
 	var power_before = Powers.full(parts)
-	var special_before = Gear.Loadouts.special(parts)
+	var chips_before = Gear.Loadouts.counts(parts)
 	parts[port] = item
 	var after = gear.stats_for(parts)
 	var families = Gear.Bio.counts(parts)
@@ -27,11 +27,13 @@ static func project(gear,item,destination):
 		if gear.power(item)!=power:
 			changes.push_front([item.slot,power,gear.power(item)])
 	return {"old":current,"new":item,"before":before,"after":after,
-		"power":[power_before,Powers.full(parts)],"special":[special_before,Gear.Loadouts.special(parts)],
+		"power":[power_before,Powers.full(parts)],"chips":chip_changes(chips_before,Gear.Loadouts.counts(parts)),
 		"changes":changes,"mount":port,"families":families,"was":old_families}
 
 static func feature(preview):
 	var part = preview.new
+	if Gear.Foundry.fitted(part):
+		return Gear.Foundry.EFFECT
 	if part.has("signature"):
 		return Gear.Signature.EFFECTS[part.signature]
 	if part.has("relic"):
@@ -64,23 +66,39 @@ static func feature(preview):
 	return "%s    /    %d fitted    /    %s at %d"%[Gear.Bio.LINES[family],n,
 		Gear.Bio.BONUSES[family][0 if threshold==3 else 1],threshold]
 
+# Keep the three-chip bonus separate from the net stat change. A weapon
+# can also carry a modifier for the very same stat.
+static func chip_changes(before,after):
+	var changes = []
+	for n in [6,3]:
+		for i in Gear.Loadouts.NAMES.size():
+			if (before[i]>=n)==(after[i]>=n):
+				continue
+			var stat = Gear.Loadouts.BOOST[i]
+			var bonus = "%d%s %s"%[Gear.Loadouts.EXTRA[i],Gear.UNITS[stat],Gear.STATS[stat].to_lower()]
+			changes.append({"kind":i,"gain":after[i]>=n,"need":n,
+				"title":Gear.Loadouts.NAMES[i]+" "+str(n),
+				"benefit":Gear.Loadouts.SPECIALS[i] if n==6 else bonus})
+	return changes
+
 static func breakpoint_note(preview):
 	var notes = []
-	for group in ["power","special"]:
-		var pair = preview[group]
-		if pair[0]==pair[1]:
-			continue
-		var abilities = Powers.NAMES if group=="power" else Gear.Loadouts.SPECIALS
-		if pair[0]>=0:
-			notes.append("Lose "+abilities[pair[0]])
-		if pair[1]>=0:
-			notes.append("Gain "+abilities[pair[1]])
+	if preview.power[0]!=preview.power[1]:
+		if preview.power[0]>=0:
+			notes.append("Lose "+Powers.NAMES[preview.power[0]])
+		if preview.power[1]>=0:
+			notes.append("Gain "+Powers.NAMES[preview.power[1]])
+	for chip in preview.chips:
+		notes.append(("Gain " if chip.gain else "Lose ")+(chip.benefit if chip.need==6 else chip.title))
 	for i in preview.families.size():
 		for n in ([2,4] if i==3 else [3,5]):
 			if (preview.families[i]>=n)!=(preview.was[i]>=n):
 				notes.append(("Gain " if preview.families[i]>=n else "Lose ")+Gear.Bio.LINES[i]+" "+str(n))
 	if notes.size()>=3:
 		return "   ".join(notes).replace("Gain ","+").replace("Lose ","−")
+	if notes.size()==1 and preview.chips and preview.chips[0].need==3:
+		var chip = preview.chips[0]
+		return notes[0]+("    /    +" if chip.gain else "    /    −")+chip.benefit
 	return "    /    ".join(notes)
 
 static func table(c,preview,x,y,width,columns,rows,spacing=29):
@@ -120,12 +138,19 @@ static func market(h,item):
 		opposite = ("Right" if h.right_wing else "Left")+"   /   "+opposite
 	h.caption(x+19,358,"REPLACES     "+opposite.to_upper(),18,h.AQUA)
 	var count = preview.changes.size()
-	table(h,preview,x+20,396,382,1,9,26 if count<=8 else 24)
-	if count<=7:
+	var note = breakpoint_note(preview)
+	var spacing = 26 if count<=8 else 24
+	if note:
+		spacing = mini(spacing,168/maxi(1,count-1))
+	table(h,preview,x+20,396,382,1,9,spacing)
+	if count<=7 or note:
 		var hint = feature(preview)
 		var size = 17
 		while size>13 and h.font.get_string_size(hint,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x>375:
 			size -= 1
 		h.label(x+19,615,hint,size,h.GOLD)
-		if count<=6:
-			h.label(x+19,587,breakpoint_note(preview),17,h.AQUA,true)
+		if note:
+			size = 17
+			while size>13 and h.bold.get_string_size(note,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x>375:
+				size -= 1
+			h.label(x+19,587,note,size,h.AQUA,true)

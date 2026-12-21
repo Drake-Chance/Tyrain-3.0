@@ -7,6 +7,8 @@ const Freight = preload("res://ui/convoy_signals.gd")
 const Debris = preload("res://ui/tide_debris.gd")
 const Wing = preload("res://ui/wing_flight.gd")
 const Support = preload("res://ui/wing_actions.gd")
+const Bellwire = preload("res://ui/bellwire_art.gd")
+const Foundry = preload("res://ui/foundry_art.gd")
 const SIGHT = Rect2(-190,-190,1820,1280)
 
 static func fireball(c,p,s,f,still,quiet):
@@ -160,6 +162,9 @@ static func paint(c,d):
 	var quiet = c.options.values.low_flash
 	for s in c.run.sparks:
 		var p = s.pos+d
+		if s.kind=="bellwire" and s.end!=null:
+			Bellwire.arc(c,p,s.end+d,s.life-s.time,quiet,still)
+			continue
 		if not SIGHT.has_point(p) and s.kind!="pulse":
 			continue
 		var f = clampf(s.time/s.life,0,1)
@@ -175,6 +180,10 @@ static func paint(c,d):
 				flagship(c,p,s,f,still,quiet)
 			"tide","battery":
 				surface(c,p,s,f,still,quiet)
+			"press":
+				fireball(c,p,s,f,still,quiet)
+				if not still:
+					Foundry.breakup(c,p,s,f)
 			"convoy":
 				Freight.found(c,p,s,f,still)
 			"drive":

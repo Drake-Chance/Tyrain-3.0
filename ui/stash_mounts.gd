@@ -31,6 +31,28 @@ static func protection(gear,part):
 		return "Saved"
 	return "Chip fitted" if part.has("chip") else ""
 
+static func chip_note(gear,part,current):
+	var chips = Gear.Loadouts
+	var i = part.chip
+	var count = chips.counts(gear.equipped+gear.supports)[i]
+	var fitted = count if current and current.get("chip",-1)==i else count+1
+	var detail
+	if fitted<=3:
+		var stat = chips.BOOST[i]
+		detail = "+%d%s %s at 3"%[chips.EXTRA[i],gear.UNITS[stat],gear.STATS[stat].to_lower()]
+	else:
+		detail = "%s in gates at 6"%chips.SPECIALS[i]
+	var tally = "%d → %d"%[count,fitted] if count!=fitted else str(count)
+	return "%s    %s    /    %s"%[chips.NAMES[i],tally,detail]
+
+static func chip_line(h,part,current):
+	var line = chip_note(h.a.gear,part,current)
+	var size = 17
+	while size>14 and h.bold.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x>421:
+		size -= 1
+	Gear.Loadouts.icon(h,part.chip,Vector2(172,678),25)
+	h.label(191,684,line,size,Gear.Loadouts.COLOR[part.chip].lightened(.23),true)
+
 static func lock_icon(h,p):
 	h.draw_circle(p,9,h.INK)
 	h.draw_arc(p+Vector2.UP,3.5,PI,TAU,12,h.GOLD,2,true)
@@ -42,6 +64,8 @@ static func progress(h,part):
 	var xp = "MAX" if part.level==gear.MAX_LEVEL else "%d/%d XP"%[part.xp,gear.need(part)]
 	var text = "%s   /   Lv %d   /   %s"%[gear.RARITY[part.tier],part.level,xp]
 	var reason = protection(gear,part)
+	if reason=="Chip fitted":
+		reason = Gear.Loadouts.NAMES[part.chip]+" chip"
 	var end = 606
 	if reason!="":
 		h.right(end,591,reason,16,h.GOLD,true)
@@ -154,6 +178,9 @@ func header(h,hover,counts):
 		var count = counts[h.a.gear.mount_type(address)]
 		first = h.a.gear.title(part) if part else "Empty "+TITLES[hover].to_lower()
 		second = ("Lv %d    /    "%part.level if part else "")+("%d replacement"%count)+("s" if count!=1 else "")
+		if part and part.has("chip"):
+			var tally = Gear.Loadouts.counts(h.a.gear.equipped+h.a.gear.supports)[part.chip]
+			second += "   /   %s ×%d"%[Gear.Loadouts.NAMES[part.chip],tally]
 	elif port>=0:
 		first = "D-pad left / right    Switch mount" if pad else "A / D    Switch mount"
 		second = "D-pad up / down    Compare parts" if pad else "W / S    Compare parts"
@@ -169,6 +196,8 @@ func header(h,hover,counts):
 				var reason = protection(h.a.gear,part)
 				if reason!="":
 					first = h.a.gear.title(part)
+					if part.has("chip"):
+						reason = Gear.Loadouts.NAMES[part.chip]+" chip"
 					second = reason+"    /    Protected from sale"
 			break
 	h.label(650,136,first,17,h.ICE,true)
@@ -185,6 +214,8 @@ func installed(h,i,count,hot,related):
 	var p = rect.position
 	if item:
 		h.icon(item,p+Vector2(33,21),36)
+		if item.has("chip"):
+			Gear.Loadouts.icon(h,item.chip,p+Vector2(13,29),21)
 	else:
 		h.ring(p.x+33,p.y+21,12,h.STEEL,1.5)
 		h.middle(p.x+33,p.y+27,"+",18,h.SILVER)
@@ -234,6 +265,8 @@ func summary(h,current):
 		var fitted = gear.at(port)
 		if fitted:
 			h.icon(fitted,Vector2(208,579),80)
+			if fitted.has("chip"):
+				Gear.Loadouts.icon(h,fitted.chip,Vector2(233,603),28)
 			h.label(268,564,gear.title(fitted),23,Color(gear.COLORS[fitted.tier]),true)
 			h.label(268,597,"Fitted    /    Lv %d"%fitted.level,17,h.SILVER)
 		else:

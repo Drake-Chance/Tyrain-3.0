@@ -8,6 +8,9 @@ const TideArt = preload("res://ui/tide_art.gd")
 const TideSignals = preload("res://ui/tide_signals.gd")
 const Wing = preload("res://ui/wing_flight.gd")
 const Support = preload("res://ui/wing_actions.gd")
+const Foundry = preload("res://ui/foundry_art.gd")
+const FoundrySignals = preload("res://ui/foundry_signals.gd")
+const Reel = preload("res://ui/foundry_reel.gd")
 const WAR = Color("ff655c")
 const AMBER = Color("ffc060")
 const MAGENTA = Color("ff5c97")
@@ -68,6 +71,10 @@ static func charge_lane(c,p,q,r,k,ace):
 
 static func warning(c,e,d):
 	var p = e.pos+d
+	var press = e.get("press",-1)>=0
+	if press and (e.rush>0 or (e.hint=="Stamp" and e.windup>0)):
+		FoundrySignals.stamp(c,e,d)
+		return
 	var site = e.get("tide",-1)
 	var dredge = site==3
 	if e.rush>0:
@@ -99,7 +106,7 @@ static func warning(c,e,d):
 			charge_lane(c,p,tip,e.radius+14,k,e.ace>=0 or dredge)
 			continue
 		var strong = .68 if lance else .36 if e.rays.size()>6 else .48
-		if site>=0:
+		if site>=0 or press:
 			# Avoid losing the aiming line against the amber-lit gantries.
 			c.draw_line(p,tip,Color(c.INK,.58),4.5,true)
 			strong += .14
@@ -145,6 +152,9 @@ static func laser(c,beam,d):
 
 static func enemy(c,e,d):
 	var p = e.pos+d
+	if e.get("press",-1)>=0:
+		Foundry.actor(c,e,p)
+		return
 	if e.get("tide",-1)>=0:
 		TideArt.status(c,e,p,d)
 		return
@@ -263,6 +273,9 @@ static func aim(c):
 static func paint(c,d):
 	if c.run.map.area==TideArt.Tide.ZONE:
 		TideSignals.paint(c,d,c.run.tide.fields)
+	elif c.run.map.area==Foundry.Ash.ZONE:
+		FoundrySignals.wire(c,d)
+		Reel.paint(c,d)
 	for e in c.run.enemies:
 		if SIGHT.has_point(e.pos+d):
 			warning(c,e,d)

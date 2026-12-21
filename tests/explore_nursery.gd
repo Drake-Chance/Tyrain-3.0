@@ -87,7 +87,10 @@ func checkpoints():
 	run.record.taken["5/boss"] = true
 	check(run.record.next_case() and Brine.count(run.record)==0 and not run.record.seen(Sector.SALT),"Warrant resets the nursery and waypoint")
 	check(is_same(gear.at(slot),item),"New warrant keeps the reward")
-	check(not Record.decode({"visited":129}),"Reject out-of-range discovery bits")
+	var known = 1 | (1<<Sector.CINDER) | (1<<Sector.SALT) | (1<<Sector.ASH)
+	var restored = Record.decode({"visited":known})
+	check(restored and restored.seen(Sector.SALT) and restored.seen(Sector.ASH),"Both optional areas retain their discovery bits")
+	check(not Record.decode({"visited":known | (1<<Sector.NAMES.size())}),"Reject out-of-range discovery bits")
 
 func test():
 	seed(742)

@@ -33,6 +33,11 @@ const SHORE = [
 	"That little thing has two hearts. Hand me the scanner again.",
 	"The hatchling’s asleep in the engine room. Likes the heat."
 ]
+const TAPE = [
+	"I heard my sister on Jade’s tape. You were cutting her family free.",
+	"That’s my saw on the tape. Wish I’d kept the old thing.",
+	"The clocks on those boxes agree to the second. That’s your alibi."
+]
 var seen = -1
 var fallen = 0
 var wins = [0,0,0]
@@ -43,6 +48,8 @@ static func history(state):
 	var code = int(state.evidence(0))+2*int(state.evidence(1))+4*int(state.evidence(2))
 	if state.taken.has("6/dredge"):
 		code |= 8
+	if state.taken.has(Radio.Ash.RECORDING):
+		code |= 16
 	return code
 
 func land(a):
@@ -65,6 +72,8 @@ func land(a):
 			speaker = Radio.ROOK+pilot
 			if gained & 4:
 				pending = TRUTH[pilot]
+			elif gained & 16:
+				pending = TAPE[pilot]
 			elif gained & 2:
 				pending = MERCY[pilot]
 			elif gained & 1:

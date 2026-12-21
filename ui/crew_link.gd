@@ -123,7 +123,7 @@ func ability(run):
 		return banner
 	if run.guard:
 		if run.wing_hp<state.ROSTER[i][3]:
-			return "Pulse to repair" if run.charge<=0 else "Repair pulse   %.1f s"%run.charge
+			return "Pulse to repair" if run.charge<=0 else "Repair pulse   %.1f s"%(ceilf(run.charge*10)*.1)
 		if run.wing.distance_to(run.pos)>=98:
 			return "Regrouping"
 		return "Shield link" if run.shield>0 else "Shields down"
@@ -131,7 +131,7 @@ func ability(run):
 	if run.formation.clock>0:
 		return title.to_upper()+"    /    ACTIVE"
 	if run.formation.cooldown>0:
-		return title+"    %.1f s"%run.formation.cooldown
+		return title+"    %.1f s"%(ceilf(run.formation.cooldown*10)*.1)
 	return title+"    /    Ready"
 
 func draw(h,y):

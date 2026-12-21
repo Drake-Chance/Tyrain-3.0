@@ -117,6 +117,7 @@ func arrive(area,p=null):
 	brine.arrive()
 	hud.loot.clear()
 	hud.flagship.reset()
+	hud.wing_obscured = 0.0
 	camera.clear()
 	stop()
 	var first = not gear.arcade.seen(area)
@@ -157,6 +158,8 @@ func scan(refresh_all=false):
 func jump(area):
 	if run.map.area!=0 or area not in range(1,Sector.NAMES.size()) or not gear.arcade.unlocked(area):
 		return false
+	if area==Sector.ASH and anchor.get("area")!=area:
+		return false
 	if area!=1 and not gear.arcade.seen(area):
 		return false
 	var p = anchor.pos if anchor.get("area")==area else null
@@ -164,6 +167,12 @@ func jump(area):
 	g.sfx("dash")
 	arrive(area,p)
 	return true
+
+func reveal_lift():
+	if run.map.check_lift():
+		ambience.discovery(Sector.Ash.LIFT.x+offset().x)
+		run.tell("Freight lift found    /    Black Foundry    /    South hold")
+		radio.freight_tag = true
 
 func interact(s):
 	if not s or run.pos.distance_to(s.pos)>Sector.RADIUS or not run.map.clear_ray(run.pos,s.pos):
@@ -175,9 +184,17 @@ func interact(s):
 		"service":
 			hud.open(SERVICES[s.to])
 		"cache":
+			# An inspected gallery locker takes priority over random loot.
+			var foundry_box = run.map.area==Sector.ASH and not run.record.taken.has(s.id)
+			if foundry_box:
+				hud.loot.clear()
 			run.supply(g,s)
+			if foundry_box:
+				run.tell("Storm chip fitted to salvage    /    +21 scrap and repairs")
+			reveal_lift()
 		"witness":
 			if run.rescue(g,s):
+				reveal_lift()
 				hud.open("witness")
 		_:
 			if not run.record.unlocked(s.to):
@@ -187,7 +204,9 @@ func interact(s):
 			var dest = s.to
 			var from = run.map.area
 			var point = null
-			if from in [2,3,4,5,Sector.SALT] and dest<from and dest>0:
+			if from==Sector.ASH and dest==Sector.CINDER:
+				point = Sector.Ash.LIFT+Vector2(0,162)
+			elif from in [2,3,4,5,Sector.SALT] and dest<from and dest>0:
 				var prior = Sector.new()
 				prior.build(dest,run.record)
 				for location in prior.sites:
@@ -210,7 +229,7 @@ func point(p):
 			hud.selected = fallen
 		return false
 	for site in run.map.sites:
-		if View.site_rect(self,site).has_point(p) or (site.kind=="service" and View.Port.cradle(self,site,p)) or p.distance_to(site.pos+offset())<(76 if site.kind in ["stargate","descent"] else 52):
+		if View.hit_site(self,site,p):
 			if run.map.area==0:
 				hud.open(SERVICES[site.to])
 			elif run.pos.distance_to(site.pos)<=Sector.RADIUS:
@@ -472,6 +491,8 @@ func advance(dt):
 	if controller and focus:
 		mouse = CENTER+camera.shift+aim
 	radio.advance(self,dt,pilot)
+	if run.map.area==Sector.ASH:
+		hud.clear_wire(dt)
 	crew.advance(self,dt)
 	if run.hull>0:
 		radio.call_in(self,lantern.advance(self,dt))

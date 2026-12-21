@@ -1,4 +1,4 @@
-"""Render the seven locations and their short, original Explore sounds.
+"""Render the eight locations and their short, original Explore sounds.
 
 Run with Python, NumPy and an ffmpeg build with libvorbis. All synthesis
 happens here. The game only decodes short Vorbis clips. No input samples.
@@ -868,6 +868,269 @@ def harbor():
         render(name, send(track, .29), True)
 
 
+def bellwire():
+    # A clean, descending fifth for the captured weapon. The winding
+    # snaps shut across three contacts in the .37 s of visible arc.
+    t = clock(.46)
+    arc = .28 * air(t, 1210, 630) * taper(t, .009, .29)
+    for i, key in enumerate([76, 69, 64]):
+        u = clock(.26)
+        wire = tone(u, hz(key) * (1 + .56 * np.exp(-56*u)), .42 + 1.4*np.exp(-27*u), 1.512)
+        wire *= np.exp(-11*u) * taper(u, .003, .09)
+        add(arc, .012 + .086*i, wire)
+    render('bellwire', arc)
+
+
+def mill():
+    """The Black Foundry. Chains travel above a bath of molten ore."""
+    t = clock(10.4)
+    phase = TAU * t / 10.4
+    load = .5 + .44*np.sin(phase * 3 - .44) + .04*np.sin(phase * 23)
+    bath = .5*drone(t, 33, 5, .42) + .28*drone(t, 40, 8)
+    bath += air(t, 227, 131)*(.25 + .18*load) + .13*air(t, 1115, 730)
+    chain = air(t, 515, 138) * (.1 + .11*load)
+    for i in range(34):
+        at = .16 + .282*i + .19*np.sin(i*.45)
+        for gap, key in ((0, 177), (.042, 256)):
+            add(chain, at+gap, strike(key, .38, .82), .29 + .22*np.sin(i*.32))
+    room('foundry', bath, chain, .64*np.sin(phase + .75))
+
+    # A ratcheting lift. The brake engages with the last frame of the
+    # transition, followed by the reflection from the opposite shaft wall.
+    for name, sign in (('lower', -1), ('hoist', 1)):
+        t = clock(1.41)
+        u = clock(.72)
+        motor = tone(u, 216*2**(sign*(u-.38)*1.86), .69, 2.01)
+        motor += .71*tone(u, 119*2**(sign*(u-.38)*.89), .47, 1.49)
+        lift = np.zeros_like(t)
+        add(lift, 0, (motor + .6*air(u, 583, 401))*taper(u, .071, .17), .48)
+        for i, at in enumerate([.015, .16, .31, .411, .489, .554]):
+            add(lift, at, strike(199 + 8*sign*i, .24, .9), .67)
+        add(lift, .665, strike(92, .68, 1.1), 1.94)
+        add(lift, .694, strike(277, .37, .86), 1.17)
+        add(lift, .802, bell(57 + 7*sign, .55, .49), .57)
+        render(name, send(lift, .21))
+
+    # Off-screen foundry hammers make two different calls. Recovering
+    # the evidence replaces them with a single quiet capstan.
+    t = clock(1.67)
+    impact = .19*air(t, 535, 195) * taper(t, .26, 1.11)
+    for n, when in enumerate([.056, .297, .72]):
+        add(impact, when, strike([117, 235, 174][n], .89, .7), 1.34)
+    render('dropforge', impact)
+
+
+def forge_score():
+    """Counterweights. Four parts share Magnetite's A-minor progression.
+
+    The low voice attacks between the score's even rows. The same motif
+    opens out into a slow answer away from the heat. Hammer and Anvil trade
+    phrases across the stereo image when both machines are in the room.
+    """
+    beat = 60 / 150
+    chords = [(33,3), (33,3), (34,4), (31,3), (33,3), (36,4), (38,3), (40,4)]
+    capstan, gallery, crucible, twins = [np.zeros_like(clock(32*beat)) for _ in range(4)]
+    upper = np.zeros_like(twins)
+    # The long descending answer leads by step into each next chord.
+    # Entries are sixteenth, MIDI key, length in sixteenths.
+    response = [
+        [(1, 64, 7), (8, 60, 6), (14, 59, 2)],
+        [(0, 57, 8), (9, 60, 3), (12, 64, 4)],
+        [(0, 65, 6), (6, 62, 8), (14, 60, 2)],
+        [(0, 58, 10), (10, 55, 5)],
+        [(1, 64, 6), (7, 60, 5), (12, 64, 4)],
+        [(0, 67, 9), (9, 64, 3), (12, 60, 4)],
+        [(0, 62, 9), (9, 65, 4), (13, 69, 3)],
+        [(0, 68, 7), (7, 64, 2), (9, 59, 6)]
+    ]
+    for bar, (root, third) in enumerate(chords):
+        at = bar*4*beat
+        # Off-beat double-stops answer the main steel voice.
+        for j, row in enumerate([1, 5, 9, 11, 15] if bar%2==0 else [1, 3, 7, 10, 13]):
+            u = clock(.25)
+            key = root+[12, 19, 12+third, 19, 12][j]
+            freq = hz(key)*(1 - .12*np.exp(-41*u))
+            mute = tone(u, freq, .63 + 1.61*np.exp(-17*u), 1.0)
+            mute += .36*tone(u, freq*2.011, .91, 1.51)
+            mute *= taper(u, .005, .12)*np.exp(-7*u)
+            start = at+row*beat/4
+            add(capstan, start, mute, .64 if j%2 else 1)
+            add(capstan, start+.031, strike(176, .23, .62), .46)
+        # A second set of piston strokes closes in as the pilot presses
+        # through the center. End each two-bar phrase on a different fill.
+        fill = [[14], [11, 13, 15], [13], [10, 12, 15]][bar%4]
+        for n, row in enumerate([0, 3, 6, 9]+fill):
+            u = clock(.339)
+            pitch = hz(root + (19 if n%3 else 12))
+            tom = tone(u, pitch + 145*np.exp(-31*u), .8*np.exp(-18*u), 2.61)
+            tom += .66*tone(u, pitch*.501 + 67*np.exp(-19*u), 1.09, 1.43)
+            tom += .29*air(u, 2190, 700)*np.exp(-22*u)
+            tom *= taper(u, .003, .121) * np.exp(-8*u)
+            add(crucible, at+row*beat/4, tom, .63 if n%3 else .97)
+        for row, key, steps in response[bar]:
+            u = clock(steps*beat/4+.14)
+            freq = hz(key)*(1 + .0032*np.sin(TAU*4.8*u) - .019*np.exp(-32*u))
+            string = tone(u, freq, .48, 1)
+            string += .63*tone(u, freq*.996, .42, 2)
+            string += .46*tone(u, freq*1.997, .62*np.exp(-6*u), .5)
+            string *= taper(u, .115, .176)
+            add(gallery, at+row*beat/4, string)
+        # Hammer opens on the low octave. Anvil answers a fifth above
+        # and takes the downbeat in the second half of the phrase.
+        for i, track in enumerate([twins, upper]):
+            heavy = (bar+i)%2==0
+            notes = [(0, 0, 5), (6, 7, 2), (9, third, 4)] if heavy else [(3, 7, 3), (11, 0, 2), (13, 7, 3)]
+            for row, interval, span in notes:
+                u = clock(.1*span+.023)
+                key = root+12+interval+12*i
+                freq = hz(key)*(1 - (.127 if heavy else .057)*np.exp(-34*u))
+                aircol = tone(u, freq, .64 + 1.13*np.exp(-9*u), 1+i)
+                aircol += .58*tone(u, freq*1.007, .63, 1.5+i)
+                aircol *= taper(u, .027, .114)*np.exp(-1.45*u)
+                add(track, at+row*beat/4, aircol, .75 if i else 1)
+    render('capstan', capstan, True)
+    render('gallery', send(gallery, .27), True)
+    render('pistons', crucible, True)
+    render('twins', np.column_stack((twins+.49*upper, upper+.49*twins)), True)
+
+
+def forge_signals():
+    """Pneumatic plumes, the shortable conductor and the twin presses."""
+    # The whistle opens in two stages. Release the hiss before the fire
+    # launches. Actual length and playback head follow the simulated jet.
+    t = clock(.94)
+    alarm = .43*air(t, 1720, 393)*taper(t, .46, .13)
+    for n, pitch in enumerate([341, 512]):
+        u = clock(.42)
+        burst = tone(u, pitch*(1 - .48*np.exp(-16*u)), .57, 1.99)
+        burst += .4*tone(u, pitch*1.016, .41)
+        add(alarm, n*.423+.023, burst*taper(u, .061, .14))
+    render('valve', alarm)
+    t = clock(1.55)
+    velocity = .56 + .38*np.exp(-t*6) + .12*np.sin(32*t) + .086*np.sin(77*t)
+    blast = air(t, 208, 94) + .42*air(t, 1440, 852) + .27*air(t, 3158, 718)
+    blast *= velocity*taper(t, .022, .23)
+    add(blast, 0, strike(135, .44, .93), 1.22)
+    render('plume', blast)
+
+    # A pair of converging sweeps announce the wire. Keep its sustained
+    # note lower than the weapon cues and pulse at the visible beat.
+    t = clock(1.05)
+    charge = tone(t, 198 + 398*t, .86, 1.51) + tone(t, 954 - 321*t, .46, 1.997)
+    charge *= (.8+.2*np.cos(TAU*(4*t + 2.8*t*t))) * taper(t, .15, .088)
+    add(charge, .006, bell(69, .32, 1.34), .83)
+    render('converge', charge)
+    t = clock(2.52)
+    tension = .64 + .30*np.sin(TAU*11*t/2.52)
+    cable = drone(t, 45, 3, .92) + .39*drone(t, 52, 8, .71)
+    cable += .44*drone(t, 69, 11, .51) + .31*air(t, 2741, 917)
+    render('hotwire', cable*tension, True)
+    t = clock(.73)
+    discharge = tone(t, 88+1240*np.exp(-21*t), 2.6*np.exp(-9*t), 1.68)
+    discharge += air(t, 1964, 925)*np.exp(-12*t)
+    discharge *= taper(t, .006, .49)
+    for n, key in enumerate([76, 69, 64]):
+        add(discharge, .081 + .105*n, bell(key, .4, 1, -2.38), 1.49)
+    render('short', discharge)
+
+    # Stamp winds a hydraulic ram. Its recoil has a hollow second blow.
+    t = clock(.81)
+    ram = tone(t, 126+114*t**2, 1.6*t+.25, 2.5)*taper(t, .32, .08)
+    for at in [.014, .206, .369, .518, .63]:
+        add(ram, at, strike(297, .31, .93), 1.62)
+    render('stamp', ram)
+    t = clock(.62)
+    slam = tone(t, 81 + 381*np.exp(-26*t), 1.41, 2.04)*np.exp(-7*t)
+    add(slam, .016, strike(212, .53, 1.08), 1.82)
+    add(slam, .092, strike(137, .41, 1.3))
+    render('recoil', slam)
+    # Anvil cocks once for each bolt. In a Crosscut both banks
+    # charge. Hammer's solo fan cracks outwards from center.
+    for name, count in [('locking', 5), ('crosscut', 2), ('shatter', 3)]:
+        t = clock({5:.67, 2:.79, 3:.65}[count])
+        salvo = air(t, 781, 227)*.15*taper(t, .29, .14)
+        for n in range(count):
+            u = clock(.47 if count==2 else .285)
+            key = {5:64+n, 2:71-7*n, 3:57+7*n}[count]
+            pitch = hz(key)*(1 - .26*np.exp(-28*u))
+            lever = tone(u, pitch, 2*np.exp(-14*u)+.43, 1.058 if count==3 else 2)
+            lever *= np.exp(-6*u)*taper(u, .006, .078)
+            start = .021+n*{5:.105, 2:.304, 3:.182}[count]
+            add(salvo, start, lever)
+            add(salvo, start+.034, strike(hz(key-12), .239, .66), .53)
+        render(name, salvo)
+
+    # Loss of the partner. A downward pitch bend and a final bright,
+    # clipped signal from the surviving machine.
+    t = clock(.93)
+    engine = tone(t, 95+279*np.exp(-8*t), .91, 1.505)
+    engine *= taper(t, .036, .42)
+    add(engine, .36, bell(64, .29, 1.1, -3))
+    add(engine, .51, bell(69, .38, .99, -4))
+    render('unpaired', engine)
+
+
+def witness():
+    # A salvaged recording. A tiny motor flutter and two dark reflections
+    # trail each struck tine. The phrase itself follows the local harmony.
+    t = clock(.782)
+    tape = np.zeros_like(t)
+    u = clock(.538)
+    rate = .0038*np.sin(28*u)+.0019*np.sin(56.4*u)
+    tine = tone(u, hz(64)*(1+rate), .26+1.09*np.exp(-19*u), 2.01)
+    tine += .33*tone(u, hz(64)*.503, .86, .5)
+    tine *= np.exp(-4.3*u)*taper(u, .014, .16)
+    for at, level in [(0, 1), (.116, .24), (.22, .11)]:
+        add(tape, at, tine, level)
+    render('recorder', send(tape, .19))
+
+    # The surviving machine takes over its partner's rhythm, inverting
+    # the two alternating lines from Counterweights into a single voice.
+    line = np.zeros_like(clock(12.8))
+    for i, (root, third) in enumerate([(33,3),(33,3),(34,4),(31,3),(33,3),(36,4),(38,3),(40,4)]):
+        grid = [(0, 7, 3), (3, 0, 2), (6, 7, 3), (10, 12+third, 3), (13, 12, 3)]
+        if i % 2:
+            grid = [(1, 12, 5), (7, third, 3), (11, 0, 2), (13, 7, 2)]
+        for row, interval, span in grid:
+            u = clock(.1*span)
+            pitch = hz(root+12+interval)*(1+.09*np.exp(-51*u))
+            reed = tone(u, pitch, .85+1.62*np.exp(-17*u), 1)
+            reed += .32*tone(u, pitch*1.994, .89, 2.008)
+            reed *= np.exp(-2.4*u)*taper(u, .016, .08)
+            add(line, i*1.6 + row*.1, reed)
+    render('solo', send(line, .13), True)
+
+
+def recuperator():
+    # The damaged press winds a reel, then throws the cable around its
+    # axle. Ratchet teeth get closer together until the throw.
+    t = clock(1.016)
+    whir = tone(t, 181+347*t**1.36, .54+1.23*t, 1.52)
+    whir += .46*air(t, 1655, 610)
+    whir *= taper(t, .43, .11)
+    for i, at in enumerate([.003, .22, .417, .576, .695, .786, .859]):
+        add(whir, at, strike(329+i*35, .21, .67), 1.61)
+    render('reel', whir)
+
+    t = clock(1.8)
+    pitch = 121+145*np.sin(np.pi*t/1.8)
+    axle = tone(t, pitch, 1.05, 1.51) + .66*tone(t, pitch*2.04, .9, 1)
+    axle += .51*air(t, 1419, 731) + .32*air(t, 3594, 352)
+    axle *= (.71 + .22*np.sin(TAU*(7*t + 2.4*t**2))) * taper(t, .013, .29)
+    add(axle, .01, strike(109, .465, 1.11), 2.12)
+    render('unwind', axle)
+
+    # The severed shield lets go in two heavy pieces and a scattering of
+    # bright, much lighter shards. Avoid the high hull-warning register.
+    t = clock(.68)
+    crack = .45*air(t, 602, 485)*np.exp(-7*t)
+    add(crack, 0, strike(148, .52, 1.0), 1.66)
+    add(crack, .056, strike(205, .47, .82), 1.2)
+    for i in range(13):
+        add(crack, .115 + i*.024, bell([76, 81, 73, 69][i%4], .23, .73, -1), .41)
+    render('shedding', crack)
+
+
 if __name__ == '__main__':
     ROOT.mkdir(exist_ok=True)
     locations()
@@ -885,4 +1148,11 @@ if __name__ == '__main__':
     crew_signals()
     crew_weapons()
     harbor()
+    rng = np.random.default_rng(3076)
+    bellwire()
+    mill()
+    forge_score()
+    forge_signals()
+    witness()
+    recuperator()
     print(sum(path.stat().st_size for path in ROOT.glob('*.ogg')), 'bytes')

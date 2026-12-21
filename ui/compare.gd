@@ -206,6 +206,9 @@ func description(item):
 		hint = Gear.RECIPES[[0,6,0,0,0,0,0,0,9,12][item.slot]+item.model][3]
 	if item.has("razor"):
 		notes.append([Bio.Razor.HINT,Bio.Razor.COLOR])
+	if Gear.Foundry.fitted(item):
+		notes.append([Gear.Foundry.EFFECT,Gear.Foundry.VOLT])
+		hint = "Prism rounds jump between targets."
 	notes.append([hint,ICE])
 	if item.slot in [0,1]:
 		notes.append([Gear.pattern(item),SILVER])

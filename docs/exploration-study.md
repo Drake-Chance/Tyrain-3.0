@@ -237,3 +237,31 @@ We also tested whether the cue is honest. Early trials could miss a fast shot wh
 ### Does the same move work through a gate?
 
 Across six Rift flights per approach, ordinary lane tracking earned a median of five calls and left 47.1 shield at victory. Steering toward incoming fire increased calls to seven but left only 15.0 shield. Adding a dash to that turn earned 8.5 calls and left 55.0 shield. The flight times differed by less than a second. The advantage is room to survive. All 18 attack runs and one separate cover run earned a promotion. No crew took damage while holding the gate.
+
+## When should you save your dash?
+
+The shorter route under Cinder Maru crosses three timed jets. A pilot who dashes through the last one may have to wait for Dash to recharge before cutting the cable in the casting bay. The two longer routes exchange this timing problem for a fight with patrols and a chance to refit. Each locker has a guaranteed Storm chip. Clearing the bay makes the third chip available. This gives the return trip a useful destination even if you raced past both lockers.
+
+The fight was originally over in about eight seconds on our fresh-pilot route. The second press now takes the first one's coil. Its rotating arm changes the shape of the safe space and gives the player a second opportunity to use the move they just learned.
+
+| Casting bay approach | Level 3 Twin lance | Level 4 Twin lance |
+| --- | ---: | ---: |
+| Fly a circuit and use automatic fire | 35.87 s | 27.48 s |
+| Dash through the wire and attack from the safe hub | 20.48 s | 16.03 s |
+| Dash through both the wire and the moving arm | 19.48 s | 15.30 s |
+| Cut both with a hired pilot | 16.08 s | 13.12 s |
+
+These are median engagement times for scripted Pilot runs at 60 physics steps per second. The table uses 36 of the 63 tuning runs, with three seeds per solo cell and the same three seeds for each of three hires per crew cell. The two cutting routes also use Pulse and evade aimed attacks. They measure a whole approach to the encounter. Six of six circuit runs survived. You can still win if you miss the timing.
+
+### Does the reward teach the same move?
+
+We took the two gallery parts and Bellwire through the Rift with no mercenary. For each approach we tested three seeds, then repeated each flight with the same stats and the dash discharge disabled. All twelve flights cleared the gate. The control ship still had its normal Prism sidekick fire.
+
+| Dash trigger | First discharge | Discharges per flight | Three-target hits | Change in left wing damage |
+| --- | ---: | ---: | ---: | ---: |
+| Hostile round within 95 m | 36.8–41.9 s | 7–14 | 1–2 | +10–12% |
+| Also dash near an enemy within 315 m | 2.2–5.0 s | 27–30 | 6–7 | +32–60% |
+
+The percentages compare each seed against its own control. Enemy deaths alter later targeting, and the figures cover **only the left wing**. The fastest and slowest clears in this sample were just 5.7 seconds apart. The clearest difference was how quickly a player could see the new part work. Bellwire now lights up when Dash is ready and a target is in range. In free flight that test also accounts for walls.
+
+[Watch the scripted crossing](gallery/black-foundry.mp4) or run `godot --headless --script tests/explore_foundry.gd` to check the two discovery paths, return beacon, fight, locker comparisons and reload. The script sends actual keyboard and mouse events through the game. Frame counts and clearance tests can catch an obscured cable. They cannot tell us whether a new pilot will spot the cue in time.

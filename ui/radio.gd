@@ -6,6 +6,7 @@ const Campaign = preload("res://world/campaign.gd")
 const Record = preload("res://world/rogue.gd")
 const Sector = preload("res://world/rogue_map.gd")
 const Tide = preload("res://world/tide.gd")
+const Ash = preload("res://world/ash.gd")
 const PORTRAITS = "res://assets/pilots.png"
 const CREW = "res://assets/testimony.png"
 const JADE = 0
@@ -68,6 +69,10 @@ var bonded = false
 var surfaced = false
 var depth = 0
 var landing = false
+var freight_tag = false
+var tape_found = false
+var heard_pair = false
+var obscured = 0.0
 
 static func boss_portrait(h,zone,rect):
 	portrait(h,LEADERS.get(zone,CIVILIAN),rect)
@@ -128,10 +133,14 @@ func call_in(a,cue):
 
 func arrive(a,first,cue):
 	left = 0
+	obscured = 0
 	warnings = 0
 	keyed = false
 	last_stand = false
 	cargo_seen = false
+	freight_tag = false
+	tape_found = a.run.record.taken.has(Ash.RECORDING)
+	heard_pair = false
 	surfaced = false
 	depth = 0
 	landing = a.run.map.area==Sector.DRIFT and (a.run.record.seen(Tide.ZONE) or Tide.available(a.run.record))
@@ -140,7 +149,7 @@ func arrive(a,first,cue):
 		dredge = Tide.won(a.run.record)
 		nursery = a.run.record.taken.has("6/nest")
 		bonded = dredge and nursery
-	if LEADERS.has(a.run.map.area):
+	if LEADERS.has(a.run.map.area) or a.run.map.area==Sector.ASH:
 		a.Textures.request([CREW,PORTRAITS])
 	if cue!="":
 		call_in(a,cue)
@@ -162,9 +171,16 @@ func arrive(a,first,cue):
 		Sector.REACH:
 			speak(a,VOSS,"Marshal Pell, destroy that ship. There will be no inquiry.")
 		Sector.COURT:
-			speak(a,VEGA,"Find Pryce. I need his bridge key to open the transmitter.")
+			if tape_found:
+				speak(a,VOSS,"Pryce, seal the transmitter. They have Jade’s rescue call.")
+			else:
+				speak(a,VEGA,"Find Pryce. I need his bridge key to open the transmitter.")
 		Sector.SALT:
 			speak(a,VEGA,"Those pumps feed her shield. Cut any two and sink the dredge.")
+		Sector.ASH:
+			if not tape_found:
+				var sol = state.taken.has(Ash.WITNESS)
+				speak(a,SOL if sol else VEGA,"They’re melting down the spare recorder. Try a side gallery to avoid the jets.")
 
 func shore(a):
 	var run = a.run
@@ -212,6 +228,19 @@ func shore(a):
 func intercept(a):
 	var run = a.run
 	var zone = run.map.area
+	if zone==Sector.ASH:
+		if not tape_found and run.record.taken.has(Ash.RECORDING):
+			tape_found = true
+			speak(a,JADE,"The pilot’s here with me. We’re cutting a family out of Lantern Six.","Jade    /    Tape    /    03:12:09")
+		elif not heard_pair and run.forge.active and run.forge.solo<0 and not tape_found:
+			heard_pair = true
+			speak(a,VEGA,"That wire powers both shields. Dash through it to trip the breakers.")
+		return
+	if zone==Sector.CINDER and freight_tag and not run.bridge.active:
+		freight_tag = false
+		var sol = run.record.taken.has(Ash.WITNESS)
+		speak(a,SOL if sol else VEGA,"The second recorder went down that freight lift. Look in the south hold.")
+		return
 	if zone==Tide.ZONE:
 		shore(a)
 		return
@@ -248,11 +277,13 @@ func intercept(a):
 			speak(a,LEADERS[zone],INTRUSION[zone])
 
 func advance(a,dt,pilot):
-	left = maxf(0,left-dt)
+	obscured = maxf(0,obscured-dt)
+	if not obscured:
+		left = maxf(0,left-dt)
 	var run = a.run
 	if pilot>=0 and run.record.lost(pilot):
 		speak(a,ROOK+pilot,LAST[pilot],"Signal lost    /    "+CALLSIGN[ROOK+pilot],true)
-	elif pilot>=0 and not run.guard and run.wing_hp<Record.ROSTER[pilot][3]*.4 and (warnings & (1<<pilot))==0:
+	elif pilot>=0 and not run.guard and run.wing_hp<=Record.ROSTER[pilot][3]*.4 and (warnings & (1<<pilot))==0:
 		warnings |= 1<<pilot
 		var keys = ["LS","X"] if a.controller else ["C","Q"]
 		speak(a,ROOK+pilot,"I need cover! [%s] calls me back. [%s] repairs my hull in cover."%keys)
@@ -260,7 +291,7 @@ func advance(a,dt,pilot):
 		intercept(a)
 
 func draw(h):
-	if left<=0:
+	if left<=0 or obscured>0:
 		return
 	var r = LINK
 	if h.a.run.map.area==Sector.PORT:

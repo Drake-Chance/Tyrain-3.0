@@ -9,6 +9,7 @@ const Pursuit = preload("res://world/pursuit.gd")
 const Bridge = preload("res://world/bridge.gd")
 const Convoy = preload("res://world/orbital_convoy.gd")
 const TideFight = preload("res://world/tide_fight.gd")
+const Foundry = preload("res://world/foundry_battle.gd")
 const Formation = preload("res://world/wing_formation.gd")
 const Hull = preload("res://world/airframes.gd")
 const MODES = ["fire","twin","scatter","arc","rail","drone"]
@@ -59,6 +60,7 @@ var pursuit = Pursuit.new()
 var bridge = Bridge.new()
 var convoy = Convoy.new()
 var tide = TideFight.new()
+var forge = Foundry.new()
 var formation = Formation.new()
 var rounds = []
 var sparks = []
@@ -105,6 +107,7 @@ func arrive(g,area,where=null):
 	bridge = Bridge.new()
 	convoy = Convoy.new()
 	tide = TideFight.new()
+	forge = Foundry.new()
 	formation.reset()
 	record.visited |= 1<<area
 	rounds.clear()
@@ -144,6 +147,9 @@ func arrive(g,area,where=null):
 		return
 	if area==Sector.SALT:
 		tide.deploy(self)
+		return
+	if area==Sector.ASH:
+		forge.deploy(self)
 		return
 	# Stable IDs prevent XP, loot or evidence duplication across visits.
 	var rng = RandomNumberGenerator.new()
@@ -289,6 +295,8 @@ func burst(p,r,tint,life=.23,words="",end=null,kind="",axis=Vector2.ZERO):
 		"end":end,"kind":kind,"axis":axis})
 
 func on_station(e):
+	if map.area==Sector.ASH:
+		return e.dormant
 	if bridge.active and not e.elite and e.escort<0 and e.alert<=0 and e.pos.distance_squared_to(pos)>170*170:
 		return true
 	return pursuit.reserve(e,pos) or convoy.reserve(e,pos)
@@ -409,6 +417,8 @@ func weapons(g,dt,aim,shoot):
 		if not part or cooldown[2+i]>0:
 			continue
 		var p = pos+face.orthogonal()*(i*2-1)*24 if i<2 else pos
+		if i<2 and Systems.Bellwire.Loot.fitted(part):
+			p = Systems.Bellwire.emitter(self,i)
 		if not map.clear_ray(pos,p):
 			continue
 		var other = nearest(p,465)
@@ -535,12 +545,14 @@ func hit(e,amount):
 		amount = bridge.plating(self,amount)
 	if tide.screen and is_same(e,tide.target):
 		amount *= .58
+	if forge.link and e.get("press",-1)>=0:
+		amount *= 1.0-Foundry.PLATING
 	if e.ward:
 		amount *= .35
 	elif e.stun>0:
 		amount *= 1.5
 	var dealt = maxf(1,roundf(amount))
-	e.hp -= dealt
+	e.hp -= forge.absorb(self,dealt) if forge.coil>0 and e.get("press",-1)>=0 else dealt
 	e.flash = .07
 	e.alert = 2.25
 	return dealt
@@ -649,7 +661,7 @@ func collide(g,b,dt=1./60):
 	for e in enemies:
 		if e.hp<=0 or e.dormant or b.pos.distance_to(e.pos)>e.radius+5 or e.id in b.struck:
 			continue
-		if b.has("crossfire") and not map.clear_ray(b.pos,e.pos):
+		if (map.area==Sector.ASH or b.has("crossfire")) and not map.clear_ray(b.pos,e.pos):
 			continue
 		if impact(g,b,e):
 			return true
@@ -702,7 +714,7 @@ func projectiles(g,dt):
 			b.tail.pop_front()
 		if b.guided and b.seek.hp>0:
 			b.v = b.v.lerp(b.pos.direction_to(b.seek.pos)*640,dt*9)
-		if b.has("crossfire") and not map.clear_ray(b.pos,b.pos+b.v*dt):
+		if (map.area==Sector.ASH or b.has("crossfire")) and not map.clear_ray(b.pos,b.pos+b.v*dt):
 			rounds.remove_at(i)
 			continue
 		b.pos += b.v*dt
@@ -826,6 +838,8 @@ func maneuver(e,dist,dt):
 	e.pos = map.slide(e.pos,motion.limit_length()*thrust*dt,e.radius)
 
 func patrol(g,e,dt):
+	if e.get("press",-1)>=0:
+		return
 	if map.area==Sector.SALT and (e.tide>=0 or e.dormant):
 		if e.tide==4:
 			TideFight.battery(self,g,e,dt)
@@ -912,8 +926,8 @@ func supply(g,site):
 	record.taken[site.id] = true
 	map.sites.erase(site)
 	gear.scrap += 21
-	var item = gear.roll(gear.priority_slot,2 if randf()<.25 else 1)
-	item.level = record.parts_level()
+	var item = Sector.Ash.crate(gear,site.id) if map.area==Sector.ASH else gear.roll(gear.priority_slot,2 if randf()<.25 else 1)
+	item.level = maxi(item.level,record.parts_level())
 	loot(g,item,site.pos,Salvage.LOCKER)
 	hull = minf(stats[5],hull+25)
 	tell("Locker opened    /    +21 scrap and hull repairs")
@@ -948,7 +962,7 @@ func defeat(g,e):
 		if record.taken.has(e.id):
 			return
 		record.taken[e.id] = true
-		var boss = e.boss or e.get("tide",-1)==3
+		var boss = e.boss or e.get("tide",-1)==3 or e.get("press",-1)>=0
 		if record.enlisted() and record.service.kill(record.escort,6 if boss else 3 if e.elite else 1):
 			burst(wing,54,"ffdb72",.66,"",null,"service",wing_face)
 			sparks.back().wingmate = record.escort
@@ -971,6 +985,10 @@ func defeat(g,e):
 		return
 	if e.ace>=0:
 		pursuit.complete(self,g)
+		save_reward(g)
+		return
+	if e.get("press",-1)>=0:
+		forge.complete(self,g,e)
 		save_reward(g)
 		return
 	if e.get("tide",-1) in [0,1,2,3]:
@@ -1053,6 +1071,8 @@ func tick(g,dt,v,aim,shoot):
 	convoy.tick(self,g,dt,aim)
 	if map.area==Sector.SALT:
 		tide.tick(self,g,dt)
+	elif map.area==Sector.ASH:
+		forge.tick(self,g,dt,origin,burn>0)
 	weapons(g,dt,aim,shoot and not safe_entry)
 	turn(dt)
 	escort(g,dt)

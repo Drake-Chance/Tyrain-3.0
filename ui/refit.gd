@@ -4,6 +4,7 @@ extends RefCounted
 # alternative is never part of either snapshot.
 const Gear = preload("res://gear.gd")
 const Hardware = preload("res://world/hardware.gd")
+const Fit = preload("res://ui/fit_preview.gd")
 const DURATION = 2.2
 var installed = []
 var departed = []
@@ -199,6 +200,8 @@ static func set_changes(current,proposal):
 			if i==3:
 				benefit = ["Hatch larvae","Swarm repair"][tier]
 			report.append([i,b[i]>=needed,benefit.trim_prefix("+")])
+	for chip in Fit.chip_changes(Gear.Loadouts.counts(current),Gear.Loadouts.counts(proposal)):
+		report.append([chip.kind,chip.gain,chip.benefit,chip.title])
 	return report
 
 func changes(g,preview,changed):
@@ -207,8 +210,9 @@ func changes(g,preview,changed):
 	if not events:
 		return false
 	var id = events[0][0]
-	var title = Gear.Bio.LINES[id]
-	var tint = Gear.Bio.COLORS[id]
+	var chip = events[0].size()>3
+	var title = events[0][3] if chip else Gear.Bio.LINES[id]
+	var tint = Gear.Loadouts.COLOR[id] if chip else Gear.Bio.COLORS[id]
 	var balance = events[0][1]
 	var prefix = ("Gained " if balance else "Lost ") if changed else ("Gain " if balance else "Lose ")
 	var text = prefix+events[0][2]
@@ -216,6 +220,9 @@ func changes(g,preview,changed):
 		text += "   ·   %d more"%(events.size()-1)
 	g.box(229,596,276,36,Color(tint,.10))
 	g.label(237,620,title,15,tint,true)
-	var size = 14 if g.bold.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x>195 else 15
+	var room = 251-g.bold.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x
+	var size = 15
+	while size>12 and g.bold.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x>room:
+		size -= 1
 	g.right(497,620,text,size,g.GREEN if balance else g.RED,true)
 	return true

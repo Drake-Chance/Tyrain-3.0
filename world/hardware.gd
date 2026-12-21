@@ -8,6 +8,7 @@ const Textures = preload("res://world/textures.gd")
 const Bio = preload("res://world/biology.gd")
 const Hull = preload("res://world/airframes.gd")
 const Wings = preload("res://world/set_wings.gd")
+const Bellwire = preload("res://ui/bellwire_art.gd")
 const Pose = preload("res://world/kestrel.gd")
 const ATLAS = ["res://assets/hardpoints.png","res://assets/powerplants.png","res://assets/engines.png","res://assets/artillery.png"]
 # Each point lies in the same 336-unit drawing as the nozzle stations.
@@ -48,6 +49,9 @@ static func tile(item):
 static func sprite(canvas,item,rect,tint=Color.WHITE):
 	var id = tile(item)
 	var texture = Textures.fetch(ATLAS[id.z])
+	if item.has("bellwire"):
+		Bellwire.model(canvas,texture,rect,tint)
+		return
 	var size = Vector2(texture.get_size())/Vector2(4,2 if id.z==3 else 3)
 	var crop = Rect2(Vector2(id.x,id.y)*size+Vector2(3,4),size-Vector2(6,8))
 	canvas.draw_texture_rect_region(texture,rect,crop,tint)

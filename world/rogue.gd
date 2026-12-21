@@ -25,6 +25,7 @@ const WITNESSES = {
 }
 const OPENING = 160
 const Tide = preload("res://world/tide.gd")
+const Ash = preload("res://world/ash.gd")
 const PRICE = [75,60,50,75,65,65,60,40,55,55]
 const BET = 55
 var started = false
@@ -65,9 +66,9 @@ static func decode(raw):
 		return null
 	if state.escort>=0 and state.lost(state.escort):
 		return null
-	if not state.service.decode(raw.get("service",{}),state.fallen,Tide.ZONE):
+	if not state.service.decode(raw.get("service",{}),state.fallen,Ash.ZONE):
 		return null
-	if state.cycle<0 or state.cycle>99999 or state.wins<0 or state.visited<1 or state.visited>=(1<<(Tide.ZONE+1)):
+	if state.cycle<0 or state.cycle>99999 or state.wins<0 or state.visited<1 or state.visited>=(1<<(Ash.ZONE+1)):
 		return null
 	if raw.get("taken",[]) is not Array:
 		return null
@@ -107,7 +108,7 @@ func hire(gear,i):
 func casualty(area=0):
 	if not enlisted():
 		return
-	service.loss[escort] = clampi(area,0,Tide.ZONE)
+	service.loss[escort] = clampi(area,0,Ash.ZONE)
 	fallen |= 1<<escort
 	escort = -1
 	berthed = false
@@ -125,6 +126,7 @@ func witnesses():
 func unlocked(area):
 	match area:
 		Tide.ZONE: return Tide.available(self)
+		Ash.ZONE: return Ash.available(self)
 		4: return evidence(0) and evidence(1)
 		5: return unlocked(4) and taken.has("4/officer")
 	return true

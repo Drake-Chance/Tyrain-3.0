@@ -6,7 +6,7 @@ const Region = preload("res://world/rogue_map.gd")
 const Tide = preload("res://world/tide.gd")
 const Coast = preload("res://ui/salt_coast.gd")
 const Traffic = preload("res://ui/port_traffic.gd")
-const ROOMS = ["breakwater","drift","cinder","mercy","reach","court","saltglass"]
+const ROOMS = ["breakwater","drift","cinder","mercy","reach","court","saltglass","foundry"]
 const PILOTS = ["rook","kit","nox"]
 const SKILLS = ["crossfire","patch","railburst"]
 const WHITEWATER = 7
@@ -27,6 +27,9 @@ const ROOTS = {
 # Sixteenth-note offset, interval above the current chord's root, gain.
 const CALL = [[0,0,.21],[2,7,.15],[3,7,.14],[6,0,.18]]
 const ANSWER = [[0,7,.15],[2,0,.14],[3,7,.14],[6,12,.18]]
+# The lost tape answers Bellwire's descending fifth after two beats.
+# Voss hears it in another key on the High Court transmission.
+const TAPE = [[8,19,.148],[10,12,.143],[13,7,.118],[16,12,.131],[18,19,.136],[22,24,.141]]
 const TELLS = {"Rush":"rush","Mines":"mines","Crosshairs":"sights",
 	"Wave":"shockwave","Flak ring":"shockwave","Guard fan":"volley",
 	"Broadside":"volley","Barrage":"volley"}
@@ -102,6 +105,7 @@ var promoted_grade = 0
 var salute_in = 0.0
 var port_parts = {}
 var ferry
+var foundry
 
 func _ready():
 	set_process(false)
@@ -131,6 +135,7 @@ func clip(id,repeat=false):
 func enter(zone):
 	if not ready_to_play:
 		return
+	var lift = suspended!=zone and area!=zone and (zone==Region.ASH or (zone==Region.CINDER and area==Region.ASH))
 	if not rooms:
 		rooms = [voice(),voice()]
 		pulse = voice()
@@ -170,6 +175,13 @@ func enter(zone):
 		events.detail.stop()
 	actions = scene.run.formation.count
 	stop_escort()
+	stop_weapon()
+	if foundry:
+		foundry.stop()
+	if zone==Region.ASH:
+		if not foundry:
+			foundry = preload("res://world/explore_audio_forge.gd").new(self)
+		foundry.sync(scene.run.forge)
 	stop_port()
 	stop_freight()
 	stop_coast()
@@ -178,6 +190,9 @@ func enter(zone):
 	if descent:
 		next_detail = 3.9
 		cue("detail","descent",.156)
+	elif lift:
+		next_detail = 4.7
+		cue("detail","lower" if zone==Region.ASH else "hoist",.185)
 	set_process(true)
 
 func stop_rhythm():
@@ -197,6 +212,9 @@ func stop_phrase():
 
 func stop_squad():
 	stop_phrase()
+	stop_strikes()
+
+func stop_strikes():
 	for slot in ["tell","reaction","crest"]:
 		if events.has(slot) and events[slot].playing:
 			events[slot].stop()
@@ -210,6 +228,8 @@ func stop_freight():
 
 func silence():
 	promotion = -1
+	if foundry:
+		foundry.stop()
 	stop_port()
 	stop_coast()
 	stop_freight()
@@ -238,10 +258,10 @@ func effects():
 	return 0.0 if scene.g.muted else scene.g.options.values.effects_level*.1
 
 # Bound simultaneous pickups and radio messages, including on paused panels.
-func cue(slot,id,trim,interval=0.0,pitch=1.0,pan=0.0):
+func cue(slot,id,trim,interval=0.0,pitch=1.0,pan=0.0,start=0.0):
 	if not ready_to_play or effects()<=0 or cooldown.get(slot,0.0)>0:
 		return
-	var spatial = slot in ["detail","tell","discovery","freight","crest","assist"]
+	var spatial = slot in ["detail","tell","discovery","freight","crest","assist","bellwire"]
 	if not events.has(slot):
 		events[slot] = voice(spatial)
 		if slot=="tell":
@@ -260,11 +280,22 @@ func cue(slot,id,trim,interval=0.0,pitch=1.0,pan=0.0):
 	player.pitch_scale = pitch
 	trims[slot] = trim
 	player.volume_linear = trim*effects()
-	player.play()
+	player.play(start)
 	cooldown[slot] = interval
 
 func discovery(x):
 	cue("discovery","discovery",.19,.83,1.0,(x-720.0)/540.0)
+
+func stop_weapon():
+	if events.has("bellwire") and events.bellwire.playing:
+		events.bellwire.stop()
+
+func bellwire(x,remote=false):
+	if not ready_to_play or effects()<=0 or (area<0 and not remote):
+		return
+	cue("bellwire","bellwire",.232,0,1,(x-720.0)/675)
+	if remote:
+		set_process(true)
 
 # Remote support is the same call pitched up through the gate.
 # Explore itself is suspended during a sortie, so wake just this voice.
@@ -334,6 +365,9 @@ func radio(crew=false,lost=false):
 		return
 	var run = scene.run
 	var pilot = scene.radio.who-scene.radio.ROOK
+	if not scene.g.muted and not scene.radio.keyed and run.record.taken.has(Region.Ash.RECORDING):
+		if (area==Region.ASH and scene.radio.who==scene.radio.JADE) or (area==Region.COURT and scene.radio.who==scene.radio.VOSS):
+			fanfare(TAPE)
 	if lost:
 		stop_escort()
 		promotion = -1
@@ -421,6 +455,12 @@ func detail(run,dt):
 		Region.MERCY: cue("detail","monitor",.10,0,1.0,pan)
 		Region.REACH: cue("detail","radar",.12,0,1.0,pan)
 		Region.COURT: cue("detail","radio",.09,0,.71,pan)
+		Region.ASH:
+			if run.forge.won:
+				cue("detail","mooring",.093,0,.64,pan)
+			else:
+				var twin = run.forge.twins[run.forge.solo if run.forge.solo>=0 else detail_index%2]
+				cue("detail","dropforge",.13,0,1.19 if twin.press else .84,(twin.pos.x-run.pos.x)/1430)
 		Region.SALT:
 			var target = -1
 			var nearest = INF
@@ -563,8 +603,8 @@ func mix_instruments(level):
 			horns[i].volume_linear = level*trims[i]
 	return sounding
 
-func fanfare(begin,victory):
-	if not begin and phrase_track<0:
+func fanfare(motif=null):
+	if not motif and phrase_track<0:
 		return
 	var music = scene.g.music
 	var id = music.current
@@ -572,17 +612,17 @@ func fanfare(begin,victory):
 	if level<=0 or not ROOTS.has(id) or not music.players[id].playing:
 		stop_phrase()
 		return
-	if phrase_track!=id or begin:
+	if phrase_track!=id or motif:
 		stop_phrase()
-		if not begin:
+		if not motif:
 			return
 	var source = music.players[id]
 	var rows = music.BPM[id]/15.0
 	var head = (source.get_playback_position()+AudioServer.get_time_since_last_mix())*rows
 	var span = roundi(source.stream.get_length()*rows)
-	if begin:
+	if motif:
 		phrase_track = id
-		phrase = ANSWER if victory else CALL
+		phrase = motif
 		start_row = ceili(head)
 		next_note = 0
 	# The score can loop during a phrase. A note that was completely
@@ -597,17 +637,20 @@ func fanfare(begin,victory):
 		var held = next_note==phrase.size()
 		var bar = (start_row+note[0])%span/16
 		var key = ROOTS[id][bar%8]+note[1]
-		instrument(i,"horn_hold" if held else "horn_hit",key-(55 if held else 50),note[2],level)
+		if phrase==TAPE:
+			instrument(i,"recorder",key-64,note[2],level)
+		else:
+			instrument(i,"horn_hold" if held else "horn_hit",key-(55 if held else 50),note[2],level)
 	if not mix_instruments(level) and next_note==phrase.size():
 		stop_phrase()
 
-func warn(leader,listener,id):
+func warn(leader,listener,id,elapsed=0.0):
 	if id=="" or effects()<=0 or leader.windup<.22:
 		return
 	# Leave a short gap before the muzzle flash even on the second dash.
-	var rate = clip(id).get_length()/(leader.windup-.075)
+	var rate = maxf(.78,clip(id).get_length()/(leader.windup+elapsed-.075))
 	if rate<=1.7:
-		cue("tell",id,.245,0,maxf(rate,.78),(leader.pos.x-listener.x)/850.0)
+		cue("tell",id,.245,0,rate,(leader.pos.x-listener.x)/850.0,elapsed*rate)
 
 func squad(run,blocked):
 	var fight = run.pursuit
@@ -625,7 +668,7 @@ func squad(run,blocked):
 		warn(fight.leader,run.pos,TELLS.get(fight.leader.hint,""))
 	elif active and fight.leader.windup<=0 and events.has("tell") and events.tell.playing:
 		events.tell.stop()
-	fanfare(entry or ending,ending)
+	fanfare(ANSWER if ending else CALL if entry else null)
 
 func bridge_music():
 	var music = scene.g.music
@@ -789,8 +832,8 @@ func skim(run,level,dt):
 	if level<=0 or (not wet and spray.volume_linear<.001):
 		spray.stop()
 
-# Eight bars of Shelter or Whitewater at 128 beats per minute. Enter at
-# the current song position, including after a refit or a visit to the map.
+# Enter a part at the current song position, including after a refit,
+# a visit to the map, or Magnetite's four-bar turnaround.
 func play_part(parts,id,head,volume,dt):
 	var stem = parts.get(id)
 	if volume<=0 and (not stem or not stem.playing):
@@ -911,13 +954,19 @@ func rhythm(goal,dt):
 		if pulse.playing:
 			stop_rhythm()
 		return
+	# The audio clock can jump after a long frame. Cap the prediction
+	# to roughly one mix block and correct a missed sixteenth instead of
+	# carrying that offset into the next room.
+	var ratio = music.BPM[id]/TEMPO
+	var head = music.players[id].get_playback_position()*ratio
+	var span = pulse.stream.get_length()
 	if not pulse.playing:
 		rhythm_track = id
-		var ratio = music.BPM[id]/TEMPO
-		var head = music.players[id].get_playback_position()+AudioServer.get_time_since_last_mix()
 		pulse.pitch_scale = ratio
 		pulse.volume_linear = 0
-		pulse.play(fposmod(head*ratio,pulse.stream.get_length()))
+		pulse.play(fposmod(head+minf(.025,AudioServer.get_time_since_last_mix())*ratio,span))
+	elif absf(wrapf(pulse.get_playback_position()-head,-span*.5,span*.5))>.072:
+		pulse.seek(fposmod(head,span))
 	var trim = .14 if phrase_track>=0 else .21
 	if bridge_phase:
 		trim = .083 if bridge_phase==1 else .144
@@ -942,10 +991,11 @@ func _process(dt):
 			else:
 				player.volume_linear = level*trims[key]*(bed_level if key=="detail" else 1.0)
 	if area<0:
-		if events.has("assist") and events.assist.playing:
+		if (events.has("assist") and events.assist.playing) or (events.has("bellwire") and events.bellwire.playing):
 			if scene.g.flying and not scene.g.dock:
 				return
-			events.assist.stop()
+			stop_escort()
+			stop_weapon()
 		if not events.has("gate") or not events.gate.playing:
 			stop()
 		return
@@ -954,6 +1004,10 @@ func _process(dt):
 	wing(scene.run,blocked,dt)
 	if area==Region.SALT:
 		tide_fight(scene.run,blocked,dt)
+	elif area==Region.ASH:
+		foundry.combat(scene.run,blocked)
+		if not blocked:
+			fanfare()
 	elif bridge_phase or scene.run.bridge.active:
 		bridge_fight(scene.run,blocked,dt)
 	else:
@@ -978,6 +1032,9 @@ func _process(dt):
 		if panel=="":
 			skim(scene.run,level,dt)
 			tide_music(scene.run,goal,dt)
+	elif area==Region.ASH:
+		if panel=="":
+			foundry.score(scene.run,goal,dt)
 	else:
 		rhythm(goal,dt)
 	if level<=0:
@@ -992,6 +1049,8 @@ func _process(dt):
 	# Yield some of the room's low register to a passing hauler.
 	if engine_gain>0:
 		target *= lerpf(1,.65,smoothstep(.04,.13,engine_gain))
+	if area==Region.ASH:
+		target *= 1-.47*foundry.vent_level
 	bed_level = lerpf(bed_level,target,1-exp(-dt*4))
 	blend = minf(1.0,blend+dt/FADE)
 	var angle = smoothstep(0,1,blend)*PI*.5

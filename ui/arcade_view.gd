@@ -11,6 +11,9 @@ const Bridge = preload("res://ui/bridge_signals.gd")
 const Freight = preload("res://ui/convoy_signals.gd")
 const Descent = preload("res://ui/salt_descent.gd")
 const TideArt = preload("res://ui/tide_art.gd")
+const Foundry = preload("res://ui/foundry_deck.gd")
+const FoundryArt = preload("res://ui/foundry_art.gd")
+const Lift = preload("res://ui/foundry_lift.gd")
 const ATLAS = "res://assets/freeport.png"
 const Deck = preload("res://ui/explore_fx_deck.gd")
 const CROPS = [Rect2(6,4,613,567),Rect2(620,121,634,325),Rect2(13,574,609,653),Rect2(624,573,630,626)]
@@ -24,7 +27,7 @@ static func prepare(c,area):
 	var images = [ATLAS,c.SCENERY]
 	if c.gear.arcade.escort>=0:
 		images.append_array(Port.WingArt.ART)
-	if area!=Sector.SALT:
+	if area not in [Sector.SALT,Sector.ASH]:
 		images.append(Space.SKY)
 	if area==Sector.PORT:
 		images.append_array(Port.art_paths(c))
@@ -38,6 +41,9 @@ static func prepare(c,area):
 			images.append(Descent.REEF)
 		if area==Sector.SALT:
 			images.append_array(TideArt.ART)
+		elif area==Sector.ASH:
+			images.append_array(Foundry.ART)
+			images.append_array(FoundryArt.ART)
 		elif not c.gear.arcade.taken.has(c.run.Pursuit.id(area)):
 			images.append_array(Signals.Art.art_paths(area-1))
 		if Freight.Route.Freight.available(c.gear.arcade,area):
@@ -58,6 +64,8 @@ static func sprite(c,i,p,width,tint=Color.WHITE):
 static func background(c,area):
 	var quiet = c.options.values.reduced_motion
 	var t = 0.0 if quiet else c.clock
+	if area==Sector.ASH:
+		return
 	if area==Sector.SALT:
 		var layer = c.get_node_or_null(Space.NAME)
 		if layer:
@@ -77,6 +85,8 @@ static func site_rect(c,site):
 	if site.kind=="service":
 		return Port.berth(c,site)
 	var p = site.pos+c.offset()
+	if Lift.handles(c,site):
+		return Lift.site_rect(c,p)
 	# Keep the nameplate clear of the aircraft on approach. The same
 	# rectangle drives hover, click-to-approach and paint.
 	var preview = site.kind in ["stargate","descent"]
@@ -101,6 +111,18 @@ static func site_rect(c,site):
 	if site.kind=="cache" and Freight.Craft.blocks(c,plate):
 		return Rect2()
 	return plate
+
+static func on_model(c,site,relative):
+	if Lift.handles(c,site):
+		return Lift.contains(relative)
+	return relative.length()<(76 if site.kind in ["stargate","descent"] else 52)
+
+static func hit_site(c,site,p):
+	if site_rect(c,site).has_point(p):
+		return true
+	if site.kind=="service" and Port.cradle(c,site,p):
+		return true
+	return on_model(c,site,p-(site.pos+c.offset()))
 
 static func freighter(c,site,p,pulse):
 	var medical = site.to==Sector.MERCY
@@ -156,9 +178,17 @@ static func paint_site(c,site):
 		return
 	var near = c.run.pos.distance_to(site.pos)<=Sector.RADIUS
 	var cursor = c.get_local_mouse_position()
-	var radius = 76 if site.kind in ["stargate","descent"] else 52
-	var over = c.hud.panel=="" and not c.controller and (r.has_point(cursor) or cursor.distance_to(p)<radius)
+	var over = c.hud.panel=="" and not c.controller and (r.has_point(cursor) or on_model(c,site,cursor-p))
 	var hot = over or near
+	if Lift.handles(c,site):
+		# The pump painting is the one large backdrop not already in use
+		# on Cinder. Queue it before the player reaches the lift.
+		var layer = c.get_node_or_null(Space.NAME)
+		if site.kind=="lift" and layer and not layer.foundry_warmed:
+			c.Textures.request([Space.Heat.PLANT])
+			layer.foundry_warmed = true
+		Lift.paint(c,site,p,r,hot)
+		return
 	if site.kind=="stargate":
 		Gate.paint(c,site,p,r,hot)
 		return
@@ -247,11 +277,16 @@ static func paint(c):
 	if map.area==Sector.PORT:
 		Combat.escort(c,d)
 		Port.hangars(c,.0 if c.options.values.reduced_motion else c.clock)
+	elif map.area==Sector.ASH:
+		var t = .0 if c.options.values.reduced_motion else c.clock
+		Foundry.paint(c,d,t)
+		FoundryArt.floor_pass(c,d)
+		Foundry.walls(c,d,t)
 	elif map.inside():
 		Deck.paint(c,map.area,d)
 	elif map.area==Sector.SALT:
 		TideArt.paint(c,d)
-	if map.area:
+	if map.area and map.area!=Sector.ASH:
 		boundary(c,Rect2(map.bounds.position+d,map.bounds.size),map.inside())
 		for p in c.run.record.gates.signals(map,c.run.pos):
 			Gate.beacon(c,p+d)

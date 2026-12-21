@@ -354,7 +354,9 @@ func show_item(gear,index):
 		label(788,532,Gear.Affix.label(item),17,Gear.Affix.COLORS[item.affix],true)
 	elif item.tier==3:
 		label(788,532,gear.PERKS[item.slot],17,ORANGE,true)
-	if item.has("signature"):
+	if Gear.Foundry.fitted(item):
+		label(788,560,Gear.Foundry.detail(gear,item),17,Gear.Foundry.VOLT,true)
+	elif item.has("signature"):
 		label(788,560,Gear.Signature.EFFECTS[item.signature],17,Gear.Signature.TINT[item.signature],true)
 	elif Gear.Bio.alien(item):
 		label(788,560,Gear.Bio.describe(item),17,Gear.Bio.BIO,true)

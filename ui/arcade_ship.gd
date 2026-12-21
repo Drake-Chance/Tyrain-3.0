@@ -3,6 +3,7 @@ extends "res://art.gd"
 # Hull roll, engine wakes and barrels stay attached to the same equipment
 # sockets used in the scrolling missions. The parent supplies the heading.
 const Flight = preload("res://world/flight_fx.gd")
+const Wire = preload("res://world/bellwire.gd")
 const SCALE = .263
 const WAKE_TIME = .16
 var options
@@ -124,12 +125,31 @@ func shield(run):
 		var a = i*TAU/6.0-rotation
 		draw_arc(Vector2.ZERO,49,a-.33,a+.33,14,Color(tint,opacity),2,true)
 
+func bellwire(run):
+	var active = Wire.ready(get_parent().g,run)
+	for i in 2:
+		var part = gear.supports[i]
+		if not Wire.Loot.fitted(part):
+			continue
+		var p = Wire.mount(run,i)
+		if p==Vector2.ZERO:
+			continue
+		var k = .65 if options.values.reduced_motion or options.values.low_flash else .83+.17*sin(23*clock)
+		for side in [-1,1]:
+			var jet = p+Vector2(side*4.6,14)
+			halo(jet,13,Color(Wire.Loot.TINT,k))
+			draw_line(jet,jet+Vector2(0,8*k),Wire.Loot.TINT,2.3,true)
+		Hardware.sprite(self,part,Rect2(p-Vector2.ONE*17,Vector2.ONE*34))
+		if i==active:
+			Wire.Art.glow(self,p,34,clock,options.values)
+
 func _draw():
 	if not gear:
 		return
 	var run = get_parent().run
 	var kick = Vector2.ZERO if options.values.reduced_motion else Vector2.DOWN*(3*run.recoil)
 	plumes(run)
+	bellwire(run)
 	ship(kick,SCALE,lean(run),power,gear.airframe,gear.equipped+gear.supports)
 	fire(run,kick)
 	if run.systems.overdrive>0 and run.map.area:

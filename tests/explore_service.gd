@@ -24,6 +24,8 @@ func profile():
 	impossible.fallen = 1
 	check(Record.decode(impossible)!=null,"Allow a loss on the coast")
 	impossible.service.loss[0] = 7
+	check(Record.decode(impossible)!=null,"Allow a loss in the foundry")
+	impossible.service.loss[0] = 8
 	check(not Record.decode(impossible),"Unknown sectors cannot be recorded")
 	for i in 3:
 		var logbook = Service.new()
@@ -166,7 +168,7 @@ func homecomings():
 	tap(KEY_ESCAPE)
 	var state = run.record
 	var story = mode.crew.story
-	for group in [story.CINDER,story.MERCY,story.SHORE,story.FIRST_GATE,story.VIGIL,story.TRUTH,mode.crew.ADVICE]:
+	for group in [story.CINDER,story.MERCY,story.SHORE,story.TAPE,story.FIRST_GATE,story.VIGIL,story.TRUTH,mode.crew.ADVICE]:
 		for message in group:
 			check(mode.radio.wrap_lines(panel,message,338).size()<=3,"Keep personal calls inside the link panel")
 	for i in 3:
@@ -187,14 +189,14 @@ func homecomings():
 		state.berthed = false
 		mode.arrive(0)
 		check(mode.radio.left==0,"Berthing doesn't repeat a first victory")
-		for evidence in ["2/boss","3/boss","6/dredge","5/boss"]:
+		for evidence in ["2/boss","3/boss","6/dredge","7/recorder","5/boss"]:
 			state.taken[evidence] = true
 			mode.radio.call_in(mode,"Rescue underway")
 			story.land(mode)
 			check(mode.radio.text=="Rescue underway" and story.pending!="","An active rescue owns the radio")
 			mode.radio.left = 0
 			story.answer(mode)
-			var reply = {"2/boss":story.CINDER,"3/boss":story.MERCY,"6/dredge":story.SHORE,"5/boss":story.TRUTH}
+			var reply = {"2/boss":story.CINDER,"3/boss":story.MERCY,"6/dredge":story.SHORE,"7/recorder":story.TAPE,"5/boss":story.TRUTH}
 			check(mode.radio.text==reply[evidence][i] and mode.radio.who==mode.radio.ROOK+i,"The pilot reacts to "+evidence)
 			mode.arrive(0)
 			check(mode.radio.left==0 and story.pending=="","No repeated story cue")

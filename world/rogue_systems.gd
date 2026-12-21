@@ -6,6 +6,7 @@ const Bio = preload("res://world/biology.gd")
 const Relics = preload("res://world/relics.gd")
 const Affix = preload("res://world/affixes.gd")
 const Signature = preload("res://world/trophies.gd")
+const Bellwire = preload("res://world/bellwire.gd")
 var mastery = preload("res://world/explore_mastery.gd").new()
 var traits = Affix.new()
 var relics = Relics.new()
@@ -119,6 +120,7 @@ func pulse(run):
 
 func dash(run,g):
 	mastery.dash(run)
+	Bellwire.explore(run,g)
 	var salvo = traits.active[Affix.SALVO] if run.gear.equipped[1] else 0
 	if run.gear.core!=1 and not living[6] and not power[0] and not salvo:
 		return

@@ -38,6 +38,7 @@ var relics = preload("res://world/relics.gd").new()
 var prize = null
 var special = preload("res://world/special.gd").new()
 var support = preload("res://world/support.gd").new()
+var bellwire = preload("res://world/bellwire.gd").new()
 const RelayArt = preload("res://ui/gate_relay_art.gd")
 var relay = preload("res://world/gate_relay.gd").new()
 var flight_fx = preload("res://world/flight_fx.gd").new()
@@ -348,6 +349,7 @@ func steer(dt, movement, boost):
 		Gear.Core.dash(self)
 		traits.dash(self)
 		mastery.dash(self)
+		bellwire.flight(self)
 		burst(pilot,AQUA)
 		feedback.play(self,"dash")
 		sfx("dash")
@@ -401,6 +403,7 @@ func restore_hull(source,value):
 
 func launch():
 	relay.end()
+	bellwire.reset()
 	defense = Defense.new()
 	wear.reset()
 	cutters.reset()
@@ -1290,6 +1293,8 @@ func popup(pos,caption,tint):
 
 func update_effects(dt):
 	arsenal.tick(dt)
+	if bellwire.links:
+		bellwire.tick(dt)
 	for part in fragments.duplicate():
 		part.life -= dt
 		part.pos += part.v*dt
@@ -1502,6 +1507,8 @@ func battlefield():
 		vault.portal(self)
 	if relay.attack:
 		RelayArt.draw(self,relay)
+	if bellwire.links:
+		bellwire.draw(self)
 	for beam in beams:
 		beam_art(beam)
 	if fleet.counter.kind<3:
@@ -1552,6 +1559,7 @@ func battlefield():
 	charged.paint(self)
 	arsenal.draw(self)
 	support.draw(self)
+	bellwire.illuminate(self)
 	signatures.draw(self)
 	traits.draw(self)
 	mastery.draw(self)

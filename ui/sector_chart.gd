@@ -13,6 +13,8 @@ const Surface = preload("res://ui/surface_course.gd")
 const Survey = preload("res://ui/surface_map.gd")
 const CoastIntel = preload("res://ui/surface_intel.gd")
 const Tide = Surface.Tide
+const Forge = preload("res://ui/foundry_map.gd")
+const ForgeIntel = preload("res://ui/foundry_intel.gd")
 const LABEL = Color("061322f7")
 const TARGET = Color("ffc783")
 const PIN = Rect2(693,659,168,44)
@@ -50,18 +52,26 @@ func hover(p):
 		dossier = 0
 		index = i
 
+func inspect_badge(h,key,status):
+	var point = pins.find_custom(func(item):return item.id==key)
+	if point<0:
+		h.note(status)
+	else:
+		index = -1 if index==point else point
+		badge_selected = index>=0
+		h.feedback = ""
+		h.a.g.sfx("tick")
+
 func click(h,p):
+	if h.a.run.map.area==Forge.Ash.ZONE:
+		for i in 2:
+			if p.distance_to(Forge.badge(i))<=24:
+				inspect_badge(h,Forge.Ash.id(i),Forge.Ash.PAIR[i]+" disabled.")
+				return true
 	if h.a.run.map.area==Tide.ZONE and not roster:
 		for i in 4:
 			if p.distance_to(Survey.badge_pos(i))<=22:
-				var point = pins.find_custom(func(item):return item.id==Tide.id(i))
-				if point<0:
-					h.note(Tide.name_of(i)+(" sunk." if i==3 else " offline."))
-				else:
-					index = -1 if index==point else point
-					badge_selected = index>=0
-					h.feedback = ""
-					h.a.g.sfx("tick")
+				inspect_badge(h,Tide.id(i),Tide.name_of(i)+(" sunk." if i==3 else " offline."))
 				return true
 	var zone = Wanted.badge_at(p) if roster else 0
 	if zone:
@@ -109,6 +119,13 @@ func toggle(h):
 	h.a.g.sfx("equip")
 
 func set_pin(h,key,zone=0):
+	# A short trip below Cinder must not retire an orbital lead or bounty.
+	if h.a.run.map.area==Forge.Ash.ZONE:
+		bearing.tracked = key
+		bearing.course = ""
+		marked = key
+		h.feedback = ""
+		return
 	var rebuild = bearing.lead.active()
 	if not zone:
 		bearing.hunt.clear()
@@ -128,18 +145,27 @@ func ace_blip(h,e,p,full):
 	return Wanted.blip(h,e,p,full)
 
 func surface_map(h,rect,full):
+	if h.a.run.map.area==Forge.Ash.ZONE:
+		Forge.paint(h,rect,full)
+		return true
 	if h.a.run.map.area!=Tide.ZONE:
 		return false
 	survey.paint(h,rect,full)
 	return true
 
 func surface_legend(h):
+	if h.a.run.map.area==Forge.Ash.ZONE:
+		Forge.legend(h)
+		return true
 	if h.a.run.map.area!=Tide.ZONE:
 		return false
 	Survey.legend(h)
 	return true
 
 func descent_blip(h,site,p,full):
+	if site.kind=="lift":
+		Forge.lift(h,p,10 if full else 5,false)
+		return true
 	if site.kind!="descent":
 		return false
 	h.draw_circle(p,13 if full else 6,h.INK)
@@ -175,6 +201,9 @@ func freight_target():
 func ace_card(h):
 	if not contact():
 		var site = pins[index].entity if index>=0 else null
+		if h.a.run.map.area==Forge.Ash.ZONE or (site and site.kind=="lift"):
+			ForgeIntel.card(h,site)
+			return true
 		if h.a.run.map.area==Tide.ZONE:
 			CoastIntel.card(h,site)
 			return true
@@ -232,7 +261,10 @@ func build(h):
 	var threats = []
 	for enemy in run.enemies:
 		var p = origin+enemy.pos*scale
-		if enemy.get("tide",-1) in [0,1,2,3]:
+		if enemy.get("press",-1)>=0:
+			avoid.append(Rect2(p-Vector2.ONE*15,Vector2.ONE*30))
+			pins.append(pin(enemy,p,Forge.Art.COLORS[enemy.press]))
+		elif enemy.get("tide",-1) in [0,1,2,3]:
 			avoid.append(Rect2(p-Vector2(14,14),Vector2(28,28)))
 			pins.append(pin(enemy,p,Survey.Art.COLORS[enemy.tide]))
 		elif enemy.get("freight",false):
@@ -242,6 +274,8 @@ func build(h):
 			avoid.append(Rect2(p-Vector2(13,13),Vector2(26,26)))
 			if enemy.id!=map.jailer():
 				pins.append(pin(enemy,p,Wanted.Art.GOLD if enemy.get("ace",-1)>=0 else TARGET))
+		elif map.area==Forge.Ash.ZONE:
+			avoid.append(Rect2(p-Vector2.ONE*7,Vector2.ONE*14))
 		elif not enemy.get("dormant",false) or map.area!=Tide.ZONE:
 			threats.append(p)
 	for s in map.sites:
@@ -250,12 +284,16 @@ func build(h):
 		match s.kind:
 			"stargate": color = Gate.color(h,s)
 			"cache": color = h.GOLD
+			"lift": color = Forge.Lift.DROP
+			"exit" when map.area==Forge.Ash.ZONE: color = Forge.Lift.RISE
 			"descent": color = Coast.FOAM
 			"witness": color = h.GREEN
 			_: color = h.AQUA if not map.area or run.record.unlocked(s.to) else h.RED
 		avoid.append(Rect2(p-Vector2(13,13),Vector2(26,26)))
 		pins.append(pin(s,p,color))
-	if map.area==Tide.ZONE:
+	if map.area==Forge.Ash.ZONE:
+		Forge.protect_wire(h.CHART,run.forge,avoid)
+	elif map.area==Tide.ZONE:
 		for i in 4:
 			if not run.tide.sites[i]:
 				var wreck = run.tide.wreck if i==3 else Tide.position(i)
@@ -277,7 +315,7 @@ func build(h):
 		avoid.append(Rect2(p-Vector2(13,13),Vector2(26,26)))
 		pins.append(pin(rescue,p,h.GREEN))
 	var active = bearing.pinned(h.a)
-	roster = (map.area!=Tide.ZONE and Intel.roster(h.a)) or bearing.hunt.area>0
+	roster = map.area!=Forge.Ash.ZONE and ((map.area!=Tide.ZONE and Intel.roster(h.a)) or bearing.hunt.area>0)
 	marked = active.id if active else ""
 	if active and active.kind=="lead":
 		var p = origin+active.pos*scale
@@ -297,12 +335,12 @@ func build(h):
 		if pins[i].id==bearing.course:
 			index = i
 			break
-	if bearing.hunt.area and index>=0 and pins[index].id==marked and map.area!=bearing.hunt.area:
+	if roster and bearing.hunt.area and index>=0 and pins[index].id==marked and map.area!=bearing.hunt.area:
 		dossier = bearing.hunt.area
 	for item in pins:
 		# Lockers get the same hover/selection affordance without filling
 		# narrow corridors with duplicate labels.
-		if item.goal and item.goal.kind=="cache":
+		if item.goal and item.goal.kind=="cache" and map.area!=Forge.Ash.ZONE:
 			continue
 		var width = h.bold.get_string_size(item.title,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x+12
 		item.box = place(h.CHART,item.point,width,avoid,threats)
@@ -318,8 +356,12 @@ func place(chart,p,width,avoid,threats):
 	var size = Vector2(width,23)
 	var half = size*.5
 	var area = chart.grow(-3)
-	for shift in [Vector2(0,30),Vector2(0,-30),Vector2(half.x+19,0),Vector2(-half.x-19,0),
-			Vector2(29,30),Vector2(-29,30),Vector2(29,-30),Vector2(-29,-30),Vector2(0,51),Vector2(0,-51)]:
+	var shifts = [Vector2(0,30),Vector2(0,-30),Vector2(half.x+19,0),Vector2(-half.x-19,0),
+			Vector2(29,30),Vector2(-29,30),Vector2(29,-30),Vector2(-29,-30),Vector2(0,51),Vector2(0,-51)]
+	for x in [half.x+32,-half.x-32]:
+		for y in [22,-22,47,-47]:
+			shifts.append(Vector2(x,y))
+	for shift in shifts:
 		var pos = (p+shift-half).clamp(area.position,area.end-size).round()
 		var candidate = Rect2(pos,size)
 		var cost = candidate.get_center().distance_to(p)
@@ -378,7 +420,9 @@ func preview_course(h,item):
 	preview_id = item.id
 	preview = Bearing.reachable(h.a,item.entity)
 	var run = h.a.run
-	if preview and run.map.area==Tide.ZONE:
+	if preview and run.map.area==Forge.Ash.ZONE:
+		route = Forge.route(run,preview)
+	elif preview and run.map.area==Tide.ZONE:
 		route = Surface.plot(run,preview)
 	else:
 		route = run.map.route(run.pos,preview.pos) if preview else []
@@ -409,6 +453,8 @@ func details(h,item,pinned):
 	var info = ""
 	if not route:
 		info = "No flight path"
+	elif h.a.run.map.area==Forge.Ash.ZONE or item.entity.kind=="lift":
+		info = ForgeIntel.detail(h.a.run,item.entity)
 	elif not zone and not (pinned and bearing.lead.active()) and (h.a.run.map.area==Tide.ZONE or item.entity.kind=="descent"):
 		info = CoastIntel.detail(h.a,item.entity,preview,pinned)
 	elif preview.id!=item.id and bridge_target():
@@ -459,6 +505,8 @@ func draw(h):
 	var zone = contact()
 	if roster:
 		Wanted.strip(h,zone,bearing.hunt.area)
+	elif h.a.run.map.area==Forge.Ash.ZONE:
+		Forge.header(h,pins[index].entity.get("press",-1) if index>=0 else -1)
 	elif h.a.run.map.area==Tide.ZONE:
 		Survey.header(h,pins[index].entity.get("tide",-1) if index>=0 else -1)
 	var focus = maxi(0,index)

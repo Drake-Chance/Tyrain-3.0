@@ -8,12 +8,14 @@ const REACH = 4
 const COURT = 5
 const Tide = preload("res://world/tide.gd")
 const SALT = Tide.ZONE
-const NAMES = ["Breakwater","Picket Drift","Cinder Maru","Blue Mercy","Crown Reach","High Court","Saltglass"]
-const KINDS = ["FREE PORT","BLOCKADE","FREIGHTER   /   ORE","FREIGHTER   /   MEDICAL","INNER ORBIT","MINISTRY   /   TRANSMITTER","COAST   /   TIDEWORKS"]
-const MUSIC = [5,10,12,11,6,13,7]
+const Ash = preload("res://world/ash.gd")
+const ASH = Ash.ZONE
+const NAMES = ["Breakwater","Picket Drift","Cinder Maru","Blue Mercy","Crown Reach","High Court","Saltglass","Black Foundry"]
+const KINDS = ["FREE PORT","BLOCKADE","FREIGHTER   /   ORE","FREIGHTER   /   MEDICAL","INNER ORBIT","MINISTRY   /   TRANSMITTER","COAST   /   TIDEWORKS","LOWER DECK"]
+const MUSIC = [5,10,12,11,6,13,7,12]
 const OFFICERS = ["","Lt. Brand","Major Locke","Inspector Gray","Marshal Pell","Colonel Pryce","Pump crew"]
 const BOSSES = ["","","Warden Krail","Director Ives","","Chancellor Voss","Dredge Nine"]
-const START = [Vector2.ZERO,Vector2(0,650),Vector2(-1600,0),Vector2(-1600,0),Vector2(-1600,0),Vector2(-1600,0),Tide.START]
+const START = [Vector2.ZERO,Vector2(0,650),Vector2(-1600,0),Vector2(-1600,0),Vector2(-1600,0),Vector2(-1600,0),Tide.START,Ash.START]
 const CELLS = {CINDER:Vector2(-1550,650),MERCY:Vector2(0,-630),COURT:Vector2(-770,650)}
 const LOCKS = [Vector2.ZERO,Vector2(0,-330),Vector2(0,-640),Vector2(-800,640),Vector2(540,0),Vector2(800,-640),Tide.SITES[0]]
 const LIMIT = Rect2(-2000,-960,4000,1920)
@@ -30,6 +32,7 @@ var seal = false
 var state
 var paths = AStar2D.new()
 var descent = false
+var lift = false
 
 func inside():
 	return area in [CINDER,MERCY,COURT]
@@ -45,10 +48,19 @@ func check_descent():
 	sites.back().id = "1/descent"
 	return true
 
+func check_lift():
+	if area!=CINDER or lift or not Ash.available(state):
+		return false
+	lift = true
+	site("lift",NAMES[ASH],Ash.LIFT,ASH)
+	sites.back().id = Ash.LIFT_ID
+	return true
+
 func build(zone,record):
 	state = record
 	area = zone
 	descent = false
+	lift = false
 	sites.clear()
 	bounds = Rect2(-540,-325,1080,650) if area==PORT else LIMIT
 	match area:
@@ -73,6 +85,11 @@ func build(zone,record):
 			site("citadel",NAMES[COURT],Vector2(1570,0),COURT)
 			site("cache","Patrol locker",Vector2(690,-700))
 			site("cache","Patrol locker",Vector2(-260,710))
+		ASH:
+			site("exit",NAMES[CINDER],Ash.EXIT,CINDER)
+			sites.back().id = "7/exit"
+			for i in Ash.CACHE.size():
+				site("cache","North locker" if not i else "South locker",Ash.CACHE[i])
 		_:
 			var retreat = REACH if area==COURT else DRIFT
 			site("exit",NAMES[retreat],Vector2(-1820,0),retreat)
@@ -81,6 +98,7 @@ func build(zone,record):
 			site("cache","Flight case",Vector2(1670,-630))
 			site("witness","Detention pod",CELLS[area])
 			sites.back().id = "%d/witness"%area
+			check_lift()
 	sites = sites.filter(func(s): return not state.taken.has(s.id))
 	layout()
 
@@ -164,6 +182,9 @@ func layout():
 	walls.clear()
 	paths.clear()
 	seal = inside() and not state.taken.has(officer())
+	if area==ASH:
+		Ash.layout(self)
+		return
 	if not inside():
 		return
 	var routes = {
@@ -263,7 +284,7 @@ func closest(p):
 	return found
 
 func patrols():
-	if area==SALT:
+	if area in [SALT,ASH]:
 		return []
 	if area==DRIFT:
 		return [Vector2(-700,490),Vector2(750,450),Vector2(-1200,-280),Vector2(1210,-300),
@@ -279,6 +300,13 @@ func patrols():
 	return centers
 
 func objective():
+	if area==ASH:
+		if Ash.won(state):
+			return "Recorder secured    /    Return to the west lift"
+		for i in 2:
+			if state.taken.has(Ash.id(i)):
+				return "Destroy %s in the casting bay"%Ash.PAIR[1-i]
+		return "Find Hammer and Anvil in the casting bay"
 	if area==SALT:
 		if Tide.won(state):
 			return "Dredge sunk    /    Return west to Picket Drift"

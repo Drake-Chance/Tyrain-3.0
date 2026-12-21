@@ -7,6 +7,7 @@ const Intel = preload("res://world/pursuit_intel.gd")
 const Craft = preload("res://ui/pursuit_craft.gd")
 const Convoy = preload("res://ui/freight_intel.gd")
 const Surface = preload("res://ui/surface_course.gd")
+const Forge = preload("res://ui/foundry_map.gd")
 const PIN_COLOR = Color("ffc66d")
 const EDGES = Rect2(16,95,1408,696)
 const HEIGHT = 40
@@ -63,6 +64,8 @@ static func length_from(start,steps):
 	return total
 
 static func rescue(a):
+	if a.run.map.area==Sector.ASH:
+		return null
 	var point = a.lantern.target(a)
 	if point==null:
 		return null
@@ -89,6 +92,8 @@ func objective(a):
 	var state = run.record
 	var dest = -1
 	match map.area:
+		Sector.ASH:
+			return Forge.objective(run,suggested)
 		Sector.SALT:
 			return Surface.objective(a,suggested)
 		Sector.PORT:
@@ -139,6 +144,8 @@ static func interaction(target):
 	return null if target.has("elite") or target.kind in ["lantern","lead","brine"] else target
 
 func waypoint(a):
+	if a.run.map.area==Sector.ASH:
+		return -1
 	if lead.active():
 		hunt.clear()
 		return lead.waypoint(a)
@@ -149,13 +156,19 @@ func pinned(a):
 	if item:
 		return item
 	tracked = ""
+	if a.run.map.area==Sector.ASH:
+		return null
 	if lead.active():
 		hunt.clear()
 		return lead.target(a)
 	return hunt.target(a)
 
 func hold_course(a,key):
-	if a.run.path and a.run.map.area==Sector.SALT:
+	if a.run.path and a.run.map.area==Sector.ASH:
+		var target = find(a,key)
+		if target:
+			a.run.path = Forge.approach(a.run,target)
+	elif a.run.path and a.run.map.area==Sector.SALT:
 		var target = reachable(a,find(a,key))
 		if target:
 			a.run.path = Surface.approach(a.run,target)
@@ -264,7 +277,12 @@ func update(a):
 	seal = map.seal
 	# A clear straight line only needs a ray test. Interior routes use the
 	# movement graph and are kept across frames, including during a firefight.
-	if map.area==Sector.SALT:
+	if map.area==Sector.ASH and run.path and course==target.id:
+		route = run.path.duplicate()
+		if route.back()!=target.pos:
+			route.append(target.pos)
+		direct = route.size()==1
+	elif map.area==Sector.SALT:
 		coastal_route(run,target,changed)
 	elif map.clear_ray(start,target.pos,CLEARANCE):
 		route = [target.pos]
@@ -275,7 +293,7 @@ func update(a):
 		if changed or direct or travel>110 or goal.distance_to(target.pos)>38 or lost:
 			origin = start
 			goal = target.pos
-			route = map.route(start,goal)
+			route = Forge.route(run,target) if map.area==Sector.ASH else map.route(start,goal)
 		direct = false
 		while route.size()>1 and map.clear_ray(start,route[1],CLEARANCE):
 			route.pop_front()
@@ -323,6 +341,8 @@ func exclusions(h):
 		blocked.append(h.loot_rect.grow(10))
 	if h.bridge_rect.has_area():
 		blocked.append(h.bridge_rect.grow(10))
+	if run.map.area==Sector.ASH and run.forge.active:
+		blocked.append(h.Foundry.EDGE.grow(10))
 	var offset = a.offset()
 	if run.map.area==Sector.SALT:
 		var light = a.brine.target(a)
@@ -436,6 +456,10 @@ func locate(h):
 	# following the convoy can still find it after dodging off-screen.
 	if a.run.bridge.active:
 		return
+	if a.run.map.area==Sector.ASH and a.run.forge.active:
+		for twin in a.run.forge.twins:
+			if twin and id==twin.id and SCREEN.grow(-40).has_point(twin.pos+a.offset()):
+				return
 	if id==Surface.NEST and course==id and SCREEN.has_point(route.back()+a.offset()):
 		return
 	if a.run.map.area==Sector.SALT and a.run.tide.active:

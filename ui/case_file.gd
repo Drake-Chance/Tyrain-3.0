@@ -116,6 +116,7 @@ static func evidence(h):
 	h.label(185,397,quotes[index][1],33,h.ICE,true)
 	h.label(186,458,"Breakwater port authority" if released else "Executive channel    /    Chancellor Voss",18,h.PEARL)
 	var crew = state.lantern.count()
+	var tape = state.taken.has(Deck.Ash.RECORDING)
 	var towing = h.a.run.hull<=0
 	var next = "Recovery crew en route. We’ll tow you and your salvage to Breakwater."
 	if released:
@@ -124,6 +125,8 @@ static func evidence(h):
 		var hearing = "The Lantern inquiry starts at dawn. We’ve saved you a seat."
 		if crew>0:
 			hearing = "The crew you rescued will testify at the inquiry." if crew==1 else "All %d crews you rescued will testify at the inquiry."%crew
+		if tape:
+			hearing = "The inquiry has my call from Lantern Six. You were with me when Voss fired."
 		h.label(328,623,hearing,19,h.PEARL)
 		if not towing:
 			next = "Keep exploring or check your Case file at Breakwater for a new warrant."
@@ -135,6 +138,8 @@ static func evidence(h):
 		var proof = file[2]
 		if witness:
 			proof = "That’s my shipping tag. They swapped the recorder after the attack." if index==0 else "That’s my patient list. They moved everyone to a Ministry transport."
+		if index==0 and tape:
+			proof = "Both tapes say 03:12:09. You can hear Jade calling for a cutting torch."
 		h.label(328,586,proof,21,h.ICE,true)
 		var lead = "Both logs secured. Take the north gate out of Picket Drift to reach Crown Reach."
 		if not state.unlocked(Deck.REACH):
@@ -142,6 +147,8 @@ static func evidence(h):
 		h.label(328,623,lead,19,h.PEARL)
 		if not towing:
 			next = "Stay to search the remaining holds or return to port for repairs."
+			if index==0 and not tape:
+				next = "Optional    /    Take the lift in the south hold to find the spare recorder." if Deck.Ash.available(state) else "Optional    /    Check the officer’s safe or free Sol to trace the spare recorder."
 	h.label(328,658,next,19,h.SILVER)
 	salvage(h)
 	buttons(h,"Return to port" if towing else "Keep exploring","Waypoints" if towing else "Port repairs")
@@ -163,7 +170,12 @@ static func witness(h):
 	monitor(h,184,244,tint,"DETENTION POD    /    "+Deck.NAMES[area].to_upper())
 	h.label(185,340,person[0],33,h.ICE,true)
 	h.label(185,392,"“"+person[1],21,h.PEARL)
-	h.label(185,427,person[2]+"”",21,h.PEARL)
+	var reply = person[2]
+	if area==Deck.CINDER:
+		reply = "You saved the spare. I can match those serial numbers.”" if Deck.Ash.won(h.a.run.record) else "My shipping tag lists a freight lift in the south hold.”"
+	else:
+		reply += "”"
+	h.label(185,427,reply,21,h.PEARL)
 	for i in 3:
 		var x = 158+i*381
 		var zone = [Deck.CINDER,Deck.MERCY,Deck.COURT][i]

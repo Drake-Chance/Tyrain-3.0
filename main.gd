@@ -1056,7 +1056,9 @@ func draw_details(view):
 	elif item.slot in [0,1,8,9]:
 		var recipe = {0:0,1:6,8:9,9:12}[item.slot]+item.model
 		label(872,679,Gear.RECIPES[recipe][3],15,SILVER)
-	if item.has("signature"):
+	if Gear.Foundry.fitted(item):
+		label(872,696,Gear.Foundry.detail(gear,item),14,Gear.Foundry.VOLT,true)
+	elif item.has("signature"):
 		label(872,696,Gear.Signature.EFFECTS[item.signature],14,Gear.Signature.TINT[item.signature],true)
 	elif item.has("relic"):
 		var relic = item.relic
@@ -1070,7 +1072,10 @@ func draw_details(view):
 	elif item.slot in [0,1]:
 		right(1363,698,gear.pattern(item),15,AQUA,true)
 	if view.fitted:
-		if item.slot==8:
+		if Gear.Foundry.fitted(item) and trip.state==trip.State.OUTFIT:
+			label(1113,607,"Dash    ["+("RB" if controls.pad else "Shift")+"]",16,GREEN)
+			label(1113,631,"Arc to three nearby enemies",15,DIM)
+		elif item.slot==8:
 			var left = selected==Gear.SUPPORT
 			var key = ("LB" if left else "RB") if controls.pad else keys.name(7 if left else 8)
 			label(1113,607,"Wing command    ["+key+"]",16,GREEN)

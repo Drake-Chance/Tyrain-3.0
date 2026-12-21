@@ -1,10 +1,12 @@
-# Tyrain 3.0 · Windows Playtest 75
+# Tyrain 3.0 · Windows Playtest 76
 
 **[Download for Windows x64](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip)** · [Releases](https://github.com/Drake-Chance/Tyrain-3.0/releases) · [Exploration study](docs/exploration-study.md) · [Music kit](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/Tyrain-Music-Kit.zip)
 
 You pulled the survivors of the Lantern convoy from the wreckage. The Ministry put your name on the firing order. Two derelict freighters still carry the evidence that can clear you.
 
 **Explore** begins at Breakwater. Fly in any direction, raid the freighters and follow gold stargates into scrolling battles. The same ship carries your equipment, earnings and discoveries between them. This is a single-player playtest built in Godot 4.7.2.
+
+**[Find Black Foundry](#recover-the-second-recorder)** · [Watch the crossing and boss fight](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/black-foundry.mp4) · [How Bellwire changes the way you fly](docs/exploration-study.md#when-should-you-save-your-dash)
 
 **[Meet the wingmates](#fly-with-a-wingmate)** · [Watch the same encounter with three pilots](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/wingmates.mp4) · [Compare contracts and flight results](docs/wingmate-study.pdf)
 
@@ -104,6 +106,23 @@ Fire while the hull reads **Exposed**. At half hull, each commander changes atta
 | Cinder Maru | High Court |
 | --- | --- |
 | ![Sol points out Krail’s vent during the furnace attack](docs/gallery/krail.png) | ![Voss reverses her transmitter sweep in overdrive](docs/gallery/voss.png) |
+
+### Recover the second recorder
+
+Someone loaded two recorders onto **Cinder Maru**. Only one reached the bridge. Board the freighter in northwest Picket Drift and open **Tab**. Open the **Officer’s safe** in the southeast hold or rescue **Dockhand Sol** in the southwest. Either reveals a freight lift in the south hold. If you already did one of those things on this warrant, the lift is waiting.
+
+| Cross the smelter | Cut the wire |
+| --- | --- |
+| ![Steam and fire vents along the central bridge at Black Foundry](docs/gallery/foundry.png) | ![Hammer and Anvil power their shields through a moving cable](docs/gallery/presses.png) |
+
+1. **Pick a route.** Cross on green, wait out an ignition or dash through a live jet. The two cooler galleries have patrols and lockers. The north locker holds an Aegis field and the south holds an Arc emitter. You can come back for both.
+2. **Split the pair.** Fly east to the casting bay. Dash through the red wire between Hammer and Anvil with **Shift** or **RB**. The short exposes both ships to 50% more damage.
+3. **Watch the survivor.** During Reel, duck inside the green ring, stay beyond the sweep or dash through the live arm. A successful cut drains 10% of the coil and stuns the ship.
+4. **Claim the recording, 180 scrap and Bellwire.** This legendary sidekick fits either wing. A light on the weapon means a dash can arc through up to three nearby enemies. Try it in free flight and in a stargate. Fit both locker items with Bellwire for three Storm chips, worth +6% critical chance and +12% fire rate before the parts’ own attributes.
+
+The west lift takes you back to the same hold. **T** returns you to Breakwater and leaves a temporary beacon for the trip back. Choosing another destination clears the beacon. The lift remains open for the warrant. The tape changes what you hear from Jade and Voss. You still need both freighter logs.
+
+Waypoints remembers which bridge keys and logs you have. A tracked flight or bounty comes first, followed by an active beacon, then an unfinished destination you can reach. Select **Cinder Maru** after the rescue to read the recording. Starting another warrant clears the clues, lockers and kills. You keep the gear.
 
 ### Intercept a convoy
 
@@ -1063,6 +1082,12 @@ godot --headless --script tests/explore_title.gd
 godot --headless --script tests/explore_combat.gd
 godot --headless --script tests/explore_piloting.gd
 godot --headless --script tests/explore_helm.gd
+godot --headless --script tests/explore_foundry.gd
+godot --headless --script tests/explore_forge.gd
+godot --headless --script tests/explore_foundry_map.gd
+godot --headless --script tests/explore_foundry_art.gd
+godot --headless --script tests/explore_press_art.gd
+godot --headless --script tests/explore_bellwire.gd
 godot --headless --script tests/explore_harbor.gd
 godot --headless --script tests/explore_service.gd
 godot --headless --script tests/explore_formation.gd
@@ -1108,6 +1133,7 @@ godot --audio-driver Dummy --script tests/explore_audio_bridge.gd
 godot --audio-driver Dummy --script tests/explore_audio_convoy.gd
 godot --audio-driver Dummy --script tests/explore_audio_surface.gd
 godot --audio-driver Dummy --script tests/explore_audio_wing.gd
+godot --audio-driver Dummy --script tests/explore_audio_forge.gd
 python3 tests/explore_profile.py
 python3 tests/package_windows.py
 godot
