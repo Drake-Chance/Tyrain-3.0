@@ -9,6 +9,7 @@ const Pursuit = preload("res://world/pursuit.gd")
 const Bridge = preload("res://world/bridge.gd")
 const Convoy = preload("res://world/orbital_convoy.gd")
 const TideFight = preload("res://world/tide_fight.gd")
+const Formation = preload("res://world/wing_formation.gd")
 const Hull = preload("res://world/airframes.gd")
 const MODES = ["fire","twin","scatter","arc","rail","drone"]
 const PACK = ["dart","weaver","dive","heavy","rail"]
@@ -58,6 +59,7 @@ var pursuit = Pursuit.new()
 var bridge = Bridge.new()
 var convoy = Convoy.new()
 var tide = TideFight.new()
+var formation = Formation.new()
 var rounds = []
 var sparks = []
 var beams = []
@@ -103,6 +105,7 @@ func arrive(g,area,where=null):
 	bridge = Bridge.new()
 	convoy = Convoy.new()
 	tide = TideFight.new()
+	formation.reset()
 	record.visited |= 1<<area
 	rounds.clear()
 	sparks.clear()
@@ -179,6 +182,9 @@ func spawn(id,p,kind,boss=false):
 		"rays":[],"hint":"","power":0.0,"rush":0.0,"motion":Vector2.ZERO,"touch":0.0,"alert":0.0})
 	return enemies.back()
 
+func dash_travel(before,after):
+	return DASH_RANGE*(before-after)*(.4+.6*(before+after))
+
 func steer(v,dt):
 	# Translation always answers the input on this tick. Banking and the hull's
 	# heading catch up independently, so reversing a strafe never skates wide.
@@ -192,7 +198,7 @@ func steer(v,dt):
 		var before = blink/DASH_TIME
 		blink = maxf(0,blink-dt)
 		var after = blink/DASH_TIME
-		travel = DASH_RANGE*(before-after)*(.4+.6*(before+after))
+		travel = dash_travel(before,after)
 		dash_trace.append(pos)
 		if dash_trace.size()>DASH_SAMPLES:
 			dash_trace.pop_front()
@@ -427,14 +433,13 @@ func escort(g,dt):
 	var goal = pos-heading*49 if guard else pos-heading*67+heading.orthogonal()*54
 	if not map.passable(goal,18) or not map.clear_ray(pos,goal,18):
 		goal = pos
-	var follow = 1570 if blink>0 else maxf(495,stats[6]+72)
-	var next = wing.move_toward(goal,dt*follow)
-	if not map.clear_ray(wing,next,14) or wing.distance_to(pos)>225:
-		# Use the pilot's side of a hatch if the trailing ship clipped its jamb.
-		next = pos
-	wing = next
+	var crossing = formation.crossing() and not guard
+	if crossing:
+		goal = formation.station(self,goal)
+	wing = formation.follow(self,goal,dt)
 	wing_guard -= dt
 	wing_cd -= dt
+	formation.tick(self,dt)
 	if guard or safe_entry:
 		wing_face = heading
 		return
@@ -448,8 +453,10 @@ func escort(g,dt):
 		wing_heal -= dt
 		if wing_heal<=0:
 			wing_heal = 6
-			hull = minf(stats[5],hull+4)
-			burst(pos,38,"6afab4",.6,"+4")
+			var restored = minf(4,stats[5]-hull)
+			if restored>0 and hull>0:
+				hull += restored
+				burst(pos,38,"6afab4",.6,"+%d"%ceili(restored))
 	if wing_cd<=0:
 		wing_cd = [.32,.46,.84][id]
 		volley(wing,wing_face,[2,1,3][id],.085,920,[11,15,32][id]*(1+.08*record.cycle),"drone")
@@ -459,6 +466,8 @@ func toggle_guard(g):
 	if not record.enlisted() or not map.area:
 		return
 	guard = not guard
+	if guard:
+		formation.stop()
 	var name = record.ROSTER[record.escort][0]
 	tell(name+(" in cover    /    Sharing shields    /    Pulse repairs" if guard else " back on attack"))
 	burst(wing,52,"60ecbb",.35,"",null,"guard")
@@ -507,11 +516,15 @@ func hurt_escort(g,amount):
 	if wing_hp>0:
 		return
 	tell(record.ROSTER[record.escort][0]+" lost in action    /    Permanent")
-	record.casualty()
+	var lost = record.escort
+	formation.stop()
+	record.casualty(map.area)
 	guard = false
 	g.persist()
 	g.sfx("sunder")
-	burst(wing,94,"ff6539",.55,"",null,"blast")
+	burst(wing,94,"ff6539",.55,"",null,"blast",wing_face)
+	sparks.back().wingmate = lost
+	sparks.back().grade = record.service.rank(lost)
 
 func hit(e,amount):
 	if e.hp<=0 or e.dormant:
@@ -532,25 +545,95 @@ func hit(e,amount):
 	e.alert = 2.25
 	return dealt
 
-func slip(g):
+func crossing_time(start,end,angle,size):
+	var first = start.rotated(angle)/size
+	var delta = end.rotated(angle)/size-first
+	if delta.is_zero_approx():
+		return -1.0
+	var t = clampf(-first.dot(delta)/delta.length_squared(),0,1)
+	return t if (first+delta*t).length_squared()<19*19 else -1.0
+
+func crossings(origin,seconds):
+	# A quick boost and a closing shot can trade places between two ticks.
+	# Sweep only rounds already in flight, over the active part of the dash,
+	# in the same elliptical hitbox used for direct projectile collisions.
+	if origin==pos or not map.clear_ray(origin,pos):
+		return
+	var angle = -Vector2.UP.angle_to(heading)
+	var size = Hull.COMBAT[gear.airframe]
+	for b in rounds:
+		if not b.bad:
+			continue
+		var t = crossing_time(b.pos-origin,b.pos+b.v*seconds-pos,angle,size)
+		if t<=0:
+			continue
+		var impact = b.pos+b.v*seconds*t
+		if map.clear_ray(b.pos,impact) and map.clear_ray(origin.lerp(pos,t),impact):
+			b.crossed = true
+
+func razor_crossing(b,dt):
+	# Razor turns an incoming shot into a thorn well before it reaches the
+	# hull. Call for support only if the boost would have crossed that shot.
+	if b.v.dot(speed)>=0 or perfect_dash or guard or formation.cooldown>0 or not record.enlisted():
+		return false
+	var offset = b.tail.back()-dash_trace.back() if b.tail and dash_trace else b.pos-pos
+	if offset.dot(speed)<=0 or offset.dot(b.v)>=0:
+		return false
+	if b.get("crossed",false):
+		return true
+	# A boost slows down quickly. Follow that curve through the current
+	# leg, since a straight projection misreads oblique shots.
+	var axis = pos.direction_to(path[0]) if path else speed.normalized()
+	var limit = pos.distance_to(path[0]) if path else DASH_RANGE
+	var angle = -Vector2.UP.angle_to(heading)
+	var size = Hull.COMBAT[gear.airframe]
+	var start = pos
+	var shot = b.pos
+	var left = blink
+	while left>0:
+		var step = minf(left,maxf(dt,1./120))
+		var d = dash_travel(left/DASH_TIME,(left-step)/DASH_TIME)
+		if d>limit:
+			step *= limit/d
+		var end = start+axis*minf(d,limit)
+		var next = shot+b.v*step
+		var t = crossing_time(shot-start,next-end,angle,size)
+		if t>0 and b.age+blink-left+step*t<=3.6:
+			var pilot = start.lerp(end,t)
+			var impact = shot.lerp(next,t)
+			return map.passable(pilot,20) and map.clear_ray(pos,pilot,20) and map.clear_ray(b.pos,impact) and map.clear_ray(pilot,impact)
+		if d>=limit:
+			break
+		start = end
+		shot = next
+		left -= step
+		limit -= d
+	return false
+
+func slip(g,crossed=false):
 	# One reward per dash, only while passing through live fire.
-	if blink<=0 or perfect_dash:
+	if (blink<=0 and not crossed) or perfect_dash:
 		return
 	perfect_dash = true
 	dash = maxf(0,dash-.6)
 	charge = maxf(0,charge-1)
 	burst(pos,66,"ffdb72",.46,"Perfect dodge",null,"dodge",dashed)
 	g.sfx("mirror")
+	formation.begin(self)
 
-func collide(g,b):
+func collide(g,b,dt=1./60):
 	if b.bad:
+		var thorns = systems.mastery.traits.razor.remaining if blink>0 else 0
 		if systems.mastery.intercept(self,g,b):
+			if thorns>0 and thorns>systems.mastery.traits.razor.remaining and razor_crossing(b,dt):
+				formation.begin(self)
 			return true
-		if Hull.hit(gear.airframe,(b.pos-pos).rotated(-Vector2.UP.angle_to(heading)),19):
+		var crossed = b.erase("crossed")
+		if crossed or Hull.hit(gear.airframe,(b.pos-pos).rotated(-Vector2.UP.angle_to(heading)),19):
 			if invincible<=0:
 				hurt(g,b.power,b.v)
 				return true
-			slip(g)
+			slip(g,crossed)
 		if record.enlisted() and b.pos.distance_to(wing)<20 and wing_guard<=0:
 			hurt_escort(g,b.power)
 			return true
@@ -565,6 +648,8 @@ func collide(g,b):
 		return true
 	for e in enemies:
 		if e.hp<=0 or e.dormant or b.pos.distance_to(e.pos)>e.radius+5 or e.id in b.struck:
+			continue
+		if b.has("crossfire") and not map.clear_ray(b.pos,e.pos):
 			continue
 		if impact(g,b,e):
 			return true
@@ -617,6 +702,9 @@ func projectiles(g,dt):
 			b.tail.pop_front()
 		if b.guided and b.seek.hp>0:
 			b.v = b.v.lerp(b.pos.direction_to(b.seek.pos)*640,dt*9)
+		if b.has("crossfire") and not map.clear_ray(b.pos,b.pos+b.v*dt):
+			rounds.remove_at(i)
+			continue
 		b.pos += b.v*dt
 		# Salt spray scatters blind fire before it can sink installations
 		# beyond the horizon. Charged and guided ordnance keeps its reach.
@@ -624,7 +712,7 @@ func projectiles(g,dt):
 			burst(b.pos,16,"9be8ff",.22,"",null,"spray",b.v.normalized())
 			rounds.remove_at(i)
 			continue
-		if b.age>(3.6 if b.bad else 1.16) or not map.passable(b.pos) or collide(g,b):
+		if b.age>(3.6 if b.bad else 1.16) or not map.passable(b.pos) or collide(g,b,dt):
 			rounds.remove_at(i)
 	for i in range(beams.size()-1,-1,-1):
 		var beam = beams[i]
@@ -857,8 +945,15 @@ func save_reward(g):
 
 func defeat(g,e):
 	if not e.guard_ship:
+		if record.taken.has(e.id):
+			return
 		record.taken[e.id] = true
-		var xp = 47 if e.boss or e.get("tide",-1)==3 else 20 if e.elite else 4
+		var boss = e.boss or e.get("tide",-1)==3
+		if record.enlisted() and record.service.kill(record.escort,6 if boss else 3 if e.elite else 1):
+			burst(wing,54,"ffdb72",.66,"",null,"service",wing_face)
+			sparks.back().wingmate = record.escort
+			sparks.back().grade = record.service.rank(record.escort)
+		var xp = 47 if boss else 20 if e.elite else 4
 		if gear.reward(roundi(xp*Challenge.XP[level]))>0:
 			refresh()
 			g.sfx("up")
@@ -934,7 +1029,11 @@ func tick(g,dt,v,aim,shoot):
 	dash = maxf(0,dash-dt)
 	charge = maxf(0,charge-dt)
 	age_sparks(dt)
+	var origin = pos
+	var burn = minf(blink,dt)
 	steer(v,dt)
+	if burn>0 and not perfect_dash and invincible>0:
+		crossings(origin,burn)
 	systems.tick(self,dt,g)
 	if map.area==0:
 		if speed!=Vector2.ZERO:

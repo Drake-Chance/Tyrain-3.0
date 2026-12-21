@@ -33,6 +33,7 @@ var visited = 1
 var taken = {}
 var gates = preload("res://world/stargates.gd").new()
 var lantern = preload("res://world/lantern_log.gd").new()
+var service = preload("res://world/service_record.gd").new()
 var fallen = 0
 var escort = -1
 var berthed = false
@@ -41,7 +42,7 @@ var wins = 0
 func encode():
 	return {"started":started,"cycle":cycle,"visited":visited,"taken":taken.keys(),
 		"gates":gates.encode(),"lantern":lantern.encode(),"fallen":fallen,
-		"escort":escort,"berthed":berthed,"wins":wins}
+		"escort":escort,"berthed":berthed,"wins":wins,"service":service.encode()}
 
 static func decode(raw):
 	if not raw is Dictionary:
@@ -63,6 +64,8 @@ static func decode(raw):
 	if state.escort < -1 or state.escort>=ROSTER.size() or state.fallen<0 or state.fallen>=1<<ROSTER.size():
 		return null
 	if state.escort>=0 and state.lost(state.escort):
+		return null
+	if not state.service.decode(raw.get("service",{}),state.fallen,Tide.ZONE):
 		return null
 	if state.cycle<0 or state.cycle>99999 or state.wins<0 or state.visited<1 or state.visited>=(1<<(Tide.ZONE+1)):
 		return null
@@ -101,9 +104,10 @@ func hire(gear,i):
 	berthed = false
 	return true
 
-func casualty():
+func casualty(area=0):
 	if not enlisted():
 		return
+	service.loss[escort] = clampi(area,0,Tide.ZONE)
 	fallen |= 1<<escort
 	escort = -1
 	berthed = false

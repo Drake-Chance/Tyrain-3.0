@@ -15,6 +15,7 @@ var ambience = preload("res://world/explore_audio.gd").new()
 var lantern = preload("res://world/lantern.gd").new()
 var brine = preload("res://world/brine.gd").new()
 var radio = preload("res://ui/radio.gd").new()
+var crew = preload("res://ui/crew_link.gd").new()
 var transit = preload("res://ui/transit.gd").new()
 var hero = preload("res://ui/arcade_ship.gd").new()
 var camera = preload("res://ui/flight_camera.gd").new()
@@ -122,12 +123,15 @@ func arrive(area,p=null):
 	transit.begin(run.map.area,area)
 	hero.trail.clear()
 	run.arrive(g,area,p)
+	crew.contract(self)
+	crew.opening = null
 	hud.chart.reset()
 	scan(true)
 	hud.open("")
 	score(Sector.MUSIC[area])
 	ambience.enter(area)
 	radio.arrive(self,first,lantern.arrive(self))
+	crew.story.land(self)
 	run.map.check_descent()
 	run.convoy.deploy(run)
 	g.persist()
@@ -199,8 +203,14 @@ func aim_point(p):
 	return p-offset()
 
 func point(p):
+	if run.map.area==Sector.PORT and View.Port.focus(self,p):
+		hud.open("crew")
+		var fallen = View.Port.memorial(self,p)
+		if fallen>=0:
+			hud.selected = fallen
+		return false
 	for site in run.map.sites:
-		if View.site_rect(self,site).has_point(p) or p.distance_to(site.pos+offset())<(76 if site.kind in ["stargate","descent"] else 52):
+		if View.site_rect(self,site).has_point(p) or (site.kind=="service" and View.Port.cradle(self,site,p)) or p.distance_to(site.pos+offset())<(76 if site.kind in ["stargate","descent"] else 52):
 			if run.map.area==0:
 				hud.open(SERVICES[site.to])
 			elif run.pos.distance_to(site.pos)<=Sector.RADIUS:
@@ -421,6 +431,7 @@ func handle(ev):
 		KEY_Q:
 			if run.charge<=0 and run.map.area:
 				g.feedback.play(g,"nova")
+				crew.opening = null
 			run.pulse(g)
 		KEY_SHIFT:
 			if run.dash<=0:
@@ -461,6 +472,7 @@ func advance(dt):
 	if controller and focus:
 		mouse = CENTER+camera.shift+aim
 	radio.advance(self,dt,pilot)
+	crew.advance(self,dt)
 	if run.hull>0:
 		radio.call_in(self,lantern.advance(self,dt))
 	scan_interval -= dt

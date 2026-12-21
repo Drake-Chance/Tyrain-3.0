@@ -141,6 +141,7 @@ func launch():
 		return
 	suspend_world(State.SORTIE)
 	g.launch()
+	g.relay.begin(g,run)
 	cross(false)
 
 func resume():
@@ -196,6 +197,8 @@ func resume():
 	a.score(a.track)
 	a.ambience.enter(run.map.area)
 	if sortie:
+		a.crew.returned(a,g.relay)
+		g.relay.end()
 		a.radio.left = 0
 		a.camera.clear()
 		a.hud.loot.clear()

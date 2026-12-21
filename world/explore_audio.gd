@@ -5,7 +5,10 @@ extends Node
 const Region = preload("res://world/rogue_map.gd")
 const Tide = preload("res://world/tide.gd")
 const Coast = preload("res://ui/salt_coast.gd")
+const Traffic = preload("res://ui/port_traffic.gd")
 const ROOMS = ["breakwater","drift","cinder","mercy","reach","court","saltglass"]
+const PILOTS = ["rook","kit","nox"]
+const SKILLS = ["crossfire","patch","railburst"]
 const WHITEWATER = 7
 const TEMPO = 144.0
 const FADE = .72
@@ -92,6 +95,13 @@ var spray
 var installation = -1
 var dredge_stage = 0
 var tide_rest = 0.0
+var actions = 0
+var warnings = 0
+var promotion = -1
+var promoted_grade = 0
+var salute_in = 0.0
+var port_parts = {}
+var ferry
 
 func _ready():
 	set_process(false)
@@ -151,12 +161,16 @@ func enter(zone):
 		freight_cue = 0
 		stalled = false
 		contact = 0
+		warnings = 0
 		installation = -1
 		dredge_stage = 0
 	suspended = -1
 	last_panel = ""
 	if events.has("detail"):
 		events.detail.stop()
+	actions = scene.run.formation.count
+	stop_escort()
+	stop_port()
 	stop_freight()
 	stop_coast()
 	stop_squad()
@@ -195,6 +209,8 @@ func stop_freight():
 		events.freight.stop()
 
 func silence():
+	promotion = -1
+	stop_port()
 	stop_coast()
 	stop_freight()
 	stop_squad()
@@ -225,7 +241,7 @@ func effects():
 func cue(slot,id,trim,interval=0.0,pitch=1.0,pan=0.0):
 	if not ready_to_play or effects()<=0 or cooldown.get(slot,0.0)>0:
 		return
-	var spatial = slot in ["detail","tell","discovery","freight","crest"]
+	var spatial = slot in ["detail","tell","discovery","freight","crest","assist"]
 	if not events.has(slot):
 		events[slot] = voice(spatial)
 		if slot=="tell":
@@ -234,6 +250,8 @@ func cue(slot,id,trim,interval=0.0,pitch=1.0,pan=0.0):
 	var player = events[slot]
 	if slot=="freight":
 		player.bus = &"Alerts" if id=="wake" else &"Combat"
+	elif slot=="pilot":
+		player.bus = &"Alerts" if id.ends_with("_cover") else &"Combat"
 	if spatial:
 		player.position = Vector2(720+clampf(pan,-1,1)*540,450)
 		# Centered 2D sources contribute half amplitude per channel.
@@ -248,6 +266,65 @@ func cue(slot,id,trim,interval=0.0,pitch=1.0,pan=0.0):
 func discovery(x):
 	cue("discovery","discovery",.19,.83,1.0,(x-720.0)/540.0)
 
+# Remote support is the same call pitched up through the gate.
+# Explore itself is suspended during a sortie, so wake just this voice.
+func wing_action(pilot,rank,x,remote=false):
+	if not ready_to_play or effects()<=0 or pilot not in [0,1,2]:
+		return
+	var id = "strafe" if pilot==0 and rank>0 and not remote else SKILLS[pilot]
+	var pitch = 1.08 if remote else 1.0
+	if pilot==0:
+		# The remote fighters fire three faster salvos at all grades.
+		pitch = .15/(scene.g.relay.VOLLEY_INTERVAL if remote else scene.run.formation.INTERVAL)
+	var pan = 0.0 if scene.g.options.values.reduced_motion else (x-720.0)/590
+	# Up close the call must cut through both thrusters and the perfect
+	# dodge. A distant relay can also answer a quiet near miss.
+	var trim = .184 if remote else .354 if pilot==0 else .308
+	cue("assist",id,trim,0,pitch,pan)
+	if remote:
+		set_process(true)
+
+# A promotion can arrive with a level, a gate, and a part. Give those
+# transients room before the answer. CrewLink owns rank detection.
+func promoted(pilot,rank):
+	if area<0 or effects()<=0 or pilot not in [0,1,2]:
+		return
+	promotion = pilot
+	promoted_grade = rank
+	salute_in = .91 if events.has("gate") and events.gate.playing else .37
+
+func stop_escort():
+	if events.has("assist") and events.assist.playing:
+		events.assist.stop()
+
+func wing(run,blocked,dt):
+	var f = run.formation
+	var launch = f.count!=actions
+	actions = f.count
+	var pilot = run.record.escort if run.record.enlisted() else -1
+	if promotion!=pilot or effects()<=0:
+		promotion = -1
+	if promotion>=0 and not blocked:
+		salute_in -= dt
+		if salute_in<=0 and cooldown.get("pilot",0)<=0:
+			var level = .14 if cooldown.get("pickup",0)>0 else .185
+			cue("pilot",PILOTS[promotion]+"_rank",level,0,1.0 if promoted_grade==1 else 1.335)
+			promotion = -1
+	if blocked or run.guard or pilot<0 or f.pilot!=pilot:
+		stop_escort()
+		return
+	if launch and f.clock>0:
+		wing_action(pilot,f.grade,720+f.origin.x-run.pos.x)
+	if not events.has("assist") or not events.assist.playing:
+		return
+	# Rook physically crosses the bow. Kit patches the pilot, while
+	# Nox's arc moves from the muzzle to the far end of the shot.
+	var x = run.wing.x if pilot==0 else run.pos.x
+	if pilot==2:
+		x = lerpf(f.origin.x,f.goal.x,smoothstep(0,.29,f.duration-f.clock))
+	var offset = 0.0 if scene.g.options.values.reduced_motion else (x-run.pos.x)*1.54
+	events.assist.position.x = 720+clampf(offset,-430,430)
+
 func bloom(index):
 	if area==Region.SALT and index in [0,1,2]:
 		cue("light","biolight",.19,0,pow(2.0,[0,4,7][index]/12.0))
@@ -255,13 +332,31 @@ func bloom(index):
 func radio(crew=false,lost=false):
 	if area<0:
 		return
+	var run = scene.run
+	var pilot = scene.radio.who-scene.radio.ROOK
 	if lost:
+		stop_escort()
+		promotion = -1
 		cooldown.radio = 0
-		cue("radio","lost",.26,1.45)
+		cooldown.pilot = 0
+		cue("radio","lost",.23,1.45)
+		if pilot in [0,1,2]:
+			cue("pilot",PILOTS[pilot]+"_last",.156,1.45)
 	else:
 		if crew and events.has("radio") and events.radio.stream==library.get("radio"):
 			cooldown.radio = 0
-		cue("radio","crew" if crew else "radio",.25,.45)
+		var contract = crew and area==Region.PORT and run.record.escort>=0
+		if contract:
+			pilot = run.record.escort
+			cue("pilot",PILOTS[pilot],.19,.56,.75 if run.record.berthed else 1.0)
+		elif crew and pilot>=0 and run.record.escort==pilot and (scene.radio.warnings & (1<<pilot)) and not (warnings & (1<<pilot)):
+			# The normal hull alarm and the pilot's short request for
+			# cover take precedence over a rank or routine message.
+			warnings |= 1<<pilot
+			cooldown.pilot = 0
+			cue("pilot",PILOTS[pilot]+"_cover",.218,1.05)
+			return
+		cue("radio","crew" if crew else "radio",.14 if contract else .25,.45)
 
 func ping(key):
 	if area<0:
@@ -602,13 +697,69 @@ func bridge_fight(run,blocked,dt):
 					break
 	bridge_music()
 
-func stop_tide_parts():
-	for stem in tide_parts.values():
+func stop_parts(parts):
+	for stem in parts.values():
 		if stem.playing:
 			stem.stop()
 
+func stop_port():
+	stop_parts(port_parts)
+	if ferry and ferry.playing:
+		ferry.stop()
+	if events.has("moor"):
+		events.moor.stop()
+
+# Pan the actual carrier, including the Doppler shift at its closest
+# point. No moving sound if the reduced motion setting parks the ship.
+func traffic(level,dt):
+	var offset = Traffic.pass_at(scene.clock).x-720
+	if level<=0 or absf(offset)>=816 or scene.g.options.values.reduced_motion:
+		if ferry and ferry.playing:
+			ferry.stop()
+		return
+	if not ferry:
+		ferry = voice(true)
+		ferry.panning_strength = 1.68
+		ferry.stream = clip("ferry",true)
+	if not ferry.playing:
+		ferry.volume_linear = 0
+		ferry.play()
+	var amount = .32*level*bed_level*(1-smoothstep(60,813,absf(offset)))
+	ferry.volume_linear = lerpf(ferry.volume_linear,amount,1-exp(-dt*8))
+	ferry.position = Vector2(720+clampf(offset,-481,481),450)
+	ferry.pitch_scale = 1-.137*tanh(offset/246)
+
+func harbor(state,panel,dt):
+	var music = scene.g.music
+	var id = music.SHELTER
+	var level = music_level(music,music.current)
+	if level<=0 or music.current!=id or not music.players[id].playing:
+		stop_parts(port_parts)
+		return
+	var head = music.players[id].get_playback_position()+AudioServer.get_time_since_last_mix()
+	var selected = scene.hud.selected if panel=="crew" else state.escort
+	# Hear a candidate's instrument in the crew lounge. The signed
+	# pilot's part follows the player around the rest of Breakwater.
+	var focus = 1.0 if panel in ["","crew"] else .42
+	for i in PILOTS.size():
+		var gain = 0.0
+		if i==selected and not state.lost(i):
+			gain = .166 if panel=="crew" else .095+.017*state.service.rank(i)
+			if state.berthed and panel!="crew":
+				gain *= .56
+		play_part(port_parts,PILOTS[i]+"_port",head,level*focus*gain,dt)
+	# The civilian line grows with the population. A quiet bell marks
+	# the missing, even with nobody left to hire.
+	var people = state.lantern.count()+state.witnesses()+int(state.seen(Region.SALT))
+	var chorus = .026*mini(people,3)+.03*int(state.evidence(2) or state.wins>0)
+	var bell = 0.0
+	if state.fallen:
+		bell = .13 if panel=="crew" and selected>=0 and state.lost(selected) else .078
+	play_part(port_parts,"haven",head,level*focus*chorus,dt)
+	play_part(port_parts,"memorial",head,level*focus*bell,dt)
+
 func stop_coast():
-	stop_tide_parts()
+	stop_parts(tide_parts)
 	tide_rest = 0.0
 	if spray and spray.playing:
 		spray.stop()
@@ -638,17 +789,17 @@ func skim(run,level,dt):
 	if level<=0 or (not wet and spray.volume_linear<.001):
 		spray.stop()
 
-# Eight bars of Whitewater at 128 beats per minute. Enter any part at
+# Eight bars of Shelter or Whitewater at 128 beats per minute. Enter at
 # the current song position, including after a refit or a visit to the map.
-func tide_part(id,head,volume,dt):
-	var stem = tide_parts.get(id)
+func play_part(parts,id,head,volume,dt):
+	var stem = parts.get(id)
 	if volume<=0 and (not stem or not stem.playing):
 		return
 	if not stem:
 		stem = voice()
 		stem.stream = clip(id,true)
 		stem.bus = &"Music"
-		tide_parts[id] = stem
+		parts[id] = stem
 	var span = stem.stream.get_length()
 	var at = fposmod(head,span)
 	if not stem.playing:
@@ -664,7 +815,7 @@ func tide_music(run,pressure,dt):
 	var music = scene.g.music
 	var level = music_level(music,music.current)
 	if tide_rest>0 or level<=0 or music.current!=WHITEWATER or not music.players[WHITEWATER].playing:
-		stop_tide_parts()
+		stop_parts(tide_parts)
 		return
 	var head = music.players[WHITEWATER].get_playback_position()+AudioServer.get_time_since_last_mix()
 	var cleared = Tide.count(run.record)
@@ -676,9 +827,9 @@ func tide_music(run,pressure,dt):
 	if dredge_stage:
 		brass = .137 if dredge_stage==1 else .201
 		iron += .056 if run.tide.power>=0 else 0.0
-	tide_part("sluice",head,level*iron,dt)
-	tide_part("shoal",head,level*sea,dt)
-	tide_part("dredge",head,level*brass,dt)
+	play_part(tide_parts,"sluice",head,level*iron,dt)
+	play_part(tide_parts,"shoal",head,level*sea,dt)
+	play_part(tide_parts,"dredge",head,level*brass,dt)
 
 func breaker(run,impact):
 	var fight = run.tide
@@ -791,11 +942,16 @@ func _process(dt):
 			else:
 				player.volume_linear = level*trims[key]*(bed_level if key=="detail" else 1.0)
 	if area<0:
+		if events.has("assist") and events.assist.playing:
+			if scene.g.flying and not scene.g.dock:
+				return
+			events.assist.stop()
 		if not events.has("gate") or not events.gate.playing:
 			stop()
 		return
 	var panel = scene.hud.panel
 	var blocked = panel!="" or scene.g.muted
+	wing(scene.run,blocked,dt)
 	if area==Region.SALT:
 		tide_fight(scene.run,blocked,dt)
 	elif bridge_phase or scene.run.bridge.active:
@@ -808,11 +964,17 @@ func _process(dt):
 		silence()
 		return
 	if panel!=last_panel:
+		if area==Region.PORT and last_panel=="" and panel in scene.SERVICES:
+			var service = scene.SERVICES.find(panel)
+			cue("moor","mooring",.106,2.8,[.84,1.0,1.33,.75,1.12,.94][service])
 		last_panel = panel
 		if panel in ["intro","witness","evidence"]:
 			radio()
 	var goal = pressure(scene.run) if panel=="" else 0.0
-	if area==Region.SALT:
+	if area==Region.PORT:
+		traffic(level,dt)
+		harbor(scene.run.record,panel,dt)
+	elif area==Region.SALT:
 		if panel=="":
 			skim(scene.run,level,dt)
 			tide_music(scene.run,goal,dt)
@@ -834,6 +996,8 @@ func _process(dt):
 	blend = minf(1.0,blend+dt/FADE)
 	var angle = smoothstep(0,1,blend)*PI*.5
 	var gain = level*bed_level*.16
+	if area==Region.PORT and ferry and ferry.playing:
+		gain *= lerpf(1,.73,smoothstep(.06,.25,ferry.volume_linear))
 	var incoming = rooms[current]
 	var outgoing = rooms[1-current]
 	incoming.volume_linear = gain*sin(angle)

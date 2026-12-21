@@ -46,6 +46,8 @@ func tick(g,dt):
 			continue
 		remaining -= 1
 		caught += 1
+		if g.relay.attack:
+			g.relay.razor_catch(g,b,dt)
 		g.shots.remove_at(i)
 		g.defense.clear_rounds("Razor")
 		var target = g.nearest(b.pos)

@@ -22,10 +22,12 @@ static func prepare(c,area):
 	# destination paintings for this region go to the shared texture queue.
 	c.hero.trail.clear()
 	var images = [ATLAS,c.SCENERY]
+	if c.gear.arcade.escort>=0:
+		images.append_array(Port.WingArt.ART)
 	if area!=Sector.SALT:
 		images.append(Space.SKY)
 	if area==Sector.PORT:
-		images.append_array([Port.Freight.ART,c.TERRAIN[0]])
+		images.append_array(Port.art_paths(c))
 	else:
 		images.append_array([c.FLEET,c.MUNITIONS,c.STRUCTURES,Hits.Burns.ATLAS])
 		if area in [Sector.CINDER,Sector.MERCY,Sector.COURT]:
@@ -149,14 +151,14 @@ static func paint_site(c,site):
 	if not SCREEN.grow(110).has_point(p):
 		return
 	var r = site_rect(c,site)
+	if site.kind=="service":
+		Port.service(c,site,r)
+		return
 	var near = c.run.pos.distance_to(site.pos)<=Sector.RADIUS
 	var cursor = c.get_local_mouse_position()
 	var radius = 76 if site.kind in ["stargate","descent"] else 52
 	var over = c.hud.panel=="" and not c.controller and (r.has_point(cursor) or cursor.distance_to(p)<radius)
 	var hot = over or near
-	if site.kind=="service":
-		Port.service(c,site,r,hot)
-		return
 	if site.kind=="stargate":
 		Gate.paint(c,site,p,r,hot)
 		return
@@ -242,7 +244,10 @@ static func paint(c):
 	var map = c.run.map
 	var d = c.offset()
 	background(c,map.area)
-	if map.inside():
+	if map.area==Sector.PORT:
+		Combat.escort(c,d)
+		Port.hangars(c,.0 if c.options.values.reduced_motion else c.clock)
+	elif map.inside():
 		Deck.paint(c,map.area,d)
 	elif map.area==Sector.SALT:
 		TideArt.paint(c,d)

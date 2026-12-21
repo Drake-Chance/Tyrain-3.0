@@ -26,12 +26,23 @@ func opacity(scene,area):
 		return 1.0
 	# Port signage stays clickable at a fixed location. Dim the airframe
 	# only where flying onto a berth would hide its name or shortcut.
+	var port = scene.View.Port
+	var bay = Rect2(scene.CENTER+port.WING_BAY.position,port.WING_BAY.size)
+	var distance = clearance(bay)
+	if scene.run.record.fallen:
+		for i in scene.run.record.ROSTER.size():
+			var plaque = port.Bays.plaque(scene.run.record,i)
+			if plaque.has_area():
+				plaque.position += scene.CENTER
+				distance = minf(distance,clearance(plaque))
+	if port.hovering(scene):
+		distance = minf(distance,clearance(port.Bays.tooltip(bay)))
 	for site in scene.run.map.sites:
-		var rect = scene.View.site_rect(scene,site)
-		var distance = position.distance_to(position.clamp(rect.position,rect.end))
-		if distance<37:
-			return lerpf(.27,1.0,smoothstep(0,37,distance))
-	return 1.0
+		distance = minf(distance,clearance(scene.View.site_rect(scene,site)))
+	return lerpf(.27,1.0,smoothstep(0,37,distance))
+
+func clearance(rect):
+	return position.distance_to(position.clamp(rect.position,rect.end))
 
 func _process(_dt):
 	if not gear or not is_visible_in_tree():

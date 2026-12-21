@@ -6,6 +6,7 @@ const View = preload("res://ui/arcade_view.gd")
 const Briefing = preload("res://ui/gate_briefing.gd")
 const Fit = preload("res://ui/fit_preview.gd")
 const Case = preload("res://ui/case_file.gd")
+const Crew = preload("res://ui/crew_roster.gd")
 const Radio = preload("res://ui/radio.gd")
 const Freight = preload("res://world/freight.gd")
 const ConvoyArt = preload("res://ui/convoy_art.gd")
@@ -102,8 +103,10 @@ func open(page):
 		Textures.request([Radio.Campaign.CHAPTERS,Radio.Campaign.PORTRAITS,Radio.PORTRAITS])
 	if page!="evidence":
 		flagship.finale = 0
-	if page=="crew" and a.run.record.escort>=0:
-		selected = a.run.record.escort
+	if page=="crew":
+		Textures.request(Crew.Art.ART+[Radio.PORTRAITS])
+		if a.run.record.escort>=0:
+			selected = a.run.record.escort
 	if page=="jumps":
 		if a.run.record.seen(Tide.ZONE):
 			Textures.request([Coast.Descent.REEF])
@@ -264,6 +267,7 @@ func hire():
 		note("Lost in action" if state.lost(selected) else "You already have a contract" if state.escort>=0 else "Insufficient scrap")
 		return
 	a.run.dock_crew()
+	a.crew.contract(a)
 	a.ambience.radio(true)
 	note(Record.ROSTER[selected][0]+(" will stay at port" if state.berthed else " will fly with you"),true)
 
@@ -548,14 +552,7 @@ func nav():
 		elif a.recall>0:
 			middle(720,648 if flagship.below>0 else 720,"Returning to port   %.1f"%a.recall,22,AQUA,true)
 		if run.record.enlisted():
-			var row_data = Record.ROSTER[run.record.escort]
-			var y = 424 if flagship.lower_wing>0 else 108
-			frame(Rect2(25,y,235,64),Color("02121ef0"),LINE)
-			label(39,y+27,row_data[0],18,GREEN,true)
-			right(243,y+27,str(ceili(run.wing_hp)),17,ICE,true)
-			meter(40,y+41,201,run.wing_hp/float(row_data[3]),GREEN,6)
-			frame(Rect2(25,y+64,235,35),Color("02121ef0"),LINE)
-			label(39,y+88,("In cover" if run.guard else "On attack")+("   /   Switch [LS]" if a.controller else "   /   Switch [C]"),16,AQUA)
+			a.crew.draw(self,424 if flagship.lower_wing>0 else 108)
 		frame(Rect2(0,806,1440,94),Color("030d19ee"))
 		if run.bridge.active:
 			flagship.status(self)
@@ -582,7 +579,10 @@ func nav():
 			var x = 764+203*i
 			var pad_keys = "PULSE    [X]" if i else "DASH    [RB]"
 			caption(x,839,pad_keys if a.controller else "PULSE    [Q]" if i else "DASH    [SHIFT]",18,AQUA)
-			label(x,873,"Ready" if t<=0 else "%.1f s"%t,19,GREEN if t<=0 else SILVER,true)
+			if not i and t<=0 and run.record.enlisted() and not run.guard and a.crew.opening:
+				label(x,873,"Through fire",19,GOLD,true)
+			else:
+				label(x,873,"Ready" if t<=0 else "%.1f s"%t,19,GREEN if t<=0 else SILVER,true)
 		caption(1174,839,"RECALL    [LB]" if a.controller else "RECALL    [T]",18,GOLD)
 		label(1174,873,"Return to port",19,ICE,true)
 	else:
@@ -749,50 +749,6 @@ func waypoints():
 		label(160,746,"Visit a destination in flight to unlock its waypoint.",18,SILVER)
 	button(GO,"Launch    [A]" if a.controller else "Launch    [Enter]",true,not (zone==1 or state.seen(zone)))
 
-func contract():
-	var state = a.run.record
-	for i in 3:
-		var pilot = Record.ROSTER[i]
-		var r = row(i)
-		var x = r.position.x
-		var p = Vector2(x+289,353)
-		var lost = state.lost(i)
-		var active = state.escort==i
-		var tint = RED if lost else GREEN if active else AQUA
-		frame(r,Color("13273b") if selected==i else PANEL,tint if selected==i else LINE)
-		var face = Rect2(x+15,245,202,202)
-		Radio.portrait(self,Radio.ROOK+i,face,lost)
-		draw_rect(face,tint if selected==i else STEEL,false,1)
-		if selected==i:
-			box(x,230,r.size.x,4,tint)
-			for y in [245,444]:
-				box(x+15,y,24,3,tint)
-				box(x+193,y,24,3,tint)
-		var texture = Textures.fetch(a.Hull.LIVERY[[1,3,2][i]])
-		draw_texture_rect(a.glow,Rect2(p-Vector2(72,72),Vector2(144,144)),false,Color(tint,.21))
-		ring(p.x,p.y,54,Color(tint,.36))
-		draw_texture_rect(texture,Rect2(p-Vector2(52,52),Vector2(104,104)),false,Color("494952") if lost else Color.WHITE)
-		var flag = "FALLEN" if lost else ("BERTHED" if state.berthed else "ON WING") if active else "%d SCRAP"%pilot[2]
-		middle(p.x,274,flag,16,tint,true)
-		middle(p.x,438,"Offline" if lost else "%d hull"%pilot[3],16,SILVER)
-		label(x+16,488,pilot[0],25,ICE,true)
-		right(x+345,487,pilot[1],16,tint,true)
-		line(x+16,507,x+345,507,STEEL)
-		var copy = "“"+Radio.LAST[i]+"”" if lost else pilot[4]
-		var rows = Radio.wrap_lines(self,copy,326,17)
-		for j in rows.size():
-			label(x+17,540+24*j,rows[j],17,SILVER)
-	label(160,639,"A fallen pilot is gone forever. You can leave your wingmate at port between flights.",19,GOLD,true)
-	label(160,751,"Call for cover [LS] and heal your wing with Pulse [X]." if a.controller else "Call for cover [C] and heal your wing with Pulse [Q].",17,SILVER)
-	var title = "Hire" if state.escort!=selected else "Return to wing" if state.berthed else "Stay at port"
-	if state.lost(selected):
-		title = "Lost in action"
-	elif state.escort>=0 and state.escort!=selected:
-		title = "Already under contract"
-	else:
-		title += "    [A]" if a.controller else "    [Enter]"
-	button(GO,title,true,state.lost(selected) or (state.escort>=0 and state.escort!=selected) or (state.escort<0 and a.gear.scrap<Record.ROSTER[selected][2]))
-
 func aura(p,tint):
 	draw_texture_rect(a.glow,Rect2(p-Vector2(135,135),Vector2(270,270)),false,Color(tint,.25))
 	ring(p.x,p.y,84,Color(tint,.37))
@@ -940,7 +896,7 @@ func _draw():
 			"map": case_map()
 			"jumps": waypoints()
 			"stash": stash()
-			"crew": contract()
+			"crew": Crew.draw(self)
 			"shop","gamble": trade()
 			_: message_page()
 	if a.g.save_due>0 and a.g.toast.begins_with("Save failed"):

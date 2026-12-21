@@ -1320,10 +1320,11 @@ func hud():
 	box(0,0,1440,80,Color("06101df5"))
 	box(0,79,1440,1,LINE)
 	label(37,33,"HULL",14,ICE,true)
-	meter(101,22,169,hull/stats[5],RED if hull/stats[5]<=.24 else ORANGE,10)
+	var fraction = float(hull)/stats[5]
+	meter(101,22,169,fraction,RED if fraction<=.24 else ORANGE,10)
 	label(285,33,"%d / %d"%[maxi(0,ceili(hull)),stats[5]],14)
 	label(37,58,"SHIELD",14,ICE,true)
-	meter(101,47,169,shield/maxi(1,stats[4]),AQUA,10)
+	meter(101,47,169,float(shield)/maxi(1,stats[4]),AQUA,10)
 	fractures.meter(self)
 	charged.meter(self)
 	var commander = enemies.find_custom(func(e): return e.elite)

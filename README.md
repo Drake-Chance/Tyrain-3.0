@@ -1,10 +1,12 @@
-# Tyrain 3.0 · Windows Playtest 74
+# Tyrain 3.0 · Windows Playtest 75
 
 **[Download for Windows x64](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip)** · [Releases](https://github.com/Drake-Chance/Tyrain-3.0/releases) · [Exploration study](docs/exploration-study.md) · [Music kit](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/Tyrain-Music-Kit.zip)
 
 You pulled the survivors of the Lantern convoy from the wreckage. The Ministry put your name on the firing order. Two derelict freighters still carry the evidence that can clear you.
 
 **Explore** begins at Breakwater. Fly in any direction, raid the freighters and follow gold stargates into scrolling battles. The same ship carries your equipment, earnings and discoveries between them. This is a single-player playtest built in Godot 4.7.2.
+
+**[Meet the wingmates](#fly-with-a-wingmate)** · [Watch the same encounter with three pilots](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/wingmates.mp4) · [Compare contracts and flight results](docs/wingmate-study.pdf)
 
 **[Watch the Saltglass highlights](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/saltglass-flight.mp4)** · [Find the descent](#descend-to-saltglass) · [Compare four loadouts](docs/saltglass-study.pdf)
 
@@ -29,7 +31,7 @@ Gold diamonds mark open stargates, coral marks a lock and green marks a victory.
 
 * **At the gate** use **O** to outfit your ship, **F2** for Flight school or **Enter** to cross. Use left and right to adjust a blockade’s Overrun rank or choose a living part at the Hive and Gauntlet.
 * **At a lock** choose **Track lead** with **L** or gamepad **Y**. Follow the bearing to the missing requirement, through the next waypoint or freighter and back to the original gate. Selecting another pin replaces this lead. Tracking lasts until you return to the title or change warrants.
-* **Through the gate** the terrain scrolls forward automatically. Move the mouse to steer, right-click to pulse and use Shift to dash. **I** pauses for a refit. Your hired pilot waits at the entrance.
+* **Through the gate** the terrain scrolls forward automatically. Move the mouse to steer, right-click to pulse and use Shift to dash. **I** pauses for a refit. An enlisted pilot holds the gate safely and can [send support](#fly-with-a-wingmate).
 * **Coming back** press **Enter** after a win or loss to return to the same place in Explore. Your crew, enemies and damage from free flight are preserved. Drops, experience and unlocks come back with you. To withdraw, pause with **Esc**, select **End flight** and confirm.
 
 <details>
@@ -70,6 +72,22 @@ Follow Jade’s ferry through the three escorts in order. Iona leads to Red Mesa
 | T | Return to port. Taking damage interrupts the jump. Use the marked waypoint to return to that spot during the session. |
 | F | Toggle automatic fire. On a controller use the right stick to aim and fire independently, or hold RT to shoot at nearby threats. |
 | Esc | Pause, resume or save and exit. **S** or gamepad **X** opens Settings. **H** or gamepad **Y** while paused in port changes difficulty. |
+
+### Fly with a wingmate
+
+Click the **Wing bay** at [Breakwater](docs/gallery/breakwater.png) or press **4** to choose a pilot. On attack, look for two small gold arrows around a shot coming your way. Steer toward it and dash through with **Shift** or **RB**. A perfect dodge calls your pilot into action. An equipped Razor can catch the shot for you on a head-on dash.
+
+| Pilot | Hire | Support on a perfect dodge |
+| --- | ---: | --- |
+| Rook Vale | 70 | Crossfire sends him across your bow, firing bursts at nearby ships. |
+| Kit Arden | 100 | Patch kit restores hull and shield and clears shots around you. |
+| Nox Sato | 135 | Rail burst pierces enemies in a line. Draw a patrol into a corridor for him. |
+
+**Keep them alive.** Press **C** or click the left stick to call your pilot into cover. They stop attacking and share your shield once they catch up. Use Pulse to repair them, switch back when the danger passes, or take them home. Each fallen pilot leaves a light on the bay. Click it to read their record.
+
+**Crossing a gate** keeps an enlisted pilot safe. Set their order before you cross. On attack they send support through the gate when you dash through a shot or skim past one while moving. In cover they hold fire. Gate support recharges in 17, 16 or 15 seconds by rank.
+
+**Service XP** goes to the enlisted pilot in either stance. Free flight awards 1 per regular kill, 3 per elite and 6 per boss. A gate victory earns 12. Practice, withdrawal and staying in port earn none. A recruit becomes a Wingmate at 12 XP and a Veteran at 72. Each promotion strengthens their ability and shortens the wait between calls in free flight from 10 to 9 to 8 seconds. Existing crews begin with a blank service record.
 
 ### Take the bridge
 
@@ -1045,6 +1063,11 @@ godot --headless --script tests/explore_title.gd
 godot --headless --script tests/explore_combat.gd
 godot --headless --script tests/explore_piloting.gd
 godot --headless --script tests/explore_helm.gd
+godot --headless --script tests/explore_harbor.gd
+godot --headless --script tests/explore_service.gd
+godot --headless --script tests/explore_formation.gd
+godot --headless --script tests/explore_formation_art.gd
+godot --headless --script tests/explore_relay.gd
 godot --headless --script tests/explore_saltglass.gd
 godot --headless --script tests/explore_nursery.gd
 godot --headless --script tests/explore_surface_map.gd
@@ -1084,6 +1107,7 @@ godot --audio-driver Dummy --script tests/explore_audio.gd
 godot --audio-driver Dummy --script tests/explore_audio_bridge.gd
 godot --audio-driver Dummy --script tests/explore_audio_convoy.gd
 godot --audio-driver Dummy --script tests/explore_audio_surface.gd
+godot --audio-driver Dummy --script tests/explore_audio_wing.gd
 python3 tests/explore_profile.py
 python3 tests/package_windows.py
 godot
@@ -1103,7 +1127,7 @@ To regenerate the four 13-pose airframe sheets from the 3D models, run `godot --
 
 The included art and music are ready to use. The title illustration, sector paintings, landscapes, character portraits, spacecraft, explosion frames and structure sprites are original AI-generated art. For the procedural backdrops, tools/sky.py and tools/worlds.py use Python, NumPy, Pillow and SciPy. The 16 music cues and 58 effects are already rendered. To reproduce them with NumPy, SciPy and FFmpeg, run `python3 tools/score.py`, `python3 tools/frontier.py`, `python3 tools/raids.py`, `python3 tools/hive.py`, `python3 tools/effects.py` and `python3 tools/signals.py`. Use `python3 tests/audio.py` to decode and check levels and loop boundaries. The earlier single-loop composition remains in tools/soundtrack.py.
 
-Explore adds 64 original sound clips. Use `python3 tools/explore_audio.py` with NumPy and FFmpeg to regenerate them. The audio tests above use a display and Godot’s stereo mixer. The freighter distress signal follows the nearest missing log and stops once both are recovered. On Saltglass, listen for the foghorn, the rising pitch of the three lights and the change in rhythm when the dredge breaks free.
+Explore adds 87 original sound clips. Use `python3 tools/explore_audio.py` with NumPy and FFmpeg to regenerate them. The audio tests above use a display and Godot’s stereo mixer. Listen for a distinct call from each wingmate and a passing engine as a ferry crosses Breakwater. The freighter distress signal follows the nearest missing log and stops once both are recovered. On Saltglass, listen for the foghorn, the rising pitch of the three lights and the change in rhythm when the dredge breaks free.
 
 Install matching Godot export templates before building releases.
 

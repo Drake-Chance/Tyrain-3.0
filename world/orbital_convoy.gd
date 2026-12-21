@@ -320,8 +320,10 @@ func discharge(run,g,dt):
 		var along = delta.dot(wake.axis)
 		if along>=0 and along<=wake.pos.distance_to(wake.end) and absf(delta.cross(wake.axis))<=wake.radius:
 			wake.hit = true
+			# The answering rail shot can disable a drive and cancel the wake.
+			var axis = wake.axis
 			run.slip(g)
-			run.hurt(g,(29 if hard else 18)*Difficulty.DAMAGE[run.level],wake.axis)
+			run.hurt(g,(29 if hard else 18)*Difficulty.DAMAGE[run.level],axis)
 
 func approach(run,aim):
 	if run.safe_entry or run.pursuit.active:

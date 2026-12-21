@@ -214,3 +214,26 @@ In these six runs the jets made the ship faster in exchange for some defenses. T
 ### Keeping the wing and swapping just the jets
 
 For a second comparison, six starts took The Rift before either freighter and fitted its Crosswind thrusters. Each flew twice, fitting Hatchling in both runs. One run kept the rockets on Dash and the other swapped to Molt jets. All 12 closed the case without a retry. In paired medians, changing to Molt added 40 px/s and cost 39 combined shield and hull. It saved 3.3 seconds on the remaining story but took 0.4 seconds longer against Voss. The third page of the study compares that choice with switching from Wake coil after claiming the convoy.
+
+## What makes a wingmate worth protecting?
+
+The choice begins before you leave [Breakwater](gallery/breakwater.png). After paying Rook you have 90 scrap, enough for the known shield. Kit leaves 60 for a gamble. Nox leaves 25. Keep a pilot alive long enough and their support grows stronger. A victory at The Rift earns the first promotion in one crossing.
+
+We compared two ways to fly the entire case without a visit to port. Each group covered all three hires and both freighter orders on Pilot difficulty, with the Twin lance and seed 727. Both dashed late in the enemy windup. A crew member ordered into cover at 40% hull stayed there until docking.
+
+| Order | Survived to the verdict | Median time flying |
+| --- | ---: | ---: |
+| Always attack | 3 of 6 | 167.6 s |
+| Cover at 40% hull | 6 of 6 | 173.7 s |
+
+Six seconds of extra flying saved three pilots in this comparison. Kit fell twice in Crown Reach and Rook once aboard High Court when left on attack. With no resurrection, the actual cost of a missed warning can last for every remaining warrant. The wing display turns red at the same 40% threshold as the warning. Call for cover, then use Pulse to repair a wounded wingmate.
+
+The [three-page comparison](wingmate-study.pdf) also looks at *when* to dash. In the six routes with a port visit after each log, dashing just before a shot triggered four assists in 227 dashes. Waiting for a round to approach and then dashing into it triggered 42 assists in 129 dashes. These are scripted comparisons. They say little about how often a human pilot will spot the opening in a busy room.
+
+The [flight comparison](gallery/wingmates.mp4) shows three fresh profiles following the same course toward Cinder Maru. Each pilot uses the stock Twin lance from the hold, buys a different contract and dashes at the first marked projectile. The simulation runs at normal speed. The edit cuts between pilots. Watch the targets on the left, then the space around the cockpit.
+
+We also tested whether the cue is honest. Early trials could miss a fast shot when the ship and the round traded places between frames. The collision check now follows both paths. Four airframes at 30, 60 and 120 physics updates per second earned support on all 8,256 marked head-on tests in open space. With Razor equipped, 1,878 of 6,937 angled catches would have crossed the hull during the dash. All 1,878 called for help, and the remaining catches kept only the guided thorns.
+
+### Does the same move work through a gate?
+
+Across six Rift flights per approach, ordinary lane tracking earned a median of five calls and left 47.1 shield at victory. Steering toward incoming fire increased calls to seven but left only 15.0 shield. Adding a dash to that turn earned 8.5 calls and left 55.0 shield. The flight times differed by less than a second. The advantage is room to survive. All 18 attack runs and one separate cover run earned a promotion. No crew took damage while holding the gate.

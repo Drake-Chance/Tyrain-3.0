@@ -1,91 +1,94 @@
 extends RefCounted
 
 const Freight = preload("res://world/convoy.gd")
+const Bays = preload("res://ui/port_bays.gd")
+const WingArt = Bays.WingArt
+const Traffic = preload("res://ui/port_traffic.gd")
+const PortSky = preload("res://ui/port_sky.gd")
+const Hardware = preload("res://ui/port_hardware.gd")
+const Memories = preload("res://ui/port_memories.gd")
+const WING_BAY = Bays.WING_BAY
 const SERVICE = ["STORE   /   SELL","PARTS SHOP","BLIND LOTS","HIRE A WING","LAUNCH","INTEL   /   MAP"]
 const COLORS = [Color("60e1ff"),Color("ffce70"),Color("d595ff"),Color("60edb9"),Color("ffb856"),Color("a1caff")]
+
+static func art_paths(c):
+	var images = [Freight.ART,PortSky.WORLD,Hardware.TOOLS,c.STRUCTURES]
+	if Memories.specimen(c.gear.arcade):
+		images.append(Memories.Hive.Swarm)
+	return images
 
 static func berth(c,site):
 	var out = Vector2(signf(site.pos.x)*78,signf(site.pos.y)*32)
 	var size = Vector2(282,72) if site.to==4 else Vector2(244,68)
 	return Rect2(site.pos+c.offset()+out-size*.5,size)
 
-static func shuttle(c,p,angle,i):
-	var source = Freight.SPRITES[i]
-	var size = source.size*(60.0/source.size.y)
-	var target = Rect2(-size*.5,size)
-	var atlas = c.Textures.fetch(Freight.ART)
-	c.draw_set_transform(p+Vector2(5,7),angle)
-	c.draw_texture_rect_region(atlas,target,source,Color("010611a5"))
-	c.draw_set_transform(p,angle)
-	for x in [-4,4]:
-		c.line(x,27,x,44,Color(c.AQUA,.37),2.8)
-		c.line(x,27,x,37,Color(c.ICE,.72),1.1)
-		c.halo(Vector2(x,30),11,Color(c.AQUA,.8))
-	c.draw_texture_rect_region(atlas,target,source,Color("c9e8ff"))
-	c.draw_set_transform(Vector2.ZERO)
+static func memorial(c,p):
+	var record = c.run.record
+	if record.fallen:
+		for i in record.ROSTER.size():
+			if Bays.plaque(record,i).has_point(p-c.CENTER):
+				return i
+	return -1
 
-static func rescue_berths(c):
-	# The civilian flotilla grows as each of these empty landing pads fills.
-	var record = c.run.record.lantern
-	var p = c.CENTER+Vector2(-180,10)
-	var strip = Rect2(p-Vector2(92,31),Vector2(184,62))
-	c.cut_panel(strip.grow(3),Color("030818dd"),5)
-	c.cut_panel(strip,Color("576675"),5)
-	c.cut_panel(strip.grow(-2),Color("132132"),4)
-	var atlas = c.Textures.fetch(c.View.ATLAS)
-	var k = atlas.get_width()/1254.0
-	c.draw_texture_rect_region(atlas,strip.grow(-3),Rect2(Vector2(109,235)*k,Vector2(381,121)*k),Color("95bade5c"))
-	for area in record.AREAS:
-		var center = p+Vector2(62*(area-2),0)
-		var saved = record.saved(area)
-		var ink = c.GREEN if saved else Color("c4ab83")
-		for side in [-1,1]:
-			var x = center.x+side*21
-			c.box(x-1,center.y-23,2,46,Color(ink,.27))
-			for y in [-25,23]:
-				c.box(x-4,center.y+y,8,2,Color(ink,.82))
-		if not saved:
-			c.middle(center.x,center.y+6,"0"+str(area),16,Color(ink,.39),true)
+static func focus(c,p):
+	return WING_BAY.has_point(p-c.CENTER) or memorial(c,p)>=0
+
+static func hovering(c):
+	return c.hud.panel=="" and not c.controller and focus(c,c.get_local_mouse_position())
+
+static func cradle(c,site,p):
+	return site.to<4 and p.distance_to(c.CENTER+Hardware.anchor(site))<40
+
+static func lit(c,site):
+	if c.run.pos.distance_to(site.pos)<=c.Sector.RADIUS:
+		return true
+	if c.hud.panel!="" or c.controller:
+		return false
+	var cursor = c.get_local_mouse_position()
+	return berth(c,site).has_point(cursor) or cursor.distance_to(site.pos+c.CENTER)<52 \
+		or cradle(c,site,cursor) or (site.to==3 and focus(c,cursor))
+
+static func launch_lane(c,p,t,ready):
+	var tint = COLORS[4].lightened(.36) if ready else COLORS[4]
+	# Smooth fades at both ends of the runway. The route remains marked
+	# when directional motion is disabled.
+	for n in 4:
+		var k = fposmod(t*.32+(n+.5)*.25,1.)
+		var v = p-Vector2(0,82+157*k)
+		var amount = sqrt(sin(k*PI))
+		var width = 13 if ready else 11
+		var edge = PackedVector2Array([v+Vector2(-width,7),v,v+Vector2(width,7)])
+		c.halo(v,42,Color(tint,amount*(.57 if ready else .36)))
+		c.draw_polyline(edge,Color(c.INK,amount),6,true)
+		c.draw_polyline(edge,Color(tint,amount),3.2 if ready else 2.7,true)
 
 static func dock(c,t):
 	var p = c.CENTER
-	for side in [-1,1]:
-		c.outpost(p+Vector2(side*586,side*80),.82,side,0,t)
-		c.rock(p+Vector2(-side*628,side*211),.64,side,0)
+	PortSky.paint(c,t)
+	Traffic.flyby(c,t)
 	c.halo(p,546,Color("50baff6c"))
 	c.draw_arc(p,335,0,TAU,152,Color(c.AQUA,.3),1.7,true)
 	c.View.sprite(c,0,p,707,Color("a8b9d3"))
-	# Incoming cargo shuttles cruise the perimeter in both directions.
-	for i in 3:
-		var side = -1 if i==2 else 1
-		var angle = side*t*(.128+.01*i)+[.92,3.58,2.94][i]
-		var radius = 336 if i!=2 else 378
-		var ship = p+Vector2.from_angle(angle)*radius
-		c.draw_arc(p,radius,angle-.33*side,angle,16,Color(c.AQUA,.28),1.6,true)
-		shuttle(c,ship,angle+PI if side==1 else angle,i)
-	for i in 4:
-		c.draw_set_transform(p,i*PI*.5)
-		for side in [-1,1]:
-			for n in 4:
-				var point = Vector2(233+n*23,side*21)
-				var k = .45+.23*sin(t*3-n*1.3)
-				c.draw_circle(point,1.6,Color(c.ICE,k+.28))
-				c.halo(point,15,Color(c.AQUA,k))
-		c.draw_set_transform(Vector2.ZERO)
-	rescue_berths(c)
-	var tint = COLORS[4]
-	for n in 3:
-		var y = p.y-99-n*36-fposmod(t*36,36)
-		var amount = 1-absf(p.y-166-y)/78
-		var v = Vector2(p.x,y)
-		c.halo(v,38,Color(tint,.31*amount))
-		c.draw_polyline(PackedVector2Array([v+Vector2(-11,7),v,v+Vector2(11,7)]),Color(c.INK,amount),6,true)
-		c.draw_polyline(PackedVector2Array([v+Vector2(-11,7),v,v+Vector2(11,7)]),Color(tint,amount),2.7,true)
+	Traffic.lanes(c,t)
+	Memories.paint(c,t)
+	var wave = Hardware.reception(c)
+	for site in c.run.map.sites:
+		var active = lit(c,site)
+		Hardware.link(c,p,site,COLORS[site.to],t,active,wave)
+		if site.to==4:
+			launch_lane(c,p,t,active)
 	# The center of the docking hub is a landing pad, behind the player.
 	c.draw_circle(p,55,Color("091934b0"),true,-1,true)
 	for i in 8:
 		var a = i*PI*.25
-		c.draw_arc(p,55,a+.11,a+.68,14,Color(c.AQUA,.5),2,true)
+		c.draw_arc(p,55,a+.11,a+.68,14,Color(c.AQUA,.5+.5*wave),2+2*wave,true)
+	if wave>0:
+		c.halo(p,96,Color(c.GREEN,.32*wave))
+	Bays.rescue(c,t)
+
+static func hangars(c,t):
+	var hot = hovering(c)
+	Bays.wing(c,t,hot,memorial(c,c.get_local_mouse_position()) if hot else -1)
 
 static func glyph(c,p,index,ink):
 	c.draw_set_transform(p)
@@ -125,7 +128,8 @@ static func glyph(c,p,index,ink):
 				c.line(-7,y,7,y,ink,2.4)
 	c.draw_set_transform(Vector2.ZERO)
 
-static func service(c,site,r,hot):
+static func service(c,site,r):
+	var hot = lit(c,site)
 	var index = site.to
 	var primary = index==4
 	var tint = COLORS[index]
@@ -145,6 +149,11 @@ static func service(c,site,r,hot):
 	var text = SERVICE[index]
 	if primary and not c.run.record.seen(1):
 		text = "LAUNCH   /   PICKET DRIFT"
+	if index==3:
+		if c.run.record.escort>=0:
+			text = "CREW ROSTER"
+		elif c.run.record.fallen==7:
+			text = "ROLL OF HONOR"
 	c.caption(x+74,p.y-5,text,16,ink)
 	c.label(x+73,p.y+20,site.title,22 if primary else 20,ink if primary else c.ICE,true)
 	var key = Vector2(r.end.x-25,p.y)

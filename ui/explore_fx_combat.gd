@@ -6,6 +6,8 @@ const Flagship = preload("res://ui/bridge_craft.gd")
 const Convoy = preload("res://ui/convoy_craft.gd")
 const TideArt = preload("res://ui/tide_art.gd")
 const TideSignals = preload("res://ui/tide_signals.gd")
+const Wing = preload("res://ui/wing_flight.gd")
+const Support = preload("res://ui/wing_actions.gd")
 const WAR = Color("ff655c")
 const AMBER = Color("ffc060")
 const MAGENTA = Color("ff5c97")
@@ -202,29 +204,7 @@ static func enemy(c,e,d):
 	c.meter(x-98,y+19,196,e.hp/float(e.max),tint,5)
 
 static func escort(c,d):
-	var run = c.run
-	if not run.record.enlisted():
-		return
-	var id = run.record.escort
-	var p = run.wing+d
-	var pilot = run.pos+d
-	var hp = run.wing_hp/float(run.record.ROSTER[id][3])
-	var alert = hp<=.3
-	var color = WAR if alert else c.GREEN
-	if run.guard:
-		c.draw_line(p,pilot,Color(c.AQUA,.18),6,true)
-		c.draw_line(p,pilot,Color(c.GREEN,.76),1.6,true)
-	if run.guard or run.wing_guard>0:
-		c.ring(p.x,p.y,32,Color(c.GREEN,.54),1.7)
-		c.halo(p,46,Color(c.GREEN,.23))
-	c.draw_set_transform(p,Vector2.UP.angle_to(run.wing_face))
-	var rect = Rect2(-31,-31,62,62)
-	var texture = c.Textures.fetch(c.Hull.LIVERY[[1,3,2][id]])
-	c.draw_texture_rect(texture,Rect2(rect.position+Vector2(4,7),rect.size),false,Color("01020a98"))
-	c.draw_texture_rect(texture,rect,false,Color("a0ffdd"))
-	c.draw_set_transform(Vector2.ZERO)
-	c.box(p.x-25,p.y+34,50,6,c.INK)
-	c.meter(p.x-24,p.y+35,48,hp,color,4)
+	Wing.paint(c,d)
 
 static func dash(c,d):
 	if c.options.values.reduced_motion or not c.run.dash_trace:
@@ -257,6 +237,9 @@ static func rounds(c,d):
 		if b.has("origin"):
 			shot.origin += d
 		shot.tail = b.tail.map(func(p):return p+d)
+		if b.get("crossfire",false):
+			Support.tracer(c,shot,reduced,c.options.values.low_flash)
+			continue
 		if b.bad:
 			# Backlight hostile shells, especially over medical deck lighting.
 			var ink = c.ammo_color(b)
@@ -286,7 +269,8 @@ static func paint(c,d):
 	for e in c.run.enemies:
 		if SIGHT.has_point(e.pos+d):
 			enemy(c,e,d)
-	escort(c,d)
+	if c.run.map.area:
+		escort(c,d)
 	dash(c,d)
 	for beam in c.run.beams:
 		laser(c,beam,d)

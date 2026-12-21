@@ -77,6 +77,7 @@ func test():
 	check(game.flying and not game.dock,"Resume after pause")
 	fly()
 	check(game.victory and game.prize!=null and game.prize.relic==0,"Beat Warden and obtain Crosswind")
+	check(run.record.service.flights[0]==1 and run.record.service.rank(0)==1,"The gate crew earns one promotion")
 	check(game.earned_xp>0 and pilot.equipped[0].level>1 and pilot.locate(game.prize)>=0,"XP and loot applied to the actual pilot")
 	check(run.pos==pos and run.wing_hp==hp and run.enemies==enemies,"Exploration stays frozen through a long flight")
 	for key in [KEY_TAB,KEY_N,KEY_3]:
@@ -90,6 +91,7 @@ func test():
 	check(not game.trip.active() and mode.visible and panel.panel=="" and run.pos==pos,"Inspect returns to the gate")
 	check(run.invincible>=2 and run.wing_guard>=2 and run.wing_hp==hp,"Return protection without healing wounded crew")
 	check(run.map.closest(pos).completed and run.stats==pilot.stats(),"World reflects gate win and levels")
+	check(mode.crew.left>0 and mode.crew.ability(run).contains("Wingmate") and game.relay.pilot==-1,"Promotion survives the debrief and the relay stands down")
 	abort_and_retry()
 	var scrap = pilot.scrap
 	var loadout = pilot.equipped.duplicate(true)
@@ -98,6 +100,7 @@ func test():
 	tap(KEY_ENTER)
 	check(mode.visible and run.map.area==0 and panel.panel=="" and game.gear.scrap==scrap,"Restart in port with no duplicate advance")
 	check(game.gear.equipped==loadout and run.record.enlisted() and run.record.gates.known("0"),"Crew, discoveries and equipment survive restart")
+	check(run.record.service.flights[0]==1 and run.record.service.rank(0)==1 and mode.crew.left<=0,"Aborting does not earn another win or repeat the promotion after restart")
 	matrix()
 	game.free()
 	DirAccess.remove_absolute(path)

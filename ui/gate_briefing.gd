@@ -172,8 +172,15 @@ static func draw(h):
 		h.caption(158,597,"THROUGH THE GATE",19,h.AQUA)
 		var steer = "Left stick to steer     /     X to pulse     /     B to dash     /     Start to refit" if pad else "Mouse or "+a.g.keys.movement()+" to steer     /     Right-click to pulse     /     "+a.g.keys.name(5)+" to dash     /     I to refit"
 		h.label(158,630,"Forward flight is automatic.   "+steer,18,h.ICE)
-		var wing = "Your wingmate waits here. " if a.run.record.enlisted() else ""
-		h.label(158,662,wing+"Return here after the flight with your loot and experience.",18,h.SILVER)
+		var hint = "Return here after the flight with your loot and experience."
+		var state = a.run.record
+		if state.enlisted():
+			var name = state.ROSTER[state.escort][0]
+			if a.run.guard:
+				hint = name+" stays safe in cover. Switch to attack in free flight for gate support."
+			else:
+				hint = name+" holds the gate. Dash through fire or skim shots to call for "+state.service.SKILLS[state.escort]+"."
+		h.label(158,662,hint,18,h.SILVER)
 	h.button(h.EXTRA,"Flight school   /   1–2 min"+("    [X]" if pad else "    [F2]"))
 	h.button(h.OTHER,"Outfit ship    [RS]" if pad else "Outfit ship    [O]")
 	h.button(h.GO,action,true)

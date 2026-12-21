@@ -714,6 +714,160 @@ def tide_signals():
         render(name, send(call, .16))
 
 
+# Three signatures shared by the crew radio, weapons and the answering
+# part in Shelter. Rook climbs an octave, Kit resolves down by a step
+# into a fifth and Nox repeats a low note then drops a fourth.
+PILOTS = ('rook', 'kit', 'nox')
+CALLS = ((62, 69, 74), (77, 76, 69), (62, 62, 57))
+
+
+def pilot_note(i, key, span):
+    t = clock(span)
+    pitch = hz(key)
+    if i == 0:
+        rate = pitch * (1 - .094 * np.exp(-t * 83))
+        note = tone(t, rate, .51 + .88 * np.exp(-t * 26), 1.01)
+        note += .33 * tone(t, rate * 2.008, .39)
+        attack = .009
+    elif i == 1:
+        rate = pitch * (1 + .043 * np.exp(-t * 23) + .004 * np.sin(TAU * t * 5.7))
+        note = tone(t, rate, .33, 2.02) + .56 * tone(t, rate * .499, .28, 1.99)
+        attack = .024
+    else:
+        rate = pitch * (1 + .24 * np.exp(-t * 62))
+        note = tone(t, rate * .5, .83 + 1.45 * np.exp(-t * 16), 2.013)
+        note += .77 * tone(t, rate, .47 + .66 * np.exp(-t * 13), 1.01)
+        attack = .006
+    return note * taper(t, attack, span * .57) * np.exp(-1.46 * t / span)
+
+
+def crew_signals():
+    for i, pilot in enumerate(PILOTS):
+        notes = CALLS[i]
+        # Pick up the end of the radio handshake. Avoid another loud
+        # squelch when a contract or a standby order is acknowledged.
+        reply = np.zeros_like(clock(.88))
+        for n, key in enumerate(notes):
+            add(reply, .19 + .125 * n, pilot_note(i, key, .36 if n == 2 else .18))
+        render(pilot, send(reply, .15))
+
+        # The distress call repeats the first pair. In the farewell
+        # their last note drifts flat behind the existing carrier noise.
+        help_call = np.zeros_like(clock(.95))
+        for n in range(4):
+            at = (.014, .144, .394, .524)[n]
+            add(help_call, at, pilot_note(i, notes[n % 2], .23))
+            add(help_call, at, bell(76, .12, 1.2, 1), .39)
+        render(pilot + '_cover', help_call)
+        end = np.zeros_like(clock(1.63))
+        for n, key in enumerate(notes):
+            note = pilot_note(i, key, .46 if n < 2 else .76)
+            if n == 2:
+                pos = np.arange(len(note))
+                note = np.interp(pos * (1 - .145 * pos / len(note)), pos, note)
+            add(end, .31 + n * .23, note, 1 if n < 2 else .54)
+        render(pilot + '_last', send(end, .31))
+
+        honor = np.zeros_like(clock(1.38))
+        for n, key in enumerate(notes):
+            add(honor, .045 + .15 * n, pilot_note(i, key, .43))
+        for key, at in [(50, .36), (57, .49), (62, .62), (69, .69)]:
+            add(honor, at, pilot_note(i, key, .61), .64)
+            add(honor, at + .047, bell(key + 12, .56, .72), .36)
+        render(pilot + '_rank', send(honor, .25))
+
+
+def crew_weapons():
+    # Match every salvo, including the fourth run earned on promotion.
+    for count in (3, 4):
+        t = clock(.89)
+        wind = tone(t, 325 - 181 * t, .87, 1.51) + air(t, 470, 250)
+        fire = .21 * wind * taper(t, .17, .59)
+        for i in range(count):
+            u = clock(.19)
+            bolt = tone(u, 217 + 818 * np.exp(-u * 29), .96, 1.93)
+            bolt += .38 * air(u, 1260, 710) * np.exp(-u * 16)
+            bolt *= taper(u, .005, .14)
+            add(fire, .15 * i, bolt)
+            add(fire, .15 * i + .034, bolt, .48)
+            add(fire, .15 * i, pilot_note(0, (62, 69, 74, 81)[i], .29), .84)
+        render('crossfire' if count == 3 else 'strafe', fire)
+
+    # The seal closes under pressure. A low oscillation steadies as
+    # Kit restores the pilot's hull.
+    t = clock(.87)
+    pressure = tone(t, 146.83 * (1 - .37 * np.exp(-11 * t)), .57)
+    patch = (.52 * pressure + .31 * air(t, 580, 277)) * taper(t, .063, .54)
+    for i, key in enumerate(CALLS[1]):
+        add(patch, .03 + .12 * i, pilot_note(1, key, .46))
+    add(patch, .47, strike(244, .38, .54), .57)
+    render('patch', patch)
+
+    # A hard edge over a falling sub-octave, followed by a short
+    # electrical arc. The initial shot needs space for the dash sound.
+    t = clock(.86)
+    snap = tone(t, 87 + 861 * np.exp(-t * 32), 1.36, 2.14)
+    snap += .53 * air(t, 950, 477)
+    beam = snap * np.exp(-t * 12) * taper(t)
+    arc = tone(t, 517 + 365 * np.exp(-t * 3.4), .83 + np.sin(62 * t), 1.54)
+    beam += arc * .44 * taper(t, .07, .64)
+    for i, key in enumerate(CALLS[2]):
+        add(beam, [.01, .111, .197][i], pilot_note(2, key, .52 if i == 2 else .26), .81)
+    render('railburst', beam)
+
+
+def harbor():
+    # A low, restrained engine loop. The moving vessel's actual bearing
+    # and the speed of its approach control position, pitch and level.
+    t = clock(3.86)
+    wobble = np.sin(23 * TAU * t / 3.86)
+    hull = .53 * drone(t, 38, 2) + .37 * drone(t, 45, 3)
+    hull += (.41 + .069 * wobble) * air(t, 182, 82)
+    hull += .18 * air(t, 712, 324) + .09 * drone(t, 62, 4)
+    render('ferry', hull, True)
+    t = clock(.79)
+    berth = .37 * air(t, 542, 312) * taper(t, .11, .59)
+    add(berth, .026, strike(119, .49, .72))
+    add(berth, .18, strike(188, .55, .61), .84)
+    add(berth, .241, bell(69, .32, .39), .39)
+    render('mooring', send(berth, .22))
+
+    # Shelter in tools/score.py has three eight-bar phrases. Chord tones
+    # guide each pilot's answer without duplicating the melody or snare.
+    beat = 60 / 128
+    chords = ((38, 3), (34, 4), (41, 4), (36, 4), (43, 3), (38, 3), (34, 4), (33, 4))
+    tracks = [np.zeros_like(clock(32 * beat)) for i in range(5)]
+    for bar, (root, third) in enumerate(chords):
+        at = bar * 4 * beat
+        # A held note on either side of the call lets Rook's high
+        # answer, Kit's sigh and Nox's brass breathe between phrases.
+        if bar in (0, 2, 4, 7):
+            motifs = ((12, 19, 24), (24 + third, 26, 19), (12, 12, 7))
+            for i, pattern in enumerate(motifs):
+                for n, interval in enumerate(pattern):
+                    when = at + beat * (1.73 + (.25 if i != 1 else .41) * n)
+                    sustain = .68 if n == 2 else .28
+                    add(tracks[i], when, pilot_note(i, root + interval + 12, sustain))
+        else:
+            for i in range(3):
+                add(tracks[i], at + .44 * beat, pilot_note(i, root + 19, .89), .56)
+
+        # Freed witnesses and rescued life bring an airier response.
+        # A missing pilot leaves a single low bell across the downbeats.
+        for j in (0, 1):
+            u = clock(.95)
+            pitch = hz(root + (19 if j else 24))
+            breath = tone(u, pitch * (1 + .003 * np.sin(34 * u)), .45, 2.008)
+            breath += .48 * tone(u, pitch * 1.006, .18, 2)
+            add(tracks[3], at + beat * (.23 + 1.48 * j), breath * taper(u, .25, .53))
+        if bar % 2 == 0:
+            add(tracks[4], at + .24, bell(root + 12, 2.27, .83))
+            add(tracks[4], at + .45, bell(root + 19, 2.65, .51), .64)
+    names = [name + '_port' for name in PILOTS] + ['haven', 'memorial']
+    for name, track in zip(names, tracks):
+        render(name, send(track, .29), True)
+
+
 if __name__ == '__main__':
     ROOT.mkdir(exist_ok=True)
     locations()
@@ -728,4 +882,7 @@ if __name__ == '__main__':
     coast()
     salt_score()
     tide_signals()
+    crew_signals()
+    crew_weapons()
+    harbor()
     print(sum(path.stat().st_size for path in ROOT.glob('*.ogg')), 'bytes')

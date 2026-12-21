@@ -38,6 +38,8 @@ var relics = preload("res://world/relics.gd").new()
 var prize = null
 var special = preload("res://world/special.gd").new()
 var support = preload("res://world/support.gd").new()
+const RelayArt = preload("res://ui/gate_relay_art.gd")
+var relay = preload("res://world/gate_relay.gd").new()
 var flight_fx = preload("res://world/flight_fx.gd").new()
 var arsenal = preload("res://world/arsenal.gd").new()
 var school = preload("res://world/academy.gd").new()
@@ -355,11 +357,14 @@ func steer(dt, movement, boost):
 		velocity = offset.limit_length(speed*dt)/dt
 	elif burst_time<=0:
 		velocity = velocity.lerp(movement.limit_length()*stats[6],1-exp(-dt*18))
-	var old_x = pilot.x
+	var old = pilot
 	pilot = (pilot+velocity*dt).clamp(MIN_POS,MAX_POS)
+	if relay.attack:
+		relay.previous = old
+		relay.moving = pilot.distance_squared_to(old)>90*90*dt*dt
 	# Use actual displacement so steering into a wall or arriving at the cursor
 	# levels the wings. The longitudinal axis and gun heading stay fixed.
-	var lateral = (pilot.x-old_x)/dt
+	var lateral = (pilot.x-old.x)/dt
 	var max_roll_speed = stats[6]*(1.45 if following else .96)
 	var target = clampf(lateral/max_roll_speed,-1,1)
 	bank = move_toward(bank,target,dt*(9.8 if target*bank<0 else 6.9))
@@ -395,6 +400,7 @@ func restore_hull(source,value):
 		wear.mend(self)
 
 func launch():
+	relay.end()
 	defense = Defense.new()
 	wear.reset()
 	cutters.reset()
@@ -602,6 +608,7 @@ func finish(success):
 		hive.settle(self)
 	if gauntlet.active:
 		gauntlet.settle(self,success)
+	relay.complete(self,success)
 	recorder.finish(self)
 	set_music()
 	persist()
@@ -757,6 +764,8 @@ func damage(amount,normal=Vector2.UP):
 	if hive.active:
 		amount = hive.incoming(amount)
 	if immune > 0:
+		if relay.attack and burst_time>0 and amount>0:
+			relay.evade()
 		return
 	chain = 0
 	chain_window = 0
@@ -1238,8 +1247,13 @@ func update_shots(dt):
 				# The impact itself cannot count as a shot cleared by a shield break.
 				shots.erase(b)
 				damage(b.damage,-b.v)
+			elif relay.attack and burst_time>0:
+				relay.crossing(self,b,dt*rate,radius)
 			else:
+				var fresh = relay.attack and not b.has("passed")
 				traits.dodge(self,b)
+				if fresh and b.has("passed"):
+					relay.evade()
 		else:
 			var contacted = false
 			for e in enemies:
@@ -1394,6 +1408,8 @@ func step(dt):
 			move_enemy(e,dt)
 		update_beams(dt)
 	update_shots(dt)
+	if relay.attack:
+		relay.tick(self,dt)
 	for d in drops.duplicate():
 		d.pos.y += dt*115
 		if special.active==3 or d.pos.distance_to(pilot)<stats[7]:
@@ -1484,6 +1500,8 @@ func battlefield():
 			draw_set_transform(Vector2.ZERO)
 	if secret and vault.life>0:
 		vault.portal(self)
+	if relay.attack:
+		RelayArt.draw(self,relay)
 	for beam in beams:
 		beam_art(beam)
 	if fleet.counter.kind<3:
@@ -1546,6 +1564,8 @@ func battlefield():
 		if not b.bad:
 			round_art(b,options.values.reduced_motion,options.values.low_flash)
 	cutters.countdown(self)
+	if relay.attack:
+		RelayArt.mark(self,relay)
 	for b in shots:
 		if b.bad:
 			round_art(b,options.values.reduced_motion,options.values.low_flash)

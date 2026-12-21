@@ -5,6 +5,8 @@ const Craft = preload("res://ui/pursuit_craft.gd")
 const Flagship = preload("res://ui/bridge_craft.gd")
 const Freight = preload("res://ui/convoy_signals.gd")
 const Debris = preload("res://ui/tide_debris.gd")
+const Wing = preload("res://ui/wing_flight.gd")
+const Support = preload("res://ui/wing_actions.gd")
 const SIGHT = Rect2(-190,-190,1820,1280)
 
 static func fireball(c,p,s,f,still,quiet):
@@ -152,6 +154,7 @@ static func label_rect(p,width,placed,below=false):
 	return plate
 
 static func paint(c,d):
+	Support.paint(c,d)
 	var labels = []
 	var still = c.options.values.reduced_motion
 	var quiet = c.options.values.low_flash
@@ -181,6 +184,10 @@ static func paint(c,d):
 				Freight.captured(c,p,s,f,still,quiet)
 			"blast":
 				fireball(c,p,s,f,still,quiet)
+				if s.has("wingmate") and not still:
+					Wing.breakup(c,p,s,f,quiet)
+			"service":
+				Wing.promotion(c,s,f,still,quiet,d)
 			"impact":
 				# Critical text can linger after its sparks have faded.
 				var k = 1-(s.life-s.time)/.14
@@ -198,15 +205,19 @@ static func paint(c,d):
 			labels.append(s)
 	# The light column of one drop should never obscure a neighboring name.
 	var placed = [Rect2(c.run.pos+d-Vector2(56,56),Vector2(112,112))]
+	if not labels.is_empty() and c.run.record.enlisted():
+		var wing = c.run.wing+d
+		var hull = Rect2(wing-Vector2(40,40),Vector2(80,80))
+		placed.append(hull.merge(Wing.bar_at(wing,c.run.pos+d).grow(3)))
 	for s in labels:
 		var p = s.pos+d
 		var f = clampf(s.time/s.life,0,1)
 		var type_size = 17 if s.kind=="loot" else 19
-		var text_y = 55 if s.kind=="loot" or s.kind=="dodge" else 12
+		var text_y = 55 if s.kind in ["loot","dodge","patch"] else 12
 		p.y -= text_y+(0 if still else 42*(1-f))
 		var alpha = smoothstep(0,.24,f)
 		var width = c.bold.get_string_size(s.words,HORIZONTAL_ALIGNMENT_LEFT,-1,type_size).x
-		if s.kind in ["loot","dodge","bounty"]:
+		if s.kind in ["loot","dodge","bounty","patch"]:
 			var plate = label_rect(p,width,placed,s.kind=="bounty")
 			p.y = plate.position.y+21
 			c.cut_panel(plate,Color(c.INK,alpha*.94),5)
