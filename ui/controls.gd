@@ -64,7 +64,16 @@ func firing():
 func toggle_guide():
 	guide = not guide
 	if guide:
-		section = 2 if game.storage.visible or game.workshop.visible or game.loadout.visible else 1 if game.dock and not game.front.visible and not game.school.active else 0
+		if game.front.visible:
+			section = EXPLORE
+			if game.front.page==game.Frontend.Page.GUIDEBOOK and game.front.selection!=game.front.EXPLORE_TAB:
+				section = 1 if game.front.selection in [1,3,6] else 0
+		elif game.storage.visible or game.workshop.visible or game.loadout.visible:
+			section = 2
+		elif game.dock and not game.school.active:
+			section = 1
+		else:
+			section = 0
 	game.release_controls()
 	game.sfx("equip")
 	queue_redraw()
@@ -74,14 +83,14 @@ func help_input(event):
 		if event.keycode in [KEY_ESCAPE,KEY_F1,KEY_ENTER,KEY_KP_ENTER]:
 			toggle_guide()
 		elif event.keycode in ARROWS or event.keycode==KEY_TAB:
-			section = posmod(section+(-1 if event.keycode in [KEY_LEFT,KEY_UP] else 1),3)
+			section = posmod(section+(-1 if event.keycode in [KEY_LEFT,KEY_UP] else 1),PAGES.size())
 			game.sfx("tick")
 			queue_redraw()
 	elif event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
 		if RETURN.has_point(event.position):
 			toggle_guide()
 		else:
-			for i in 3:
+			for i in PAGES.size():
 				if tab(i).has_point(event.position):
 					section = i
 					game.sfx("tick")
@@ -225,14 +234,9 @@ func button_press(index,down):
 			JOY_BUTTON_LEFT_STICK:KEY_TAB,JOY_BUTTON_RIGHT_STICK:KEY_V,JOY_BUTTON_LEFT_SHOULDER:KEY_Z,JOY_BUTTON_RIGHT_SHOULDER:KEY_X}.get(index,0))
 	elif game.hive.choice or game.gauntlet.choice:
 		send({JOY_BUTTON_A:KEY_ENTER,JOY_BUTTON_B:KEY_ESCAPE}.get(index,0))
-	elif game.front.visible and game.front.page==game.Frontend.Page.TITLE and index==RT:
-		send(KEY_F2)
-	elif game.front.visible and game.front.page==game.Frontend.Page.TITLE and index==JOY_BUTTON_LEFT_SHOULDER:
-		send(KEY_F3)
-	elif game.front.visible and game.front.page==game.Frontend.Page.TITLE and index==JOY_BUTTON_LEFT_STICK:
-		send(KEY_V)
-	elif game.front.visible and game.front.page==game.Frontend.Page.TITLE and index==JOY_BUTTON_RIGHT_STICK:
-		send(KEY_P)
+	elif game.front.visible and game.front.page==game.Frontend.Page.TITLE:
+		send({JOY_BUTTON_A:KEY_ENTER,JOY_BUTTON_START:KEY_ENTER,JOY_BUTTON_B:KEY_ESCAPE,
+			JOY_BUTTON_X:KEY_J,JOY_BUTTON_Y:KEY_G,JOY_BUTTON_LEFT_SHOULDER:KEY_F3,RT:KEY_F2}.get(index,0))
 	elif game.school.active or game.school.report:
 		send({JOY_BUTTON_A:KEY_ENTER,JOY_BUTTON_START:KEY_ENTER,JOY_BUTTON_B:KEY_ESCAPE}.get(index,0))
 	elif game.comparison.visible:
@@ -291,7 +295,7 @@ func button_press(index,down):
 		send(KEY_D)
 	elif game.front.visible or not game.dock:
 		send({JOY_BUTTON_A:KEY_ENTER,JOY_BUTTON_B:KEY_ESCAPE,JOY_BUTTON_X:KEY_I,
-			JOY_BUTTON_Y:KEY_T if game.front.visible and game.front.page==game.Frontend.Page.TITLE else KEY_H,JOY_BUTTON_LEFT_SHOULDER:KEY_TAB,JOY_BUTTON_RIGHT_SHOULDER:KEY_TAB}.get(index,0))
+			JOY_BUTTON_Y:KEY_H,JOY_BUTTON_LEFT_SHOULDER:KEY_TAB,JOY_BUTTON_RIGHT_SHOULDER:KEY_TAB}.get(index,0))
 	else:
 		send({JOY_BUTTON_A:KEY_E,JOY_BUTTON_B:KEY_END if game.flying and not game.picker.listed else KEY_ESCAPE,JOY_BUTTON_X:KEY_L,
 			JOY_BUTTON_Y:KEY_U,JOY_BUTTON_START:KEY_ENTER,JOY_BUTTON_LEFT_SHOULDER:KEY_G,
@@ -323,7 +327,8 @@ func next_slot(slot,bay,key):
 		return rows[row][col*2 if row==4 else col]
 	return 32
 
-const PAGES = ["Flight","Outfitting","Menus & tools"]
+const EXPLORE = 3
+const PAGES = ["Gate flight","Outfitting","Menus & tools","Explore"]
 const GUIDE = [
 	[
 		["Steer","Mouse or WASD","Left stick or D-pad"],
@@ -344,23 +349,36 @@ const GUIDE = [
 		["Sort bay","Home","Press left stick"],
 		["Salvage with confirmation","Delete twice","Press right stick twice"],
 		["Foundry or builds","G  /  K","LB  /  RB"],
-		["Launch or resume","Enter","Start"],
+		["Return or resume","Enter","Start"],
 		["Exit or end flight","Esc or End while paused","B"]
 	],[
 		["Choose and confirm","Arrows and Enter","Stick or D-pad and A"],
 		["Back or cancel","Esc","B"],
-		["Refit before launch","I","X"],
-		["Change difficulty","H","Y"],
-		["Hunts / Secret routes","C / Tab","LB / RB"],
+		["Open the flight guide at title","G","Y"],
+		["Open gate practice at title","F2","RT"],
+		["Open the jukebox at title","J","X"],
 		["Change foundry or builds tab","Tab","Y"],
 		["Test a weapon or airframe","R","X"],
 		["Range power levels","1  /  2  /  3  /  4","D-pad up, down, left, right"],
 		["Remove chip or save over slot","R","X"],
 		["Clear saved ship","Delete twice","Press right stick twice"]
+	],[
+		["Move or set a course","WASD or left click","Left stick or D-pad"],
+		["Interact or enter a stargate","E or click a target","A"],
+		["Confirm a jump or briefing","Enter","A"],
+		["Fire manually","Space or hold right mouse","Automatic"],
+		["Dash while moving","Shift","RB"],
+		["Clear shots with a pulse","Q","X"],
+		["Open cargo and equipment","I","Y"],
+		["Open outfitting at port","O","Press right stick"],
+		["Guard your mercenary","C","Press left stick"],
+		["Open the map","Tab","View"],
+		["Recall to Breakwater","T","LB"],
+		["Pause","Esc","B or Start"]
 	]
 ]
 func tab(i):
-	return Rect2(142+i*280,726,268,60)
+	return Rect2(142+(i+1)%PAGES.size()*215,726,203,60)
 
 func _draw():
 	if not guide:
@@ -373,14 +391,15 @@ func _draw():
 	caption(144,202,"ACTION",19,SILVER)
 	caption(618,202,"MOUSE & KEYBOARD",19,AQUA)
 	caption(991,202,"CONTROLLER",19,ORANGE)
+	var spacing = 39 if section==EXPLORE else 47
 	for i in GUIDE[section].size():
 		var row = GUIDE[section][i]
-		var y = 244+i*47
+		var y = 244+i*spacing
 		if i%2==0:
-			box(141,y-30,1154,45,Color("112337"))
+			box(141,y-7-spacing*.5,1154,spacing-2,Color("112337"))
 		label(157,y,row[0],19,ICE,true)
 		label(618,y,game.keys.guide(i) if section==0 else row[1],18,AQUA)
 		label(991,y,row[2],18,ORANGE)
-	for i in 3:
+	for i in PAGES.size():
 		button(tab(i),PAGES[i],i==section)
 	button(RETURN,"Return    [B]" if pad else "Return    [Esc]")

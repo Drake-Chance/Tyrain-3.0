@@ -115,6 +115,8 @@ func stop(game,passed):
 		game.gear.records["school"] = record
 		game.persist()
 		game.sfx("up")
+	elif game.trip.active():
+		game.trip.resume()
 	else:
 		game.front.open(game.Frontend.Page.TITLE)
 
@@ -127,7 +129,10 @@ func handle(game,event):
 		if go or back:
 			report = false
 			if back:
-				game.front.open(game.Frontend.Page.TITLE)
+				if game.trip.active():
+					game.trip.resume()
+				else:
+					game.front.open(game.Frontend.Page.TITLE)
 			game.sfx("equip")
 		return true
 	if game.dock:
@@ -284,5 +289,6 @@ func panel(game,complete):
 		game.label(432,453,"Your own equipment is safe in the hangar.",19,game.SILVER)
 		game.label(432,487,"Leaving resets this run. Resume to keep practicing.",18,game.SILVER)
 	var pad = game.controls.pad
-	game.button(LEAVE,("Title" if complete else "Leave school")+("   [B]" if pad else "   [Esc]"))
+	var destination = "Back to gate" if game.trip.active() else "Title"
+	game.button(LEAVE,(destination if complete else "Leave school")+("   [B]" if pad else "   [Esc]"))
 	game.button(CONTINUE,("Outfitting" if complete else "Resume")+("   [A]" if pad else "   [Enter]"),true)

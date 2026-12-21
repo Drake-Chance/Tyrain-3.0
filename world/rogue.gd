@@ -30,6 +30,7 @@ var started = false
 var cycle = 0
 var visited = 1
 var taken = {}
+var gates = preload("res://world/stargates.gd").new()
 var fallen = 0
 var escort = -1
 var berthed = false
@@ -37,12 +38,14 @@ var wins = 0
 
 func encode():
 	return {"started":started,"cycle":cycle,"visited":visited,"taken":taken.keys(),
-		"fallen":fallen,"escort":escort,"berthed":berthed,"wins":wins}
+		"gates":gates.encode(),"fallen":fallen,"escort":escort,"berthed":berthed,"wins":wins}
 
 static func decode(raw):
 	if not raw is Dictionary:
 		return null
 	var state = new()
+	if not state.gates.decode(raw.get("gates",{})):
+		return null
 	for key in ["started","berthed"]:
 		if raw.get(key,false) is not bool:
 			return null

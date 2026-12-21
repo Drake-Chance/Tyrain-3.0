@@ -12,7 +12,7 @@ func test_all():
 	root.add_child(game)
 	game.set_physics_process(false)
 	game.muted = true
-	press(KEY_ENTER)
+	game.front.open(game.Frontend.Page.ROUTES)
 	game.front.entered = 1
 	await capture("mission23")
 	for i in 5:

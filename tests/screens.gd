@@ -17,11 +17,13 @@ func run():
 	game.set_physics_process(false)
 	for view in ["title","missions","manual","settings","quit"]:
 		game.front.open(["title","missions","manual","settings","quit"].find(view))
+		if view=="manual":
+			game.front.choose(game.front.EXPLORE_TAB)
 		game.front.entered = 1
 		await capture("user://"+view+".png")
 	game.front.open(game.Frontend.Page.GUIDEBOOK)
 	game.front.entered = 1
-	for i in [1,2]:
+	for i in [0,1,2]:
 		game.front.choose(i)
 		await capture("user://guide%d.png"%i)
 	game.front.open(game.Frontend.Page.ROUTES)

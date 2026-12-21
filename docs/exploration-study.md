@@ -1,0 +1,106 @@
+# Finding a rhythm for exploration
+
+A pilot looking for a missing freighter finds The Rift in southern Picket Drift. The gate can explain the choice in a line.
+
+> **The Rift** · Break the Warden's blockade · 3–5 min · Crosswind thrusters
+
+Flying past should be useful too. Put the entrance on the chart so the pilot can rescue a witness, fit a stronger shield and find the gate again.
+
+## What Diablo II players plan around
+
+This comparison uses Blizzard's *The Arreat Summit* (via a [community archive](https://github.com/qordwasalreadytaken/arreatsummit/blob/d18f09d764c8a0cf59e86728cf18958ae3a720c3/README.md)), player guides and one player's drop log. All measured flight times below come from Tyrain.
+
+**Discovery can start a quest.** Blizzard's [quest guide](https://github.com/qordwasalreadytaken/arreatsummit/blob/d18f09d764c8a0cf59e86728cf18958ae3a720c3/quests/basic.htm#L153-L176) describes discovering a location or item before speaking to the quest giver. The game remembers the quest across sessions. If the fight proves too difficult, “you can play elsewhere and return later to finish it.” The [Act I guide](https://github.com/qordwasalreadytaken/arreatsummit/blob/d18f09d764c8a0cf59e86728cf18958ae3a720c3/quests/act1.htm#L186-L199) gives a concrete example. Entering the burial grounds can trigger the assignment on its own. A stargate can work the same way, letting the player discover the mission in flight.
+
+**A short detour can matter early.** In Michaelangel007's [Act I area table](https://github.com/Michaelangel007/d2_cheat_sheet/blob/91144f428e03bddf3868d79b91f1a5f352502042/index.html#L6124-L6160), eight of 36 listed areas between the first field and the final catacomb floor have waypoints, counting floors individually and excluding town. On Normal, the first field and its nearby den share an area level. So do the next field and both floors of its cave. The den's [skill point](https://github.com/Michaelangel007/d2_cheat_sheet/blob/91144f428e03bddf3868d79b91f1a5f352502042/index.html#L6308-L6313) makes the detour valuable even at the same level.
+
+**Players plan for the return trip.** A [Resurrected speedrun route](https://github.com/minimapletinytools/d2r-speedrun-cheatsheet/blob/aee19d2d0b78bf4516dd34715f35b22709c9309f/README.md#L14-L31) leaves a town portal at a fork, secures a permanent waypoint farther along, then returns for a reward. The author also revisits a tower for specific ingredients. This specialist route illustrates two kinds of memory. Keep a discovery on the chart across sessions. Use the [recall beacon](https://github.com/Drake-Chance/Tyrain-3.0/blob/9635dbd23f8ec48c50eb6a37408c0e3eccff083c/ui/arcade.gd#L241-L255) to return to an exact spot during a sortie.
+
+**A pack can change the order of attack.** Blizzard's [combat advice](https://github.com/qordwasalreadytaken/arreatsummit/blob/d18f09d764c8a0cf59e86728cf18958ae3a720c3/monsters/basics.htm#L270-L294) recommends clearing the escorts of a durable enemy first, but prioritizing a foe who can revive fallen allies. For Tyrain, try a Ministry repair ship behind a shielded patrol. Can a pilot flank it and pick a target under pressure, even with automatic fire enabled?
+
+**Town changes the next fight.** Blizzard's [hireling guide](https://github.com/qordwasalreadytaken/arreatsummit/blob/d18f09d764c8a0cf59e86728cf18958ae3a720c3/basics/hirelings.htm#L339-L361) describes retreating to heal and paying to resurrect a companion. A fallen wingmate in Tyrain is gone for good. Make the opportunity to dock obvious before entering danger. In the [gambling guide](https://github.com/qordwasalreadytaken/arreatsummit/blob/d18f09d764c8a0cf59e86728cf18958ae3a720c3/basics/gambling.htm#L173-L177), a buyer knows an item's type and discovers its stats after paying. Breakwater has a useful opening tradeoff. The [160 scrap advance](https://github.com/Drake-Chance/Tyrain-3.0/blob/9635dbd23f8ec48c50eb6a37408c0e3eccff083c/world/rogue.gd#L5-L28) covers any two of Rook (70), a known shield (65) and a gamble (55). All three cost 190.
+
+**Level costs and rewards both affect pace.** Blizzard's [experience table](https://github.com/qordwasalreadytaken/arreatsummit/blob/d18f09d764c8a0cf59e86728cf18958ae3a720c3/basics/levels.htm#L165-L203) asks for 500 XP to go from level 1 to 2 and 6,300 XP from 5 to 6. A [solo character below level 25](https://github.com/qordwasalreadytaken/arreatsummit/blob/d18f09d764c8a0cf59e86728cf18958ae3a720c3/basics/experience.htm#L164-L191) gets full XP for enemies within five levels and less outside that band. Enemy rewards also change, so the 12.6-fold cost difference cannot tell us the minutes between levels.
+
+**Build thresholds give the next drop context.** S-Elephant's [class breakpoints](https://github.com/S-Elephant/Diablo2ResurrectedGuide/blob/3bc5c323a6988b4215675ad6a00661bd879f95a1/README.md#L288-L301) show when more casting speed or recovery changes an action. The guide's [mercenary advice](https://github.com/S-Elephant/Diablo2ResurrectedGuide/blob/3bc5c323a6988b4215675ad6a00661bd879f95a1/README.md#L129-L154) connects damage to survival through life leech. On a ship, make it possible to compare a newly found gun against the firing pattern that a nearly leveled weapon is about to earn.
+
+**A reason to return can outlast the story.** Geoffrey Kwan's [single-player account](https://github.com/geoffreykwan/diablo-2-drops-on-the-way-to-level-99/blob/4f494b86d5dab81b23e2f0cba9646a2931e68ad4/src/data/about.json#L1-L58) covers Lord of Destruction 1.14d with PlugY. The author reports about 3,000 runs in one location for materials and about 5,000 in another for the final level. Of 15,095 manually logged [unique items, set items and runes](https://github.com/geoffreykwan/diablo-2-drops-on-the-way-to-level-99/blob/4f494b86d5dab81b23e2f0cba9646a2931e68ad4/public/drops.csv), 10,135 came from Chaos Sanctuary, combining its two spellings. That concentration reflects one player's choices. This tells us little about drop odds or average session length. Give a pilot looking for one part a way to find its source and a dependable first-clear payoff.
+
+## Measuring Playtest 68
+
+The measurements below come from the build **before stargates**. A scripted pilot spent a median **94.45 seconds** of active flight from launch into Picket Drift through the broadcast. A single scrolling sector took **213–245 seconds**. A gate can easily become the largest commitment on the map.
+
+| Milestone across 24 routes | Median | Range |
+| --- | ---: | ---: |
+| First enemy destroyed | 0.78 s | 0.65–0.97 s |
+| First freighter entered | 4.49 s | 4.35–4.58 s |
+| First key | 9.46 s | 8.12–10.83 s |
+| First log | 18.64 s | 17.55–35.62 s |
+| Main gun reaches level 4 | 39.60 s | 37.28–54.53 s |
+| Both logs secured | 48.44 s | 47.08–65.32 s |
+| Broadcast | 94.45 s | 89.07–112.23 s |
+
+### The difficulty jump came late
+
+In three separate 20-second checks with no steering or firing input, the starting ship destroyed two or three enemies and took a hit each time. Automatic fire had already begun the fight for the player.
+
+Once moving, the first freighter officer lasted a median 2.10 seconds after engagement. The [beam warning starts on attack three](https://github.com/Drake-Chance/Tyrain-3.0/blob/9635dbd23f8ec48c50eb6a37408c0e3eccff083c/world/rogue_battle.gd#L374-L406). In 24 first wrecks with the pulse and 24 more without it, **zero key holders reached the warning**. All 48 bridge bosses showed it. In 34 fights the beam went live before the boss died.
+
+On the 24 complete routes, High Court accounted for 23 of 27 pilot deaths and nine of ten permanent crew losses. Give the pilot an early, isolated opportunity to see a dangerous attack, dodge and fire back.
+
+### Docking changed the odds
+
+After each log, [Return to port](https://github.com/Drake-Chance/Tyrain-3.0/blob/9635dbd23f8ec48c50eb6a37408c0e3eccff083c/ui/arcade_hud.gd#L183-L203) offers a shortcut. Breakwater [restores hull, shields and surviving crew](https://github.com/Drake-Chance/Tyrain-3.0/blob/9635dbd23f8ec48c50eb6a37408c0e3eccff083c/world/rogue_battle.gd#L47-L87). The choice also changes which patrols the pilot meets.
+
+| Same 12 starts, different choice after each log | Median to broadcast | Pilot deaths | Rook lost |
+| --- | ---: | ---: | ---: |
+| Keep exploring and fly back through both wrecks | 94.69 s | 15 | 5 of 6 hires |
+| Return to port and launch into Picket Drift | 60.24 s | 3 | 0 of 6 hires |
+
+Flying back through both wrecks took about 21 seconds. In six more trials, the pilot visited a witness before seeking the key in each interior. Compared with the same six Twin lance and Rook starts, all three rescues added a median 5.5 seconds overall, including changes in retries. The median gain across matched pairs was 417.5 extra scrap, plus a [living part](https://github.com/Drake-Chance/Tyrain-3.0/blob/9635dbd23f8ec48c50eb6a37408c0e3eccff083c/world/rogue_battle.gd#L477-L491). All six lost Rook. Show remaining rescues and crew condition beside the return choice.
+
+### Why a single flight used to max out a ship
+
+In the [three-sector flight test](https://github.com/Drake-Chance/Tyrain-3.0/blob/9635dbd23f8ec48c50eb6a37408c0e3eccff083c/tests/run.gd#L147-L201), The Rift alone awarded 1,164 XP to each mounted part. All eleven went from level 1 to 9. They reached the cap 18.5 seconds into Ember Fault. The three sectors counted 19, 17 and 20 loot items against 50 initially free slots. [Overflow rules](https://github.com/Drake-Chance/Tyrain-3.0/blob/9635dbd23f8ec48c50eb6a37408c0e3eccff083c/gear.gd#L327-L336) then matter even on a new save.
+
+In six more scripted flights the pilot took the first log, returned to port and launched The Rift through the old title screen with the same gear. **All eleven mounted parts went from level 3 to the cap of 10 in that one sector.** The flight added 1,145–1,169 XP per part and used another 11–30 storage slots.
+
+The [first pattern change](https://github.com/Drake-Chance/Tyrain-3.0/blob/9635dbd23f8ec48c50eb6a37408c0e3eccff083c/gear.gd#L164-L182) is worth preserving. At level 4 the [Twin lance fires four bolts every third volley](https://github.com/Drake-Chance/Tyrain-3.0/blob/9635dbd23f8ec48c50eb6a37408c0e3eccff083c/world/rogue_battle.gd#L192-L207). Let the player see that change before asking them to swap. Show free bay space and explain overflow before launch.
+
+## Testing the revised equipment progression
+
+Under the [old XP curve](https://github.com/Drake-Chance/Tyrain-3.0/blob/9635dbd23f8ec48c50eb6a37408c0e3eccff083c/gear.gd#L164-L168), levels 4, 7 and 10 cost 240, 660 and 1,260 cumulative XP. The [revised curve](../gear.gd) keeps the first pattern at **240 XP**, moves the second to **920 XP** and the cap to **4,270 XP**. A pilot can try a gun, earn a visible change quickly and keep working toward a stronger pattern over several expeditions.
+
+To isolate the equipment change, we repeated the six combined routes with the revised gear script in an otherwise unchanged copy of Playtest 68. Both sets started with the same kit. Times below are medians measured from launch into The Rift.
+
+| Curve | Level 4 | Level 7 | Level after flight | Clears |
+| --- | ---: | ---: | ---: | ---: |
+| Playtest 68 | 16.8 s | 94.7 s | 10 | 6/6 |
+| Revised | 16.8 s | 136.8 s | 7 | 6/6 |
+
+The median increase in flight time across matched pairs was 2.5 seconds. In a separate three-sector sequence from level 1 with no equipment changes, the revised setup finished at levels **7, 8 and 9**.
+
+We then switched the same test to the [new starting kit](../main.gd) with one spare gun. All six flights still cleared The Rift at level 7, leaving 37–44 free slots across both bays. A separate check saved and reloaded one XP short of each pattern threshold. One more XP advanced all eleven mounted parts and left the spare unchanged.
+
+## A first half hour to test
+
+This is a proposed route for new players, including reading, shopping and getting lost. The windows are playtest targets. Leave room for a pilot who wants to take the gate first.
+
+| Elapsed | What a pilot could experience | What to check |
+| --- | --- | --- |
+| 0–2 min | Accept the case in Breakwater, compare two guns, fly into the Drift. | One clear way to start. The launch point is safe for ten seconds without input. |
+| 2–5 min | Find The Rift, note the Warden and Crosswind reward, pass it to board either freighter. | The chart remembers the gate. A player can explain the lead they are following. |
+| 5–9 min | Dodge an officer, choose a witness or a direct path, take the first log. | Try 6–12 seconds for an officer and 15–35 for the bridge boss on starter equipment. Look for a readable attack, a safe lane and time to counterattack. |
+| 9–15 min | Repair at port, decide whether to bring the hire, return to the gate for a full flight. | Preview the time and reward. After victory, retreat or defeat, the pilot knows where they are and how to resume the case. |
+| 15–22 min | Fit a reward, test it in open space, pursue the second log. | Crosswind's rocket fan is visible on a dash. The pilot can name the tradeoff from the last swap and find the next lead without reopening a mode list. |
+| 22–30 min | Head for Crown Reach, revisit a missed rescue or pursue another part. | The player can leave and later identify their next destination, the evidence they kept and the risk to their hire. |
+
+Watch five new pilots without coaching. Ask each to leave a discovered gate, return later and explain the reward. Aim for four of five to do it without directions. Record time spent looking for controls separately from deliberate shopping and exploration. If everyone follows the same route, ask which alternatives they noticed and why they chose that path.
+
+## How to repeat the baseline comparison
+
+Use Godot 4.7.2 with a fresh profile for each trial at [Playtest 68](https://github.com/Drake-Chance/Tyrain-3.0/blob/9635dbd23f8ec48c50eb6a37408c0e3eccff083c/tests/arcade.gd#L258-L322). We added local timing probes to the existing flight test, counting 60 simulation steps per second. For each seed (727, 1433, 9771), test both freighter orders with each starting gun (Pulse cannon, Twin lance), solo and with Rook, on Pilot difficulty. The original test uses the Twin lance and Rook. For the port comparison use only the solo Pulse cannon and the Twin lance with Rook.
+
+Navigate to the named objective, pulse when ready within 300 units of an enemy, take no evasive action and retry immediately on defeat. Include retry flight time and skip menu time. Time an engagement from the first engaged frame through defeat, including retries.
+
+The separate scrolling test steers and evades hazards using the existing sector script. For the combined route, take the Twin lance and Rook to the first wreck in each seed and order, then fly The Rift without refitting. To compare kits, initialize gear with `initial(false)` for the single spare. These pilots already know the way. Measuring discovery time requires a human playtest.

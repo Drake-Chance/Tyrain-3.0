@@ -130,13 +130,10 @@ var auto_fire:
 	get: return options.values.auto_fire
 var loot_count = 0
 var random_drops = 0
-const SAVE = "user://hangar-v7.json"
-const AIRFRAME_SAVE = "user://hangar-v6.json"
-const BUILDS_SAVE = "user://hangar-v5.json"
-const WING_SAVE = "user://hangar-v4.json"
-const CAMPAIGN_SAVE = "user://hangar-v3.json"
-const RESERVE_SAVE = "user://hangar-v2.json"
-const PREVIOUS = "user://hangar-v1.json"
+# Explore starts its own progression. Older pilots and their backups stay
+# available to earlier builds. Subsequent Explore releases share this file.
+const SAVE = "user://explore-v1.json"
+const SETTINGS_PATH = "user://hangar-v1.cfg"
 var save_path = SAVE
 var sounds = {}
 var sound_field = preload("res://world/sound_field.gd").new()
@@ -534,7 +531,7 @@ func finish(success):
 	elif field.broken>0:
 		debrief = "%d ground targets destroyed    /    +%d scrap"%[field.broken,field.broken*10]
 	if vault.found:
-		debrief = "Vault unlocked    /    "+Vault.NAMES[sector]+"    /    Open Secret missions"
+		debrief = "Vault unlocked    /    "+Vault.NAMES[sector]+"    /    Follow the gold ring"
 	if vault.active>=0:
 		debrief = vault.summary(self,success)
 	if story.active and victory:

@@ -60,6 +60,11 @@ func test_all():
 	check(saved.restore(path) and saved.equipped==gear.equipped and saved.cargo==gear.cargo and saved.stats()==gear.stats() and saved.scrap==54,"Load save")
 	check(saved.salvage(4) and saved.cargo[4]==reward and saved.pending_rewards.is_empty(),"Deferred delivery on salvage after reload")
 	DirAccess.remove_absolute(path)
+	# Legacy flight and hangar fixtures exercise all the spare slots. The actual
+	# fresh pilot and title path are covered separately in explore_title.gd.
+	var kit = Gear.new()
+	kit.initial()
+	check(kit.save_game(path),"Seed outfitting fixture with the full training kit")
 	game = Game.new()
 	game.save_path = path
 	root.add_child(game)
@@ -68,7 +73,7 @@ func test_all():
 	press(KEY_ESCAPE)
 	check(game.front.page==game.Frontend.Page.QUIT,"Confirm quit")
 	press(KEY_ESCAPE)
-	mouse(game.front.title_rect(5).get_center(),true)
+	mouse(game.front.title_rect(2).get_center(),true)
 	mouse(game.front.setting_rect(1).get_center(),true)
 	check(game.front.page==game.Frontend.Page.OPTIONS and not game.options.values.mouse,"Mouse opt out")
 	var config = preload("res://ui/options.gd").new()
@@ -76,7 +81,7 @@ func test_all():
 	check(not config.values.mouse,"Persistent flight options")
 	press(KEY_ENTER)
 	press(KEY_ESCAPE)
-	mouse(game.front.title_rect(0).get_center(),true)
+	game.front.open(game.Frontend.Page.ROUTES)
 	press(KEY_RIGHT)
 	check(game.front.page==game.Frontend.Page.ROUTES and game.front.selection==1,"Select a mission")
 	press(KEY_1)
@@ -942,7 +947,7 @@ func test_campaign(path):
 	game.muted = true
 	game.change_view()
 	press(KEY_ESCAPE)
-	mouse(game.front.title_rect(2).get_center(),true)
+	game.front.open(game.Frontend.Page.STORY)
 	check(game.front.page==game.Frontend.Page.STORY and game.front.selection==0,"Open first chapter")
 	press(KEY_3)
 	press(KEY_ENTER)
@@ -1487,8 +1492,7 @@ func test_frontier(path):
 	game.options.values.mouse = true
 	game.options.values.auto_fire = true
 	game.options.values.difficulty = 1
-	game.front.open(game.Frontend.Page.TITLE)
-	press(KEY_N)
+	game.front.open(game.Frontend.Page.CHART)
 	check(game.front.page==game.Frontend.Page.CHART and game.front.selection==0 and chart.spheres[0].visible,"First arrival at chart")
 	mouse(chart.POINTS[3],true)
 	press(KEY_ENTER)
@@ -1556,7 +1560,7 @@ func test_frontier(path):
 	press(KEY_ENTER)
 	press(KEY_ESCAPE)
 	check(not chart.spheres[0].visible,"Planet sprites hidden outside chart")
-	mouse(game.front.title_rect(0).get_center(),true)
+	game.front.open(game.Frontend.Page.ROUTES)
 	press(KEY_1)
 	press(KEY_ENTER)
 	check(game.flying and f.active<0 and f.pending<0 and game.record_id()=="0","Leave planet selection for standard flight")
@@ -1611,11 +1615,11 @@ func test_controls():
 	game.gear.scrap = 500
 	game.options.values = game.options.DEFAULTS.duplicate()
 	game.choose_bay(0)
-	game.front.menu_memory = 0
 	game.front.open(game.Frontend.Page.TITLE)
 	press(KEY_F1)
+	check(control.guide and control.section==control.EXPLORE,"Title controls default to Explore")
 	press(KEY_RIGHT)
-	check(control.guide and control.section==1 and game.front.selection==0,"Guide intercepts input")
+	check(control.guide and control.section==0 and game.front.selection==0,"Guide intercepts input")
 	tap(JOY_BUTTON_BACK)
 	check(not control.guide and control.pad,"View returns to menu")
 	axis(JOY_AXIS_LEFT_Y,.71)
@@ -1626,7 +1630,11 @@ func test_controls():
 	axis(JOY_AXIS_LEFT_Y,0)
 	tap(JOY_BUTTON_DPAD_UP)
 	tap(JOY_BUTTON_A)
-	check(game.dock and not game.front.visible,"Enter hangar by pad")
+	check(game.front.page==game.front.Page.GUIDEBOOK and game.front.selection==game.front.EXPLORE_TAB,"Open Explore guide by pad")
+	tap(JOY_BUTTON_B)
+	game.front.open(game.Frontend.Page.ROUTES)
+	tap(JOY_BUTTON_X)
+	check(game.dock and not game.front.visible,"Enter hangar by pad from route briefing")
 	for bay in 2:
 		var found = {32:true}
 		for step in 20:
@@ -1715,7 +1723,7 @@ func test_school(path):
 	game.front.open(game.Frontend.Page.TITLE)
 	game.persist()
 	var original = FileAccess.get_file_as_string(path)
-	mouse(school.CARD.get_center(),true)
+	school.begin(game)
 	check(school.active and game.gear!=pilot and game.flying,"Training loaner ship")
 	game.gear.scrap += 42
 	game.damage(5000)
@@ -1727,10 +1735,7 @@ func test_school(path):
 	check(not school.active and game.gear==pilot and game.front.visible,"Leave school safely")
 	var scrap = pilot.scrap
 	for trial in 2:
-		if trial==0:
-			press(KEY_T)
-		else:
-			tap(JOY_BUTTON_Y)
+		school.begin(game)
 		var seen = []
 		var missiles = false
 		for tick in 60*110:
@@ -1916,7 +1921,7 @@ func test_music_and_impacts():
 	check(not j.fx and music.current==0,"Controller track selection")
 	tap(JOY_BUTTON_B)
 	check(music.preview==-1 and music.current==0 and game.front.page==game.Frontend.Page.TITLE,"Leave jukebox")
-	mouse(j.ENTRY.get_center(),true)
+	mouse(game.front.title_rect(3).get_center(),true)
 	press(KEY_TAB)
 	press(KEY_ESCAPE)
 	check(music.current==0 and FileAccess.get_file_as_string(game.save_path)==old_save,"Listening does not modify the pilot")
@@ -3008,14 +3013,13 @@ func test_hive(path):
 	var hive = game.hive
 	var menu = game.front.hive_menu
 	var book = game.recorder
-	game.front.open(game.Frontend.Page.TITLE)
-	tap(JOY_BUTTON_LEFT_STICK)
-	check(game.front.page==game.Frontend.Page.HIVE,"Controller enters Hive")
+	game.front.open(game.Frontend.Page.HIVE)
+	check(game.front.page==game.Frontend.Page.HIVE and game.front.selection==hive.sample,"Hive opens at the selected sample")
 	tap(JOY_BUTTON_DPAD_UP)
 	check(game.front.selection==5,"Controller selects living hull")
 	tap(JOY_BUTTON_B)
-	mouse(menu.ENTRY.get_center(),true)
-	check(game.front.page==game.Frontend.Page.HIVE,"Hive title tile")
+	check(game.front.page==game.Frontend.Page.TITLE,"Controller closes Hive")
+	game.front.open(game.Frontend.Page.HIVE)
 	for i in 10:
 		mouse(menu.slot(i).get_center(),true)
 		check(game.front.selection==i,"Choose Brood reward %d"%i)
@@ -3025,7 +3029,7 @@ func test_hive(path):
 	press(KEY_2)
 	check(not hive.pending and game.sector==1,"Free flight cancels Hive")
 	press(KEY_ESCAPE)
-	press(KEY_V)
+	game.front.open(game.Frontend.Page.HIVE)
 	press(KEY_H)
 	press(KEY_9)
 	press(KEY_ENTER)
@@ -3156,7 +3160,8 @@ func test_hive(path):
 	check(saved.restore(path) and saved.spores==gear.spores and saved.pending_rewards==gear.pending_rewards,"Persist queen reward")
 	press(KEY_ENTER)
 	press(KEY_ESCAPE)
-	press(KEY_ENTER)
+	check(game.front.page==game.front.Page.TITLE,"Hive results back out to the title")
+	game.front.open(game.Frontend.Page.ROUTES)
 	press(KEY_ENTER)
 	check(not hive.active and hive.mutations.is_empty() and not hive.eyes and hive.corrosion==0 and game.dash_seconds==delay,"No mutation carries into free flight")
 	game.finish(false)
@@ -3286,15 +3291,13 @@ func test_tuning(path):
 
 func test_overrun(path):
 	seed(251)
-	game.front.menu_memory = 0
 	game.sector = 0
 	game.gear = Gear.new()
 	var gear = game.gear
 	gear.initial()
 	game.dock = true
 	game.set_option("difficulty",1)
-	game.front.open(game.Frontend.Page.TITLE)
-	press(KEY_ENTER)
+	game.front.open(game.Frontend.Page.ROUTES)
 	var battle = game.command
 	var front = game.front
 	var signature = Gear.Signature
@@ -3316,7 +3319,8 @@ func test_overrun(path):
 	press(KEY_1)
 	check(battle.pending==0,"Number key selects standard patrol")
 	press(KEY_ESCAPE)
-	press(KEY_ENTER)
+	check(front.page==front.Page.TITLE,"Exit outfitting to title")
+	front.open(front.Page.ROUTES)
 	for i in 6:
 		press(KEY_G)
 	check(front.rank==0,"Cycle back to standard")
@@ -4057,6 +4061,8 @@ func test_specialists(path):
 	press(KEY_TAB)
 	check(game.front.selection==7,"Practice guide")
 	press(KEY_TAB)
+	check(game.front.selection==game.front.EXPLORE_TAB,"Explore guide")
+	press(KEY_TAB)
 	check(game.front.selection==0,"Manual wraps")
 	mouse(game.front.manual_tab(4).get_center(),true)
 	check(game.front.selection==4,"Specialists accessible by pointer")
@@ -4300,16 +4306,15 @@ func test_journal(path):
 	c.open(c.Page.TITLE)
 	game.persist()
 	var raw = FileAccess.get_file_as_string(path)
-	tap(JOY_BUTTON_RIGHT_STICK)
-	check(c.page==c.Page.JOURNAL and j.total==36 and j.cleared==0 and j.picked().id=="0","New pilot index via right stick")
+	c.open(c.Page.JOURNAL)
+	check(c.page==c.Page.JOURNAL and j.total==36 and j.cleared==0 and j.picked().id=="0","New pilot index")
 	tap(JOY_BUTTON_DPAD_LEFT)
 	check(j.page==6 and j.row==0,"Browse to final Overrun page")
 	tap(JOY_BUTTON_DPAD_UP)
 	check(j.picked().rank==5,"Wrap by rank")
 	tap(JOY_BUTTON_A)
 	check(c.page==c.Page.ROUTES and c.rank==5 and c.selection==2 and not game.flying,"Open Neon V briefing with pad")
-	c.open(c.Page.TITLE)
-	mouse(j.ENTRY.get_center(),true)
+	c.open(c.Page.JOURNAL)
 	mouse(j.tab(2).get_center(),true)
 	mouse(j.tile(4).get_center(),true)
 	var vault = j.picked()
@@ -4365,8 +4370,7 @@ func test_journal(path):
 			game.launch()
 			check(game.record_id()==game.Challenge.record(item.id,level),"Journal matches record on launch "+item.id)
 			game.finish(false)
-	c.open(c.Page.TITLE)
-	press(KEY_P)
+	c.open(c.Page.JOURNAL)
 	press(KEY_ESCAPE)
 	check(c.page==c.Page.TITLE,"Journal closes")
 

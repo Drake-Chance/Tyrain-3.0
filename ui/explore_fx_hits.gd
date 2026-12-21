@@ -1,0 +1,125 @@
+extends RefCounted
+
+const Burns = preload("res://world/impact.gd")
+const SIGHT = Rect2(-190,-190,1820,1280)
+
+static func fireball(c,p,s,f,still,quiet):
+	var atlas = c.Textures.fetch(Burns.ATLAS)
+	var cell = atlas.get_size()/Vector2(4,3)
+	var index = mini(11,floori(pow(1.0-f,.72)*12))
+	if still:
+		index = 5 if f>.6 else 8
+	var src = Rect2(Vector2(index%4,floori(index/4.0))*cell+Vector2.ONE*3,cell-Vector2.ONE*6)
+	var size = Vector2.ONE*s.r*(1.48 if still else 2.32-.63*f)
+	var alpha = smoothstep(0,.42,f)*(.46 if quiet else .96)
+	c.halo(p,s.r*1.77,Color(s.color,alpha*f*.73))
+	c.draw_texture_rect_region(atlas,Rect2(p-size*.5,size),src,Color(Color.WHITE,alpha))
+	if quiet or still:
+		return
+	var seed_angle = s.pos.x+s.pos.y*.67
+	var angle = fposmod(seed_angle,TAU)
+	var radius = s.r*sqrt(1-f)
+	for j in 9:
+		var axis = Vector2.from_angle(angle+j*2.39)
+		var q = p+axis*radius*(.94+fposmod(angle+j*.43,.74))
+		c.draw_line(q,q+axis*6,Color(s.color,f),2,true)
+		c.draw_line(q,q+axis*2,Color(c.ICE,f),1,true)
+
+static func contact(c,p,s,f,still,quiet):
+	var strength = f*(.38 if quiet else 1.0)
+	c.halo(p,24+s.r,Color(s.color,.83*strength))
+	if not still:
+		# Struck metal sheds a forward streak and two sprays of spall.
+		for i in 7:
+			var axis = s.axis.rotated([0.0,.92,-.95,1.62,-1.7,2.46,-2.36][i])
+			var radius = (19.0+3*(i%3))*sqrt(1-f)
+			var from = p+axis*radius*.61
+			c.draw_line(from,p+axis*radius,Color(s.color,strength),2,true)
+	c.draw_circle(p,2+s.r*.27*f,Color(c.ICE,strength),true,-1,true)
+
+static func feedback(c,p,s,f,still,quiet):
+	var pulse = s.kind=="pulse"
+	var strength = f*(.42 if quiet else .95)
+	var radius = s.r*(1.0 if still else sqrt(1-.96*f) if pulse else 1.18-.54*f)
+	c.draw_arc(p,radius,0,TAU,110 if pulse else 44,Color(s.color,strength),3,true)
+	if pulse:
+		c.draw_arc(p,radius*.97,0,TAU,110,Color(s.color,.24*strength),13,true)
+		return
+	c.halo(p,radius*1.42,Color(s.color,.42*strength))
+	if not still:
+		for j in 5:
+			var angle = j*TAU*.2+f*.66
+			c.draw_arc(p,radius*.84,angle,angle+.59,8,Color(s.color,strength*.83),2,true)
+
+static func conduit(c,p,q,s,f,still):
+	var points = PackedVector2Array([p])
+	var normal = p.direction_to(q).orthogonal()
+	for i in 6:
+		var offset = 0 if still else sin(i*1.78+f*16)*9
+		points.append(p.lerp(q,(i+1)/7.0)+normal*offset)
+	points.append(q)
+	c.draw_polyline(points,Color(s.color,.55*f),7,true)
+	c.draw_polyline(points,Color(c.ICE,.95*f),2,true)
+
+static func label_rect(p,width,placed):
+	var plate = Rect2(p-Vector2(width*.5+11,21),Vector2(width+22,29))
+	var original = plate.position.y
+	for side in [-1,1]:
+		plate.position.y = original
+		for _row in placed.size():
+			var before = plate.position.y
+			for other in placed:
+				if other.intersects(plate.grow(1)):
+					plate.position.y = other.position.y-33 if side<0 else other.end.y+4
+			if plate.position.y==before:
+				break
+		if plate.position.y>86:
+			break
+	placed.append(plate)
+	return plate
+
+static func paint(c,d):
+	var labels = []
+	var still = c.options.values.reduced_motion
+	var quiet = c.options.values.low_flash
+	for s in c.run.sparks:
+		var p = s.pos+d
+		if not SIGHT.has_point(p) and s.kind!="pulse":
+			continue
+		var f = clampf(s.time/s.life,0,1)
+		if s.end!=null:
+			conduit(c,p,s.end+d,s,f,still)
+			continue
+		match s.kind:
+			"blast":
+				fireball(c,p,s,f,still,quiet)
+			"impact":
+				# Critical text can linger after its sparks have faded.
+				var k = 1-(s.life-s.time)/.14
+				if k>0:
+					contact(c,p,s,k,still,quiet)
+			"loot":
+				c.halo(p,45,Color(s.color,.58*f))
+				c.draw_line(p,p-Vector2(0,47),Color(s.color,.87*f),2,true)
+				c.draw_circle(p,4,Color(s.color,f))
+			"guard","pulse","dodge","hull","shield","dash":
+				feedback(c,p,s,f,still,quiet)
+		if s.words:
+			labels.append(s)
+	# The light column of one drop should never obscure a neighboring name.
+	var placed = []
+	for s in labels:
+		var p = s.pos+d
+		var f = clampf(s.time/s.life,0,1)
+		var type_size = 17 if s.kind=="loot" else 19
+		var text_y = 55 if s.kind=="loot" or s.kind=="dodge" else 12
+		p.y -= text_y+(0 if still else 42*(1-f))
+		var alpha = smoothstep(0,.24,f)
+		var width = c.bold.get_string_size(s.words,HORIZONTAL_ALIGNMENT_LEFT,-1,type_size).x
+		if s.kind=="loot" or s.kind=="dodge":
+			var plate = label_rect(p,width,placed)
+			p.y = plate.position.y+21
+			c.cut_panel(plate,Color(c.INK,alpha*.94),5)
+			c.draw_line(plate.position,plate.position+Vector2(width+12,0),Color(s.color,alpha),1.6,true)
+		c.draw_string_outline(c.bold,Vector2(round(p.x-width*.5),p.y),s.words,HORIZONTAL_ALIGNMENT_LEFT,-1,type_size,4,Color(c.INK,alpha))
+		c.middle(p.x,p.y,s.words,type_size,Color(s.color,alpha),true)

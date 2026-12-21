@@ -14,8 +14,8 @@ func test_all():
 	game.set_physics_process(false)
 	game.front.entered = 1
 	await capture("schooltitle")
-	press(KEY_T)
 	var school = game.school
+	school.begin(game)
 	game._process(1/60.0)
 	game.step(1/60.0)
 	await capture("schoolstart")

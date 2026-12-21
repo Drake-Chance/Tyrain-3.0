@@ -41,6 +41,7 @@ const SECRET_SHIP = Rect2(796,650,281,58)
 const RETURN_SHIP = Rect2(666,650,312,58)
 var front = Frontend.new()
 var arcade = preload("res://ui/arcade.gd").new()
+var trip = preload("res://ui/expedition.gd").new()
 const GRID = Vector2(850,166)
 const CELL = 68
 var picker = preload("res://ui/mount_picker.gd").new()
@@ -61,11 +62,11 @@ func _ready():
 	if default_profile:
 		get_tree().auto_accept_quit = false
 		get_window().close_requested.connect(quit_game)
-	options.load_settings(PREVIOUS.get_basename()+".cfg" if default_profile else save_path.get_basename()+".cfg")
+	options.load_settings(SETTINGS_PATH if default_profile else save_path.get_basename()+".cfg")
 	options.apply_display()
 	init_art()
 	sound_bank()
-	load_profile([AIRFRAME_SAVE,AIRFRAME_SAVE+".bak",BUILDS_SAVE,WING_SAVE,CAMPAIGN_SAVE,RESERVE_SAVE,PREVIOUS] if default_profile else [],default_profile)
+	load_profile([],default_profile)
 	refresh()
 	choose_bay(0)
 	refit.begin(self)
@@ -89,6 +90,7 @@ func _ready():
 	add_child(flight_log)
 	flight_log.hide()
 	add_child(controls)
+	add_child(trip)
 	Textures.request([SECTORS,Airframe.POSES[gear.airframe],WORLDS[sector],FLEET,MUNITIONS,
 		SUPPORT_ART,impacts.ATLAS,SCENERY,SKY,Hull.LIVERY[gear.airframe]]+Hardware.ATLAS)
 
@@ -114,7 +116,7 @@ func load_profile(legacy,backup_on_open):
 				migrated = true
 				break
 		if not migrated:
-			gear.initial()
+			gear.initial(false)
 		if backup_on_open and not gear.save_game(snapshot):
 			message("Backup unavailable    /    Check storage")
 	persist()
@@ -302,6 +304,9 @@ func pause_on_blur():
 		change_view()
 
 func change_view():
+	if trip.active() and not flying:
+		trip.resume()
+		return
 	picker.reset()
 	bulk = false
 	held = -1
@@ -484,6 +489,12 @@ func dispatch_input(event):
 		if hotkey or (clicked and (flight_log.ENTRY if dock else flight_log.report_button()).has_point(event.position)):
 			flight_log.open()
 			return
+	if trip.active() and not flying and not dock:
+		if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_ESCAPE,KEY_I,KEY_ENTER,KEY_KP_ENTER]:
+			trip.resume()
+		elif event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT and RETURN_SHIP.has_point(event.position):
+			trip.resume()
+		return
 	if event is InputEventMouseMotion:
 		if event.relative != Vector2.ZERO:
 			point_ship(event.position)
@@ -518,7 +529,7 @@ func dispatch_input(event):
 				if dock:
 					upgrade_selected()
 			KEY_N:
-				if not flying:
+				if not flying and not trip.active():
 					front.open(Frontend.Page.CHART)
 			KEY_H:
 				if dock and not flying:
@@ -569,7 +580,7 @@ func dispatch_input(event):
 					confirm = false
 				elif dock and picker.listed and event.keycode==KEY_ESCAPE:
 					picker.toggle_list(self)
-				elif flying or not dock:
+				elif flying or not dock or trip.active():
 					change_view()
 				elif event.keycode==KEY_ESCAPE:
 					held = -1
@@ -577,9 +588,9 @@ func dispatch_input(event):
 			KEY_ENTER,KEY_KP_ENTER:
 				change_view()
 			KEY_TAB:
-				if not flying:
+				if not flying and not trip.active():
 					open_secrets()
-				else:
+				elif flying:
 					field_loot.inspect(self)
 			KEY_S:
 				if dock:
@@ -592,7 +603,7 @@ func dispatch_input(event):
 				else:
 					pulse()
 			KEY_1, KEY_2, KEY_3:
-				if dock and not flying:
+				if dock and not flying and not trip.active():
 					frontier.pending = -1
 					pending_secret = false
 					pending_story = false
@@ -634,6 +645,8 @@ func dispatch_input(event):
 	if not flying and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
 		if DIFFICULTY.has_point(p):
 			front.change_level()
+			return
+		if trip.active() and p.y>=799 and p.x<=1082:
 			return
 		if gauntlet.pending and Rect2(46,808,1036,80).has_point(p):
 			front.open(Frontend.Page.GAUNTLET)
@@ -752,7 +765,12 @@ func dispatch_input(event):
 	elif SETTINGS.has_point(p):
 		front.open(Frontend.Page.OPTIONS,true)
 	elif MENU.has_point(p):
-		front.open(Frontend.Page.ABORT,true) if flying else front.open(Frontend.Page.TITLE)
+		if flying:
+			front.open(Frontend.Page.ABORT,true)
+		elif trip.active():
+			trip.resume()
+		else:
+			front.open(Frontend.Page.TITLE)
 	elif part and Rect2(870,706,155,48).has_point(p):
 		toggle_item(selected)
 	elif part and Rect2(1036,706,157,48).has_point(p):
@@ -805,7 +823,8 @@ func draw_brand():
 	button(BUILDS,"Builds   [RB]" if controls.pad else "Builds   [K]")
 	button(FOUNDRY,"Foundry   [LB]" if controls.pad else "Foundry   [G]")
 	button(SETTINGS,"Settings")
-	button(MENU,"End flight" if flying else "Main menu  [B]" if controls.pad else "Main menu  [Esc]")
+	var back = "Return" if trip.active() else "Main menu"
+	button(MENU,"End flight" if flying else back+("   [B]" if controls.pad else "  [Esc]"))
 	if recorder.session:
 		button(flight_log.ENTRY,"Log   [RB › RS]" if controls.pad else "Flight log   [D]")
 	var x = 1068 if recorder.session else 990
@@ -1137,6 +1156,15 @@ func hangar():
 		icon(item,get_local_mouse_position(),54,Color(gear.COLORS[item.tier]))
 
 func route_bar():
+	if trip.active() and not flying:
+		var gate = trip.state==trip.State.OUTFIT and trip.return_page=="gate"
+		var title = trip.site.title if gate else arcade.Sector.NAMES[arcade.run.map.area]
+		var hint = "Review your flight plan before crossing" if gate else "Your ship and crew are waiting"
+		caption(46,835,"STARGATE" if gate else "EXPLORE",18,AQUA)
+		label(46,864,title,21,ICE,true)
+		label(390,851,hint,19,SILVER)
+		button(Rect2(1110,815,280,58),("Back to gate" if gate else "Back to Explore")+("   [Start]" if controls.pad else "   [Enter]"),true)
+		return
 	var destination_id = frontier.active if flying else frontier.pending
 	if gauntlet.active if flying else gauntlet.pending:
 		front.gauntlet_menu.bar(self)
@@ -1431,6 +1459,9 @@ func results():
 			middle(720,626,"Free a slot to receive your queued gear",16,ORANGE)
 	if recorder.session:
 		button(flight_log.report_button(),"Flight log    [Y]" if controls.pad else "Flight log    [D]")
+	if trip.active():
+		button(RETURN_SHIP,"Back through gate    [A]" if controls.pad else "Back through gate    [Enter]",true)
+		return
 	if gear.maps[sector]:
 		button(SECRET_MENU,"Secret missions   [RB]" if controls.pad else "Secret missions   [Tab]")
 	var action = "Gauntlet   [Enter]" if gauntlet.active else "Vaults   [Enter]" if vault.active>=0 else "Overrun   [Enter]" if command.rank else "Hive    [Enter]" if hive.active else "Hunts    [Enter]" if siege.active>=0 else "Star chart    [Enter]" if frontier.active>=0 else "Chapters   [Enter]" if story.active else "Return to ship   [Enter]"

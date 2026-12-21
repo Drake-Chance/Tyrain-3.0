@@ -39,8 +39,7 @@ func test_all():
 	var quick = DisplayServer.get_name()=="headless"
 	for frame in 1280:
 		match frame:
-			38: press(KEY_DOWN)
-			54: press(KEY_ENTER)
+			54: game.front.open_hangar()
 			87: click_part(game.refit.anchor(game,game.picker.origin(game),0,-1))
 			115:
 				check(game.picker.port>=0,"Selected main gun from the airframe")
@@ -49,8 +48,7 @@ func test_all():
 			195:
 				check(game.gear.equipped[0].model==1,"Mounted Twin Lance")
 				press(KEY_ESCAPE)
-			208: press(KEY_UP)
-			223: press(KEY_ENTER)
+			223: game.front.open(game.Frontend.Page.ROUTES)
 			263: press(KEY_ENTER)
 		for step in 2:
 			if game.flying and not game.dock:

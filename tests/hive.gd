@@ -14,7 +14,7 @@ func test_all():
 	game.set_physics_process(false)
 	game.muted = true
 	await capture("hive-home")
-	press(KEY_V)
+	game.front.open(game.Frontend.Page.HIVE)
 	game.front.entered = 1
 	press(KEY_6)
 	await capture("hive-select")

@@ -101,14 +101,16 @@ func support_kit():
 		supports[i] = {"slot":slot,"tier":0,"model":1 if i==1 else 0,
 			"level":1,"xp":0,"base":POWER[slot],"mods":{}}
 
-func initial():
+func initial(full_kit=true):
 	support_kit()
 	cargo.resize(CAPACITY)
 	reserve.resize(CAPACITY)
 	for i in 8:
 		equipped.append(roll(i, [1,0,1,2,1,0,1,0][i], 0))
 	var kinds = [0,4,6,3,2,1,7,5, 1,0,5,4,3,6]
-	for i in kinds.size():
+	# Expeditions start with one spare to compare. The wider selection is
+	# available for the training scenarios and the equipment test bench.
+	for i in kinds.size() if full_kit else 1:
 		cargo[i] = roll(kinds[i], [2,1,0,3,1,2,0,1,0,1,2,0,1,1][i], 1 if i < 8 else 2)
 
 func relic(i):
@@ -161,8 +163,12 @@ func title(item):
 		return Relics.NAMES[item.relic]
 	return NAMES[item.slot][item.model]
 
+# The first pattern is an early reward. The next two need time in the
+# field, even when the pilot clears a long blockade between freighters.
+const LEVEL_XP = [0,60,80,100,160,220,300,610,1060,1680,0]
+
 func need(item):
-	return 40 + 20 * item.level
+	return LEVEL_XP[item.level]
 
 static func rank(item):
 	return floori((item.level-1)/3.0) if item else 0
@@ -242,7 +248,8 @@ func price(item):
 	return (item.tier + 1) * 12 + (item.level - 1) * 5
 
 func upgrade_cost(item):
-	return item.level * 30
+	var advanced = maxi(0,item.level-4)
+	return item.level*30+advanced*advanced*10
 
 func upgrade(item):
 	if item.level >= MAX_LEVEL or scrap < upgrade_cost(item):

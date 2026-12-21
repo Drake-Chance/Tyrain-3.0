@@ -4,7 +4,6 @@ const Sector = preload("res://world/rogue_map.gd")
 const Port = preload("res://world/rogue.gd")
 const HUD = preload("res://ui/arcade_hud.gd")
 const View = preload("res://ui/arcade_view.gd")
-const ENTRY = Rect2(1031,479,341,91)
 const CENTER = Vector2(720,454)
 const SHORTCUTS = [KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6]
 const SERVICES = ["stash","shop","gamble","crew","jumps","map"]
@@ -22,14 +21,7 @@ var anchor = {}
 var waypoint
 var recall = 0.0
 var controller = false
-
-static func title_card(c):
-	var hover = ENTRY.has_point(c.get_local_mouse_position())
-	c.frame(ENTRY,Color("051d2ced"),c.AQUA if hover else Color("417088"))
-	View.sprite(c,0,Vector2(1083,525),82)
-	c.caption(1133,519,"ARCADE",25,c.AQUA)
-	c.right(1350,518,"[LB]" if c.pilot.controls.pad else "[F3]",16,c.ICE,true)
-	c.label(1134,545,"Rogue pilot   /   Free flight",16,c.ICE,true)
+var scan_interval = 0.0
 
 func _ready():
 	g = get_parent()
@@ -82,12 +74,31 @@ func score(id):
 	g.music.cue(id,0 if g.muted or not g.music_on else options.values.music_level*.032)
 
 func arrive(area,p=null):
+	View.prepare(self,area)
 	stop()
 	run.arrive(g,area,p)
+	scan(true)
 	hud.open("")
 	score(Sector.MUSIC[area])
 	g.persist()
 	sync()
+
+func scan(refresh_all=false):
+	scan_interval = .1
+	var gates = run.record.gates
+	var fresh = gates.scan(run.map,run.pos,gear)
+	if not fresh and not refresh_all:
+		return
+	for site in run.map.sites:
+		if site.kind=="stargate":
+			site.locked = gates.requirement(gear,site)!=""
+			site.completed = gates.clear(gear,site)
+	if fresh:
+		var dest = fresh[0]
+		g.sfx("secret",dest.pos.x+offset().x)
+		run.tell("Stargate found    /    "+dest.title+("    /    Locked" if dest.locked else "    /    Approach to inspect"))
+		if not refresh_all:
+			g.persist()
 
 func jump(area):
 	if run.map.area!=0 or area not in range(1,Sector.NAMES.size()) or not gear.arcade.unlocked(area):
@@ -105,6 +116,8 @@ func interact(s):
 		return
 	stop()
 	match s.kind:
+		"stargate":
+			g.trip.inspect(s)
 		"service":
 			hud.open(SERVICES[s.to])
 		"cache":
@@ -137,7 +150,7 @@ func aim_point(p):
 
 func point(p):
 	for site in run.map.sites:
-		if View.site_rect(self,site).has_point(p) or p.distance_to(site.pos+offset())<52:
+		if View.site_rect(self,site).has_point(p) or p.distance_to(site.pos+offset())<(76 if site.kind=="stargate" else 52):
 			if run.map.area==0:
 				hud.open(SERVICES[site.to])
 			elif run.pos.distance_to(site.pos)<=Sector.RADIUS:
@@ -188,6 +201,7 @@ func handle(ev):
 		code = {JOY_BUTTON_DPAD_UP:KEY_UP,JOY_BUTTON_DPAD_DOWN:KEY_DOWN,JOY_BUTTON_DPAD_LEFT:KEY_LEFT,
 			JOY_BUTTON_DPAD_RIGHT:KEY_RIGHT,JOY_BUTTON_A:KEY_ENTER,JOY_BUTTON_B:KEY_ESCAPE,
 			JOY_BUTTON_START:KEY_ESCAPE,JOY_BUTTON_X:KEY_Q,JOY_BUTTON_Y:KEY_I,JOY_BUTTON_BACK:KEY_TAB,
+			JOY_BUTTON_LEFT_STICK:KEY_C,JOY_BUTTON_RIGHT_STICK:KEY_O,
 			JOY_BUTTON_LEFT_SHOULDER:KEY_T,JOY_BUTTON_RIGHT_SHOULDER:KEY_SHIFT}.get(ev.button_index,0)
 		if hud.panel=="stash" and ev.button_index==JOY_BUTTON_RIGHT_SHOULDER:
 			code = KEY_X
@@ -215,6 +229,12 @@ func handle(ev):
 		KEY_ESCAPE: pause()
 		KEY_TAB,KEY_F1: hud.open("map")
 		KEY_I: hud.open("stash")
+		KEY_O:
+			if run.map.area==0:
+				g.trip.outfit()
+			else:
+				hud.open("stash")
+		KEY_C: run.toggle_guard(g)
 		KEY_E,KEY_ENTER,KEY_KP_ENTER:
 			var site = run.map.closest(run.pos)
 			if site:
@@ -238,6 +258,9 @@ func advance(dt):
 	var aim = mouse-run.pos-offset() if focus else Vector2.ZERO
 	var health = run.shield+run.hull
 	run.tick(g,dt,input,aim,options.values.auto_fire or focus or held.has(KEY_SPACE) or controller)
+	scan_interval -= dt
+	if run.map.area!=0 and scan_interval<=0:
+		scan()
 	if run.hull<=0:
 		anchor.clear()
 		arrive(0)
@@ -264,7 +287,7 @@ func sync():
 	clock = g.clock
 	hero.clock = clock
 	hero.position = run.pos+offset()
-	hero.rotation = Vector2.UP.angle_to(run.face)
+	hero.rotation = Vector2.UP.angle_to(run.heading)
 	hero.power = 2.2 if run.blink>0 else 1.2 if run.speed!=Vector2.ZERO else .43
 	hero.queue_redraw()
 	hud.queue_redraw()

@@ -111,7 +111,7 @@ func geometry():
 func interface_and_crew():
 	boot()
 	var gear = game.gear
-	click(mode.ENTRY.get_center())
+	click(game.front.title_rect(0).get_center())
 	check(mode.visible and not game.front.visible and panel.panel=="intro" and not game.browsing_gear(),"Clickable Arcade entry isolates hangar")
 	press(KEY_ESCAPE)
 	check(not mode.visible and game.front.visible and gear.scrap==0,"Declining the mission pays nothing")
@@ -120,7 +120,7 @@ func interface_and_crew():
 	check(gear.scrap==160 and panel.panel=="" and run.enemies.is_empty(),"Start in safe port")
 	click(mode.CENTER+Vector2(340,-150))
 	click(panel.GO.get_center())
-	check(gear.scrap==85 and gear.cargo[14]==gear.arcade.stock(gear,0),"Click outfitter to purchase")
+	check(gear.scrap==85 and gear.cargo[1]==gear.arcade.stock(gear,0),"Click outfitter to purchase")
 	press(KEY_ESCAPE)
 	press(KEY_4)
 	press(KEY_ENTER)
@@ -140,11 +140,11 @@ func interface_and_crew():
 	press(KEY_X)
 	press(KEY_X)
 	check(is_same(gear.reserve[0],gun) and gear.builds.holds(gun),"Saved part cannot be sold")
-	click(panel.row(14).get_center())
+	click(panel.row(1).get_center())
 	press(KEY_X)
-	check(gear.cargo[14]!=null and gear.scrap==15,"Sale requires confirmation")
+	check(gear.cargo[1]!=null and gear.scrap==15,"Sale requires confirmation")
 	press(KEY_X)
-	check(gear.cargo[14]==null and gear.scrap==39,"Confirmed sale credits once")
+	check(gear.cargo[1]==null and gear.scrap==39,"Confirmed sale credits once")
 	press(KEY_ESCAPE)
 	press(KEY_5)
 	press(KEY_DOWN)
@@ -261,6 +261,8 @@ func drive(point,goal=""):
 	var zone = run.map.area
 	mode.navigate(point)
 	var retries = 0
+	var lap = 0
+	var circuit = [Vector2(-157,128),Vector2(157,128),Vector2(157,-128),Vector2(-157,-128)]
 	for j in 45*60:
 		if (goal=="" and run.pos.distance_to(point)<76) or run.record.taken.has(goal):
 			return true
@@ -273,6 +275,9 @@ func drive(point,goal=""):
 			mode.navigate(point)
 		if run.charge<=0 and run.nearest(run.pos,300):
 			press(KEY_Q)
+		if goal and run.pos.distance_to(point)<285 and (run.path.is_empty() or lap==0):
+			mode.navigate(point+circuit[lap%4])
+			lap += 1
 		tick(1)
 	return false
 

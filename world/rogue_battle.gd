@@ -2,18 +2,36 @@ extends RefCounted
 
 const Sector = preload("res://world/rogue_map.gd")
 const Challenge = preload("res://world/difficulty.gd")
+const Tactics = preload("res://world/rogue_tactics.gd")
+const Systems = preload("res://world/rogue_systems.gd")
+const Hull = preload("res://world/airframes.gd")
 const MODES = ["fire","twin","scatter","arc","rail","drone"]
 const PACK = ["dart","weaver","dive","heavy","rail"]
-const HULL = [61,82,52,155,112,620]
+const HULL = [75,98,74,194,128]
+const OFFICER_HULL = [0,2220,2550,3050,3550,3960]
+const BOSS_HULL = {Sector.CINDER:7100,Sector.MERCY:8800,Sector.COURT:13900}
 const SCALE = [19,23,16,33,30,51]
+const DASH_TIME = .165
+const DASH_RANGE = 208.0
+const DASH_SAMPLES = 8
+const SAFE_FLIGHT = 3.4
 var map = Sector.new()
+var systems = Systems.new()
 var gear
 var record
 var level = 1
 var stats
 var pos = Vector2.ZERO
 var face = Vector2.UP
+var heading = Vector2.UP
 var speed = Vector2.ZERO
+var bank = 0.0
+var recoil = 0.0
+var damage_flash = 0.0
+var dash_trace = []
+var safe_entry = false
+var perfect_dash = false
+var guard = false
 var hull = 0.0
 var shield = 0.0
 var recovery = 0.0
@@ -46,6 +64,7 @@ func tell(msg):
 
 func refresh():
 	stats = gear.stats()
+	systems.inspect(self)
 	if map.area==Sector.PORT:
 		hull = stats[5]
 		shield = stats[4]
@@ -54,9 +73,12 @@ func refresh():
 		shield = minf(shield,stats[4])
 
 func dock_crew():
+	guard = false
 	wing = pos+Vector2(-80,60)
 	wing_hp = record.ROSTER[record.escort][3] if record.enlisted() else 0
 	wing_guard = 1.0
+	wing_cd = 0
+	wing_heal = 6.0
 
 func arrive(g,area,where=null):
 	gear = g.gear
@@ -74,9 +96,22 @@ func arrive(g,area,where=null):
 	notice_time = 0
 	pos = where if where!=null else Sector.START[area]
 	face = Vector2.UP if area in [0,1] else Vector2.RIGHT
+	heading = face
 	speed = Vector2.ZERO
+	bank = 0
+	recoil = 0
+	damage_flash = 0
+	dash_trace.clear()
+	perfect_dash = false
+	safe_entry = area==Sector.DRIFT and where==null
 	blink = 0
-	invincible = 1.5
+	invincible = SAFE_FLIGHT if safe_entry else 2.5 if where!=null else 1.5
+	wing_guard = invincible
+	wing_face = face
+	if area==Sector.PORT:
+		systems = Systems.new()
+		salvos = 0
+		cooldown.fill(0)
 	refresh()
 	wing = pos
 	if area==Sector.PORT:
@@ -102,57 +137,115 @@ func spawn(id,p,kind,boss=false):
 	if record.taken.has(id):
 		return
 	var elite = kind==5
-	var base = (2300 if map.area==Sector.COURT else 1450) if boss else HULL[kind]
+	var base = BOSS_HULL[map.area] if boss else OFFICER_HULL[map.area] if elite else HULL[kind]
+	if id==map.jailer():
+		base = roundi(base*.57)
 	var hp = roundi(base*(.84+map.area*.085)*Challenge.HULL[level]/1.24*(1+.22*mini(12,record.cycle)))
 	var title = Sector.BOSSES[map.area] if boss else Sector.OFFICERS[map.area] if elite else ""
 	if id==map.jailer():
 		title = "Ministry jailer"
 	enemies.append({"id":id,"pos":p,"home":p,"hp":hp,"max":hp,"title":title,"class":kind,
 		"kind":"ace" if elite else PACK[kind],"boss":boss,"elite":elite,"radius":78 if boss else SCALE[kind],
-		"locked":false,"tilt":0.0,"flash":0.0,"age":0.0,"phase":0,"cd":.65+fposmod(p.y*.032,1.0),
-		"aim":Vector2.DOWN,"engaged":false})
+		"locked":false,"tilt":0.0,"flash":0.0,"age":0.0,"phase":0,"cd":.25+fposmod(p.y*.032,.48),
+		"aim":Vector2.DOWN,"engaged":false,"enraged":false,"windup":0.0,"duration":0.0,
+		"style":Tactics.style(map.area,id==map.jailer(),boss) if elite else "",
+		"rays":[],"hint":"","power":0.0,"rush":0.0,"motion":Vector2.ZERO,"touch":0.0,"alert":0.0})
 
 func steer(v,dt):
+	# Translation always answers the input on this tick. Banking and the hull's
+	# heading catch up independently, so reversing a strafe never skates wide.
+	var old = pos
+	var travel = maxf(220,stats[6])*dt
 	if v.length_squared()>.001:
 		path.clear()
-	else:
-		while not path.is_empty() and pos.distance_to(path[0])<8:
-			path.pop_front()
-		if not path.is_empty():
-			v = pos.direction_to(path[0])
-	var travel = maxf(220,stats[6])
 	if blink>0:
+		# Integrate a punchy initial impulse with a softer landing. Keep the
+		# travelled distance independent of simulation rate and cap at a click.
+		var before = blink/DASH_TIME
+		blink = maxf(0,blink-dt)
+		var after = blink/DASH_TIME
+		travel = DASH_RANGE*(before-after)*(.4+.6*(before+after))
+		dash_trace.append(pos)
+		if dash_trace.size()>DASH_SAMPLES:
+			dash_trace.pop_front()
 		v = dashed
-		travel = 1090
-	speed = v.limit_length()*travel
-	var new_pos = map.slide(pos,speed*dt,20)
-	if pos==new_pos and not path.is_empty():
-		path.clear()
-	pos = new_pos
+	elif not dash_trace.is_empty():
+		dash_trace.pop_front()
+	if path.is_empty():
+		pos = map.slide(pos,v.limit_length()*travel,20)
+	else:
+		# Spend excess travel distance on the next segment. No overshoot
+		# oscillation or cutting a corner at an intermediate waypoint.
+		while travel>0 and not path.is_empty():
+			var next = path[0]
+			var delta = next-pos
+			var step = delta.limit_length(travel)
+			var moved = map.slide(pos,step,20)
+			if moved==pos and delta.length_squared()>.0001:
+				path.clear()
+				blink = 0
+				break
+			pos = moved
+			if pos.distance_squared_to(next)>.0001:
+				break
+			pos = next
+			path.pop_front()
+			travel -= step.length()
+			if path.is_empty():
+				blink = 0
+	speed = (pos-old)/dt
+
+func turn(dt):
+	var delta = heading.angle_to(face)
+	var step = clampf(delta,-dt*23,dt*23)
+	heading = heading.rotated(step).normalized()
+	var turn_force = clampf(delta*1.35,-1,1)
+	var strafe = speed.dot(-heading.orthogonal())/maxf(220,stats[6])
+	var lean = clampf(turn_force+.68*strafe,-1,1)
+	bank = move_toward(bank,lean,dt*(10 if bank*lean<0 else 7))
 
 func boost(g,input):
 	if dash>0:
 		return
+	if input!=Vector2.ZERO:
+		path.clear()
 	dashed = input.normalized() if input!=Vector2.ZERO else pos.direction_to(path[0]) if path else face
-	blink = .17
+	if dashed==Vector2.ZERO:
+		dashed = heading
+	blink = DASH_TIME
+	dash_trace.clear()
+	perfect_dash = false
 	invincible = maxf(invincible,.31)
-	dash = g.Hull.DASH[gear.airframe]*(.5 if gear.legendary(6) else 1.0)
+	wing_guard = maxf(wing_guard,.4)
+	dash = Hull.DASH[gear.airframe]*(.5 if gear.legendary(6) else 1.0)
+	if map.area:
+		systems.dash(self,g)
+	burst(pos,51,"71d4ff",.21,"",null,"dash",dashed)
 	g.sfx("dash")
 
 func pulse(g):
 	if charge>0 or map.area==0:
 		return
+	safe_entry = false
 	charge = 10.0
 	g.sfx("nova")
-	invincible = .48
-	burst(pos,430,"64dffe",.42)
+	invincible = maxf(invincible,.48)
+	wing_guard = maxf(wing_guard,.48)
+	burst(pos,430,"64dffe",.42,"",null,"pulse")
+	systems.pulse(self)
+	if guard and record.enlisted() and wing_hp>0:
+		var restored = minf(16,record.ROSTER[record.escort][3]-wing_hp)
+		wing_hp += restored
+		if restored>0:
+			burst(wing,42,"60ecbb",.57,"+%d"%ceili(restored),null,"guard")
 	rounds = rounds.filter(func(b): return not b.bad or pos.distance_to(b.pos)>440)
 	for e in enemies:
 		if e.pos.distance_to(pos)<440 and map.clear_ray(pos,e.pos):
 			hit(e,stats[0]*3.2)
 
-func burst(p,r,tint,life=.23,words="",end=null):
-	sparks.append({"pos":p,"r":r,"color":Color(tint),"time":life,"life":life,"words":words,"end":end})
+func burst(p,r,tint,life=.23,words="",end=null,kind="",axis=Vector2.ZERO):
+	sparks.append({"pos":p,"r":r,"color":Color(tint),"time":life,"life":life,"words":words,
+		"end":end,"kind":kind,"axis":axis})
 
 func nearest(p,reach,skip=[]):
 	var found
@@ -177,26 +270,45 @@ func volley(p,dir,n,spacing,velocity,amount,fx,bad=false):
 	for j in n:
 		fire(p,dir.rotated((j-(n-1)*.5)*spacing),velocity,amount,fx,bad)
 
+func acquire():
+	if safe_entry:
+		return null
+	var other = nearest(pos,555)
+	if not target or target.hp<=0 or target==other:
+		return other
+	# Steady the sight on crossing enemies. Break lock for a closer threat.
+	var gap = pos.distance_to(target.pos)
+	if gap<578 and (not other or gap<pos.distance_to(other.pos)+46) and map.clear_ray(pos,target.pos):
+		return target
+	return other
+
 func weapons(g,dt,aim,shoot):
 	for i in 5:
 		cooldown[i] -= dt
-	target = nearest(pos,555)
+	target = acquire()
 	if aim!=Vector2.ZERO:
 		face = aim.normalized()
 	elif target and shoot:
-		face = pos.direction_to(target.pos)
+		var lead = target.motion*minf(.32,pos.distance_to(target.pos)/1050)
+		if pos!=target.pos+lead:
+			face = pos.direction_to(target.pos+lead)
 	elif speed.length_squared()>0:
 		face = speed.normalized()
 	if not shoot or (not target and aim==Vector2.ZERO):
 		return
 	if cooldown[0]<=0:
+		recoil = 1.0
 		var gun = gear.equipped[0]
 		var model = gun.model if gun else 0
 		var tier = gear.rank(gun)
 		var d = stats[0]
 		salvos += 1
 		cooldown[0] = [.155,.18,.265,.295,.48,.235][model]/(1.0+.01*stats[3])
-		g.sfx(MODES[model])
+		var pitch = (.82 if systems.living[0] else 1.0+.035*tier)*[1,1.017,.99,1.008,.974][salvos%5]
+		if systems.living[0]:
+			g.sfx("symbiote",720,.91+.045*tier)
+		g.sfx(MODES[model],720,pitch)
+		var first = rounds.size()
 		match model:
 			0: volley(pos,face,3 if tier>0 and salvos%(4-tier)==0 else 1,.13,1010,d,"bolt")
 			1:
@@ -210,11 +322,13 @@ func weapons(g,dt,aim,shoot):
 				fire(pos,face,1400,d*3.25,"slug")
 				if tier>0:
 					for side in [-1,1]:
-						fire(pos+face.orthogonal()*side*(tier*28+32),face,1400,d*1.75,"slug")
+						var origin = pos+face.orthogonal()*side*(tier*28+32)
+						if map.clear_ray(pos,origin):
+							fire(origin,face,1400,d*1.75,"slug")
 			5: volley(pos,face,5 if tier>0 and salvos%(4-tier)==0 else 3,.095,880,d*.60,"drone")
-		if gun and gun.get("living",false) and salvos%3==0 and target:
-			for side in [-1,1]:
-				fire(pos,face.rotated(side*.37),500,d*.95,"larva",false,target)
+		for i in range(first,rounds.size()):
+			rounds[i].primary = true
+		systems.salvo(self)
 		if gear.legendary(0):
 			for side in [-1,1]:
 				fire(pos,face.rotated(side*.32),850,d*.55,"bolt")
@@ -223,22 +337,30 @@ func weapons(g,dt,aim,shoot):
 	var rack = gear.equipped[1]
 	if rack and cooldown[1]<=0:
 		cooldown[1] = [.86,1.05,1.42][rack.model]
-		var count = (2 if rack.model==1 else 1)+gear.rank(rack)
+		var count = 1 if rack.model==2 else 1+rack.model+gear.rank(rack)
 		if gear.legendary(1):
 			count *= 2
 		for i in count:
-			var heading = pos.direction_to(target.pos).rotated((i-(count-1)*.5)*.34)
-			fire(pos,heading,610,stats[1]*[1,.68,1.5][rack.model],"bomb" if rack.model==2 else "rocket",false,target)
-		g.sfx("rocket")
+			var course = pos.direction_to(target.pos).rotated((i-(count-1)*.5)*.34)
+			var shot = fire(pos,course,610,stats[1]*[1,.68,1.5][rack.model],
+				"bomb" if rack.model==2 else "rocket",false,target)
+			if rack.model==2:
+				shot.radius = 155+40*gear.rank(rack)
+		systems.rack(self)
+		g.sfx("rocket",720,.86 if rack.model==2 else 1.0)
 	for i in 3:
 		var part = gear.supports[i]
 		if not part or cooldown[2+i]>0:
 			continue
 		var p = pos+face.orthogonal()*(i*2-1)*24 if i<2 else pos
+		if not map.clear_ray(pos,p):
+			continue
 		var other = nearest(p,465)
 		if not other:
 			continue
 		cooldown[2+i] = [.61,.88,1.05][part.model] if i<2 else [.44,.65,1.12][part.model]
+		if gear.core==3:
+			cooldown[2+i] /= 1.55
 		var amount = gear.power(part)
 		var fx = ["needle","repair","arc"][part.model] if i<2 else ["needle","buck","spore"][part.model]
 		var n = 3 if fx=="buck" else 2 if fx=="needle" else 1
@@ -247,16 +369,20 @@ func weapons(g,dt,aim,shoot):
 func escort(g,dt):
 	if not record.enlisted():
 		return
-	var goal = pos-face*67+face.orthogonal()*54
+	var goal = pos-heading*49 if guard else pos-heading*67+heading.orthogonal()*54
 	if not map.passable(goal,18) or not map.clear_ray(pos,goal,18):
 		goal = pos
-	var next = wing.move_toward(goal,dt*maxf(495,stats[6]+72))
+	var follow = 1570 if blink>0 else maxf(495,stats[6]+72)
+	var next = wing.move_toward(goal,dt*follow)
 	if not map.clear_ray(wing,next,14) or wing.distance_to(pos)>225:
 		# Use the pilot's side of a hatch if the trailing ship clipped its jamb.
 		next = pos
 	wing = next
 	wing_guard -= dt
 	wing_cd -= dt
+	if guard or safe_entry:
+		wing_face = heading
+		return
 	var e = nearest(wing,535)
 	if not e:
 		wing_face = face
@@ -274,6 +400,15 @@ func escort(g,dt):
 		volley(wing,wing_face,[2,1,3][id],.085,920,[11,15,32][id]*(1+.08*record.cycle),"drone")
 		g.sfx("wing",720+wing.x-pos.x)
 
+func toggle_guard(g):
+	if not record.enlisted() or not map.area:
+		return
+	guard = not guard
+	var name = record.ROSTER[record.escort][0]
+	tell(name+(" in cover    /    Sharing shields    /    Pulse repairs" if guard else " back on attack"))
+	burst(wing,52,"60ecbb",.35,"",null,"guard")
+	g.sfx("mirror" if guard else "charge")
+
 func hurt(g,amount):
 	if invincible>0:
 		return
@@ -282,59 +417,98 @@ func hurt(g,amount):
 	var absorb = minf(amount,shield)
 	shield -= absorb
 	hull = maxf(0,hull-(amount-absorb))
-	g.sfx("shield" if shield>0 else "hit")
-	burst(pos,48,"4ee4ff" if shield>0 else "ff5244")
+	if shield<=0 and absorb>0:
+		systems.fracture(self)
+	systems.rescue(self,g)
+	damage_flash = .48 if shield>0 else 1.0
+	g.sfx("shield" if shield>0 else "fracture" if absorb>0 else "hit")
+	burst(pos,48,"4ee4ff" if shield>0 else "ff5244",.23,"",null,"shield" if shield>0 else "hull")
 
 func hurt_escort(g,amount):
 	if not record.enlisted() or wing_guard>0:
 		return
 	wing_guard = .47
+	if guard and wing.distance_to(pos)<98:
+		# Weapons offline. The escort can divert power to a defensive field,
+		# but a separated wing must get back into formation to benefit.
+		amount *= .55
+		if shield>0:
+			var absorb = minf(amount,shield)
+			amount -= absorb
+			shield -= absorb
+			recovery = Challenge.RECOVERY[level]
+			burst(pos,1,"62d9ff",.3,"",wing,"guard")
+			g.sfx("shield")
+			if amount<=0:
+				return
+	var warning = record.ROSTER[record.escort][3]*.4
+	if wing_hp>warning and wing_hp-amount<=warning and wing_hp>amount and not guard:
+		tell(record.ROSTER[record.escort][0]+" in danger    /    Cover [C] or [LS]")
+		g.sfx("critical")
 	wing_hp = maxf(0,wing_hp-amount)
-	burst(wing,48,"ffbd50")
+	burst(wing,48,"ffbd50",.23,"",null,"hull")
 	if wing_hp>0:
 		return
 	tell(record.ROSTER[record.escort][0]+" lost in action    /    Permanent")
 	record.casualty()
+	guard = false
 	g.persist()
 	g.sfx("sunder")
-	burst(wing,94,"ff6539",.55)
+	burst(wing,94,"ff6539",.55,"",null,"blast")
 
 func hit(e,amount):
 	if e.hp<=0:
 		return
 	e.hp -= maxf(1,roundf(amount))
 	e.flash = .07
-	e.engaged = true
+	e.alert = 2.25
+
+func slip(g):
+	# One reward per dash, only while passing through live fire.
+	if blink<=0 or perfect_dash:
+		return
+	perfect_dash = true
+	dash = maxf(0,dash-.6)
+	charge = maxf(0,charge-1)
+	burst(pos,66,"ffdb72",.46,"Perfect dodge",null,"dodge",dashed)
+	g.sfx("mirror")
 
 func collide(g,b):
 	if b.bad:
-		if b.pos.distance_to(pos)<19 and invincible<=0:
-			hurt(g,b.power)
-			return true
+		if Hull.hit(gear.airframe,(b.pos-pos).rotated(-Vector2.UP.angle_to(heading)),19):
+			if invincible<=0:
+				hurt(g,b.power)
+				return true
+			slip(g)
 		if record.enlisted() and b.pos.distance_to(wing)<20 and wing_guard<=0:
 			hurt_escort(g,b.power)
 			return true
+		systems.graze(self,g,b)
 		return false
 	for e in enemies:
 		if e.hp<=0 or b.pos.distance_to(e.pos)>e.radius+5 or e.id in b.struck:
 			continue
-		hit(e,b.power)
+		var amount = systems.damage(self,b,e)
+		hit(e,amount)
+		systems.impact(self,b,e.id)
 		b.struck.append(e.id)
 		g.sfx("impact",720+e.pos.x-pos.x)
-		if b.crit and g.options.values.damage_numbers:
-			burst(e.pos,12,"ffdc71",.46,str(roundi(b.power)))
+		var label = str(roundi(amount)) if b.crit and g.options.values.damage_numbers else ""
+		burst(b.pos,17 if b.crit else 9,"ffdc71" if b.crit else "a7f4ff",
+			.46 if label else .14,label,null,"impact",b.v.normalized())
 		if b.fx=="slug":
 			continue
 		if b.fx=="repair":
 			shield = minf(stats[4],shield+1)
 		if b.fx in ["bomb","spore"]:
-			burst(e.pos,136,"ff9b47")
+			var radius = b.get("radius",136)
+			burst(e.pos,radius,"ff9b47",.23,"",null,"blast")
 			for other in enemies:
-				if other!=e and e.pos.distance_to(other.pos)<136 and map.clear_ray(e.pos,other.pos):
+				if not is_same(other,e) and e.pos.distance_to(other.pos)<radius and map.clear_ray(e.pos,other.pos):
 					hit(other,b.power*.65)
 		if b.fx=="arc":
 			var start = e.pos
-			for i in 2+gear.rank(gear.equipped[0]):
+			for i in b.get("jumps",2+gear.rank(gear.equipped[0])):
 				var other = nearest(start,228,b.struck)
 				if not other:
 					break
@@ -367,6 +541,7 @@ func projectiles(g,dt):
 				g.sfx("laser")
 				beam.live = true
 			if Geometry2D.get_closest_point_to_segment(pos,beam.a,beam.b).distance_to(pos)<24:
+				slip(g)
 				hurt(g,beam.damage)
 			if record.enlisted() and Geometry2D.get_closest_point_to_segment(wing,beam.a,beam.b).distance_to(wing)<25:
 				hurt_escort(g,beam.damage)
@@ -379,76 +554,124 @@ func lock_on(g,e,dir,damage):
 	g.sfx("lock",720+e.pos.x-pos.x)
 
 func attack(g,e):
-	var aim = e.aim
-	var hot = e.hp<e.max*.5
+	var v = (239+map.area*13)*Challenge.SPEED[level]
 	var rate = Challenge.RATE[level]/1.18
-	var v = (237+map.area*13)*Challenge.SPEED[level]
-	var power = (9+map.area*1.45)*Challenge.DAMAGE[level]*(1+.07*mini(10,record.cycle))
-	var index = e.phase
+	e.cd = Tactics.wait_time(e,rate)
 	e.phase += 1
-	if e.boss:
-		e.cd = (.92 if hot else 1.3)/rate
-		if index%3==2:
-			for angle in ([-.5,0,.5] if map.area==Sector.COURT else [0]):
-				lock_on(g,e,aim.rotated(angle),power*2)
-		elif map.area==Sector.CINDER or index%3==1:
-			var spokes = 20 if hot else 13
-			for j in spokes:
-				fire(e.pos,aim.rotated(j*TAU/spokes+index*.32),v*.8,power,"flak",true)
-		else:
-			for scale in [1.0,.64]:
-				volley(e.pos,aim,9 if hot else 6,.19,v*scale,power,"shard",true)
-	elif e.elite:
-		e.cd = (1.1 if hot else 1.48)/rate
-		if index%3==2:
-			lock_on(g,e,aim,power*1.9)
-		else:
-			volley(e.pos,aim,7 if hot else 5,.18,v,power,"shard",true)
-	else:
-		e.cd = [1.51,1.85,1.1,2.25,2.85][e["class"]]/rate
-		match e.kind:
-			"rail": lock_on(g,e,aim,power*1.5)
-			"heavy": volley(e.pos,aim,5,.16,v*.84,power,"flak",true)
-			"weaver": volley(e.pos,aim,3,.18,v,power,"shard",true)
-			_: fire(e.pos,aim,v*1.1,power,"tracer",true)
+	match e.hint:
+		"Rush":
+			e.rush = Tactics.RUSH_TIME
+			burst(e.pos,41,"ffb96a",.19,"",null,"dash",e.aim)
+			g.sfx("dash",720+e.pos.x-pos.x)
+		"Lances":
+			for ray in e.rays:
+				lock_on(g,e,ray,e.power)
+		_:
+			var flak = e.hint=="Flak ring" or e.kind=="heavy"
+			var fx = "flak" if flak else "tracer" if e.kind=="dart" else "shard"
+			var velocity = v*(.82 if flak else 1.13 if e.kind=="dart" else 1.0)
+			for ray in e.rays:
+				fire(e.pos,ray,velocity,e.power,fx,true)
+				if e.hint=="Barrage":
+					fire(e.pos,ray,velocity*.62,e.power,fx,true)
 	g.sfx("turret",720+e.pos.x-pos.x)
+	Tactics.clear(e)
+
+func phase_change(g,e):
+	e.enraged = true
+	e.phase = 0
+	e.cd = .57
+	Tactics.clear(e)
+	burst(e.pos,e.radius*1.8,"ffb253",.47,"",null,"pulse")
+	g.sfx("alarm",720+e.pos.x-pos.x)
+	if notice_time<=0 and e.boss:
+		tell(e.title+"    /    Overdrive")
+
+func charge_attack(g,e):
+	var power = (9+map.area*1.45)*Challenge.DAMAGE[level]*(1+.07*mini(10,record.cycle))
+	Tactics.arm(e,power)
+	if e.hint=="Rush":
+		g.sfx("charge",720+e.pos.x-pos.x)
+
+func rush(g,e,dt):
+	var dt_move = minf(e.rush,dt)
+	e.rush -= dt_move
+	var step = e.aim*Tactics.RUSH_RANGE*dt_move/Tactics.RUSH_TIME
+	var moved = map.slide(e.pos,step,e.radius)
+	# Stop at the bulkhead instead of veering off the marked attack line.
+	if not moved.is_equal_approx(e.pos+step):
+		e.rush = 0
+		return
+	e.pos = moved
+	if e.touch>0:
+		return
+	if e.pos.distance_to(pos)<e.radius+14:
+		hurt(g,e.power)
+		slip(g)
+		e.touch = .6
+	elif record.enlisted() and e.pos.distance_to(wing)<e.radius+12:
+		hurt_escort(g,e.power)
+		e.touch = .6
+
+func maneuver(e,dist,dt):
+	var motion = Tactics.motion(e,pos,dist)
+	for other in enemies:
+		if is_same(e,other):
+			continue
+		if e.pos.distance_squared_to(other.pos)<pow(e.radius+other.radius+22,2):
+			motion -= e.pos.direction_to(other.pos)*.86
+	var thrust = 75 if e.boss else Tactics.SPEED[e["class"]]
+	if e.enraged:
+		thrust *= 1.25
+	e.pos = map.slide(e.pos,motion.limit_length()*thrust*dt,e.radius)
 
 func patrol(g,e,dt):
 	e.flash -= dt
+	e.touch -= dt
+	e.alert -= dt
 	e.age += dt
+	e.motion = Vector2.ZERO
 	var dist = e.pos.distance_to(pos)
-	if dist>695 or not map.clear_ray(e.pos,pos):
-		e.engaged = false
-		e.pos = map.slide(e.pos,e.pos.direction_to(e.home)*minf(65*dt,e.pos.distance_to(e.home)),e.radius)
+	if e.rush>0:
+		rush(g,e,dt)
+		return
+	if (dist>695 and e.alert<=0) or not map.clear_ray(e.pos,pos):
+		if e.engaged:
+			Tactics.clear(e)
+			e.engaged = false
+		if e.pos!=e.home:
+			var step = e.pos.move_toward(e.home,dt*87)-e.pos
+			e.pos = map.slide(e.pos,step,e.radius)
 		return
 	if not e.engaged:
 		e.engaged = true
 		if e.elite:
 			g.sfx("arrival")
-		e.cd = maxf(e.cd,.73)
-	var goal = wing if record.enlisted() and e.phase%4==2 and map.clear_ray(e.pos,wing) else pos
-	if level>=2 and goal==pos:
-		goal += speed*.21
-	e.aim = e.pos.direction_to(goal)
+		e.cd = maxf(e.cd,.35)
+	if e.elite and not e.enraged and e.hp<=e.max*.5:
+		phase_change(g,e)
+	# Projectiles and a rush are committed to the marked line. Moving
+	# across the path after lock is safe, even on Ace difficulty.
+	if e.windup>0:
+		e.windup -= dt
+		if e.windup<=0:
+			attack(g,e)
+		return
+	var old = e.pos
+	maneuver(e,dist,dt)
+	e.motion = (e.pos-old)/dt
+	var goal = pos
+	if record.enlisted() and not guard and not e.elite and e.phase%4==2 and map.clear_ray(e.pos,wing):
+		goal = wing
+	elif level>=2:
+		goal += speed.limit_length(480)*.21
+	if e.pos!=goal:
+		e.aim = e.pos.direction_to(goal)
 	e.tilt = Vector2.DOWN.angle_to(e.aim)/(.31 if e.elite else 1.0)
-	var offset = 0 if e.kind=="dive" else 265 if e.elite else 212
-	var rate = 224 if e.kind=="dive" else 56 if e.boss else 97
-	var dir = e.pos.direction_to(pos)
-	var motion = dir*clampf((dist-offset)/88,-.85,1)
-	motion += dir.orthogonal()*sin(e.age*1.7+e.home.x)*.57
-	for other in enemies:
-		if e==other:
-			continue
-		if e.pos.distance_squared_to(other.pos)<pow(e.radius+other.radius+22,2):
-			motion -= e.pos.direction_to(other.pos)*.86
-	e.pos = map.slide(e.pos,motion.limit_length()*rate*dt,e.radius)
-	if dist<e.radius+16:
-		hurt(g,14*Challenge.DAMAGE[level])
-	if record.enlisted() and e.pos.distance_to(wing)<e.radius+11:
-		hurt_escort(g,10*Challenge.DAMAGE[level])
 	e.cd -= dt
-	if e.cd<=0 and dist<615:
-		attack(g,e)
+	if e.cd<=0 and dist<612 and absf(e.pos.y-pos.y)<320:
+		if Tactics.next(e)!="Rush" or dist<325:
+			charge_attack(g,e)
 
 func loot(g,drop,p):
 	var name = gear.title(drop)
@@ -456,9 +679,11 @@ func loot(g,drop,p):
 	var note = "  /  Stash" if dst>=gear.RESERVE else ""
 	if not gear.collect(drop):
 		name += "  /  Sold +%d"%gear.price(drop)
-	elif dst<0:
-		name += "  /  Queued"
-	burst(p,28,gear.COLORS[drop.tier],1.6,name+note)
+	else:
+		systems.collect(self)
+		if dst<0:
+			name += "  /  Queued"
+	burst(p,28,gear.COLORS[drop.tier],1.6,name+note,null,"loot")
 	g.sfx("loot")
 
 func supply(g,site):
@@ -499,10 +724,11 @@ func defeat(g,e):
 		g.sfx("up")
 	if gear.legendary(3):
 		shield = minf(shield+5,stats[4])
-	if gear.legendary(5):
+	if gear.legendary(5) and hull>0:
 		hull = minf(hull+2,stats[5])
-	charge = maxf(0,charge-.48)
-	burst(e.pos,e.radius*1.7,"ff833c",.38)
+	systems.kill(self,e)
+	charge = maxf(0,charge-(1.25 if gear.airframe==3 else .48))
+	burst(e.pos,e.radius*1.7,"ff833c",.38,"",null,"blast")
 	burst(e.pos+Vector2(0,34),6,"ffd28c",.8,"+%d"%value)
 	g.sfx("rupture" if e.elite else "blast",720+e.pos.x-pos.x)
 	if e.elite or randf()<.105+minf(.065,stats[7]*.00024):
@@ -527,7 +753,8 @@ func tick(g,dt,v,aim,shoot):
 	notice_time -= dt
 	invincible -= dt
 	recovery -= dt
-	blink -= dt
+	recoil = maxf(0,recoil-dt*10)
+	damage_flash = maxf(0,damage_flash-dt*5)
 	dash = maxf(0,dash-dt)
 	charge = maxf(0,charge-dt)
 	for i in range(sparks.size()-1,-1,-1):
@@ -535,18 +762,27 @@ func tick(g,dt,v,aim,shoot):
 		if sparks[i].time<=0:
 			sparks.remove_at(i)
 	steer(v,dt)
+	systems.tick(self,dt)
 	if map.area==0:
 		if speed!=Vector2.ZERO:
 			face = speed.normalized()
+		turn(dt)
 		wing = pos+Vector2(-80,60)
 		return
+	# Approach to the first stargate stays quiet until the player commits.
+	if safe_entry:
+		invincible = SAFE_FLIGHT
+		wing_guard = SAFE_FLIGHT
+		safe_entry = absf(pos.x)<225 and pos.y>=225 and aim==Vector2.ZERO
 	if recovery<=0:
 		shield = minf(stats[4],shield+dt*Challenge.REGEN[level]*(1.75 if gear.legendary(4) else 1.0))
-	weapons(g,dt,aim,shoot)
+	weapons(g,dt,aim,shoot and not safe_entry)
+	turn(dt)
 	escort(g,dt)
-	for e in enemies:
-		if e.hp>0:
-			patrol(g,e,dt)
+	if not safe_entry:
+		for e in enemies:
+			if e.hp>0:
+				patrol(g,e,dt)
 	projectiles(g,dt)
 	for i in range(enemies.size()-1,-1,-1):
 		var e = enemies[i]

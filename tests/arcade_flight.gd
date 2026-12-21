@@ -13,9 +13,11 @@ func test():
 	var bridge = -1
 	var zone = -1
 	var finale = -1
-	for frame in 1560:
+	var circuit = [Vector2(-157,128),Vector2(157,128),Vector2(157,-128),Vector2(-157,-128)]
+	var lap = 0
+	for frame in 3000:
 		match frame:
-			32: click(mode.ENTRY.get_center())
+			32: click(game.front.title_rect(0).get_center())
 			120: press(KEY_ENTER)
 			186: press(KEY_1)
 			221: press(KEY_ENTER)
@@ -27,8 +29,7 @@ func test():
 			426: press(KEY_ENTER)
 			458: press(KEY_TAB)
 			501: plot(Vector2(-1500,-485))
-		if run.map.area==1 and run.pos.distance_to(Vector2(-1500,-485))<45:
-			press(KEY_E)
+		if zone<0 and run.map.area==2:
 			zone = frame
 		if zone>0:
 			if frame==zone+23:
@@ -37,6 +38,7 @@ func test():
 				plot(Sector.LOCKS[2])
 			if bridge<0 and run.record.taken.has("2/officer"):
 				bridge = frame
+				lap = 0
 			if bridge>=0:
 				if frame==bridge+24:
 					press(KEY_TAB)
@@ -45,6 +47,13 @@ func test():
 		if panel.panel=="evidence" and finale<0:
 			finale = frame
 		for step in 2:
+			if zone>=0 and ((bridge<0 and frame>=zone+75) or (bridge>=0 and frame>=bridge+62)) and panel.panel=="":
+				var goal = Sector.LOCKS[2] if bridge<0 else Vector2(1600,0)
+				if run.pos.distance_to(goal)<285 and (run.path.is_empty() or lap==0):
+					mode.navigate(goal+circuit[lap%4])
+					lap += 1
+				if run.wing_hp<64 and not run.guard and run.record.enlisted():
+					press(KEY_C)
 			if panel.panel=="" and run.charge<=0 and run.nearest(run.pos,300):
 				press(KEY_Q)
 			tick(1)

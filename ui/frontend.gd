@@ -3,10 +3,12 @@ extends "res://ui/canvas.gd"
 const Routes = preload("res://routes.gd")
 const TITLE_ART = preload("res://assets/title.png")
 const Story = preload("res://world/campaign.gd")
-const MENU = ["Fly mission","Ship outfitting","Story campaign","Star chart","Flight manual","Settings","Quit"]
+const Title = preload("res://ui/explore_title.gd")
+const View = preload("res://ui/arcade_view.gd")
+const MENU = Title.MENU
 const SETTINGS = [
 	["fullscreen","Fullscreen","F11"],
-	["mouse","Mouse steering",""],
+	["mouse","Mouse steering in gates",""],
 	["auto_fire","Automatic fire","F"],
 	["damage_numbers","Critical hit numbers",""],
 	["reduced_motion","Reduced motion",""],
@@ -36,30 +38,30 @@ const GEAR_HELP = [
 	["Firing range","R","Test a foundry weapon. Keys 1–4 change its power level."],
 	["Sockets","K","Level 4 opens one chip socket. Fit chips on mounted parts."],
 	["Chips","1–4","Pick a chip. Enter installs it. R returns it to storage."],
-	["Special","E IN FLIGHT","Match six chips to unlock a special. It recharges in 28 seconds."],
+	["Special","E IN GATES","Match six chips to unlock a special. It recharges in 28 seconds."],
 	["Saved ships","K THEN TAB","Save a ship in one of three slots. P in outfitting opens airframes."]
 ]
 const TACTICS = [
-	["Difficulty","H","Switch before launch. Records are separate for each setting."],
+	["Difficulty","H","Change difficulty while paused at Breakwater. Each setting has its own records."],
 	["Lasers","RED ARROWS","Leave the marked lane before the beam goes live."],
 	["Ambush","ORANGE ARROWS","Fighters astern. Press %s to shoot behind you."],
 	["Guard drone","CYAN FIELD","Destroy the drone to remove protection from the ships inside."],
 	["Fuel depot","RED TANK","Hit the tank to ignite nearby tanks and damage aircraft."],
-	["Secret signal","GOLD DISH","Destroy the dish. Press Tab at mission select to see your maps."],
+	["Secret signal","GOLD DISH","Destroy the dish to recover a map and unlock a secret mission."],
 	["Flagships","SIDE WEAPONS","Each intact station blocks 18% of damage to the core."],
 	["Rewards","CHIPS","Cripple a flagship weapon or clear a secret mission to earn a chip."],
 	["Chains","5 SECONDS","Keep scoring kills without taking damage to reach ×5 points."]
 ]
 const ADVANCED = [
-	["Shipyard","O","Compare gear on all eleven mounts. I opens the 3D view."],
+	["Shipyard","O","From outfitting, compare all eleven mounts. I opens the 3D view."],
 	["Build preview","R","In the Shipyard, test the preview for free. Tab tries a full Brood."],
 	["Tuning","V","In outfitting, replace one bonus. R tests the changes first."],
 	["Epic traits","PURPLE DROPS","Each trait grows at levels 4, 7 and 10. Only the best copy applies."],
 	["Weapon links","K THEN L","Mix chip colors on weapons and hit one target within 1.65 seconds."],
 	["Flight log","D","After a flight, compare damage and inspect the parts you found."],
-	["Overrun","G","At mission select, cycle five ranks. Beat two commanders and win."],
-	["Deep vaults","V","In a secret mission destroy all six targets and fly through the ring."],
-	["The Hive","V AT TITLE","Choose a living part, then fight or extract at each chamber gate."]
+	["Overrun","LEFT / RIGHT","Pick a rank at a sector gate. Defeat two commanders and win."],
+	["Deep vaults","GOLD RING","In a secret mission destroy all six targets and fly through the ring."],
+	["The Hive","STARGATE","Choose a living part, then fight or extract at each chamber gate."]
 ]
 const REFIT = [
 	["Compare","X","In outfitting, compare exact spares. Up and Down change mounts."],
@@ -70,14 +72,15 @@ const REFIT = [
 	["Mastery","U AT LEVEL 10","Choose a branch. The first choice is free. Test both with R."],
 	["Recover a chip","R THEN U","Remove a chip from a stored part without destroying the part."],
 	["Synergies","S","In outfitting, see what powers your ship. Try any bonus with R."],
-	["Pilot journal","P AT TITLE","Find the next mission, its unlock path and the rewards on offer."]
+	["Outfitting","O AT PORT","At Breakwater, open the full workshop to manage parts and upgrades."]
 ]
 const Intercepts = preload("res://ui/intercepts.gd")
-const MANUAL_PAGES = [GUIDE,GEAR_HELP,TACTICS,ADVANCED,[],[],REFIT,[]]
-const MANUAL_TABS = ["Flight","Equipment","Tactics","Upgrades","Specialists","Intercepts","Refitting","Practice"]
+const MANUAL_PAGES = [GUIDE,GEAR_HELP,TACTICS,ADVANCED,[],[],REFIT,[],[]]
+const MANUAL_TABS = ["Gate flight","Equipment","Tactics","Upgrades","Specialists","Intercepts","Refitting","Practice","Explore"]
+const EXPLORE_TAB = 8
 const Exercise = preload("res://world/exercises.gd")
-const TRAIN = Rect2(286,845,151,37)
-const HELP = Rect2(92,845,177,37)
+const TRAIN = Title.TRAIN
+const HELP = Title.HELP
 const ACE_GOAL = Rect2(820,670,228,58)
 const CHANGE = Rect2(1032,372,298,51)
 const PRACTICE = Rect2(1067,670,263,58)
@@ -108,26 +111,18 @@ var jukebox = preload("res://ui/jukebox.gd").new()
 var chart = preload("res://ui/chart.gd").new()
 var page = Page.TITLE
 var selection = 0
-var menu_memory = 0
 var from_dock = false
 var time = 0.0
 var entered = 0.0
 var pilot
 var slider_index = -1
 var title_font = weight(890)
-var title_gradient = GradientTexture2D.new()
+var cover = Title.new()
 
 func _ready():
 	pilot = get_parent()
 	get_window().files_dropped.connect(files_dropped)
 	chart.place(self)
-	title_gradient.width = 128
-	title_gradient.height = 32
-	title_gradient.gradient = Gradient.new()
-	title_gradient.gradient.offsets = PackedFloat32Array([0,.39,.70,1])
-	title_gradient.gradient.colors = PackedColorArray([Color("02091986"),Color("02091939"),Color.TRANSPARENT,Color.TRANSPARENT])
-	title_gradient.fill_from = Vector2.ZERO
-	title_gradient.fill_to = Vector2.RIGHT
 
 func files_dropped(paths):
 	if visible and page==Page.JUKEBOX:
@@ -154,6 +149,10 @@ func exercises(review=-1):
 	open(Page.GUIDEBOOK,review>=0)
 	choose(7)
 
+func explore_guide():
+	open(Page.GUIDEBOOK)
+	selection = EXPLORE_TAB
+
 func open(view, via_hangar=false):
 	if practicing():
 		exercise.leave()
@@ -167,8 +166,6 @@ func open(view, via_hangar=false):
 	slider_index = -1
 	entered = 0.0
 	match page:
-		Page.TITLE:
-			selection = menu_memory
 		Page.JOURNAL:
 			journal.open(self)
 		Page.GAUNTLET:
@@ -203,7 +200,7 @@ func back():
 	pilot.sfx("equip")
 
 func title_rect(i):
-	return Rect2(92,390+i*57,345,52)
+	return Title.entry(i)
 
 func card_rect(i):
 	return Rect2(74+i*438,172,416,556)
@@ -292,15 +289,12 @@ func confirm_choice():
 	pilot.sfx("equip")
 	match page:
 		Page.TITLE:
-			menu_memory = selection
 			match selection:
-				0: open(Page.ROUTES)
-				1: open_hangar()
-				2: open(Page.STORY)
-				3: open(Page.CHART)
-				4: open(Page.GUIDEBOOK)
-				5: open(Page.OPTIONS)
-				6: open(Page.QUIT)
+				0: pilot.arcade.start()
+				1: explore_guide()
+				2: open(Page.OPTIONS)
+				3: open(Page.JUKEBOX)
+				4: open(Page.QUIT)
 		Page.HIVE,Page.GAUNTLET:
 			open_hangar()
 			pilot.launch()
@@ -374,7 +368,7 @@ func adjust(direction):
 
 func slide(x):
 	var key = SETTINGS[slider_index][0]
-	var value = clampi(roundi((x-840)/24.0),0,10)
+	var value = clampi(roundi((x-814)/24.0),0,10)
 	if value!=pilot.options.values[key]:
 		pilot.set_option(key,value)
 
@@ -409,16 +403,10 @@ func menu_input(ev):
 			exercises()
 		elif page==Page.TITLE and ev.keycode==KEY_F3:
 			pilot.arcade.start()
-		elif page==Page.TITLE and ev.keycode==KEY_P:
-			open(Page.JOURNAL)
-		elif page==Page.TITLE and ev.keycode==KEY_V:
-			open(Page.HIVE)
-		elif page==Page.TITLE and ev.keycode==KEY_T:
-			pilot.school.begin(pilot)
+		elif page==Page.TITLE and ev.keycode==KEY_G:
+			explore_guide()
 		elif page==Page.TITLE and ev.keycode in [KEY_J,KEY_I]:
 			open(Page.JUKEBOX)
-		elif page==Page.TITLE and ev.keycode==KEY_N:
-			open(Page.CHART)
 		elif page in [Page.STORY,Page.ROUTES] and ev.keycode in [KEY_1,KEY_2,KEY_3]:
 			choose(ev.keycode-KEY_1)
 		elif page in [Page.ROUTES,Page.STORY,Page.CHART] and ev.keycode==KEY_H:
@@ -472,8 +460,8 @@ func menu_input(ev):
 		return
 	match page:
 		Page.TITLE:
-			if click and pilot.arcade.ENTRY.has_point(p):
-				pilot.arcade.start()
+			# Ignore the parked pointer after keyboard or pad navigation.
+			if ev is InputEventMouseMotion and pilot.controls.keyboard_focus:
 				return
 			if click and TRAIN.has_point(p):
 				exercises()
@@ -481,24 +469,14 @@ func menu_input(ev):
 			if click and HELP.has_point(p):
 				pilot.controls.toggle_guide()
 				return
-			if click and journal.ENTRY.has_point(p):
-				open(Page.JOURNAL)
-				return
-			if click and hive_menu.ENTRY.has_point(p):
-				open(Page.HIVE)
-				return
-			if click and jukebox.ENTRY.has_point(p):
-				open(Page.JUKEBOX)
-				return
-			if click and pilot.school.CARD.has_point(p):
-				pilot.school.begin(pilot)
-				return
 			for i in MENU.size():
 				if title_rect(i).has_point(p):
 					choose(i)
 					if click:
 						confirm_choice()
 					return
+			if not pilot.controls.keyboard_focus:
+				selection = 0
 		Page.ROUTES,Page.STORY,Page.CHART:
 			for i in 4 if page==Page.CHART else 3:
 				var rect = chart.region(i) if page==Page.CHART else chapter_rect(i) if page==Page.STORY else card_rect(i)
@@ -576,47 +554,10 @@ func wordmark(p, k):
 	draw_set_transform(Vector2.ZERO)
 
 func title_screen():
-	var still = pilot.options.values.reduced_motion
-	var drift = 0 if still else 4*sin(time*.24)
-	draw_texture_rect(TITLE_ART,Rect2(-6,-6+drift,1452,912),false)
-	draw_texture_rect(title_gradient,Rect2(0,0,1440,900),false)
-	if not still:
-		for i in 52:
-			var x = fposmod(i*159.2-time*(8+i%13),1440)
-			var y = fposmod(i*381.4+time*(7+i%11),900)
-			var alpha = .17+.16*sin(time*1.8+i*2)
-			draw_circle(Vector2(x,y),1+i%2,Color(ICE,alpha))
-		pilot_light(798,594+drift)
-		pilot_light(929,643+drift)
-	wordmark(Vector2(103,164),.99)
-	pilot.school.card(self)
-	hive_menu.card(self)
-	pilot.arcade.title_card(self)
-	for i in MENU.size():
-		var r = title_rect(i)
-		var active = i==selection
-		if active:
-			cut_panel(r,ORANGE,11)
-			chevron(Vector2(r.end.x-28,r.get_center().y),INK,1.08)
-		else:
-			line(94,r.position.y+14,94,r.position.y+42,STEEL,3)
-		caption(116,r.position.y+38,MENU[i].to_upper(),29,INK if active else ICE)
-	var y = 835
-	box(93,y-12,8,8,GREEN)
-	caption(115,y,"LOCAL PROFILE",16,SILVER)
-	line(252,y-15,252,y,STEEL)
-	caption(275,y,"%d SCRAP"%pilot.gear.scrap,16,SILVER)
-	var pointer = get_local_mouse_position()
-	caption(94,871,"VIEW   /   CONTROLS" if pilot.controls.pad else "F1   /   CONTROLS",17,ORANGE if HELP.has_point(pointer) else ICE)
-	caption(293,871,"RT   /   PRACTICE" if pilot.controls.pad else "F2   /   PRACTICE",17,ORANGE if TRAIN.has_point(pointer) else AQUA)
-	button(jukebox.ENTRY,"Jukebox    [X]" if pilot.controls.pad else "Jukebox    [J]")
-	button(journal.ENTRY,"Pilot journal    [RS]" if pilot.controls.pad else "Pilot journal    [P]")
-	box(503,811,149,44,Color("06101cda"))
-	right(640,840,"PLAYTEST  %02d"%int(ProjectSettings.get_setting("application/config/version").get_slice(".",3)),14,ICE,true)
+	cover.paint(self)
 
-func pilot_light(x,y):
-	var r = 66+sin(time*13)*10
-	draw_texture_rect(pilot.glow,Rect2(x-r,y-r,2*r,2*r),false,Color("58daff4d"))
+func halo(p,radius,tint):
+	draw_texture_rect(pilot.glow,Rect2(p-Vector2.ONE*radius,Vector2.ONE*radius*2),false,tint)
 
 func subpage(title, subtitle):
 	draw_texture_rect(TITLE_ART,Rect2(0,0,1440,900),false,Color(.32,.38,.5))
@@ -781,17 +722,25 @@ func options():
 			box(1095 if value else 1066,y-8,22,16,INK)
 		else:
 			for n in 10:
-				box(840+n*24,y-8,20,16,AQUA if n<value else STEEL)
+				box(814+n*24,y-8,20,16,AQUA if n<value else STEEL)
 			right(1120,y+7,(str(10+value*2.5)+"%") if row[0]=="stick_deadzone" else str(value*10),17,ICE,true)
 	caption(283,817,"D-PAD    Select or adjust           A    Toggle" if pilot.controls.pad else "UP / DOWN    Select           LEFT / RIGHT    Adjust           ENTER    Toggle",18,SILVER)
-	button(pilot.keys.EDIT,"Flight keys    [X]" if pilot.controls.pad else "Flight keys    [K]")
+	button(pilot.keys.EDIT,"Gate keys    [X]" if pilot.controls.pad else "Gate keys    [K]")
 
 func manual_tab(i):
-	return Rect2(249+i*141,784,132,54)
+	# Preserve the existing training and gate help page IDs, with Explore first.
+	return Rect2(249+(i+1)%MANUAL_PAGES.size()*125,784,117,54)
 
 func manual():
-	subpage("Flight manual","Practice    /    No rewards" if selection==7 else MANUAL_TABS[selection]+"    /    "+pilot.Hull.NAMES[pilot.gear.airframe])
-	if selection==4:
+	var subtitle = MANUAL_TABS[selection]+"    /    "+pilot.Hull.NAMES[pilot.gear.airframe]
+	if selection==EXPLORE_TAB:
+		subtitle = "Explore    /    First flight"
+	elif selection==7:
+		subtitle = "Gate practice    /    No rewards"
+	subpage("Flight guide",subtitle)
+	if selection==EXPLORE_TAB:
+		cover.guide(self)
+	elif selection==4:
 		pilot.specialists.manual(self)
 	elif selection==5:
 		Intercepts.manual(self)
@@ -806,7 +755,7 @@ func manual():
 		if selection==0:
 			mapping = pilot.keys.manual(i)
 		elif selection==1 and i==7:
-			mapping = pilot.keys.name(10)+" IN FLIGHT"
+			mapping = pilot.keys.name(10)+" IN GATES"
 		middle(172,y+8,mapping,15 if mapping.length()>13 else 18,AQUA,true)
 		label(309,y+8,rows[i][0],23,ICE,true)
 		var description = rows[i][2]%pilot.keys.name(9) if selection==2 and i==2 else rows[i][2]
@@ -822,7 +771,8 @@ func confirm_dialog():
 	box(0,0,1440,900,Color("020914cc"))
 	frame(Rect2(402,296,636,312),PANEL,STEEL)
 	middle(720,386,"Exit Tyrain?" if quit else "End this flight?",34,ICE,true)
-	middle(720,442,"Your ship and equipment are saved." if quit else "Keep earned gear and return to the hangar.",19,SILVER)
+	var destination = "stargate" if pilot.trip.active() else "hangar"
+	middle(720,442,"Your ship and equipment are saved." if quit else "Keep earned gear and return to the "+destination+".",19,SILVER)
 	button(DECLINE,"Cancel",selection==0)
 	button(ACCEPT,"Quit" if quit else "End flight",selection==1)
 

@@ -11,7 +11,7 @@ func test_all():
 	await capture("pt32title")
 	game.gear.records["0"] = {"wins":3,"score":187015}
 	game.gear.records["ace-0"] = {"wins":1,"score":282815}
-	press(KEY_P)
+	game.front.open(game.Frontend.Page.JOURNAL)
 	game.front.entered = 1
 	var j = game.front.journal
 	for g in j.groups.size():

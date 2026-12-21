@@ -1,46 +1,56 @@
-# Tyrain 3.0 · Windows Playtest 68
+# Tyrain 3.0 · Windows Playtest 69
 
-**[Download for Windows x64](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip)** · [Watch the opening run](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/feedback-flight.mp4) · [Download the music kit](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/Tyrain-Music-Kit.zip) · [Listen to five flight themes](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/flight-score.mp3) · [Equipment and combat video](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/living-flight.mp4) · [First flight video](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/first-flight.mp4) · [Previous releases](https://github.com/Drake-Chance/Tyrain-3.0/releases)
+**[Download for Windows x64](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip)** · [Releases](https://github.com/Drake-Chance/Tyrain-3.0/releases) · [Exploration study](docs/exploration-study.md) · [Music kit](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/Tyrain-Music-Kit.zip)
 
-**New in 68** · [Arcade guide](#arcade) · [Watch the boarding run](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/arcade-flight.mp4)
+You pulled the survivors of the Lantern convoy from the wreckage. The Ministry put your name on the firing order. Two derelict freighters still carry the evidence that can clear you.
 
-Press **F3** on the title screen to fly freely from Breakwater. Take a mercenary into the wrecks, steal back the two flight logs and prove the Ministry framed you.
+**Explore** begins at Breakwater. Fly in any direction, raid the freighters and follow gold stargates into scrolling battles. The same ship carries your equipment, earnings and discoveries between them. This is a single-player playtest built in Godot 4.7.2.
 
-| Breakwater · Safe port | Cinder Maru · Cargo deck |
+| Picket Drift | The Rift |
 | --- | --- |
-| ![Breakwater station with six berths](docs/gallery/breakwater.png) | ![Major Locke guards the bridge key](docs/gallery/cinder-maru.png) |
+| ![A gold stargate on the approach from Breakwater](docs/gallery/picket-drift.png) | ![A crossing shows the destination, flight time and relic](docs/gallery/gate-briefing.png) |
 
-In **Fly mission**, fly a Kestrel through a jungle river delta, a volcanic foundry and the flooded streets of Neon Reach. Hunt the ships above you and destroy installations below to uncover secret missions. Your eleven pieces of equipment gain experience as you fly. Swap one in midair or grow an entire ship of living parts.
-
-| The Rift · Cutter patrol | Ship outfitting · Brood |
-| --- | --- |
-| ![Two cutters aim across the river delta](docs/gallery/river.png) | ![Eleven living parts fitted to a Kestrel](docs/gallery/brood.png) |
-
-[First launch](#start-playing) · [Practice](#practice-a-difficult-encounter) · [Controls](#controls) · [Controller](#controller) · [Equipment](#build-your-ship) · [Living gear](#living-technology) · [Combat](#in-combat) · [Missions](#missions) · [Development](#develop)
-
-Single-player scrolling shooter built in Godot 4.7.2. The three main sectors take about 3–5 minutes each to clear. Collect parts across missions and unlock three more airframes. The Windows build includes the engine and all game data.
+[First launch](#start-playing) · [Free flight](#explore) · [Stargates](#stargates) · [Build your ship](#build-your-ship) · [Flight controls](#controls) · [Controller](#controller) · [Development](#develop)
 
 ## Start playing
 
-1. Use **Download for Windows x64** above or the Windows link at the top of a release. The **Source code** archives contain the Godot project. Extract the entire Windows ZIP into a fresh folder. Keep **Tyrain.exe** and **Tyrain.pck** together, then start **Tyrain.exe**.
-2. Select **Fly mission**, pick a sector and click **Launch**. For a quick start, press **Enter** twice from the title. On a new profile, try **Ship outfitting** and press **E** to fit the purple Twin lance before launching.
-3. Move your mouse over the playfield. The ship follows without a click. A white reticle shows the destination on longer moves. Weapons fire automatically. Use **right-click** when surrounded.
+1. Download the **Windows x64 ZIP** above. Extract the entire archive into a fresh folder and run **Tyrain.exe** with **Tyrain.pck** beside it. The engine is included. GitHub’s source archives contain the project files.
+2. Press **Enter** for **Explore**. Accept the advance, then press **Enter** to open Waypoints and **Enter** again to fly to Picket Drift. To try a different gun first, use **1 → Enter → Esc** in port.
+3. Click the gold stargate ahead to approach it and inspect The Rift. Read the reward and flight time, try Flight school on a loaner ship or cross with your own ship. Going straight for the freighters is also a valid start.
+4. Open **Tab** to see your current objective and chart a course. Fly to either freighter to begin investigating the warrant.
 
-| Sector | Route | Flagship |
-| --- | --- | --- |
-| 1 · The Rift | Orbital stations, a jungle river delta and crossing squadrons | Warden fires sweeping fans |
-| 2 · Ember Fault | Volcanic canyons, a geothermal foundry and diving wings | Furnace splits its fire around you |
-| 3 · Neon Reach | Neon rooftops, flooded streets and rail batteries | Archon launches rotating rings |
+**Fresh start in Playtest 69.** This build starts a new pilot in `explore-v1.json`. Older pilots and their backups stay untouched. Continue returns you to Breakwater with your equipment, contracts, losses, case progress and discovered gates. Your audio, display, controls and difficulty settings carry over. On Windows, saves live in `%APPDATA%\Godot\app_userdata\Tyrain 3.0`.
 
-## Arcade
+## Stargates
 
-Select **Arcade** or press **F3** on the title screen. The Ministry used your call sign to attack a civilian convoy while you flew rescue. You deserted when they ordered you to confess. Recover the records aboard two wrecks, then put the original order on the air. All hostile ships and their commanders belong to the Ministry.
+Gold diamonds mark open stargates, coral marks a lock and green marks a victory. Approach a signal to add it to your chart. Bulkheads can block the scan. You can fly past the gate now and come back later. Hover over a charted signal to see its time and reward. Click a name or marker to plot your approach.
+
+* **At the gate** use **O** to outfit your ship, **F2** for Flight school or **Enter** to cross. Use left and right to adjust a blockade’s Overrun rank or choose a living part at the Hive and Gauntlet.
+* **Through the gate** the terrain scrolls forward automatically. Move the mouse to steer, right-click to pulse and use Shift to dash. **I** pauses for a refit. Your hired pilot waits at the entrance.
+* **Coming back** press **Enter** after a win or loss to return to the same place in Explore. Your crew, enemies and damage from free flight are preserved. Drops, experience and unlocks come back with you. To withdraw, pause with **Esc**, select **End flight** and confirm.
+
+<details>
+<summary>Where to look for all 21 stargates</summary>
+
+| Region | Blockade | Ferry escort | Frontier | Hidden strike → Vault |
+| --- | --- | --- | --- | --- |
+| Picket Drift | The Rift | Lifeboats | Iona | Ghost Current → Undertemple |
+| Cinder Maru | Ember Fault | The firebreak | Red Mesa | Magma Siphon → Iron Hollow |
+| Blue Mercy | Neon Reach | Silent city | Nacre | Blackout → Amethyst Choir |
+
+Crown Reach holds The Boneyard and three carrier hunts, Rook, Crucible and Silkworm. High Court hides the Hive and the seven-flagship Gauntlet. Each blockade offers five Overrun ranks for a total of 36 scored flights per difficulty. Regular blockades take roughly three to five minutes. A hidden strike takes 78 seconds.
+
+Follow Jade’s ferry through the three escorts in order. Iona leads to Red Mesa and Nacre. Clearing either leads to Sundown in The Boneyard. Destroy a gold dish in a blockade to expose its hidden strike. Destroy all six marked targets in that strike and intercept the gold ring to trace a vault.
+
+</details>
+
+## Explore
 
 ### Your first trip
 
 1. Accept the case for a one-time **160 scrap** advance. In Breakwater, click a service, press its number, or fly close and press **E**. Try **1 → Enter** on a fresh pilot to fit the Twin lance. Press **Esc** to close a panel.
 2. Open **4** for [Mercenaries](docs/gallery/mercenaries.png). Rook fires a fast twin cannon, Kit repairs your hull in battle and Nox fires heavy volleys. **Each has one life per pilot profile.** Hire one at a time. Select your wingmate again to leave them safely in port or call them back for free. If killed, they stay dead through reloads and new warrants. You can hire a surviving pilot or finish solo.
-3. Press **5 → Enter** to reach Picket Drift. Open **Tab** and click either freighter on the chart to plot a course. Fly close and press **E** to board. On the playfield, clicking an entrance label flies you there and enters automatically.
+3. Press **5 → Enter** to reach Picket Drift. Use the gold stargate or open **Tab** and click either freighter to approach and board. Movement cancels the course. You can also steer toward any entrance and press **E** nearby.
 4. Hunt the named officer for the bridge key. Fly through the east bulkhead and defeat the boss. Check the side holds for lockers and green detention pods. Defeat the jailer, then open the pod to rescue a witness. The three witnesses aboard Cinder Maru, Blue Mercy and High Court award a living part for your priority slot, or a Fang bloom if none is set.
 5. Take the west exit or return to port. After both freighters, take Picket Drift’s north gate to Crown Reach, defeat Marshal Pell and board High Court. Defeat Voss to broadcast the evidence. You can keep exploring or start a tougher replay from **Case file → New warrant** in town. New warrants change patrol composition and hatch routes, reopen lockers and reset waypoints. They preserve gear, earnings, wins and crew deaths.
 
@@ -49,9 +59,10 @@ Select **Arcade** or press **F3** on the title screen. The Ministry used your ca
 | WASD, arrows or left-click | Fly in any direction or plot a route around walls. Manual movement cancels a route. |
 | Right mouse held | Aim and fire at the pointer while flying independently. Automatic fire tracks nearby enemies by default. Hold Space for target tracking with auto-fire off. |
 | Shift, Q | Dash through danger or clear nearby rounds with a pulse. Kills shorten the pulse cooldown. |
+| C | Order your wingmate into cover or back on attack. In cover, your pilot shares shields with them and a pulse repairs 16 wing hull. |
 | E, Enter | Board a ship, take a gate or open nearby cargo. |
 | Tab | Pause for the area map and case file. Click an accessible point to fly there. |
-| I | Open both bays, compare and equip gear. Select a sidekick and use Q to switch wings. |
+| I | Open both bays, compare and equip gear. Use **O** here for full outfitting. Select a sidekick and use Q to switch wings. |
 | T | Return to port. Taking damage interrupts the jump. Use the marked waypoint to return to that spot during the session. |
 | Esc | Pause, resume or save and exit. **H** while paused in port changes difficulty. |
 
@@ -61,13 +72,13 @@ Select **Arcade** or press **F3** on the title screen. The Ministry used your ca
 * **2 · [Outfitter](docs/gallery/arcade-shop.png)** sells exact parts. **3 · Gamble** lets you choose a slot and roll a random model and stats for scrap. Odds are 45% common, 35% rare, 16% epic and 4% legendary. Both shops show the current price and require free storage.
 * **4 · Mercenaries** manages the roster. **5 · Waypoints** jumps to previously visited areas. **6 · Case file** shows objectives, witnesses and progress.
 
-Arcade uses the same pilot, airframe, gear, part XP, scrap and stash as the scrolling game. Arcade has its own firing patterns and cooldowns. Some campaign abilities, including manual wing commands and six-chip specials, are specific to scrolling flight. Arcade controls are fixed. Returning to port restores surviving ships. Leaving the mode or losing your ship starts you back in port with defeated patrols, discoveries, evidence and loot saved. Surviving enemies return at full health on area entry.
+Press **O** at port, in your inventory or at a gate for full outfitting. Press **Enter** to return to where you were. Explore and scrolling battles share your airframe, gear, part XP, scrap and stash. Each uses its own flight model and cooldowns. Manual sidekick commands and six-chip specials are available during gate flights.
 
 ## A first build to try
 
-1. Open **Ship outfitting → Set planner** with **Q**. Press **2** to see the six Kiln parts already in a new pilot’s cargo. Use **R** to test the proposal. Return with **Esc**, then press **Enter** twice to install it.
-2. To try a living ship, open **Shipyard** with **O** and choose **4** for Brood. Press **I** for the 3D viewer and **Space** to separate the parts. Leave the viewer and use **R** for a free trial. A full charge lets you drain enemies to repair the hull.
-3. Try **The Rift** on Pilot. For a tougher fight, press **H** before launch for Veteran or Ace. **G** on the sector screen adds up to five ranks of Overrun. When you get back, press **D** for the Flight log and **V** for Defense. Compare runs on the same route and difficulty.
+1. In port, press **1 → Enter → Esc** to equip the Twin lance. Swap back and compare the firing patterns. Use **O** to inspect all your mounts.
+2. Hire Rook and practice cover orders. If the wing starts taking fire, press **C** and use **Q** when ready. Return to Breakwater to restore both ships.
+3. Clear The Rift for Crosswind. Equip the thrusters and dash to fire a fan of guided rockets.
 
 Defeat leaves your gear, levels and scrap intact. Windows profiles are in `%APPDATA%\Godot\app_userdata\Tyrain 3.0`. Extract an update into a fresh folder.
 
@@ -86,21 +97,21 @@ After a mission, look below your score for an exercise based on that flight. Pre
 
 ### Flight school · Breakwater
 
-Choose **Flight school** on the title screen, press **T** or use **Y** on a controller. Captain Jade walks you through steering, dashing, strafing two supply crates, clearing an incoming volley, commanding a sidekick and intercepting a formation above the harbor. A self-repairing loaner lets you practice each maneuver at your own pace. Pause with **Esc** or **Start**. From there, use **Enter** or **A** to resume, or **Esc** or **B** to leave.
+Select **Flight school** at a stargate with **F2** or **X** on a controller. Captain Jade walks you through steering, dashing, strafing two supply crates, clearing an incoming volley, commanding a sidekick and intercepting a formation above the harbor. A self-repairing loaner lets you practice each maneuver at your own pace. Pause with **Esc** or **Start**. From there, use **Enter** or **A** to resume, or **Esc** or **B** to leave.
 
-Your first graduation earns 90 scrap. The course keeps your own equipment, inventory and XP separate. Use **F1** or the **View** button for the controls guide, including during practice or combat. Opening the guide freezes the flight. Cycle the three pages with the arrow keys or bumpers.
+Your first graduation earns 90 scrap. The course keeps your own equipment, inventory and XP separate. Use **F1** or the **View** button for the controls guide, including during practice or combat. Opening the guide freezes the flight. Cycle the pages with the arrow keys or bumpers.
 
 ## Build your ship
 
 ### Equipment and progression
 
-Eleven mounts control main fire, homing missiles, targeting, reactor output, shields, hull, thrust, collection, two sidekicks and a rear turret. The cargo bay starts with 14 spare parts. When its 32 slots fill up, another 32 slots open in reserve. You can switch between bays at any time while outfitting. Damage is the base value before the weapon's shot multiplier. A backup gun works if the main mount is empty. Missiles require a launcher.
+Eleven mounts control main fire, homing missiles, targeting, reactor output, shields, hull, thrust, collection, two sidekicks and a rear turret. The cargo bay starts with one spare Twin lance. When its 32 slots fill up, another 32 slots open in reserve. You can switch between bays at any time while outfitting. Damage is the base value before the weapon's shot multiplier. A backup gun works if the main mount is empty. Missiles require a launcher.
 
-Each part rolls a primary stat. Rare parts add a random bonus, epic parts get two, and legendary parts also have a perk specific to their mount. Defeating the flagship guarantees a legendary. Each equipped part gains 3 XP for a light ship, 8 for a heavy, rail ship, guard or bomber, 12 for a flagship weapon, 30 for an interceptor and 60 for a flagship. A part keeps its level and XP when moved. Levels improve its primary stat up to level 10.
+Each part rolls a primary stat. Rare parts add a random bonus, epic parts get two, and legendary parts also have a perk specific to their mount. Defeating the flagship guarantees a legendary. In gate flights each equipped part gains 3 XP for a light ship, 8 for a heavy, rail ship, guard or bomber, 12 for a flagship weapon, 30 for an interceptor and 60 for a flagship. A part keeps its level and XP when moved. Levels improve its primary stat up to level 10. Main gun and missile patterns improve at levels 4, 7 and 10. These milestones take 240, 920 and 4,270 total XP respectively.
 
 Spend scrap to buy the next level or select Salvage twice to recycle unwanted cargo. Use **Pin** to protect your favorites. Parts in saved loadouts and parts with fitted chips also have salvage protection. **Sort** puts pins first and groups by mount, rarity and level. **Salvage common** previews the total, then recycles unprotected common parts in the current bay on confirmation. When both bays are full, new legendary and socketed pickups wait for the next free slot. Other overflow converts to scrap. Parts that drift off screen are lost. Drops still on screen at the end of a flight are recovered.
 
-Equipment, XP, scrap and pending rewards persist through defeat. Closing the game ends the sortie. When no current profile exists the game checks for earlier profiles, starting with the save shared by Playtests 13–17. This build writes to `user://hangar-v7.json` and keeps a backup from the start of the last session. The old files stay unchanged. Playtests 1–17 continue to use their own saves. On Windows, the files are in `%APPDATA%\Godot\app_userdata\Tyrain 3.0`.
+Equipment, XP, scrap and pending rewards persist through defeat. Closing the game ends the sortie. The last valid session at start is saved in `explore-v1.json.bak`.
 
 ### Watch your equipment take its place
 
@@ -436,7 +447,7 @@ The Rift awards **Tidal Borealis**, Ember Fault awards **Feral Sunspore** and Ne
 
 ### The Hive
 
-Press **V** on the title screen or click the left stick. Pick one of ten living parts and enter with your own ship. Level 7 or better is a good starting point.
+Chart the Hive in High Court and choose one of ten living mounts at its stargate. Level 7 or better is a good starting point.
 
 * Survive four chambers over a living chasm. Open gold cocoons for spores. Green eggs hatch moths and pink thorns fire a ring of spines. Acid pools block passive repairs for five seconds.
 * At each exit, take one of two mutations and risk your spores, or extract and bank them. Mutations last one run. Losing the ship or aborting costs the unbanked spores. Your other loot, item XP and scrap stay with you.
@@ -455,7 +466,7 @@ The Hive has a new optional objective. Break both green eyes and the heart to wi
 * Aim at the round gland inside the claw. Fire during the green **×2** window. Automatic targeting stays on the main enemies. Each claw you sever adds a spore to your run.
 * Fit a Razor part to catch up to **three** enemy rounds on each dash and send them back as guided thorns. Additional Razor parts raise the limit by one each, up to eight. Look for pink hooks on the equipment.
 
-To practice without risking a run, press **V** on the title screen, choose a reward and press **R** or **RB** to try it. Dash through the pink rounds. **Esc** or **Start** returns you to the Hive menu. The trial leaves your gear and currency untouched.
+Dash through the pink rounds to evade the Empress. Use your pulse to clear a path when boxed in.
 
 ## In combat
 
@@ -485,7 +496,7 @@ Watch the three cells under **Shield**. Tap **left mouse**, **Space** or the rem
 
 ### Difficulty and flagships
 
-Before launching, press **H** or click the difficulty button in mission select, the story campaign, the star chart or outfitting. The game saves the choice and locks it for that flight. Each setting tracks its own best scores and clears. Chapter unlocks, medals, gear and secret missions carry across settings.
+Press **H** while paused at port or in outfitting to cycle difficulty. The game saves the choice and locks it for that flight. Each setting tracks its own best scores and clears. Chapter unlocks, medals, gear and secret missions carry across settings.
 
 | Setting | What changes |
 | --- | --- |
@@ -542,7 +553,7 @@ Two drones can lock a diagonal strip across the sky during the first six waves o
 
 ![Cutters firing through a heavy aircraft over the river delta](docs/gallery/crossfire.png)
 
-For a hard test with your own gear, select **Fly mission**, press **H** to select Ace, then **G** five times for Overrun V. Each sector has its own rewards.
+For a hard test with your own gear, use **H** in outfitting to select Ace. Choose Overrun V at a blockade stargate. Each sector has its own rewards.
 
 ### Mine the meteor belt
 
@@ -615,7 +626,7 @@ Avoid damage from the marked attack to expose the flagship core for four seconds
 
 ### Commanders and five Overrun ranks
 
-Open **Fly mission** and press **G** or click the left stick to cycle through five Overrun ranks and back to standard. Each rank keeps separate scores by sector and difficulty.
+At The Rift, Ember Fault or Neon Reach, cycle through five Overrun ranks with **Left / Right**. Each rank keeps separate scores by sector and difficulty.
 
 * Commanders also patrol standard sectors and campaign chapters. Pilot has one on wave four. Veteran adds another on wave six. Ace and Overrun also get one in wave one. Standard Cadet has none.
 * Blast Bastion’s shield drones, shoot Howitzer’s mines before their rings close and destroy either of Lattice’s prisms to break the moving beam. Each commander retreats after 21 seconds.
@@ -628,18 +639,13 @@ For the automated flight, run `godot --headless --script tests/overrun.gd -- 3 1
 
 ## Missions
 
-### Pilot journal
+### Charting your next flight
 
-Press **P** at the title or click the right stick. The journal suggests your first uncleared route and shows 36 records across sectors, chapters, planets, secrets, vaults, carrier hunts, the Hive, the gauntlet and the five Overrun ranks in each sector. Your previous wins count. Each route counts once toward completion, with scores and clears listed separately for Cadet, Pilot, Veteran and Ace.
-
-* **Left / Right** changes tabs, **Up / Down** selects a route and **H** changes difficulty. You can also use a mouse or the D-pad and **Y**.
-* Check the equipment icon, bonus objective or unlock hint. **Enter** or **A** takes you to the briefing. You can refit before taking off.
-* For a locked route, **Next step** opens the mission you need first. Try **Hidden → Undertemple** to follow the route to a living Tideglass targeting unit. **Endgame** lists the three hybrid carrier rewards, the Hive and the gauntlet.
-* Select **Rift I–V**, **Ember I–V** or **Neon I–V** to pick an Overrun rank directly. A level 10 Stormglass requires two commander kills and a clear in Neon Reach V.
+Press **Tab** in Explore to see your case file. Gold stargates appear on the chart as you approach. Select a label or marker to plot your course. Locks tell you which objective to tackle first.
 
 ### Story campaign · The last ferry
 
-From the title choose **Story campaign**, select a chapter, then **Begin chapter**. Press **I** on the chapter screen to refit first. In the hangar, keep the highlighted chapter selected and press **Enter**. Selecting a different sector with the numbered keys returns to free flight.
+Find **Lifeboats** east of The Rift in Picket Drift. Defend the ferry through Cinder Maru and Blue Mercy. You can refit at any chapter gate before launching.
 
 The passenger ferry is under attack from the city’s own defense grid. Captain Anya Jade and Chief Tomás Vega guide you across the delta, through the power plant and under the city bridge. Each chapter adds two 38-second operations to its sector. Allow 4–6 minutes per chapter.
 
@@ -653,7 +659,7 @@ Every successful operation pays 90 scrap and 3,500 points immediately. If you mi
 
 ### Star chart · Frontier
 
-Press **N** on the title screen or in outfitting. Click a planet to read the briefing, or choose **1–4**. Use **Enter** or double-click to launch. **I** takes you to outfitting with the destination selected. **H** changes difficulty.
+Locate Iona in eastern Picket Drift. The next two Frontier stargates lie inside the wrecks. The last one is in Crown Reach.
 
 Iona opens two routes. Clear either Red Mesa or Nacre to reach the Boneyard. You can go back for the other route. Each planet has six legs, a flagship and a music track of its own. Allow 3–5 minutes per planet. Unlocks carry across all four difficulties. High scores are separate.
 
@@ -668,7 +674,7 @@ Each bonus pays one chip, 150 scrap and 6,500 points once per flight. You keep i
 
 ### Planet objectives weaken the flagship
 
-Press **N** at the title and take the Star Chart route. On Pilot and above, dodging a flagship’s marked attack opens a four-second window for 35% extra core damage. Clearing the bonus objective changes the attack for that flight.
+Follow the Frontier gates. On Pilot and above, dodging a flagship’s marked attack opens a four-second window for 35% extra core damage. Clearing the bonus objective changes the attack for that flight.
 
 | Route | Evasion | Advantage |
 | --- | --- | --- |
@@ -693,7 +699,7 @@ These details follow the actual terrain in regular flights, secret raids and sto
 
 Your forward guns can hit structures on the ground. Guided missiles pursue aircraft. Destroy a turquoise crate for equipment, a twin cannon for repairs or a red tank for an explosion that can catch other tanks and aircraft. Each target yields 10 scrap and 500 points. You can fly safely over the structures.
 
-Look for an encrypted signal as you descend. Each of the three sectors hides a separate 78-second mission. Once you reveal a mission it stays available, even after a defeat. Open **Secret missions** from the mission menu or press **Tab** in the hangar or flight report. Destroy the highlighted targets and survive until extraction for a level 4 legendary part and 120 scrap. Secret missions have their own records.
+Look for an encrypted signal as you descend. Each of the three sectors hides a separate 78-second mission. Once you reveal a mission it stays available, even after a defeat. After returning to Explore, follow the location hint to the covert stargate. Destroy the highlighted targets and survive until extraction for a level 4 legendary part and 120 scrap. Secret missions have their own records.
 
 <details>
 <summary>Reveal the first location</summary>
@@ -706,7 +712,7 @@ In The Rift, look left of the first bridge around 20 seconds into the flight. Li
 
 Destroy **all six marked targets** in a single secret mission. Fly through the gold ring before it fades. It stays open for up to ten seconds. The discovery saves as soon as you touch it, even if the ship goes down.
 
-Return to **Fly mission**, then **Tab** for Secret missions and **V** for Vaults. On a controller, use the right shoulder and then press the right stick. Break both seals, hit the guardian, and break its new seals at half health. You have 90 seconds.
+Find the vault stargate in the same region as the raid. Break both seals, hit the guardian, and break its new seals at half health. You have 90 seconds.
 
 | Vault | Threat | Guaranteed living gear |
 | --- | --- | --- |
@@ -718,7 +724,7 @@ A clear earns 250 scrap across the four seals and the guardian. Every specimen c
 
 ### Carrier hunts
 
-Choose **Fly mission** and press **C** or **LB** to choose a carrier. These are endgame missions. Bring leveled equipment, fit chips and try Pilot before Ace. You have 3 minutes 30 seconds to stop the carrier from jumping. Destroy the three engines, both deck turrets and the command tower. The first two stages each award a chip and refill your pulse. Defeat or timeout preserves banked chips. Records are separate for each carrier and difficulty.
+Find the three carriers in Crown Reach. These are endgame missions. Bring leveled equipment, fit chips and try Pilot before Ace. You have 3 minutes 30 seconds to stop the carrier from jumping. Destroy the three engines, both deck turrets and the command tower. The first two stages each award a chip and refill your pulse. Defeat or timeout preserves banked chips. Records are separate for each carrier and difficulty.
 
 Follow the cyan chevrons at your ship's height as the plasma wall approaches. A clean pass scores 450. A well-timed dash or pulse also lets you survive a crossing. A hit deals 56 damage before difficulty scaling and jams passive shield recovery for five seconds. A repair pickup or Mender command clears the jam early.
 
@@ -775,7 +781,7 @@ Fit one unlocked core with **Enter** or **A** on a controller. Press again to re
 
 ### Flagship gauntlet
 
-Open **Fly mission → Gauntlet** with **Q** or a right stick click. Choose one of ten living parts with the arrows or **1–0**. Check its combat trait and chip before launching. Bring high-level gear, especially on Veteran and Ace.
+Find the Gauntlet gate beyond the bridge at High Court. Choose one of ten living parts with the arrows. Bring high-level gear, especially on Veteran and Ace.
 
 Defeat seven flagships in sequence. You have **75 seconds per fight**. Shoot the weapon pods to strip armor, dodge the telegraphed attack and hit the exposed core. Your cooldowns, shield and hull carry over. After each of the first six fights, choose with left or right and confirm with **Enter** or **A**.
 
@@ -794,13 +800,13 @@ To customize flight keys, open **Settings → Flight keys** or press **K** in Se
 
 | Input | Action |
 | --- | --- |
-| T at the title | Start flight school |
-| F1 | Pause to view controls |
+| F2 at a stargate | Start flight school |
+| F1 in a gate flight | Pause to view controls |
 | F2 at the title or a suggested lesson | Select a practice encounter |
-| V at the title | Enter the Hive |
-| P at the title | Pilot journal and next objectives |
-| Q on the regular sector screen | Open the flagship gauntlet |
-| G on the regular sector screen | Choose an Overrun rank |
+| Enter at the title | Start or continue Explore |
+| Tab in Explore | Plot a course and review case progress |
+| O at port, in inventory or at a gate | Outfit your ship |
+| Left / Right at a blockade gate | Choose an Overrun rank |
 | Mouse movement | Steer in flight |
 | WASD or arrows | Take over steering until you move the mouse again |
 | Shift while moving | Dash with brief invulnerability |
@@ -808,17 +814,14 @@ To customize flight keys, open **Settings → Flight keys** or press **K** in Se
 | E in flight | Activate a six-chip special |
 | Z / X | Use the left or right sidekick’s charged ability |
 | V or middle mouse | Switch the rear gun between tracking and firing behind you |
-| N from the title or hangar | Open the Frontier star chart |
 | H before launch | Cycle flight difficulty |
 | F | Toggle automatic gunfire |
 | Space or left mouse | Tap for charged attack, hold for manual fire |
 | I or Esc during combat | Pause for inventory or resume. Losing focus also pauses the flight. |
 | Tab during a flight | Compare the newest unreviewed pickup |
-| Tab on a mission card, in the hangar before launch or after a flight | Open secret missions |
 | F11 | Switch fullscreen or windowed mode |
-| Esc in hangar | Cancel a salvage request or return to the main menu |
+| Esc in hangar | Cancel a salvage request, return to Explore or resume a sortie |
 | M / B | Mute all audio / toggle music |
-| 1, 2, 3 in hangar | Select a sector |
 | Left click on a part or arrows in the hangar | Inspect stats and compare with the installed part |
 | U | Spend scrap to level the selected part |
 | Home | Sort the current bay |
@@ -857,10 +860,11 @@ Use an Xbox-style controller recognized by Godot. The game follows the last acti
 | --- | --- |
 | Practice | RT at the title or X at a suggested exercise. Y to change ships, A to start or retry, RB for the next lesson and Start to leave. |
 | Menus | D-pad or stick to move, A to confirm, B to go back, View for controls |
-| Mission selection | X to refit, Y for difficulty, LB for carrier hunts and RB for secret routes in free flight |
+| Explore | Left stick or D-pad to steer, A to interact, X for pulse, RB for dash, LB to recall, Y for gear, View for map, click left stick for wing orders and right stick to outfit at port |
+| Gate briefing | A to cross, B to leave, X for Flight school, right stick for outfitting, D-pad to choose rank or reward |
 | Flying | Left stick for proportional speed, D-pad for full speed, B or LT to dash |
 | Weapons | Tap A or RT for charged attacks, hold for manual fire, X for pulse, Y for special, LB and RB for sidekicks, press right stick for rear aim |
-| Outfitting | Start to pause, launch or resume. B returns to the title or asks before ending a paused sortie. |
+| Outfitting | Start to resume or return to Explore. B asks before ending a paused sortie. |
 | Parts | A to equip or remove, X to pin, Y to level, LT to change bays, RT to transfer |
 | Storage | Press left stick to sort. Press right stick twice to salvage. |
 | Foundry and builds | Open with LB or RB from outfitting. Y changes tabs, X enters the range, removes a chip or overwrites a loadout. |
@@ -931,6 +935,12 @@ Import project.godot in Godot 4.7.2 and press F5, or run these commands from the
 godot --headless --import
 godot --headless --script tests/run.gd
 godot --headless --script tests/arcade.gd
+godot --headless --script tests/expedition.gd
+godot --headless --script tests/stargates.gd
+godot --headless --script tests/explore_title.gd
+godot --headless --script tests/explore_combat.gd
+python3 tests/explore_profile.py
+python3 tests/package_windows.py
 godot
 ```
 

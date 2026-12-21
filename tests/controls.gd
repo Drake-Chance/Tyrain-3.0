@@ -28,6 +28,7 @@ func test_all():
 	press(KEY_ESCAPE)
 	press(KEY_ESCAPE)
 	press(KEY_F1)
+	press(KEY_TAB) # Explore comes first. The custom flight keys apply inside gates.
 	await capture("remap-guide")
 	press(KEY_F1)
 	game.school.begin(game)

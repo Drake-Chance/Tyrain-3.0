@@ -28,7 +28,7 @@ func _process(_dt):
 		queue_redraw()
 
 func report_button():
-	return Rect2(606,650,178,58) if game.gear.maps[game.sector] else Rect2(462,650,190,58)
+	return Rect2(606,650,178,58) if game.gear.maps[game.sector] and not game.trip.active() else Rect2(462,650,190,58)
 
 func count_label(value,noun):
 	return "%d %s"%[value,noun+("" if value==1 else "s")]

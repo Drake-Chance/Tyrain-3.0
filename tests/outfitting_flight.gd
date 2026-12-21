@@ -1,11 +1,13 @@
 extends "res://tests/run.gd"
 
-# One session from a fresh save. Render at 30 fps with --write-movie.
-# No changes to the pilot or to the speed of the practice course.
+# Start from the full training kit to compare two main guns.
+# Render at 30 fps with --write-movie.
 func test_all():
 	seed(574)
 	game = Game.new()
 	game.save_path = "user://outfitting-reel-%d.json"%Time.get_ticks_usec()
+	game.gear.initial()
+	check(game.gear.save_game(game.save_path),"Issue training spares")
 	root.add_child(game)
 	game.set_physics_process(false)
 	game.controls.keyboard_focus = true
@@ -15,8 +17,7 @@ func test_all():
 	var ex
 	for frame in 1360:
 		match frame:
-			22: press(KEY_DOWN)
-			33: press(KEY_ENTER)
+			33: game.front.open_hangar()
 			61: click_part(game.refit.anchor(game,game.picker.origin(game),0,-1))
 			109:
 				check(game.picker.port==32,"Main gun selected")

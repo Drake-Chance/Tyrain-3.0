@@ -48,7 +48,7 @@ func test_all():
 	press(KEY_ESCAPE)
 	await create_timer(.5).timeout
 	check(score.current==0 and score.players[0].playing and j.listener==null,"Exit restores title and releases audio analyzer")
-	press(KEY_ENTER)
+	game.front.open(game.Frontend.Page.ROUTES)
 	press(KEY_ENTER)
 	game.pilot = Vector2(720,564)
 	game.damage(10,Vector2(.71,-.6))

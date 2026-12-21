@@ -4,6 +4,8 @@ func test_all():
 	seed(939)
 	game = Game.new()
 	game.save_path = "user://plan-%d.json"%Time.get_ticks_usec()
+	game.gear.initial()
+	check(game.gear.save_game(game.save_path),"Issue training spares")
 	root.add_child(game)
 	game.set_physics_process(false)
 	game.muted = true

@@ -7,7 +7,7 @@ func test_all():
 	root.add_child(game)
 	game.set_physics_process(false)
 	game.muted = true
-	press(KEY_ENTER)
+	game.front.open(game.Frontend.Page.ROUTES)
 	await capture("routes38")
 	press(KEY_Q)
 	await capture("trial38")
