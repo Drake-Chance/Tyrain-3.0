@@ -253,6 +253,9 @@ func button_press(index,down):
 		send(KEY_Q)
 	elif game.loadout.visible and game.loadout.page==0 and index==JOY_BUTTON_LEFT_STICK and not game.loadout.links.shown:
 		game.comparison.open()
+	elif game.loadout.visible and game.loadout.page==0 and index==JOY_BUTTON_START and not game.loadout.links.shown:
+		game.loadout.hide()
+		send(KEY_F3)
 	elif game.flight_log.visible:
 		send({LT:KEY_V,JOY_BUTTON_A:KEY_ENTER,JOY_BUTTON_X:KEY_L,JOY_BUTTON_Y:KEY_TAB,JOY_BUTTON_B:KEY_ESCAPE,
 			JOY_BUTTON_LEFT_SHOULDER:KEY_PAGEUP,JOY_BUTTON_RIGHT_SHOULDER:KEY_PAGEDOWN}.get(index,0))
@@ -271,7 +274,7 @@ func button_press(index,down):
 		send({JOY_BUTTON_RIGHT_STICK:KEY_PAGEUP,JOY_BUTTON_LEFT_STICK:KEY_G,JOY_BUTTON_A:KEY_E,JOY_BUTTON_X:KEY_R,JOY_BUTTON_Y:KEY_TAB,JOY_BUTTON_B:KEY_ESCAPE,
 			JOY_BUTTON_LEFT_SHOULDER:KEY_I,JOY_BUTTON_RIGHT_SHOULDER:KEY_SPACE,JOY_BUTTON_START:KEY_C,LT:KEY_MINUS,
 			RT:KEY_EQUAL if game.yard.inspection.room else KEY_SPACE}.get(index,0))
-	elif game.loadout.visible and index==JOY_BUTTON_LEFT_SHOULDER:
+	elif game.loadout.visible and index==JOY_BUTTON_LEFT_SHOULDER and not game.loadout.links.shown:
 		game.yard.open()
 	elif game.storage.visible:
 		send({JOY_BUTTON_LEFT_STICK:KEY_L,JOY_BUTTON_A:KEY_ENTER,JOY_BUTTON_B:KEY_ESCAPE,JOY_BUTTON_X:KEY_E,
@@ -299,7 +302,8 @@ func button_press(index,down):
 		send({JOY_BUTTON_A:KEY_ENTER,JOY_BUTTON_B:KEY_ESCAPE,JOY_BUTTON_X:KEY_I,
 			JOY_BUTTON_Y:KEY_H,JOY_BUTTON_LEFT_SHOULDER:KEY_TAB,JOY_BUTTON_RIGHT_SHOULDER:KEY_TAB}.get(index,0))
 	else:
-		send({JOY_BUTTON_A:KEY_E,JOY_BUTTON_B:KEY_END if game.flying and not game.picker.listed else KEY_ESCAPE,JOY_BUTTON_X:KEY_L,
+		var end_flight = game.flying and not game.picker.listed and not game.bulk and not game.confirm
+		send({JOY_BUTTON_A:KEY_E,JOY_BUTTON_B:KEY_END if end_flight else KEY_ESCAPE,JOY_BUTTON_X:KEY_L,
 			JOY_BUTTON_Y:KEY_U,JOY_BUTTON_START:KEY_ENTER,JOY_BUTTON_LEFT_SHOULDER:KEY_G,
 			JOY_BUTTON_RIGHT_SHOULDER:KEY_K,JOY_BUTTON_RIGHT_STICK:KEY_DELETE,JOY_BUTTON_LEFT_STICK:KEY_HOME,
 			LT:KEY_C,RT:KEY_T}.get(index,0))
@@ -344,6 +348,8 @@ const GUIDE = [
 		["Leave the firing range","Esc","Start"]
 	],[
 		["Inspect slots","Arrow keys","Stick or D-pad"],
+		["Cycle matching spares","PgUp / PgDn or scroll","Flick right stick left / right"],
+		["List spares or return to grid","Space","Flick right stick down / up"],
 		["Equip or remove","E or right mouse","A"],
 		["Upgrade the selected part","U","Y"],
 		["Pin or unpin","L","X"],
@@ -393,7 +399,7 @@ func _draw():
 	caption(144,202,"ACTION",19,SILVER)
 	caption(618,202,"MOUSE & KEYBOARD",19,AQUA)
 	caption(991,202,"CONTROLLER",19,ORANGE)
-	var spacing = 39 if section==EXPLORE else 47
+	var spacing = 39 if GUIDE[section].size()>10 else 47
 	for i in GUIDE[section].size():
 		var row = GUIDE[section][i]
 		var y = 244+i*spacing

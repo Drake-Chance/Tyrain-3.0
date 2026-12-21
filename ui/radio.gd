@@ -6,12 +6,38 @@ const Campaign = preload("res://world/campaign.gd")
 const Record = preload("res://world/rogue.gd")
 const Sector = preload("res://world/rogue_map.gd")
 const PORTRAITS = "res://assets/pilots.png"
+const CREW = "res://assets/testimony.png"
 const JADE = 0
 const VEGA = 1
 const ROOK = 3
 const VOSS = 6
 const CIVILIAN = 7
-const CALLSIGN = ["Capt. Anya Jade","Chief Tomás Vega","Choir","Rook Vale","Kit Arden","Nox Sato","Chancellor Voss"]
+const KRAIL = 8
+const IVES = 9
+const PELL = 10
+const SOL = 11
+const ELIAN = 12
+const LIN = 13
+const LEADERS = {2:KRAIL,3:IVES,4:PELL,5:VOSS}
+const WITNESSES = {2:SOL,3:ELIAN,5:LIN}
+const TESTIMONY = {
+	2:"I marked the vent aft of his furnace. Shoot it when he braces.",
+	3:"Catch the green capsule. It’ll charge your shields.",
+	5:"Voss signed my death order too. Turn her guns on her."
+}
+const INTRUSION = {
+	2:"Seal the furnace. I’ll melt that recorder down myself.",
+	3:"Return the patients to my ward. I need their tags.",
+	4:"Stand down. That convoy was dead before you got there.",
+	5:"I wrote your confession. You only had to sign it."
+}
+const LAST_STAND = {
+	2:"Cut the safeties. Ramming speed.",
+	3:"Flood the ward. Nobody leaves.",
+	5:"Jam that frequency. They can hear us!"
+}
+const CALLSIGN = ["Capt. Anya Jade","Chief Tomás Vega","Choir","Rook Vale","Kit Arden","Nox Sato","Chancellor Voss",
+	"Emergency channel","Warden Krail","Director Ives","Marshal Pell","Dockhand Sol","Nurse Elian","Clerk Lin"]
 const LAST = ["Still on your six. Keep flying.","My beacon’s out. Tell them I got the patients through.","Cut my line. You’ve got the recorder to protect."]
 const HIRE = [
 	"Pick a target. I’ll take the one on your tail.",
@@ -27,6 +53,11 @@ var length = 0.0
 var lost = false
 var warnings = 0
 var lines = []
+var keyed = false
+var last_stand = false
+
+static func boss_portrait(h,zone,rect):
+	portrait(h,LEADERS.get(zone,CIVILIAN),rect)
 
 static func portrait(h,id,rect,dim=false):
 	if id<ROOK:
@@ -36,6 +67,11 @@ static func portrait(h,id,rect,dim=false):
 		var size = sheet.get_size()*.5
 		var at = size*Vector2((id-ROOK)%2,(id-ROOK)/2)
 		h.draw_texture_rect_region(sheet,rect,Rect2(at+Vector2.ONE*3,size-Vector2.ONE*6),Color("7f8297") if dim else Color.WHITE)
+	elif id>=KRAIL and id<=LIN:
+		var sheet = h.Textures.fetch(CREW)
+		var cell = sheet.get_size()/Vector2(3,2)
+		var at = cell*Vector2((id-KRAIL)%3,(id-KRAIL)/3)
+		h.draw_texture_rect_region(sheet,rect,Rect2(at+Vector2.ONE*3,cell-Vector2.ONE*6),Color("7f8297") if dim else Color.WHITE)
 	else:
 		# Unknown civilian transmitters have an emergency beacon, not a face.
 		h.frame(rect,Color("0d2e34"),h.LINE)
@@ -80,6 +116,10 @@ func call_in(a,cue):
 func arrive(a,first,cue):
 	left = 0
 	warnings = 0
+	keyed = false
+	last_stand = false
+	if LEADERS.has(a.run.map.area):
+		a.Textures.request([CREW,PORTRAITS])
 	if cue!="":
 		call_in(a,cue)
 		return
@@ -102,17 +142,41 @@ func arrive(a,first,cue):
 		Sector.COURT:
 			speak(a,VEGA,"Find Pryce. I need his bridge key to open the transmitter.")
 
+func intercept(a):
+	var run = a.run
+	var zone = run.map.area
+	if not LEADERS.has(zone):
+		return
+	if zone==Sector.REACH:
+		if not keyed and run.enemies.any(func(e):return e.id==run.map.officer() and e.engaged):
+			keyed = true
+			speak(a,PELL,INTRUSION[zone])
+		return
+	var b = run.bridge
+	if b.won or run.map.seal:
+		return
+	if b.active and b.stage>1 and not last_stand:
+		last_stand = true
+		keyed = true
+		speak(a,LEADERS[zone],LAST_STAND[zone])
+	elif not keyed:
+		keyed = true
+		if run.record.taken.has("%d/witness"%zone):
+			speak(a,WITNESSES[zone],TESTIMONY[zone])
+		else:
+			speak(a,LEADERS[zone],INTRUSION[zone])
+
 func advance(a,dt,pilot):
 	left = maxf(0,left-dt)
-	if pilot<0:
-		return
 	var run = a.run
-	if run.record.lost(pilot):
+	if pilot>=0 and run.record.lost(pilot):
 		speak(a,ROOK+pilot,LAST[pilot],"Signal lost    /    "+CALLSIGN[ROOK+pilot],true)
-	elif not run.guard and run.wing_hp<Record.ROSTER[pilot][3]*.4 and (warnings & (1<<pilot))==0:
+	elif pilot>=0 and not run.guard and run.wing_hp<Record.ROSTER[pilot][3]*.4 and (warnings & (1<<pilot))==0:
 		warnings |= 1<<pilot
 		var keys = ["LS","X"] if a.controller else ["C","Q"]
 		speak(a,ROOK+pilot,"I need cover! [%s] calls me back. [%s] repairs my hull in cover."%keys)
+	elif left<=0 and run.hull>0:
+		intercept(a)
 
 func draw(h):
 	if left<=0:
@@ -120,7 +184,8 @@ func draw(h):
 	var r = LINK
 	if h.a.run.map.area==Sector.PORT:
 		r.position = Vector2(489,555)
-	var ink = h.RED if lost or who==VOSS else h.GREEN if who==CIVILIAN else h.AQUA
+	var enemy = who==VOSS or who in [KRAIL,IVES,PELL]
+	var ink = h.RED if lost or enemy else h.GREEN if who==CIVILIAN or who>=SOL else h.AQUA
 	var quiet = h.a.options.values.reduced_motion
 	if not quiet:
 		r.position.x -= 20*pow(1-clampf((length-left)*4.8,0,1),3)

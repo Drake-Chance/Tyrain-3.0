@@ -108,6 +108,7 @@ func score(id):
 func arrive(area,p=null):
 	View.prepare(self,area)
 	hud.loot.clear()
+	hud.flagship.reset()
 	camera.clear()
 	stop()
 	var first = not gear.arcade.seen(area)
@@ -394,7 +395,11 @@ func handle(ev):
 				hud.open("jumps")
 
 func advance(dt):
-	if hud.panel!="" or not visible:
+	if not visible:
+		return
+	if hud.panel!="":
+		if hud.panel=="evidence" and hud.flagship.finale>0:
+			hud.flagship.celebrate(self,dt)
 		return
 	transit.advance(dt)
 	hud.loot.advance(self,dt)
@@ -410,6 +415,7 @@ func advance(dt):
 	var pilot = run.record.escort if run.record.enlisted() else -1
 	run.tick(g,dt,input,aim,options.values.auto_fire or focus or held.has(KEY_SPACE) or trigger)
 	camera.advance(self,dt,shield,flash,perfect,ace)
+	hud.flagship.advance(self,dt)
 	if controller and focus:
 		mouse = CENTER+camera.shift+aim
 	radio.advance(self,dt,pilot)
@@ -418,12 +424,17 @@ func advance(dt):
 	scan_interval -= dt
 	if run.map.area!=0 and scan_interval<=0:
 		scan()
-	if run.hull<=0:
+	# The last volley can destroy both ships. The log has already been
+	# recovered, so read it before the tow back to Breakwater.
+	if run.briefing>=0:
+		if run.hull<=0:
+			anchor.clear()
+		hud.open("evidence")
+		hud.flagship.victory(self)
+	elif run.hull<=0:
 		anchor.clear()
 		arrive(0)
 		hud.open("down")
-	elif run.briefing>=0:
-		hud.open("evidence")
 	elif recall>0:
 		recall -= dt
 		if health>run.shield+run.hull:

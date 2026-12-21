@@ -402,6 +402,81 @@ def prizes():
     render('bounty', send(latch, .21), rms=.14)
 
 
+def commanders():
+    # Three short instruments tuned to the live chord by the mixer.
+    # Each leaves a very different tail between the attacks of Siege.
+    t = clock(.43)
+    anvil = strike(hz(50), .43, .69)
+    anvil += .43 * tone(t, hz(50) * (1 + .5 * np.exp(-t * 68)), 1.32, 2.03) * np.exp(-t * 9)
+    render('anvil', send(anvil, .13), rms=.14)
+    t = clock(.56)
+    glass = tone(t, hz(62) * (1 + .005 * np.cos(TAU * 7 * t)), .54, 2.001)
+    glass += .34 * tone(t, hz(74) - .94, .26) + .10 * air(t, 815, 155)
+    glass *= taper(t, .035, .32) * np.exp(-t * 4)
+    render('glass', send(glass, .27), rms=.14)
+    t = clock(.61)
+    organ = sum(g * tone(t, hz(55) * n, .24, 2)
+                for n, g in [(1, 1), (2.003, .53), (3.0, .37), (3.993, .14)])
+    organ *= taper(t, .019, .38) * (.71 + .29 * np.cos(TAU * 3.85 * t))
+    render('edict', send(organ, .17), rms=.14)
+
+    # Krail. Two piston latches and a pressure valve winding up.
+    t = clock(.83)
+    stamp = .28 * air(t, 818, 390) * taper(t, .53, .17)
+    stamp += .51 * tone(t, 133 + 287 * t ** 2, 1.51, 2.44) * taper(t, .4, .12)
+    for at, key in [(.005, 137), (.31, 206), (.57, 274)]:
+        add(stamp, at, strike(key, .27, .78))
+    render('press', stamp)
+    t = clock(.43)
+    ram = strike(89, .43, .66) + .61 * air(t, 590, 310) * np.exp(-t * 14)
+    ram += .74 * tone(t, 62 + 104 * np.exp(-t * 32), .72) * np.exp(-t * 9)
+    render('slam', ram)
+
+    # Ives. The courier pulses like a heart monitor. Its two intervals
+    # recur stretched apart on the blade and folded over on quarantine.
+    serum = np.zeros_like(clock(1.27))
+    for i, at in enumerate([.002, .49, .86]):
+        for delay, key in [(0, 74), (.108, 69)]:
+            add(serum, at + delay, bell(key, .305, .43, 2), .74 + .10 * i)
+        add(serum, at, strike(123, .28, .36), .64)
+    render('serum', serum)
+    t = clock(.75)
+    slip = np.sin(np.pi * np.minimum(t / .62, 1) * .5) ** 2
+    blade = tone(t, hz(69 + 5 * slip), .43, 2.002)
+    blade += .64 * tone(t, hz(81 - 7 * slip), .24, 2.03)
+    blade += .20 * air(t, 1613, 429)
+    blade *= taper(t, .09, .16) * (.73 + .27 * np.sin(TAU * 8.5 * t))
+    render('scalpel', blade)
+    t = clock(.92)
+    field = .23 * air(t, 415, 160)
+    for at, key in [(.01, 69), (.22, 74), (.45, 69), (.63, 74)]:
+        u = clock(.24)
+        cell = tone(u, hz(key) * (1 + .21 * u), .55, 1.52) * taper(u, .022, .18)
+        add(field, at, cell)
+    render('quarantine', field)
+
+    # Voss. A dispatch answers itself at the same interval as the
+    # forthcoming explosions. The sweep winds a rotor in the other register.
+    echo = np.zeros_like(clock(.9))
+    for at, gain in [(0, 1), (.45, .79)]:
+        for offset, key in [(0, 62), (.087, 69), (.158, 74)]:
+            add(echo, at + offset, bell(key, .24, .96, -1.16), gain)
+    render('decree', echo)
+    t = clock(.99)
+    shutter = .32 + .68 * np.cos(np.pi * (3.9 * t + 8.8 * t ** 2)) ** 2
+    rotor = tone(t, 269 + 201 * t, .89, 1.5) + .58 * tone(t, 531 + 408 * t)
+    rotor += .25 * air(t, 531, 340)
+    render('sweep', rotor * shutter * taper(t, .03, .145))
+
+    # A single two-note falling release marks the attacker's exposed
+    # armor. The sustained part is deliberately left to the player's guns.
+    t = clock(.52)
+    opened = .23 * air(t, 970, 292) * np.exp(-t * 15)
+    for at, key in [(.01, 77), (.112, 69)]:
+        add(opened, at, bell(key, .38, .56, 1.4))
+    render('breach', send(opened, .14))
+
+
 if __name__ == '__main__':
     ROOT.mkdir(exist_ok=True)
     locations()
@@ -411,4 +486,5 @@ if __name__ == '__main__':
     transit()
     ministry()
     prizes()
+    commanders()
     print(sum(path.stat().st_size for path in ROOT.glob('*.ogg')), 'bytes')

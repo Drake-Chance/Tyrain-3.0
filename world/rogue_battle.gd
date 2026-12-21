@@ -6,12 +6,13 @@ const Tactics = preload("res://world/rogue_tactics.gd")
 const Systems = preload("res://world/rogue_systems.gd")
 const Deck = preload("res://world/rogue_environment.gd")
 const Pursuit = preload("res://world/pursuit.gd")
+const Bridge = preload("res://world/bridge.gd")
 const Hull = preload("res://world/airframes.gd")
 const MODES = ["fire","twin","scatter","arc","rail","drone"]
 const PACK = ["dart","weaver","dive","heavy","rail"]
 const HULL = [75,98,74,194,128]
 const OFFICER_HULL = [0,2220,2550,3050,3550,3960]
-const BOSS_HULL = {Sector.CINDER:7100,Sector.MERCY:8800,Sector.COURT:13900}
+const BOSS_HULL = {Sector.CINDER:7100,Sector.MERCY:8800,Sector.COURT:12800}
 const SCALE = [19,23,16,33,30,51]
 const DASH_TIME = .165
 const DASH_RANGE = 208.0
@@ -52,6 +53,7 @@ var wing_face = Vector2.UP
 var enemies = []
 var scenery = []
 var pursuit = Pursuit.new()
+var bridge = Bridge.new()
 var rounds = []
 var sparks = []
 var beams = []
@@ -94,6 +96,7 @@ func arrive(g,area,where=null):
 	map.build(area,record)
 	scenery = Deck.build(area,record.taken)
 	pursuit = Pursuit.new()
+	bridge = Bridge.new()
 	record.visited |= 1<<area
 	rounds.clear()
 	sparks.clear()
@@ -140,7 +143,8 @@ func arrive(g,area,where=null):
 			spawn("%d/%d.%d"%[area,i,j],p,rng.randi_range(0,4 if i>0 else 2))
 	spawn(map.officer(),Sector.LOCKS[area],5)
 	if map.inside():
-		spawn(map.boss(),Vector2(1600,0),5,true)
+		bridge.boss = spawn(map.boss(),Vector2(1600,0),5,true)
+		bridge.won = record.taken.has(map.boss())
 		spawn(map.jailer(),Sector.CELLS[area]+Vector2(140,0),5)
 	pursuit.deploy(self)
 
@@ -266,11 +270,16 @@ func burst(p,r,tint,life=.23,words="",end=null,kind="",axis=Vector2.ZERO):
 	sparks.append({"pos":p,"r":r,"color":Color(tint),"time":life,"life":life,"words":words,
 		"end":end,"kind":kind,"axis":axis})
 
+func on_station(e):
+	if bridge.active and not e.elite and e.escort<0 and e.alert<=0 and e.pos.distance_squared_to(pos)>170*170:
+		return true
+	return pursuit.reserve(e,pos)
+
 func nearest(p,reach,skip=[]):
 	var found
 	var best = reach
 	for e in enemies:
-		if e.hp<=0 or e.dormant or e.id in skip or pursuit.reserve(e,pos):
+		if e.hp<=0 or e.dormant or e.id in skip or on_station(e):
 			continue
 		var dist = e.pos.distance_to(p)
 		if dist<best and map.clear_ray(p,e.pos):
@@ -293,7 +302,7 @@ func acquire():
 	if safe_entry:
 		return null
 	var other = nearest(pos,555)
-	if not target or target.hp<=0 or is_same(target,other) or target.has("state") or target.dormant or pursuit.reserve(target,pos):
+	if not target or target.hp<=0 or is_same(target,other) or target.has("state") or target.dormant or on_station(target):
 		return other
 	# Steady the sight on crossing enemies. Break lock for a closer threat.
 	var gap = pos.distance_to(target.pos)
@@ -491,6 +500,8 @@ func hurt_escort(g,amount):
 func hit(e,amount):
 	if e.hp<=0 or e.dormant:
 		return 0
+	if e.boss and (bridge.armor or bridge.screen):
+		amount = bridge.plating(self,amount)
 	if e.ward:
 		amount *= .35
 	elif e.stun>0:
@@ -632,6 +643,9 @@ func attack(g,e):
 	if e.ace>=0 or e.escort>=0:
 		for i in range(start,rounds.size()):
 			rounds[i].hunter = true
+	elif e.boss:
+		for i in range(start,rounds.size()):
+			rounds[i].flagship = true
 	g.sfx("turret",720+e.pos.x-pos.x)
 	Tactics.clear(e)
 
@@ -687,6 +701,9 @@ func maneuver(e,dist,dt):
 	e.pos = map.slide(e.pos,motion.limit_length()*thrust*dt,e.radius)
 
 func patrol(g,e,dt):
+	if e.boss and is_same(e,bridge.boss):
+		bridge.tick(self,g,dt)
+		return
 	e.flash -= dt
 	e.touch -= dt
 	e.alert -= dt
@@ -696,7 +713,7 @@ func patrol(g,e,dt):
 	if e.rush>0:
 		rush(g,e,dt)
 		return
-	var reserved = pursuit.reserve(e,pos)
+	var reserved = on_station(e)
 	if reserved or (dist>695 and e.alert<=0) or not map.clear_ray(e.pos,pos):
 		if reserved:
 			e.cd = maxf(e.cd,.85)
@@ -814,7 +831,12 @@ func defeat(g,e):
 		pursuit.escorts.erase(e)
 	var value = (125 if e.boss else 50 if e.elite else 5)*(2 if gear.legendary(7) else 1)
 	gear.scrap += value
-	burst(e.pos,e.radius*1.7,"ff833c",.38,"",null,"blast")
+	if e.boss:
+		bridge.complete(self)
+		burst(e.pos,e.radius*1.7,"ff833c",.96,"",null,"flagship",e.aim)
+		sparks.back().ace = map.area
+	else:
+		burst(e.pos,e.radius*1.7,"ff833c",.38,"",null,"blast")
 	burst(e.pos+Vector2(0,34),6,"ffd28c",.8,"+%d"%value)
 	g.sfx("rupture" if e.elite else "blast",720+e.pos.x-pos.x)
 	if e.elite or randf()<.105+minf(.065,stats[7]*.00024):
@@ -822,6 +844,8 @@ func defeat(g,e):
 		var item = gear.roll(slot,3 if e.boss else 2 if e.elite else -1)
 		item.level = mini(10,record.parts_level()+int(e.elite))
 		loot(g,item,e.pos,Salvage.BOSS if e.boss else Salvage.OFFICER if e.elite else Salvage.FIELD)
+		if e.boss:
+			bridge.salvage = item
 	if e.boss:
 		briefing = [Sector.CINDER,Sector.MERCY,Sector.COURT].find(map.area)
 		if briefing==2:
@@ -835,6 +859,12 @@ func defeat(g,e):
 		tell("Bridge unlocked    /    +%d scrap"%value if map.inside() else "Court access granted" if map.area==Sector.REACH else "Patrol leader down    /    +%d scrap"%value)
 	save_reward(g)
 
+func age_sparks(dt):
+	for i in range(sparks.size()-1,-1,-1):
+		sparks[i].time -= dt
+		if sparks[i].time<=0:
+			sparks.remove_at(i)
+
 func tick(g,dt,v,aim,shoot):
 	notice_time -= dt
 	invincible -= dt
@@ -843,10 +873,7 @@ func tick(g,dt,v,aim,shoot):
 	damage_flash = maxf(0,damage_flash-dt*5)
 	dash = maxf(0,dash-dt)
 	charge = maxf(0,charge-dt)
-	for i in range(sparks.size()-1,-1,-1):
-		sparks[i].time -= dt
-		if sparks[i].time<=0:
-			sparks.remove_at(i)
+	age_sparks(dt)
 	steer(v,dt)
 	systems.tick(self,dt,g)
 	if map.area==0:

@@ -144,3 +144,29 @@ For a late-game comparison we granted 5,000 XP to each fitted part of a solo Twi
 | Heavy charge, Cluster and Execution · 2 1 2 1 2 2 2 1 2 1 2 | 164.07 s | 0 |
 
 Ice Wall intercepted 893 projectiles across those nine runs. All three ships took zero hull damage. Mastery affected clear speed, but that sample gives little incentive to favor defensive choices. For the next balance pass, measure incoming fire through individual boss phases and whether a timely dodge reduces real hull losses on a veteran ship.
+
+## What changes when a pilot counters an attack?
+
+Playtest 72 gives each [bridge commander](../world/bridge.gd) a specific opening. A pilot can hit Krail’s rear vent, intercept Ives’s serum or lure Voss’s own cannon fire onto her ship. The health bar shows when a commander is exposed. The [combat tests](../tests/explore_bridge.gd) exercise each opening and check that every attack leaves a way through.
+
+We replayed the same west-hatch approach twice per encounter on Pilot, matching starting resources, mounted parts and enemy state. The active pilot circled the bridge on a 314 × 256 pixel rectangle centered on (1600, 0) and dashed during the final 0.13 seconds of nearby attacks when ready. The parked pilot stopped at (1380, 0) and never dashed. Both used automatic fire, fired Pulse when available within 300 pixels and called Rook into cover at 40% hull.
+
+Each row covers seeds 727, 1433 and 9771 on all three bridges. The times are medians for the circling pilot. Ships used the free Twin lance and earned levels in flight, except for the two level 10 setups described above. The Rift pilot cleared one scrolling flight and left Crosswind in cargo.
+
+| Setup | Krail | Ives | Voss | Objectives recovered while parked |
+| --- | ---: | ---: | ---: | ---: |
+| Twin lance | 24.0 s | 22.4 s | 40.6 s | 1 of 9 |
+| Twin lance and Rook | 17.2 s | 18.7 s | 35.2 s | 3 of 9 |
+| Rift first | 11.7 s | 16.2 s | 28.4 s | 6 of 9 |
+| Level 10 with Rapid fire | 4.9 s | 7.3 s | 14.7 s | 9 of 9 |
+| Level 10 with Heavy charge | 6.0 s | 8.4 s | 16.2 s | 9 of 9 |
+
+The circling pilot survived all 45 encounters. Parked ships recovered 28 objectives, down from 32 in Playtest 71. One parked ship and Ives destroyed each other on the same tick. The tow now lets you read the log before returning to port. Both fully leveled builds still win every stationary fight on Pilot. Those measurements leave a clear question for human testing. At what point does a hard-earned upgrade start to remove too many decisions?
+
+### Are the visual cues worth following?
+
+For 27 more attempts we let the pilot steer toward the opening every 250 milliseconds and save Dash during serum catches and sweeps. We repeated the three solo builds with the same seeds. All 27 won. On the starting Twin lance route, median times fell from 24.0 to 21.4 seconds against Krail, 22.4 to 19.0 against Ives and 40.6 to 32.1 against Voss.
+
+The most useful change was learning where to leave Voss’s artillery marks. Across those three builds, the circling pilot baited four successful counters out of 30 barrages. The responding pilot baited 19 out of 24. Shorter fights meant fewer barrages. On the Twin lance route, median combined shield and hull damage against Voss fell from 124 to 33.
+
+A deliberate catch against Ives has a cost. The responding pilot caught all 15 serum capsules, up from three of 15, but took 500 combined shield and hull damage across nine encounters versus 341 while circling. A useful playtest question is whether taking that risk feels worthwhile when the fight ends sooner. These scripted runs measure combat outcomes. They cannot tell us when a new player first notices the green capsule.

@@ -6,6 +6,7 @@ const Gate = preload("res://ui/explore_fx_gate.gd")
 const Bearing = preload("res://ui/bearing.gd")
 const Intel = preload("res://world/pursuit_intel.gd")
 const Wanted = preload("res://ui/wanted_intel.gd")
+const Bridge = preload("res://ui/bridge_intel.gd")
 const LABEL = Color("061322f7")
 const TARGET = Color("ffc783")
 const PIN = Rect2(693,659,168,44)
@@ -112,7 +113,20 @@ func contact():
 		return dossier
 	return pins[index].entity.get("ace",-1)+1 if index>=0 else 0
 
+func bridge_target():
+	# The first pin can be a suggested destination. Only an actual selection
+	# (mouse, controller or a course the pilot chose) replaces the case file.
+	if index<0 or dossier:
+		return null
+	var target = pins[index].entity
+	# Gate descriptors also name a boss, but only enemy hulls are elites.
+	return target if target.get("elite",false) and target.boss else null
+
 func ace_card(h):
+	var boss = bridge_target()
+	if boss:
+		Bridge.card(h,boss)
+		return true
 	var zone = contact()
 	if not zone:
 		return false
@@ -305,8 +319,10 @@ func details(h,item,pinned):
 	var info = ""
 	if not route:
 		info = "No flight path"
+	elif preview.id!=item.id and bridge_target():
+		info = "Your pin returns to the commander when the bridge opens." if pinned else "Pin the commander to track the key holder first."
 	elif preview.id!=item.id:
-		info = "Bridge sealed. First reach "+preview.title+"."
+		info = "Bridge sealed. Defeat "+preview.title+" for the key."
 	elif zone:
 		if zone==h.a.run.map.area:
 			info = Wanted.Rewards.summary(zone)
@@ -327,7 +343,7 @@ func details(h,item,pinned):
 	elif item.entity.kind=="cache":
 		info = "Recover cargo and repair your hull."
 	elif item.entity.get("elite",false):
-		info = "Defeat the commander" if item.entity.boss else "Intercept the officer"
+		info = Bridge.objective(h.a.run) if item.entity.boss else "Intercept the officer"
 	else:
 		info = "Plot a course to the entrance."
 	if route:
@@ -352,6 +368,8 @@ func draw(h):
 	if not archived:
 		preview_course(h,target)
 		trace(h,Bearing.PIN_COLOR if pinned or zone else h.AQUA)
+		if bridge_target() and preview and preview.id!=target.id:
+			Bridge.key_target(h,preview)
 	for i in pins.size():
 		var item = pins[i]
 		var hot = i==index

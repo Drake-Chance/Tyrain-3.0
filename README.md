@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 71
+# Tyrain 3.0 · Windows Playtest 72
 
 **[Download for Windows x64](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip)** · [Releases](https://github.com/Drake-Chance/Tyrain-3.0/releases) · [Exploration study](docs/exploration-study.md) · [Music kit](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/Tyrain-Music-Kit.zip)
 
@@ -68,6 +68,22 @@ Follow Jade’s ferry through the three escorts in order. Iona leads to Red Mesa
 | F | Toggle automatic fire. On a controller use the right stick to aim and fire independently, or hold RT to shoot at nearby threats. |
 | Esc | Pause, resume or save and exit. **S** or gamepad **X** opens Settings. **H** or gamepad **Y** while paused in port changes difficulty. |
 
+### Take the bridge
+
+Open **Tab** on a freighter or aboard High Court. Select the commander on the east side to see the key holder, tactics and reward. The first course takes you to the officer if the bridge is still sealed. Rescue a detained witness before the fight for a tip over the radio.
+
+| Commander | Opening | Counter |
+| --- | --- | --- |
+| Warden Krail | The armored bow closes and orange strips mark the furnace blast. | Fly around the bow and fire at the green vent. Below half hull, dash through his ram. |
+| Director Ives | A green capsule travels to her ship. | Catch it to restore up to 24 shield and cancel her cuts. Leave the circles before she floods the ward. |
+| Chancellor Voss | Each artillery mark follows your last position. | Draw the marks onto her ship and dash away. Enter the eye of a sweep to drop her shield. |
+
+Fire while the hull reads **Exposed**. At half hull, each commander changes attacks and the music shifts. **I** or **Y** on the evidence screen takes you to the exact legendary part you recovered. If both bays are full, free a slot to collect it.
+
+| Cinder Maru | High Court |
+| --- | --- |
+| ![Sol points out Krail’s vent during the furnace attack](docs/gallery/krail.png) | ![Voss reverses her transmitter sweep in overdrive](docs/gallery/voss.png) |
+
 ### Hunt a Ministry ace
 
 Look southeast on the Picket Drift map for Lt. Mara Pike. Hover over her badge or use the D-pad to inspect her squad and see the reward. Each region has an optional ace. The bounty list appears after your first win against Pike or a visit to a second region. **L** or **LS** cycles through known pilots on the map. Pin a target with **Q** or **X** to follow it through port. Press **Enter** or **A** to approach.
@@ -111,7 +127,7 @@ The outfitter and stash compare actual ship totals, including model tuning, fitt
 * **Watch your charge.** Charge masteries, three Tidal parts and complete level 7 sets light up three cells beside your scrap counter. When full, your next targeted volley activates your charged gun or set power. Pulse commands Echo and Relay wings. Dash triggers Feral volleys and Razor deflections.
 * **Adjust flight feedback.** An arc around your hull points toward incoming hits. In Settings, Reduced motion centers the camera and Controller vibration sets the strength of impacts, dashes and pulses.
 
-Press **O** at port, in your inventory or at a gate for full outfitting. Press **Enter** to return to where you were. Explore and scrolling battles share your airframe, gear, part XP, scrap and stash. Each uses its own flight model and cooldowns. Manual sidekick commands and six-chip specials are available during gate flights.
+Press **O** at port, in your inventory or at a gate for full outfitting. Press **Enter** or **Start** to go back to Cargo, port or the gate. During a scrolling flight this resumes play. **Esc** or **B** closes the spare list or cancels a pending sale first. Open Settings with **F3** or **RB → Start**. Explore and scrolling battles share your airframe, gear, part XP, scrap and stash. Each uses its own flight model and cooldowns. Manual sidekick commands and six-chip specials are available during gate flights.
 
 ## A first build to try
 
@@ -162,17 +178,17 @@ Equipment, XP, scrap and pending rewards persist through defeat. Closing the gam
 
 Click a mounted weapon on the ship or select its card. Cyan outlines and two pointers mark every matching spare, even on an empty mount. Cargo and Reserve count matches separately. You can still see and select other gear.
 
-* Click **Next fit**, scroll over the grid or use **Page Up / Page Down** to browse matching parts across both bays. On a controller, select a mount with the D-pad and flick the right stick left or right. **Show all** clears the highlight.
+* Click **Next**, scroll over the grid or use **Page Up / Page Down** to browse matching parts across both bays. On a controller, select a mount with the D-pad and flick the right stick left or right. **Show all** clears the highlight.
 * Click **List** or press **Space** to bring the matching parts from both bays together. Each row shows the slot, level and the change to the mount’s main stat. If another stat changes, a second line shows one example, giving losses priority. Press **X** for the full comparison.
 * Use **Up / Down** for parts and **Left / Right** for pages. On a controller, tilt the right stick down to open the list, use the D-pad to browse and tilt the right stick up to return to the grid. You can equip from either view with **E** or **A**. Closing the list keeps your place.
 * For a specific wing, select that sidekick first. The preview, **Compare**, **Tune part**, **Mastery** and **Equip** follow that wing. You can also drag a spare directly onto the ship.
 * The Shipyard labels the source of each design. **Fitted** marks current gear, **Cargo** and **Reserve** identify stored copies, and **Build** or **Grow** indicates a blueprint. Use **C** or press **Start** on a controller to see every copy in the Shipyard.
 
-![A reserve Fang bloom would add nine damage at the cost of one point of critical hit chance](docs/gallery/both-bays.png)
+![Previewing a Twin lance shows the new guns and changes to damage, fire rate, shields and hull](docs/gallery/twin-preview.png)
 
 Open **Ship outfitting**, select a part and press **E**. The outgoing part pulls away and the new one moves into place. Paired guns travel to both wings. Living parts grow veins toward the hull and pulse as they attach. Both types have new sounds in the Jukebox.
 
-* Hover or select an alternative to see its impact on the ship. Next to **Compare**, look for bonuses you would gain or lose. A full-power change appears first, followed by the number of additional changes. Before fitting one part, press **X** to check the full list.
+* Click a spare to preview it on your ship. **Replaces** names the fitted part and lists the stat changes. Moving the pointer over other items leaves that preview in place. Press **X** to compare both ships before you equip the part.
 * Try the **Set planner** with **Q**. Fit a proposal and return to outfitting to see multiple parts attach in sequence.
 * **Reduced motion** keeps the mount highlights and skips the movement. **Low flash** removes the fitting sparks. You can launch, refit or resume immediately.
 
@@ -422,7 +438,7 @@ In the **Flight log**, press **V** or click **Defense**. Open the log with **D**
 
 ### Shipyard and living tech
 
-In **Ship outfitting**, hover over cargo to preview a swap. The brackets show which part will change and the stat panel shows the difference. Click the ship, choose **Shipyard** or press **O** for the enlarged view. On a controller press **RB** then **LB**. Click a mount on the ship or choose a row on the left. Use the arrows to change mounts and compare parts. Green under a model marks the fitted copy and blue marks a stored one. The number beside each mount counts all its spares, including duplicate designs.
+In **Outfit**, select a cargo item to preview a swap. The brackets show which part will change and the stat panel shows the difference. Click the ship, choose **Shipyard** or press **O** for the enlarged view. On a controller press **RB** then **LB**. Click a mount on the ship or choose a row on the left. Use the arrows to change mounts and compare parts. Green under a model marks the fitted copy and blue marks a stored one. The number beside each mount counts all its spares, including duplicate designs.
 
 **Test fire** a main gun or missile rack in top view. Click the button or press **Space** (**RT** on a controller). Switch designs with Left and Right during a burst to hear and see each one. Each burst lasts three seconds. The little ticks show where each projectile crossed the line. The counter records volleys and the reload time includes your equipment. This test has no targets. Use **R** for a full flight with guidance, critical hits and enemies.
 
@@ -983,6 +999,11 @@ godot --headless --script tests/explore_combat.gd
 godot --headless --script tests/explore_piloting.gd
 godot --headless --script tests/explore_response.gd
 godot --headless --script tests/explore_mounts.gd
+godot --headless --script tests/explore_outfit.gd
+godot --headless --script tests/explore_bridge.gd
+godot --headless --script tests/explore_bridge_intel.gd
+godot --headless --script tests/explore_command.gd
+godot --headless --script tests/explore_flagship_art.gd
 godot --headless --script tests/explore_hangar.gd
 godot --headless --script tests/explore_rewards.gd
 godot --headless --script tests/explore_intel.gd
@@ -1000,6 +1021,7 @@ godot --headless --script tests/explore_fit.gd
 godot --headless --script tests/explore_salvage.gd
 godot --headless --script tests/explore_inventory.gd
 godot --audio-driver Dummy --script tests/explore_audio.gd
+godot --audio-driver Dummy --script tests/explore_audio_bridge.gd
 python3 tests/explore_profile.py
 python3 tests/package_windows.py
 godot

@@ -329,6 +329,14 @@ func transitions():
 	var off = await measure("Combat","After leaving")
 	check(off.length()<.0001,"No ambient leak after exit")
 
+func audition():
+	await bed_checks()
+	await beacon()
+	await combat()
+	await prizes()
+	await pursuit()
+	await transitions()
+
 func test():
 	game = Game.new()
 	game.save_path = "user://explore-audio-%d.json"%Time.get_ticks_usec()
@@ -350,12 +358,7 @@ func test():
 		for bus in ["Master","Combat","Music","Alerts"]:
 			meter(bus)
 		mode.start()
-		await bed_checks()
-		await beacon()
-		await combat()
-		await prizes()
-		await pursuit()
-		await transitions()
+		await audition()
 		for bus in meters:
 			var id = AudioServer.get_bus_index(bus)
 			AudioServer.remove_bus_effect(id,AudioServer.get_bus_effect_count(id)-1)

@@ -1,7 +1,7 @@
 extends Node
 
-# Environmental sounds share Combat's warning ducking. Percussion and
-# horn phrases follow the beat and volume of the current built-in score.
+# Environmental sounds share Combat's warning ducking. Instruments and
+# percussion follow the beat and volume of the current built-in score.
 const Region = preload("res://world/rogue_map.gd")
 const ROOMS = ["breakwater","drift","cinder","mercy","reach","court"]
 const TEMPO = 144.0
@@ -24,6 +24,23 @@ const TELLS = {"Rush":"rush","Mines":"mines","Crosshairs":"sights",
 	"Wave":"shockwave","Flak ring":"shockwave","Guard fan":"volley",
 	"Broadside":"volley","Barrage":"volley"}
 const PRIZES = ["epic","legendary","living","bounty"]
+const ORDERS = {"Press":"press","Serum":"serum","Scalpel":"scalpel",
+	"Quarantine":"quarantine","Echo":"decree","Sweep":"sweep"}
+# A two-bar answer to Siege's alternating 7/8 and 9/8. Each entry
+# maps a sixteenth-note position to an interval over that bar's root.
+# Stage two develops the same figure by shifting its accents.
+const SIEGE = 4
+const BRIDGE_PARTS = {
+	Region.CINDER:{"sound":"anvil","key":50,"lines":[
+		{0:0,6:0,11:7,14:0,24:7,29:0},
+		{0:0,3:0,6:7,10:7,14:12,17:7,20:0,24:0,29:7}]},
+	Region.MERCY:{"sound":"glass","key":62,"lines":[
+		{1:19,3:12,14:19,16:12,25:7},
+		{1:19,3:12,9:19,11:12,15:24,17:19,25:19,27:12}]},
+	Region.COURT:{"sound":"edict","key":55,"lines":[
+		{0:0,5:7,10:12,16:7,21:0},
+		{0:0,4:7,8:12,12:7,16:12,20:7,24:0,28:7}]}
+}
 var scene
 var area = -1
 var suspended = -1
@@ -53,6 +70,12 @@ var phrase = []
 var phrase_track = -1
 var start_row = 0
 var next_note = 0
+var bridge_phase = 0
+var bridge_row = -1
+var bridge_rest = 0.0
+var bridge_cue = 0
+var counters = 0
+var impacts = 0
 
 func _ready():
 	set_process(false)
@@ -103,6 +126,11 @@ func enter(zone):
 		detail_index = 0
 		engaged = false
 		last_tell = 0
+		bridge_phase = 0
+		bridge_rest = 0
+		bridge_cue = 0
+		counters = 0
+		impacts = 0
 	suspended = -1
 	last_panel = ""
 	if events.has("detail"):
@@ -118,17 +146,19 @@ func stop_rhythm():
 	rhythm_track = -1
 
 func stop_phrase():
-	if phrase_track<0:
+	if phrase_track<0 and bridge_row<0:
 		return
 	for horn in horns:
 		horn.stop()
+	bridge_row = -1
 	phrase_track = -1
 	phrase = []
 
 func stop_squad():
 	stop_phrase()
-	if events.has("tell") and events.tell.playing:
-		events.tell.stop()
+	for slot in ["tell","reaction"]:
+		if events.has(slot) and events[slot].playing:
+			events[slot].stop()
 
 func silence():
 	stop_squad()
@@ -267,7 +297,8 @@ func pressure(run):
 		var approach = 1.0-smoothstep(80,420,run.pos.distance_to(Region.DOOR.get_center()))
 		if not bridge and (approach>.68 or strength>=1.0):
 			bridge = true
-			cue("bridge","bridge",.20)
+			if not bridge_phase:
+				cue("bridge","bridge",.20)
 		strength = maxf(strength,.8*approach)
 	return strength
 
@@ -276,6 +307,28 @@ func music_level(music,id):
 	if not scene.g.music_on or id<0 or music.players[id].stream!=music.TRACKS[id]:
 		return 0.0
 	return scene.g.options.values.music_level*.1
+
+# Three voices shared by all five ace encounters and all three bridges.
+func instrument(i,sound,offset,trim,level):
+	if not horns:
+		for slot in 3:
+			var player = voice()
+			player.bus = &"Music"
+			horns.append(player)
+	var player = horns[i]
+	player.stream = clip(sound)
+	player.pitch_scale = pow(2.0,offset/12.0)
+	trims[i] = trim
+	player.volume_linear = level*trim
+	player.play()
+
+func mix_instruments(level):
+	var sounding = false
+	for i in horns.size():
+		if horns[i].playing:
+			sounding = true
+			horns[i].volume_linear = level*trims[i]
+	return sounding
 
 func fanfare(begin,victory):
 	if not begin and phrase_track<0:
@@ -295,11 +348,6 @@ func fanfare(begin,victory):
 	var head = (source.get_playback_position()+AudioServer.get_time_since_last_mix())*rows
 	var span = roundi(source.stream.get_length()*rows)
 	if begin:
-		if not horns:
-			for i in 3:
-				var player = voice()
-				player.bus = &"Music"
-				horns.append(player)
 		phrase_track = id
 		phrase = ANSWER if victory else CALL
 		start_row = ceili(head)
@@ -308,7 +356,7 @@ func fanfare(begin,victory):
 	# missed during a stall is dropped, never fired as a cluster.
 	var elapsed = wrapi(floori(head)-start_row,-2,span-2)
 	while next_note<phrase.size() and elapsed>=phrase[next_note][0]:
-		var i = next_note%horns.size()
+		var i = next_note%3
 		var note = phrase[next_note]
 		next_note += 1
 		if elapsed!=note[0]:
@@ -316,21 +364,11 @@ func fanfare(begin,victory):
 		var held = next_note==phrase.size()
 		var bar = (start_row+note[0])%span/16
 		var key = ROOTS[id][bar%8]+note[1]
-		horns[i].stream = clip("horn_hold" if held else "horn_hit")
-		horns[i].pitch_scale = pow(2.0,(key-(55 if held else 50))/12.0)
-		trims[i] = note[2]
-		horns[i].volume_linear = level*trims[i]
-		horns[i].play()
-	var sounding = false
-	for i in horns.size():
-		if horns[i].playing:
-			sounding = true
-			horns[i].volume_linear = level*trims[i]
-	if next_note==phrase.size() and not sounding:
+		instrument(i,"horn_hold" if held else "horn_hit",key-(55 if held else 50),note[2],level)
+	if not mix_instruments(level) and next_note==phrase.size():
 		stop_phrase()
 
-func warn(leader,listener):
-	var id = TELLS.get(leader.hint,"")
+func warn(leader,listener,id):
 	if id=="" or effects()<=0 or leader.windup<.22:
 		return
 	# Leave a short gap before the muzzle flash even on the second dash.
@@ -351,16 +389,86 @@ func squad(run,blocked):
 		if blocked or not fight.defeated:
 			return
 	if warning:
-		warn(fight.leader,run.pos)
+		warn(fight.leader,run.pos,TELLS.get(fight.leader.hint,""))
 	elif active and fight.leader.windup<=0 and events.has("tell") and events.tell.playing:
 		events.tell.stop()
 	fanfare(entry or ending,ending)
+
+func bridge_music():
+	var music = scene.g.music
+	var level = music_level(music,music.current)
+	if bridge_rest>0 or level<=0 or music.current!=SIEGE or not music.players[SIEGE].playing:
+		stop_phrase()
+		return
+	mix_instruments(level)
+	# Read the current row directly. Polling from the score also handles
+	# a paused map, a long render frame and the loop back to bar one.
+	var head = music.players[SIEGE].get_playback_position()+AudioServer.get_time_since_last_mix()
+	var row = floori(head*music.BPM[SIEGE]/15.0)
+	if row==bridge_row:
+		return
+	bridge_row = row
+	var part = BRIDGE_PARTS[area]
+	var line = part.lines[bridge_phase-1]
+	var step = row%32
+	if line.has(step):
+		var key = ROOTS[SIEGE][row/16%8]+line[step]
+		var trim = .17 if step%2==0 else .136
+		instrument(next_note%3,part.sound,key-part.key,trim,level)
+		next_note += 1
+
+func bridge_fight(run,blocked,dt):
+	var fight = run.bridge
+	var phase = fight.stage if fight.active and fight.boss else 0
+	var change = phase!=bridge_phase
+	var alarm = fight.cue!=bridge_cue
+	var opened = fight.counters!=counters
+	var impact = fight.impacts!=impacts
+	bridge_phase = phase
+	bridge_cue = fight.cue
+	counters = fight.counters
+	impacts = fight.impacts
+	if change or blocked or opened:
+		stop_squad()
+	if not phase or blocked:
+		bridge_rest = 0
+		return
+	if change:
+		# Leave the first beat to the arrival horn or half-hull alarm.
+		bridge_rest = 60.0/scene.g.music.BPM[SIEGE]
+		next_note = 0
+	if fight.exposed>0:
+		# Make the counter audible by removing layers. No drum or melody
+		# under the player's opening to fire, only a short latch sound.
+		bridge_rest = .08
+		if opened:
+			cue("reaction","breach",.18)
+		stop_phrase()
+		return
+	bridge_rest = maxf(0,bridge_rest-dt)
+	if alarm:
+		warn(fight.boss,run.pos,ORDERS.get(fight.order,""))
+	if impact:
+		match fight.last_impact:
+			"press": cue("reaction","slam",.21)
+			"echo": cue("reaction","slam",.104,0,1.41)
+	if events.has("tell") and events.tell.playing:
+		if fight.boss.windup<=0:
+			events.tell.stop()
+		elif fight.order=="Serum":
+			# The courier moves. Follow it without depending on pointer
+			# position, controller input or the current zoom.
+			for field in fight.fields:
+				if field.kind=="serum":
+					events.tell.position.x = 720+clampf((field.pos.x-run.pos.x)*1.82,-510,510)
+					break
+	bridge_music()
 
 func rhythm(goal,dt):
 	var music = scene.g.music
 	var id = music.current
 	var level = music_level(music,id)
-	if level<=0:
+	if level<=0 or bridge_rest>0:
 		stop_rhythm()
 		return
 	if rhythm_track>=0 and rhythm_track!=id:
@@ -377,7 +485,10 @@ func rhythm(goal,dt):
 		pulse.pitch_scale = ratio
 		pulse.volume_linear = 0
 		pulse.play(fposmod(head*ratio,pulse.stream.get_length()))
-	pulse.volume_linear = level*tension*(.14 if phrase_track>=0 else .21)
+	var trim = .14 if phrase_track>=0 else .21
+	if bridge_phase:
+		trim = .083 if bridge_phase==1 else .144
+	pulse.volume_linear = level*tension*trim
 
 func _process(dt):
 	if scene.g.closing or (area>=0 and not scene.visible):
@@ -402,7 +513,11 @@ func _process(dt):
 			stop()
 		return
 	var panel = scene.hud.panel
-	squad(scene.run,panel!="" or scene.g.muted)
+	var blocked = panel!="" or scene.g.muted
+	if bridge_phase or scene.run.bridge.active:
+		bridge_fight(scene.run,blocked,dt)
+	else:
+		squad(scene.run,blocked)
 	if scene.g.muted:
 		silence()
 		return

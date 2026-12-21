@@ -51,6 +51,8 @@ var selling = false
 var chart = preload("res://ui/sector_chart.gd").new()
 var mounts = preload("res://ui/stash_mounts.gd").new()
 var loot_rect = Rect2()
+var bridge_rect = Rect2()
+var flagship = preload("res://ui/bridge_hud.gd").new()
 var loot = preload("res://ui/salvage_notice.gd").new()
 
 func _ready():
@@ -79,6 +81,7 @@ func open(page):
 	if page!="":
 		a.transit.finish()
 		loot_rect = Rect2()
+		bridge_rect = Rect2()
 	panel = page
 	selected = 0
 	feedback = ""
@@ -88,6 +91,8 @@ func open(page):
 	selling = false
 	if page in ["intro","evidence"]:
 		Textures.request([Radio.Campaign.CHAPTERS,Radio.Campaign.PORTRAITS,Radio.PORTRAITS])
+	if page!="evidence":
+		flagship.finale = 0
 	if page=="crew" and a.run.record.escort>=0:
 		selected = a.run.record.escort
 	if page=="jumps":
@@ -244,6 +249,18 @@ func hire():
 	a.ambience.radio(true)
 	note(Record.ROSTER[selected][0]+(" will stay at port" if state.berthed else " will fly with you"),true)
 
+func inspect_salvage():
+	var part = a.run.bridge.salvage
+	if not part:
+		return
+	var at = a.gear.locate(part)
+	confirm()
+	open("stash")
+	if at<0:
+		note("Legendary part queued. Free a slot to collect it.",true)
+	elif not a.gear.mounted(at):
+		selected = at if at<32 else at-a.gear.RESERVE+32
+
 func confirm():
 	match panel:
 		"intro":
@@ -265,8 +282,12 @@ func confirm():
 				note("Reach this area in flight to activate it")
 		"evidence":
 			a.run.briefing = -1
+			if a.run.hull<=0:
+				a.arrive(0)
+				return
 			open("")
 			a.run.invincible = maxf(a.run.invincible,1.0)
+			a.run.wing_guard = maxf(a.run.wing_guard,1.0)
 		"reset":
 			if a.run.record.next_case():
 				a.anchor.clear()
@@ -323,6 +344,8 @@ func key(code):
 		key(KEY_H)
 	elif code==KEY_I and panel in ["shop","gamble"]:
 		review_purchase()
+	elif code==KEY_I and panel=="evidence":
+		inspect_salvage()
 	elif code==KEY_TAB or code==KEY_I:
 		var target = "map" if code==KEY_TAB else "stash"
 		if panel not in ["intro","evidence","witness","down","reset"]:
@@ -351,6 +374,12 @@ func key(code):
 
 func click(p):
 	if panel!="":
+		if panel=="evidence" and flagship.finale>0:
+			flagship.finale = 0
+			return true
+		if panel=="evidence" and Case.SALVAGE.has_point(p):
+			inspect_salvage()
+			return true
 		if panel=="gate":
 			Briefing.click(self,p)
 			return true
@@ -391,7 +420,7 @@ func click(p):
 		return true
 	if BAG.has_point(p) or (checking and loot.inspect(a.gear)>=0):
 		inventory()
-	elif MAP.has_point(p) or (a.run.map.area and LOCAL_MAP.has_point(p)):
+	elif MAP.has_point(p) or (a.run.map.area and flagship.hide_map<=0 and LOCAL_MAP.has_point(p)):
 		open("map")
 	elif MENU.has_point(p):
 		a.pause()
@@ -463,35 +492,40 @@ func nav():
 	button(MAP,"Map    [View]" if a.controller else "Map    [Tab]")
 	button(MENU,"Start" if a.controller else "Esc")
 	if zone:
-		minimap(LOCAL_MAP,false)
+		if flagship.hide_map<=0:
+			minimap(LOCAL_MAP,false)
 		var site = run.map.closest(run.pos)
 		if show_prompt(site):
 			var action = "Inspect  " if site.kind=="stargate" else "Open  " if site.kind in ["cache","witness"] else "Enter  "
 			button(PROMPT,action+site.title+("     [A]" if a.controller else "     [E]"),true)
 		elif a.recall>0:
-			middle(720,720,"Returning to port   %.1f"%a.recall,22,AQUA,true)
+			middle(720,648 if flagship.below>0 else 720,"Returning to port   %.1f"%a.recall,22,AQUA,true)
 		if run.record.enlisted():
 			var row_data = Record.ROSTER[run.record.escort]
-			frame(Rect2(25,108,235,64),Color("02121ef0"),LINE)
-			label(39,135,row_data[0],18,GREEN,true)
-			right(243,135,str(ceili(run.wing_hp)),17,ICE,true)
-			meter(40,149,201,run.wing_hp/float(row_data[3]),GREEN,6)
-			frame(Rect2(25,172,235,35),Color("02121ef0"),LINE)
-			label(39,196,("In cover" if run.guard else "On attack")+("   /   Switch [LS]" if a.controller else "   /   Switch [C]"),16,AQUA)
+			var y = 424 if flagship.lower_wing>0 else 108
+			frame(Rect2(25,y,235,64),Color("02121ef0"),LINE)
+			label(39,y+27,row_data[0],18,GREEN,true)
+			right(243,y+27,str(ceili(run.wing_hp)),17,ICE,true)
+			meter(40,y+41,201,run.wing_hp/float(row_data[3]),GREEN,6)
+			frame(Rect2(25,y+64,235,35),Color("02121ef0"),LINE)
+			label(39,y+88,("In cover" if run.guard else "On attack")+("   /   Switch [LS]" if a.controller else "   /   Switch [C]"),16,AQUA)
 		frame(Rect2(0,806,1440,94),Color("030d19ee"))
-		var help = a.lantern.hint(a)
-		var rescue = help!="" and (incoming_rescue() or chart.bearing.id.begins_with("lantern-"))
-		if rescue:
-			caption(26,835,"OPTIONAL RESCUE    /    "+("MAP    [VIEW]" if a.controller else "MAP    [TAB]"),18,GREEN)
-		elif help!="":
-			label(26,835,"Rescue     /     "+help,18,GREEN,true)
-		elif chart.bearing.lead.active():
-			label(26,835,chart.bearing.lead.hint(a),17,GOLD,true)
-		elif chart.bearing.hunt.area:
-			label(26,835,chart.bearing.hunt.hint(a),17,GOLD,true)
+		if run.bridge.active:
+			flagship.status(self)
 		else:
-			caption(26,835,"MINISTRY BLOCKADE    /    "+a.g.Challenge.NAMES[a.g.difficulty].to_upper(),17,ORANGE)
-		label(26,875,help if rescue else run.map.objective(),22,ICE,true)
+			var help = a.lantern.hint(a)
+			var rescue = help!="" and (incoming_rescue() or chart.bearing.id.begins_with("lantern-"))
+			if rescue:
+				caption(26,835,"OPTIONAL RESCUE    /    "+("MAP    [VIEW]" if a.controller else "MAP    [TAB]"),18,GREEN)
+			elif help!="":
+				label(26,835,"Rescue     /     "+help,18,GREEN,true)
+			elif chart.bearing.lead.active():
+				label(26,835,chart.bearing.lead.hint(a),17,GOLD,true)
+			elif chart.bearing.hunt.area:
+				label(26,835,chart.bearing.hunt.hint(a),17,GOLD,true)
+			else:
+				caption(26,835,"MINISTRY BLOCKADE    /    "+a.g.Challenge.NAMES[a.g.difficulty].to_upper(),17,ORANGE)
+			label(26,875,help if rescue else run.map.objective(),22,ICE,true)
 		for i in 2:
 			var t = run.charge if i else run.dash
 			var x = 764+203*i
@@ -515,7 +549,7 @@ func nav():
 		if run.record.escort>=0:
 			contract = Record.ROSTER[run.record.escort][0]+("  /  At port" if run.record.berthed else "  /  On wing")
 		right(1408,869,contract,19,GREEN,true)
-	if zone and run.notice_time>0 and panel=="":
+	if zone and run.notice_time>0 and panel=="" and flagship.below<=0 and not (run.bridge.active and run.noticed.ends_with("Overdrive")):
 		frame(Rect2(349,747,742,44),INK,STEEL)
 		middle(720,776,run.noticed,18,ICE,true)
 
@@ -551,7 +585,11 @@ func chrome():
 	frame(FULL,Color("081322fa"),STEEL)
 	box(111,86,7,99,AQUA)
 	caption(157,125,FORMAT[panel][0],18,AQUA)
-	label(155,169,FORMAT[panel][1],35,ICE,true)
+	var cleared = panel=="evidence" and a.run.briefing==2
+	label(155,169,"Warrant revoked" if cleared else FORMAT[panel][1],35,ICE,true)
+	if panel=="evidence":
+		var credit = 250 if a.gear.legendary(7) else 125
+		caption(665,145,"+%d SCRAP"%credit+("    /    +3 SPORES" if cleared else ""),19,GREEN)
 	right(1095,145,"%d   SCRAP"%a.gear.scrap,19,GOLD,true)
 	button(CLOSE,"Back    [B]" if a.controller else "Back    [Esc]")
 	line(156,191,1285,191,STEEL)
@@ -826,16 +864,21 @@ func message_page():
 func _draw():
 	if not a or not a.gear:
 		return
+	if panel=="evidence" and flagship.finale>0:
+		flagship.aftermath(self)
+		return
 	if panel=="" and a.run.map.area:
 		a.camera.draw(self)
 	nav()
 	if panel=="":
-		loot_rect = loot.draw(self)
+		bridge_rect = flagship.draw(self)
+		loot_rect = Rect2() if bridge_rect.has_area() else loot.draw(self)
 		if incoming_rescue() and chart.bearing.tracked=="" and not chart.bearing.lead.active() and not a.run.path:
 			chart.bearing.marker = Rect2()
 		else:
 			chart.bearing.draw(self)
-		a.radio.draw(self)
+		if not flagship.speaking(a):
+			a.radio.draw(self)
 	elif panel=="gate":
 		Briefing.draw(self)
 	elif panel!="":

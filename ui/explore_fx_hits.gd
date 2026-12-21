@@ -2,6 +2,7 @@ extends RefCounted
 
 const Burns = preload("res://world/impact.gd")
 const Craft = preload("res://ui/pursuit_craft.gd")
+const Flagship = preload("res://ui/bridge_craft.gd")
 const SIGHT = Rect2(-190,-190,1820,1280)
 
 static func fireball(c,p,s,f,still,quiet):
@@ -41,6 +42,26 @@ static func ace(c,p,s,f,still,quiet):
 		fireball(c,p+socket,flame,life,false,true)
 	if elapsed>.19:
 		fireball(c,p,s,f/.81,false,quiet)
+
+static func flagship(c,p,s,f,still,quiet):
+	if still:
+		fireball(c,p,s,f,true,quiet)
+		return
+	Flagship.breakup(c,p,s,f,quiet)
+	var elapsed = 1.0-f
+	for i in 4:
+		var life = 1.0-(elapsed-i*.068)/.39
+		if life>1 or life<=0:
+			continue
+		var offset = Vector2(50 if i%2 else -50,-34 if i in [1,2] else 39)
+		offset = offset.rotated(Vector2.DOWN.angle_to(s.axis))
+		var flame = {"color":s.color,"pos":s.pos+offset,"r":47}
+		fireball(c,p+offset,flame,life,false,true)
+	if elapsed>.23:
+		fireball(c,p,s,f/.77,false,quiet)
+	if not quiet:
+		var radius = 56+elapsed*173
+		c.draw_arc(p,radius,0,TAU,96,Color(Flagship.Art.GLOW[s.ace],f*.61),2.8,true)
 
 static func contact(c,p,s,f,still,quiet):
 	var strength = f*(.38 if quiet else 1.0)
@@ -112,6 +133,8 @@ static func paint(c,d):
 				Craft.reveal(c,p,s,f,still)
 			"ace":
 				ace(c,p,s,f,still,quiet)
+			"flagship":
+				flagship(c,p,s,f,still,quiet)
 			"blast":
 				fireball(c,p,s,f,still,quiet)
 			"impact":
@@ -123,7 +146,7 @@ static func paint(c,d):
 				c.halo(p,45,Color(s.color,.58*f))
 				c.draw_line(p,p-Vector2(0,47),Color(s.color,.87*f),2,true)
 				c.draw_circle(p,4,Color(s.color,f))
-			"guard","pulse","dodge","hull","shield","dash":
+			"breach","serum","guard","pulse","dodge","hull","shield","dash":
 				feedback(c,p,s,f,still,quiet)
 		if s.words:
 			labels.append(s)

@@ -2,6 +2,7 @@ extends RefCounted
 
 const Tactics = preload("res://world/rogue_tactics.gd")
 const Craft = preload("res://ui/pursuit_craft.gd")
+const Flagship = preload("res://ui/bridge_craft.gd")
 const WAR = Color("ff655c")
 const AMBER = Color("ffc060")
 const MAGENTA = Color("ff5c97")
@@ -94,7 +95,10 @@ static func warning(c,e,d):
 		var point = p.lerp(tip,.61 if c.options.values.reduced_motion else .22+.76*k)
 		c.draw_line(point,point-dir*15,Color(ink,.86),3,true)
 	c.halo(p,e.radius*2,Color(ink,.45*k))
-	if e.ace<0:
+	if e.boss:
+		if e.rays:
+			c.draw_arc(p,e.radius+16,-PI*.5,-PI*.5+TAU*k,65,Color(ink,.95),3,true)
+	elif e.ace<0:
 		c.draw_arc(p,e.radius+8,-PI*.5,-PI*.5+TAU*k,46,Color(ink,.89),2.6,true)
 
 static func laser(c,beam,d):
@@ -125,20 +129,22 @@ static func laser(c,beam,d):
 
 static func enemy(c,e,d):
 	var p = e.pos+d
-	if e.ace>=0:
+	if e.boss:
+		Flagship.paint(c,e,p)
+	elif e.ace>=0:
 		Craft.captain(c,e,p)
 	elif e.escort>=0:
 		Craft.wing(c,e,p)
 	else:
 		var actor = e.duplicate()
 		actor.pos = p
-		c.enemy_art(actor,[2,3,5].find(c.run.map.area) if e.boss else 0,false)
+		c.enemy_art(actor,0,false)
 	if is_same(e,c.run.target) and e.engaged:
-		var radius = e.radius+(21 if e.ace>=0 else 6)
+		var radius = e.radius+(21 if e.ace>=0 or e.boss else 6)
 		for i in 4:
 			var a = (i+.5)*PI*.5
 			c.draw_arc(p,radius,a-.24,a+.24,10,Color(c.AQUA,.8),2,true)
-	if e.ace>=0 or e.escort>=0:
+	if e.ace>=0 or e.escort>=0 or e.boss:
 		return
 	if not e.elite:
 		if e.engaged or e.hp<e.max:
@@ -160,7 +166,7 @@ static func enemy(c,e,d):
 	c.cut_panel(rect,Color(tint,.86),6)
 	c.cut_panel(rect.grow(-1),Color("071223ef"),6)
 	c.middle(x,y-5,e.title,16,c.ICE,true)
-	var cue = "FLAGSHIP" if e.boss else "POD GUARD" if e.style=="Jailer" else e.style.to_upper()
+	var cue = "POD GUARD" if e.style=="Jailer" else e.style.to_upper()
 	if e.windup>0:
 		cue = e.hint.to_upper()
 	elif e.rush>0:

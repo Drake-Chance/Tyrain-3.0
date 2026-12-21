@@ -287,13 +287,19 @@ func _draw():
 		links.draw(self,gear)
 		return
 	box(0,0,1440,900,INK)
-	caption(73,48,Hull.NAMES[gear.airframe].to_upper()+"     /     SHIP OUTFITTING",17,ORANGE)
-	label(70,108,"Loadouts",45,ICE,true)
+	caption(73,48,"OUTFIT     /     "+Hull.NAMES[gear.airframe].to_upper(),17,ORANGE)
+	label(70,108,"Builds",45,ICE,true)
 	button(synergies.TAB,"Synergies   [RT]" if game.controls.pad else "Synergies   [Ins]")
 	button(planner.TAB,"Set planner   [LT]" if game.controls.pad else "Set planner   [Q]")
 	right(1368,101,"%d   SCRAP"%gear.scrap,22,ORANGE,true)
-	for i in 4:
-		button(PAGES[i],["Chip sockets","Saved ships","Airframes","Rivals"][i],page==i)
+	for i in PAGES.size():
+		var tab = PAGES[i]
+		var hot = not game.controls.keyboard_focus and tab.has_point(get_local_mouse_position())
+		var title = ["Chip sockets","Saved ships","Airframes","Rivals"][i]
+		cut_panel(tab,Color("163449") if page==i else Color("182c41") if hot else PANEL,8)
+		middle(tab.get_center().x,98,title,17,AQUA if page==i else ICE,true)
+		if page==i:
+			box(tab.position.x+8,tab.end.y-3,tab.size.x-16,3,AQUA)
 	label(1121,98,"[Y]" if game.controls.pad else "[Tab]",15,SILVER)
 	line(72,139,1368,139,STEEL)
 	if page==3:
@@ -305,7 +311,7 @@ func _draw():
 	else:
 		presets(gear)
 	line(72,764,1368,764,STEEL)
-	button(BACK,("Cancel" if armed else "‹    Outfitting")+("    [B]" if game.controls.pad else "    [Esc]"))
+	button(BACK,("Cancel" if armed else "‹    Outfit")+("    [B]" if game.controls.pad else "    [Esc]"))
 	if time>0:
 		middle(480 if page==1 else 558,823,note,15,GREEN,true)
 
@@ -317,7 +323,7 @@ func sockets(gear):
 		var r = part_row(i)
 		var pos = r.get_center()
 		var part = parts[i]
-		var hover = r.has_point(get_local_mouse_position())
+		var hover = not game.controls.keyboard_focus and r.has_point(get_local_mouse_position())
 		frame(r,Color("1a304a") if mount==i or hover else PANEL,AQUA if mount==i else STEEL if hover else LINE)
 		if mount==i:
 			box(72,r.position.y,4,r.size.y,AQUA)
@@ -335,13 +341,14 @@ func sockets(gear):
 			label(147,pos.y+6,"Empty mount",17,DIM)
 	var selected = parts[mount]
 	var kind = gear.SLOTS[mount] if mount<8 else gear.SUPPORT_LABELS[mount-8]
-	caption(483,178,kind.to_upper()+"    /    SELECT A CHIP",18,AQUA)
+	var prompt = "EMPTY MOUNT" if not selected else "SOCKET LOCKED" if selected.level<4 else "SELECT A CHIP"
+	caption(483,178,kind.to_upper()+"    /    "+prompt,18,AQUA)
 	links.preview(self,parts)
 	for i in 4:
 		var r = card(i)
 		var x = r.position.x
 		var y = r.position.y
-		var over = r.has_point(get_local_mouse_position())
+		var over = not game.controls.keyboard_focus and r.has_point(get_local_mouse_position())
 		var tint = Fits.COLOR[i]
 		frame(r,PANEL.lerp(tint,.13 if chip==i or over else .03),tint if chip==i else STEEL if over else LINE)
 		if chip==i:
@@ -352,24 +359,30 @@ func sockets(gear):
 		label(x+115,y+76,stat(gear,Fits.BASIC[i],Fits.AMOUNT[i])+" per chip",16,ICE)
 		line(x+20,y+101,x+414,y+101,Color(tint,.32))
 		label(x+22,y+135,"3   /   "+stat(gear,Fits.BOOST[i],Fits.EXTRA[i]),16,GREEN if tally[i]>=3 else SILVER,true)
-		label(x+22,y+163,"6   /   "+Fits.SPECIALS[i]+"    ["+game.keys.name(10)+"]",16,GREEN if tally[i]>=6 else SILVER,true)
+		var special_key = "Y" if game.controls.pad else game.keys.name(10)
+		label(x+22,y+163,"6   /   "+Fits.SPECIALS[i]+"    •    Flight ["+special_key+"]",16,GREEN if tally[i]>=6 else SILVER,true)
 		right(x+412,y+147,"%d fitted"%tally[i],16,tint,true)
 	var color = Fits.COLOR[chip]
 	label(482,681,Fits.SPECIALS[chip]+"   /   "+Fits.NOTES[chip],19,color,true)
-	label(482,721,"Match 3 chips for a stat bonus. Match 6 to unlock a special in flight.",17,SILVER)
+	var help = "Match 3 chips for a stat bonus. Match 6 to unlock a special in flight."
+	if not selected:
+		help = "Equip a part on this mount in Outfit first."
+	elif selected.level<4:
+		help = "Level up "+gear.title(selected)+" to 4 in Outfit or earn XP with it fitted."
+	label(482,721,help,17,SILVER)
 	var attached = selected.get("chip",-1) if selected else -1
 	var title = "Fit "+Fits.NAMES[chip]+("    [A]" if game.controls.pad else "    [Enter]")
 	if not selected or selected.level<4:
-		title = "Opens at level 4"
+		title = "Empty mount" if not selected else "Opens at level 4"
 	elif attached==chip:
 		title = "Fitted"
 	elif stock[chip]==0:
-		title = ("Confirm" if armed=="buy" else "Build and fit")+"    ·    %d scrap"%Fits.PRICE
+		title = ("Confirm" if armed=="buy" else "Build and fit")+"  ·  %d scrap"%Fits.PRICE+("   [A]" if game.controls.pad else "   [Enter]")
 	button(SECOND,"Remove    [X]" if game.controls.pad else "Remove    [R]",false,attached<0)
 	var available = selected and selected.level>=4 and attached!=chip and (stock[chip]>0 or gear.scrap>=Fits.PRICE)
 	button(ACTION,title,available,not available)
 	if time<=0:
-		middle(558,823,"Up / Down   Mount       1–4   Chip",16,DIM)
+		middle(558,823,"Up / Down    Mount       Left / Right    Chip" if game.controls.pad else "Up / Down   Mount       1–4   Chip",16,SILVER)
 
 func stat(gear,id,value):
 	return "+%d%s %s"%[value,gear.UNITS[id],gear.STATS[id].to_lower()]
@@ -379,7 +392,7 @@ func presets(gear):
 		var row = gear.builds.slots[i]
 		var r = profile(i)
 		var y = r.position.y
-		var over = r.has_point(get_local_mouse_position())
+		var over = not game.controls.keyboard_focus and r.has_point(get_local_mouse_position())
 		frame(r,Color("172b43") if preset==i or over else PANEL,AQUA if preset==i else STEEL if over else LINE)
 		if preset==i:
 			box(72,y,5,r.size.y,AQUA)
@@ -417,9 +430,9 @@ func presets(gear):
 	var empty = gear.builds.slots[preset].is_empty()
 	var blocked = game.flying and not empty and (gear.airframe!=gear.builds.frames[preset] or gear.core!=gear.builds.cores[preset])
 	if time<=0:
-		middle(470,823,"1–3   Select loadout",16,DIM)
+		middle(470,823,"D-pad    Select saved ship" if game.controls.pad else "1–3   Select saved ship",16,SILVER)
 	if not empty:
-		button(CLEAR,"Confirm?" if armed=="clear" else "Clear   [Del]")
+		button(CLEAR,("Confirm?" if armed=="clear" else "Clear")+("  [RS]" if game.controls.pad else "  [Del]"))
 		button(SECOND,"Confirm?" if armed=="save" else "Overwrite    [X]" if game.controls.pad else "Overwrite    [R]")
 	button(ACTION,"Land to switch ships" if blocked else ("Save ship" if empty else "Equip ship")+("    [A]" if game.controls.pad else "    [Enter]"),true,blocked)
 
@@ -434,7 +447,7 @@ func airframes(gear):
 		var mounted = i==gear.airframe
 		var open = Hull.unlocked(gear,i)
 		var tint = Hull.COLORS[i]
-		var over = rect.has_point(get_local_mouse_position())
+		var over = not game.controls.keyboard_focus and rect.has_point(get_local_mouse_position())
 		frame(rect,Color(tint,.16) if i==hull else PANEL,tint if i==hull else SILVER if over else STEEL)
 		if i==hull:
 			box(72,y,4,135,tint)
@@ -487,7 +500,14 @@ func airframes(gear):
 			right(1334,y,"%+d%s"%[margin,gear.UNITS[id]],17,GREEN if margin>0 else RED,true)
 	line(433,667,1334,667,STEEL)
 	var locked = not Hull.unlocked(gear,hull)
-	var message = Hull.LOCK[hull] if locked else "Equipped    /    Ready to launch" if hull==gear.airframe else "Available    /    Keep all eleven mounts"
+	var message = "Equipped    /    Ready to fly" if hull==gear.airframe else "Available    /    Keep all eleven mounts"
+	if locked:
+		message = [
+			Hull.LOCK[0],
+			"Clear The Rift in Picket Drift or finish the gate flight lesson.",
+			"Clear Lifeboats in Picket Drift or win a secret gate flight.",
+			"Clear Silent city in Blue Mercy or defeat Sundown."
+		][hull]
 	if game.flying:
 		message = "Land to switch airframes or take a test flight"
 	middle(887,711,message,20,ORANGE if locked else c,true)
@@ -499,6 +519,11 @@ func airframes(gear):
 
 func core_row(i):
 	return Rect2(72,160+98*i,406,92)
+
+func rival_gate(gear,pilot):
+	var gates = gear.arcade.gates
+	var site = gates.get_site(str(pilot/2))
+	return "%s   /   %s     •     Wave %d"%[gates.Region.NAMES[site.area],site.title,2 if pilot%2==0 else 5]
 
 func rivals(gear):
 	var n = computer
@@ -517,7 +542,7 @@ func rivals(gear):
 		var status = "FITTED" if i==gear.core else "OWNED" if gear.cores[i] else "HUNT"
 		right(453,y+5,status,15,GREEN if gear.cores[i] else SILVER,true)
 	frame(Rect2(505,160,863,582),Color("091628"),STEEL)
-	caption(537,203,"RIVAL    0%d     /     %s     •     WAVE %d"%[n+1,game.Routes.NAMES[n/2].to_upper(),2 if n%2==0 else 5],20,c)
+	caption(537,203,rival_gate(gear,n).to_upper(),20,c)
 	right(1337,202,"%d / 6   CAPTURED"%gear.cores.count(true),16,SILVER,true)
 	var p = Vector2(716,432)
 	draw_texture_rect(game.glow,Rect2(p-Vector2.ONE*203,Vector2.ONE*406),false,Color(c,.42))
@@ -540,8 +565,8 @@ func rivals(gear):
 		right(1333,y,("%+d"%delta+gear.UNITS[id]) if delta else "–",17,GREEN if delta>0 else RED if delta<0 else STEEL,true)
 	line(537,630,1336,630,STEEL)
 	label(539,672,Rivals.ORDERS[n],20,c,true)
-	var tip = "Captured. Fit one core per ship. Repeat victories pay 120 extra scrap." if gear.cores[n] else "Defeat this pilot in a sector or chapter to unlock the core. Training uses a copy of your ship."
-	label(539,711,tip,16,SILVER)
+	var tip = "Captured. Fit one core per ship. Repeat victories pay 120 extra scrap." if gear.cores[n] else "Fly through this stargate and defeat "+Rivals.PILOTS[n]+" to capture the core. Training uses a copy of your ship."
+	label(539,711,tip,16,SILVER,false,804)
 	if time<=0:
 		middle(554,823,"D-pad    Choose pilot" if game.controls.pad else "1–6    Choose pilot",16,DIM)
 	var pad = game.controls.pad

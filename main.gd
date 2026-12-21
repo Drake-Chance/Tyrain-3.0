@@ -11,6 +11,7 @@ func _exit_tree():
 	stop_audio()
 	Textures.finish()
 
+const Outfit = preload("res://ui/outfit.gd")
 const Frontend = preload("res://ui/frontend.gd")
 const RIVAL_PAGE = Rect2(429,449,149,43)
 const STORAGE = Rect2(545,109,263,44)
@@ -24,7 +25,7 @@ var yard = preload("res://ui/shipyard.gd").new()
 var storage = preload("res://ui/storage.gd").new()
 const SHIP_SELECT = Rect2(46,109,219,44)
 const DIFFICULTY = Rect2(279,109,249,44)
-const SETTINGS = Rect2(591,23,119,43)
+const SETTINGS = Rect2(581,23,139,43)
 const BUILDS = Rect2(305,23,114,43)
 const FOUNDRY = Rect2(430,23,149,43)
 const BAYS = [Rect2(850,113,128,43),Rect2(985,113,150,43)]
@@ -198,8 +199,18 @@ func update_gear():
 	persist()
 
 func swap(a,b):
+	var target = picker.port
+	var wing = picker.wing
+	var transfer_selection = a==selected and not gear.mounted(a) and not gear.mounted(b)
 	if gear.move_item(a,b):
 		selected = b
+		# A removed sidekick should refit on its original wing even if both
+		# wings are empty. Keep the same target after a direct swap, too.
+		if gear.mounted(a) and not gear.mounted(b):
+			picker.port = a
+		elif transfer_selection:
+			picker.port = target
+			picker.wing = wing
 		if not gear.mounted(b):
 			bay = int(b>=Gear.RESERVE)
 		update_gear()
@@ -232,10 +243,12 @@ func mark_item():
 
 func sort_parts():
 	var item = gear.at(selected)
+	var wing = picker.wing
 	gear.sort_bay(bay)
 	var address = gear.locate(item)
 	if address>=0:
 		picker.select(self,address)
+		picker.wing = wing
 	update_gear()
 
 func recycle_common():
@@ -281,7 +294,20 @@ func toggle_foundry():
 	workshop.open()
 	sfx("equip")
 
+func cancel_outfit_action(close_list=true):
+	if bulk:
+		bulk = false
+		toast_time = 0
+	elif confirm:
+		confirm = false
+	elif close_list and dock and picker.listed:
+		picker.toggle_list(self)
+	else:
+		return false
+	return true
+
 func bay_tabs(items):
+	cut_panel(Rect2(850,101,538,59),Color("0b1929f2"),11)
 	for i in 2:
 		var qty = 32-(gear.cargo if i==0 else gear.reserve).count(null)
 		var r = BAYS[i]
@@ -291,13 +317,12 @@ func bay_tabs(items):
 			for address in items:
 				count += int(int(address>=Gear.RESERVE)==i)
 			picker.tab(self,i,r,title,qty,count)
+			if i==bay:
+				box(r.position.x,r.end.y-2,r.size.x,2,AQUA)
 		else:
-			button(r,"%s   %d/32"%[title,qty])
-		if i==bay:
-			box(r.position.x,r.end.y-3,r.size.x,3,AQUA)
-	button(SORT_BAY,"Sort")
-	button(BULK,"Port only" if away_from_port() else "Confirm?" if bulk else "Salvage common",bulk,away_from_port())
-
+			Outfit.link(self,r,title,"%d/32"%qty,16,i==bay)
+	Outfit.link(self,SORT_BAY,"Sort","LS" if controls.pad else "",15)
+	Outfit.link(self,BULK,"Port only" if away_from_port() else "Confirm?" if bulk else "Salvage common","",15,bulk,away_from_port())
 
 func check_focus():
 	# A mouse grab can send a focus-out/focus-in pair in the same frame on X11.
@@ -529,6 +554,9 @@ func dispatch_input(event):
 				elif dock:
 					picker.select(self,controls.next_slot(selected,bay,event.keycode))
 					sfx("tick")
+			KEY_F3:
+				if dock:
+					front.open(Frontend.Page.OPTIONS,true)
 			KEY_PAGEUP, KEY_PAGEDOWN:
 				if dock:
 					picker.cycle(self,-1 if event.keycode==KEY_PAGEUP else 1)
@@ -589,14 +617,9 @@ func dispatch_input(event):
 				if dock:
 					transfer(selected)
 			KEY_I, KEY_ESCAPE:
-				if bulk:
-					bulk = false
-					toast_time = 0
-				elif confirm:
-					confirm = false
-				elif dock and picker.listed and event.keycode==KEY_ESCAPE:
-					picker.toggle_list(self)
-				elif flying or not dock or trip.active():
+				if cancel_outfit_action(event.keycode==KEY_ESCAPE):
+					return
+				if flying or not dock or trip.active():
 					change_view()
 				elif event.keycode==KEY_ESCAPE:
 					held = -1
@@ -653,6 +676,8 @@ func dispatch_input(event):
 	if event.pressed and event.button_index==MOUSE_BUTTON_LEFT and loadout.synergies.ENTRY.has_point(p):
 		open_builds()
 		loadout.synergies.open(loadout,true)
+		return
+	if event.pressed and event.button_index==MOUSE_BUTTON_LEFT and MENU.has_point(p) and cancel_outfit_action():
 		return
 	if event.pressed and not BULK.has_point(p):
 		if bulk:
@@ -787,11 +812,11 @@ func dispatch_input(event):
 			trip.resume()
 		else:
 			front.open(Frontend.Page.TITLE)
-	elif part and Rect2(870,706,155,48).has_point(p):
+	elif part and Outfit.EQUIP.has_point(p):
 		toggle_item(selected)
-	elif part and Rect2(1036,706,157,48).has_point(p):
+	elif part and Outfit.LEVEL.has_point(p):
 		upgrade_selected()
-	elif part and not gear.mounted(selected) and Rect2(1204,706,167,48).has_point(p):
+	elif part and not gear.mounted(selected) and Outfit.SELL.has_point(p):
 		salvage_selected()
 	else:
 		confirm = false
@@ -832,62 +857,73 @@ func salvage_selected():
 			confirm = true
 
 func draw_brand():
-	box(0,0,1440,90,Color("07101df5"))
+	box(0,0,1440,90,Color("070f1cfa"))
+	poly([0,0,295,0,251,90,0,90],Color("112237"))
+	poly([282,0,288,0,244,90,238,90],Color("29415c"))
 	line(0,89,1440,89,LINE)
 	poly([46,28,92,28,85,37,70,37,58,62,51,62,59,37,46,37],ORANGE)
 	poly([75,41,83,41,68,62,60,62],ORANGE)
-	label(104,58,"TYRAIN",34,ICE,true)
-	label(238,57,"3.0",22,ORANGE,true)
-	line(296,25,296,65,LINE)
-	button(BUILDS,"Builds   [RB]" if controls.pad else "Builds   [K]")
-	button(FOUNDRY,"Foundry   [LB]" if controls.pad else "Foundry   [G]")
-	button(SETTINGS,"Settings")
-	var back = "Return" if trip.active() else "Main menu"
-	button(MENU,"End flight" if flying else back+("   [B]" if controls.pad else "  [Esc]"))
+	caption(109,48,"OUTFIT",37,ICE)
+	var equipped = gear.equipped+gear.supports
+	caption(111,68,"%d / 11 FITTED"%(11-equipped.count(null)),16,AQUA)
+	var pad = controls.pad
+	Outfit.link(self,BUILDS,"Builds","RB" if pad else "K",17)
+	Outfit.link(self,FOUNDRY,"Foundry","LB" if pad else "G",17)
+	Outfit.link(self,SETTINGS,"Settings","RB › Start" if pad else "F3",16)
+	var back = "End flight" if flying else "Return" if trip.active() else "Main menu"
+	var nested = confirm or bulk or picker.listed
+	if nested:
+		back = "Cancel" if confirm or bulk else "Close list"
+	Outfit.link(self,MENU,back,"B" if pad else "End" if flying and not nested else "Esc",17)
 	if recorder.session:
-		button(flight_log.ENTRY,"Log   [RB › RS]" if controls.pad else "Flight log   [D]")
-	var x = 1068 if recorder.session else 990
+		Outfit.link(self,flight_log.ENTRY,"Log" if pad else "Flight log","RB › RS" if pad else "D",16)
+	var x = 1068 if recorder.session else 993
 	draw_set_transform(Vector2(x,44))
 	for k in 3:
 		poly([0,-10+k*5,12,-4+k*5,0,2+k*5,-12,-4+k*5],ORANGE)
 		line(-12,-4+k*5,0,2+k*5,INK)
 		line(12,-4+k*5,0,2+k*5,INK)
 	draw_set_transform(Vector2.ZERO)
-	label(x+22,52,gear.scrap,20,ICE,true)
-	if not recorder.session:
-		right(1195,51,"SCRAP",15,DIM,true)
+	label(x+24,52,gear.scrap,21,ICE,true)
+	if not recorder.session and gear.scrap<1000000:
+		right(1198,51,"SCRAP",15,DIM,true)
 	line(1224,25,1224,65,LINE)
-	button(loadout.synergies.ENTRY,"Synergies" if controls.pad else "Synergies  [S]")
+	Outfit.link(self,loadout.synergies.ENTRY,"Synergies","RB › RT" if pad else "S",16)
 
-func draw_mount(index,hover):
+func draw_mount(index,hover,target):
 	var r = slot_rect(index)
 	var x = r.position.x
 	var y = r.position.y
 	var item = gear.at(index)
 	var kind = gear.mount_type(index)
-	var title = Gear.SUPPORT_LABELS[index-Gear.SUPPORT] if index>=Gear.SUPPORT else gear.SLOTS[kind]
+	var title = yard.mount_title(Gear.Loadouts.MOUNTS.find(index))
 	var c = Gear.Bio.BIO if Gear.Bio.alien(item) else Color(gear.COLORS[item.tier]) if item else STEEL
-	var focus = selected==index or hover==index
+	var active = target==index
+	var over = index==hover
 	var compatible = held>=0 and gear.at(held) and gear.at(held).slot==kind
-	frame(r,Color("172638") if focus else PANEL,c if focus or compatible else LINE.lightened(.07))
-	box(x,y,3,r.size.y,c)
+	var edge = AQUA if active else SILVER if over else c if compatible else LINE
+	cut_panel(r,edge,10)
+	cut_panel(r.grow(-2 if active else -1),Color("14354a") if active else Color("172638") if over else Color("0b1929"),9)
+	box(x,y+1,3,64,c)
+	if active:
+		poly([x+156,y,x+187,y,x+194,y+7,x+163,y+7],AQUA)
+	var point = Vector2(x+32,y+38)
 	if item:
-		halo(Vector2(x+33,y+39),32,Color(c,.24))
-		icon(item,Vector2(x+33,y+39),42,c)
-		label(x+62,y+23,title.to_upper(),12,DIM,true)
-		label(x+62,y+46,gear.title(item),16,ICE,true)
-		label(x+62,y+66,"Lv. %d"%item.level,13,c,true)
+		halo(point,35,Color(c,.29))
+		icon(item,point,44,c)
+		caption(x+62,y+22,title.to_upper(),15,AQUA if active else SILVER)
+		var nameplate = gear.title(item)
+		label(x+62,y+46,nameplate,Outfit.fit(self,nameplate,128,17),ICE,true)
+		label(x+62,y+65,"Lv. %d"%item.level,13,c,true)
 		if item.has("chip"):
-			gear.builds.icon(self,item.chip,Vector2(x+177,y+18),31)
+			gear.builds.icon(self,item.chip,Vector2(x+176,y+21),27)
 		elif item.level>=4:
-			ring(x+177,y+18,7,SILVER,1.5)
-		meter(x+104,y+59,78,1.0 if item.level==10 else float(item.xp)/gear.need(item),c,3)
+			ring(x+176,y+21,6,SILVER,1.5)
+		meter(x+107,y+59,72,1.0 if item.level==10 else float(item.xp)/gear.need(item),c,3)
 	else:
 		middle(x+33,y+48,"+",28,STEEL)
 		label(x+62,y+36,title,16,DIM,true)
 		label(x+62,y+57,"Empty",14,DIM)
-	if picker.port==index:
-		picker.mark(self,r,false)
 
 func draw_cargo(i,hover):
 	var r = slot_rect(i)
@@ -896,7 +932,9 @@ func draw_cargo(i,hover):
 	var bg = Color("0b1625ee")
 	if part:
 		bg = bg.lerp(c,.105)
-	frame(r,bg,ICE if selected==i else SILVER if hover==i else c.darkened(.43) if part else LINE)
+	if selected==i:
+		bg = bg.lerp(AQUA,.14)
+	frame(r,bg,AQUA if selected==i else SILVER if hover==i else c.darkened(.43) if part else LINE)
 	if part:
 		var p = r.get_center()
 		halo(p,31,Color(c,.16))
@@ -916,78 +954,92 @@ func draw_cargo(i,hover):
 		if field_loot.new_part(part):
 			box(p.x-12,p.y+19,24,11,INK)
 			middle(p.x,p.y+29,"NEW",11,GREEN,true)
-		if selected==i:
-			draw_rect(r.grow(1),ICE,false,2)
 		if picker.matches(gear,part):
-			picker.mark(self,r,selected==i or hover==i)
+			picker.mark(self,r,selected==i)
 		elif picker.port>=0 and hover!=i:
 			draw_rect(r,Color("030f20a8"))
 	elif hover!=i:
 		draw_circle(r.get_center(),1.6,LINE)
 
-func draw_details():
-	var item = gear.at(selected)
-	frame(Rect2(850,465,538,313),PANEL)
+	if selected==i:
+		draw_rect(r.grow(1),AQUA,false,2)
+		if not controls.keyboard_focus:
+			Outfit.corners(self,r.grow(1),ICE)
+
+func draw_details(view):
+	var item = view.item
+	cut_panel(Rect2(850,465,538,313),Color("0a1626fd"),11)
 	if not item:
 		if picker.port>=0:
 			var title = yard.mount_title(Gear.Loadouts.MOUNTS.find(picker.port))
 			middle(1119,601,title+" empty",24,ICE,true)
-			var help = "Select a highlighted part, then equip it." if gear.alternatives(picker.port) else "Open the Shipyard to see available designs."
-			middle(1119,636,help,17,SILVER)
+			var hint = "Open the Shipyard to see available designs."
+			if gear.alternatives(picker.port):
+				hint = "Flick the right stick to preview a spare, then press A." if controls.pad else "Choose a highlighted spare, then equip it."
+			middle(1119,636,hint,17,SILVER)
 		else:
-			middle(1119,617,"Select a part to inspect",19,DIM)
+			middle(1119,601,"No part selected",23,ICE,true)
+			middle(1119,636,"Use the D-pad to choose a fitted part." if controls.pad else "Choose a part on your ship or in either bay.",17,SILVER)
 		return
+	cut_panel(Rect2(850,465,538,92),Color("162a40"),11)
 	var c = Gear.Bio.BIO if Gear.Bio.alien(item) else Color(gear.COLORS[item.tier])
-	box(850,465,538,2,c)
+	box(850,465,527,2,c)
 	halo(Vector2(906,515),50,Color(c,.26))
 	icon(item,Vector2(906,516),62,c)
-	label(955,510,gear.title(item),22 if gear.title(item).length()>13 else 26,c,true)
+	var port = view.port
+	var state = "FITTED" if view.fitted else "REMOVED" if view.removing else "PREVIEW"
+	caption(956,487,state+"   /   "+yard.mount_title(view.focus).to_upper(),16,GREEN if view.fitted else ORANGE if view.removing else AQUA)
+	var nameplate = gear.title(item)
+	label(955,516,nameplate,Outfit.fit(self,nameplate,230,26),ICE,true)
 	var category = gear.SLOTS[item.slot]
 	if item.slot==0:
 		category = gear.PATTERNS[item.model]
 	elif item.slot==1:
 		category = gear.PAYLOADS[item.model]
+	var description = gear.RARITY[item.tier]+"   /   "+category
+	var tint = c
 	if item.has("signature"):
-		label(956,537,"Overrun   /   "+category,15,Gear.Signature.TINT[item.signature])
+		description = "Overrun   /   "+category
+		tint = Gear.Signature.TINT[item.signature]
 	elif Gear.Bio.alien(item):
+		description = "Living   /   "+category
 		if item.has("razor"):
-			label(956,535,"Razor   /   Dash converts fire to thorns",14,Gear.Bio.Razor.COLOR,true)
+			description = "Razor   /   Dash converts fire to thorns"
+			tint = Gear.Bio.Razor.COLOR
 		elif item.has("strain"):
-			label(956,535,Gear.Bio.Strain.NAMES[item.strain]+"    /    "+Gear.Bio.Strain.describe(item.slot,item.strain),15,Gear.Bio.Strain.color(item),true)
+			description = Gear.Bio.Strain.NAMES[item.strain]+"   /   "+Gear.Bio.Strain.describe(item.slot,item.strain)
+			tint = Gear.Bio.Strain.color(item)
 		elif item.has("crown"):
-			label(956,537,"Crowned   /   "+category,16,Hardware.ROYAL)
+			description = "Crowned   /   "+category
+			tint = Hardware.ROYAL
 		elif item.has("relic"):
-			label(956,534,"Living relic   /   "+gear.PERKS[item.slot],14,Gear.Bio.BIO)
-		else:
-			label(956,537,"Living   /   "+category,16,Gear.Bio.BIO)
-	elif Gear.Bio.family(item)>=0 and not item.has("relic"):
-		var family = Gear.Bio.family(item)
-		label(956,537,gear.RARITY[item.tier]+"   /   "+Gear.Bio.LINES[family],16,Gear.Bio.COLORS[family])
+			description = "Living relic   /   "+gear.PERKS[item.slot]
 	elif item.has("relic"):
-		label(956,537,"Relic   /   "+gear.NAMES[item.slot][item.model],16,Gear.Relics.HUE)
-	else:
-		label(956,537,gear.RARITY[item.tier]+"   /   "+category,16,DIM)
-	button(MARK,"Pin" if not gear.protected_item(item) else "Unpin",gear.protected_item(item))
-	button(STORE,"Move",false,gear.mounted(selected))
+		description = "Relic   /   "+gear.NAMES[item.slot][item.model]
+		tint = Gear.Relics.HUE
+	elif Gear.Bio.family(item)>=0:
+		var family = Gear.Bio.family(item)
+		description = gear.RARITY[item.tier]+"   /   "+Gear.Bio.LINES[family]
+		tint = Gear.Bio.COLORS[family]
+	label(956,539,description,Outfit.fit(self,description,232,16),tint,false,232)
+	Outfit.link(self,MARK,"Pin" if not gear.protected_item(item) else "Unpin","X" if controls.pad else "L",14,gear.protected_item(item))
+	var full = null not in (gear.reserve if bay==0 else gear.cargo)
+	Outfit.link(self,STORE,"Full" if full and not view.fitted else "Move","RT" if controls.pad else "T",14,false,view.fitted or full)
 	right(1366,504,"LEVEL %d"%item.level,15,ICE,true)
 	right(1366,529,("%d / %d XP" % [item.xp,gear.need(item)]) if item.level<10 else "MAX",13,DIM)
 	meter(1270,539,96,1.0 if item.level==10 else float(item.xp)/gear.need(item),c,4)
 	line(870,557,1368,557,LINE)
-	var port = selected if gear.mounted(selected) else fitting_port(item)
 	var mounted = gear.at(port)
 	var values = gear.bonuses(item)
-	var old = gear.bonuses(mounted)
 	var row = 0
 	var tuned = item.has("tune")
 	var tone = Gear.Tune.COLORS[item.tune.target] if tuned else AQUA
 	var entry = tuning.ENTRY
-	frame(entry,Color(tone,.15),tone if entry.has_point(get_local_mouse_position()) else LINE)
+	cut_panel(entry,Color(tone,.23 if Outfit.over(self,entry) else .10),5)
 	var shortcut = "   LB › RB" if controls.pad else "    [V]"
 	middle(entry.get_center().x,581,("Tuned   %d"%(item.tune.grade+1) if tuned else "Tune part")+shortcut,14,tone,true)
-	var hint = "CHANGE IF EQUIPPED"
-	if item.slot==8:
-		hint = "CHANGE ON "+Gear.SUPPORT_LABELS[port-Gear.SUPPORT].to_upper()
-	label(1121,581,"EQUIPPED" if gear.mounted(selected) else hint,13,DIM,true)
+	var heading = "REPLACES   /   "+gear.title(mounted).to_upper() if mounted else "EMPTY MOUNT"
+	caption(1113,581,"IN FLIGHT" if view.fitted else heading,16,AQUA)
 	for i in [item.slot]+range(8):
 		if values[i]==0:
 			continue
@@ -1001,6 +1053,9 @@ func draw_details():
 			label(872,679,Gear.Bio.describe(item),14,Gear.Bio.BIO,true)
 		else:
 			label(872,679,gear.PERKS[item.slot],15,ORANGE,true)
+	elif item.slot in [0,1,8,9]:
+		var recipe = {0:0,1:6,8:9,9:12}[item.slot]+item.model
+		label(872,679,Gear.RECIPES[recipe][3],15,SILVER)
 	if item.has("signature"):
 		label(872,696,Gear.Signature.EFFECTS[item.signature],14,Gear.Signature.TINT[item.signature],true)
 	elif item.has("relic"):
@@ -1014,49 +1069,48 @@ func draw_details():
 		label(872,696,Gear.Bio.describe(item),14,Gear.Bio.COLORS[Gear.Bio.family(item)],true)
 	elif item.slot in [0,1]:
 		right(1363,698,gear.pattern(item),15,AQUA,true)
-	if gear.mounted(selected):
+	if view.fitted:
 		if item.slot==8:
-			label(1121,607,"Wing command    ["+keys.name(7 if selected==Gear.SUPPORT else 8)+"]",16,GREEN)
-			label(1121,631,["Guided salvo","Shield transfer","Lightning fan"][item.model],15,DIM)
+			var left = selected==Gear.SUPPORT
+			var key = ("LB" if left else "RB") if controls.pad else keys.name(7 if left else 8)
+			label(1113,607,"Wing command    ["+key+"]",16,GREEN)
+			label(1113,631,["Guided salvo","Shield transfer","Lightning fan"][item.model],15,DIM)
 		elif item.slot==9:
-			label(1121,607,"Switch aim    ["+keys.name(9)+"]",16,GREEN)
-			label(1121,631,"Tracking or rear fire",15,DIM)
+			label(1113,607,"Switch aim    ["+("RS" if controls.pad else keys.name(9))+"]",16,GREEN)
+			label(1113,631,"Tracking or rear fire",15,DIM)
 		else:
-			label(1121,607,"Gains XP on kills",16,GREEN)
-			label(1121,631,"3–8 XP  /  30–60 for elites",15,DIM)
+			var hint = "Chip socket opens at level 4" if item.level<4 else "Mastery opens at level 10"
+			label(1113,607,"Gains XP on kills" if item.level<10 else "Maximum level",16,GREEN)
+			if item.level==10:
+				hint = "Review your mastery." if item.has("mastery") else "Select Mastery to specialize."
+			label(1113,631,hint,15,DIM)
+	elif view.removing:
+		label(1113,607,"Stored in "+("Reserve" if bay else "Cargo"),16,SILVER,true)
+		label(1113,631,"Equip to fit it again.",15,DIM)
 	else:
-		row = 0
-		var preview = gear.equipped+gear.supports
-		preview[gear.builds.MOUNTS.find(port)] = item
-		var changed = gear.stats_for(preview)
-		for i in 10:
-			var delta = changed[i]-stats[i] if i<8 else gear.bonuses(item)[i]-old[i]
-			if delta!=0:
-				var col = row/5
-				label(1121+col*121,600+row%5*18,"%+d%s %s"%[delta,gear.UNITS[i],["DMG","Missile","Crit","Rate","Shield","Hull","Speed","Range","Wing","Rear"][i]],15,GREEN if delta>0 else RED)
-				row += 1
-		if row==0:
-			label(1121,607,"Same stats",16,DIM)
-	var prompt = "Unequip" if gear.mounted(selected) else "Equip"
-	button(Rect2(870,706,155,48),prompt+("  [A]" if controls.pad else "  [E]"),true)
+		Outfit.differences(self,view,mounted)
+	if view.fitted and gear.free_slot()<0:
+		Outfit.secondary(self,Outfit.EQUIP,"Bays full",true)
+	else:
+		Outfit.primary(self,"Unequip" if view.fitted else "Equip")
 	var cost = gear.upgrade_cost(item)
 	if item.level==10:
-		var r = Rect2(1036,706,157,48)
-		var title = Gear.Mastery.name(item) if item.has("mastery") else "Mastery"+("  [Y]" if controls.pad else "  [U]")
+		var r = Outfit.LEVEL
+		var title = (Gear.Mastery.name(item) if item.has("mastery") else "Mastery")+("  [Y]" if controls.pad else "  [U]")
 		var hue = Gear.Mastery.TINT[item.mastery] if item.has("mastery") else GREEN
 		frame(r,Color(hue,.25 if r.has_point(get_local_mouse_position()) else .11),hue)
-		middle(r.get_center().x,736,title,16,hue,true)
+		middle(r.get_center().x,736,title,Outfit.fit(self,title,r.size.x-12,16),hue,true)
 	else:
-		button(Rect2(1036,706,157,48),("Level   [Y]  ·  %d" if controls.pad else "Level up · %d")%cost,false,gear.scrap<cost)
+		Outfit.secondary(self,Outfit.LEVEL,"Level   [%s]   ·   %d"%["Y" if controls.pad else "U",cost],gear.scrap<cost)
 	var locked = not gear.can_recycle(item)
 	var status = "Saved ship" if gear.builds.holds(item) else "Chip fitted" if item.has("chip") else "Pinned"
-	var resale = "Sell at port" if away_from_port() else "Sell for %d?"%gear.price(item) if confirm else "Salvage +%d"%gear.price(item)
-	var sell_rect = Rect2(1204,706,167,48)
+	var resale = "Port only" if away_from_port() else "Salvage +%d"%gear.price(item)+("?" if confirm else "")
+	var sell_rect = Outfit.SELL
 	if confirm and not locked and not away_from_port():
 		frame(sell_rect,Color("411927"),RED)
 		middle(sell_rect.get_center().x,736,resale,17,ICE,true)
 	else:
-		button(sell_rect,status if locked else resale,false,gear.mounted(selected) or locked or away_from_port())
+		Outfit.secondary(self,sell_rect,status if locked else resale,view.fitted or locked or away_from_port())
 
 func hangar():
 	if sector==0:
@@ -1065,41 +1119,21 @@ func hangar():
 		draw_texture_rect(Textures.fetch(WORLDS[sector]),Rect2(0,-435,1440,2160),false)
 	box(0,0,1440,900,Color("04091562"))
 	draw_brand()
-	var hue = Hull.COLORS[gear.airframe]
-	frame(SHIP_SELECT,Color("14253a"),hue if SHIP_SELECT.has_point(get_local_mouse_position()) else STEEL)
-	label(59,140,Hull.NAMES[gear.airframe],24,ICE,true)
-	right(235,138,"[P]" if not controls.pad else "RB",16,hue,true)
-	chevron(Vector2(249,131),hue,.76)
-	var field = away_from_port()
-	button(DIFFICULTY,Challenge.NAMES[difficulty]+("    /    In flight" if field else "    [H]" if not flying and not controls.pad else ""),false,flying or field)
-	var count = gear.pending_rewards.size()
-	var title = "Manage storage" if count==0 else "Storage   /   %d waiting"%count
-	button(STORAGE,"Manage at port" if field else title+("    [LB×2]" if controls.pad else "    [R]"),false,field)
+	Outfit.tools(self)
 	var items = gear.alternatives(picker.port)
 	if picker.listed and selected not in items:
 		picker.listed = false
 	if not picker.listed:
 		bay_tabs(items)
 	var center = Vector2(427,317)
-	var hover = slot_at(get_local_mouse_position())
-	var inspecting = held if held>=0 else hover if hover>=0 and gear.at(hover) and not controls.keyboard_focus else selected
-	if picker.port>=0 and inspecting!=selected and not picker.matches(gear,gear.at(inspecting)):
-		inspecting = selected
-	if refit.still and (refit.timer>0 or gear.mounted(selected)):
-		inspecting = selected if gear.mounted(selected) else Gear.Loadouts.MOUNTS[refit.mounts[0]]
-	var fit = gear.at(inspecting)
-	var preview = gear.equipped+gear.supports
-	var previewing = fit!=null and not gear.mounted(inspecting)
-	var focus = gear.builds.MOUNTS.find(fitting_port(fit) if previewing else inspecting)
-	if previewing:
-		preview[focus] = fit
-	var projected = gear.stats_for(preview) if previewing else stats
-	halo(center,237,Color("1f7cbe38"))
-	for radius in [119,154]:
-		ring(center.x,center.y,radius,Color("5795c040"))
-	for i in 72:
-		var u = Vector2.from_angle(TAU*i/72)
-		draw_line(center+u*149,center+u*(159 if i%6==0 else 154),Color("87caed75"),1,true)
+	var hover = -1 if controls.keyboard_focus else slot_at(get_local_mouse_position())
+	var view = Outfit.selection(self)
+	var preview = view.parts
+	var fit = view.item
+	var focus = view.focus
+	var previewing = view.previewing
+	var projected = view.stats
+	Outfit.cradle(self,center)
 	var origin = picker.origin(self)
 	for i in 8:
 		var p = slot_rect(32+i).get_center()
@@ -1111,7 +1145,9 @@ func hangar():
 		line(start,p.y,arm,p.y,c)
 		line(arm,p.y,tip.x,tip.y,c)
 		draw_circle(tip,3,c)
-	var changed = refit.timer>0 and not previewing
+		if previewing and focus==i:
+			Outfit.trace_wire(self,Vector2(start,p.y),Vector2(arm,p.y),tip)
+	var changed = view.changed
 	var installation = refit if changed and not options.values.reduced_motion else null
 	ship(origin,.79,0.0,1.0,gear.airframe,preview,focus,installation)
 	if installation:
@@ -1119,7 +1155,7 @@ func hangar():
 	if flying:
 		wear.plate(self,origin,.79,0)
 	for i in 8:
-		draw_mount(32+i,hover)
+		draw_mount(32+i,hover,view.port)
 	for i in 3:
 		if i<2 and preview[8+i] and not (installation and i+8 in refit.transfers and refit.age(i+8)<.08):
 			var x = 427+(-147 if i==0 else 147)
@@ -1129,13 +1165,16 @@ func hangar():
 			icon(preview[8+i],location,53)
 			if focus==8+i:
 				ring(location.x,location.y,32,AQUA,2)
-		draw_mount(Gear.SUPPORT+i,hover)
+		draw_mount(Gear.SUPPORT+i,hover,view.port)
 	if changed:
 		refit.draw(self,origin)
-	button(yard.ENTRY,"Shipyard" if controls.pad else "Shipyard   [O]")
-	button(RIVAL_PAGE,"Rivals   %d / 6"%gear.cores.count(true) if controls.pad else "Rivals   [Y]")
-	frame(Rect2(46,589,762,189),Color("0b1626eb"))
-	button(comparison.OPEN,"Compare [RB › LS]" if controls.pad else "Compare   [X]")
+	cut_panel(Rect2(275,449,303,43),Color("0e2134fb"),7)
+	line(426,456,426,486,LINE)
+	Outfit.link(self,yard.ENTRY,"Shipyard","RB › LB" if controls.pad else "O")
+	Outfit.link(self,RIVAL_PAGE,"Rivals","RB › Y×3" if controls.pad else "Y")
+	cut_panel(Rect2(46,589,762,189),Color("0a1626fa"),12)
+	cut_panel(Rect2(46,589,762,49),Color("0f2a3f"),12)
+	Outfit.link(self,comparison.OPEN,"Compare","RB › LS" if controls.pad else "X")
 	if not (changed or previewing) or not refit.changes(self,preview,changed):
 		var counts = gear.builds.counts(preview)
 		for i in 4:
@@ -1149,7 +1188,13 @@ func hangar():
 		var which = refit.mounts[0]
 		var equipment = gear.at(Gear.Loadouts.MOUNTS[which])
 		summary = ("Fitted    /    "+gear.title(equipment) if equipment else yard.mount_title(which)+" empty") if refit.mounts.size()==1 else "%d mounts updated"%refit.mounts.size()
-	right(785,623,"Preview   /   "+gear.title(fit) if previewing else summary,15,GREEN if changed else AQUA if previewing or gear.core<0 else Rivals.COLORS[gear.core],true)
+	if view.removing:
+		summary = "Removed   /   "+gear.title(fit)
+	elif previewing:
+		summary = "Preview   /   "+gear.title(fit)
+	elif view.fitted and fit and not changed and gear.core<0:
+		summary = "Fitted   /   "+gear.title(fit)
+	right(785,620,summary,Outfit.fit(self,summary,265,17),ORANGE if view.removing else GREEN if changed else AQUA,true)
 	line(68,638,786,638,LINE)
 	for i in 8:
 		var x = 69+(i%4)*184
@@ -1167,16 +1212,14 @@ func hangar():
 	else:
 		for i in 32:
 			draw_cargo(i+bay*Gear.RESERVE,hover)
-	picker.strip(self,items)
-	draw_details()
+	Outfit.spare_strip(self,items)
+	draw_details(view)
 	box(0,799,1440,101,Color("060e19fc"))
 	line(0,799,1440,799,LINE)
 	route_bar()
-	if controls.keyboard_focus:
-		var focus_box = (picker.row(items.find(selected)) if picker.listed else slot_rect(selected)).grow(2)
-		draw_rect(focus_box,ORANGE,false,3)
-		for p in [focus_box.position,focus_box.end]:
-			draw_rect(Rect2(p-Vector2(3,3),Vector2(6,6)),ICE)
+	if controls.keyboard_focus and selected>=0:
+		var focus_box = picker.row(items.find(selected)) if picker.listed else slot_rect(selected)
+		Outfit.corners(self,focus_box.grow(2),ORANGE)
 	if held>=0 and gear.at(held) and click_pos.distance_to(get_local_mouse_position())>6:
 		var item = gear.at(held)
 		icon(item,get_local_mouse_position(),54,Color(gear.COLORS[item.tier]))
@@ -1187,7 +1230,10 @@ func route_bar():
 		var cargo = trip.state==trip.State.OUTFIT and trip.return_page=="stash"
 		var title = trip.site.title if gate else arcade.Sector.NAMES[arcade.run.map.area]
 		var hint = "Review your flight plan before crossing" if gate else "Your ship and crew are waiting"
-		if cargo:
+		if confirm or bulk or picker.listed:
+			var action = "Cancel salvage" if confirm or bulk else "Close list"
+			hint = ("B    " if controls.pad else "Esc    ")+action
+		elif cargo:
 			hint = "A    Equip or remove      /      B    Back to Cargo" if controls.pad else "E    Equip or remove      /      Esc    Back to Cargo"
 		caption(46,835,"STARGATE" if gate else "EXPLORE",18,AQUA)
 		label(46,864,title,21,ICE,true)

@@ -36,9 +36,9 @@ static func fan(e,dir,n,spacing):
 	for i in n:
 		e.rays.append(dir.rotated((i-(n-1)*.5)*spacing))
 
-static func arm(e,power):
+static func arm(e,power,action=""):
 	e.rays.clear()
-	e.hint = next(e)
+	e.hint = action if action else next(e)
 	e.duration = WINDUP[e.hint]
 	e.windup = e.duration
 	e.power = power

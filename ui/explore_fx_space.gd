@@ -9,6 +9,8 @@ const SKY = "res://sky.png"
 const NAME = "ExploreSpace"
 var fixtures = Effects.new()
 var mines = Effects.new()
+var marks = Effects.new()
+var warmed = false
 
 static func prepare(c,area,images):
 	if DisplayServer.get_name()=="headless":
@@ -24,6 +26,8 @@ static func prepare(c,area,images):
 		c.add_child(layer)
 	layer.fixtures.reset()
 	layer.mines.reset()
+	layer.marks.reset()
+	layer.warmed = false
 	layer.visible = area in [Sector.DRIFT,Sector.REACH]
 	if not layer.visible:
 		layer.texture = null

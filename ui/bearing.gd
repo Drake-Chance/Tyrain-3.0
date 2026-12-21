@@ -251,6 +251,8 @@ func exclusions(h):
 		blocked.append(Rect2(342,741,756,56))
 	if h.loot_rect.has_area():
 		blocked.append(h.loot_rect.grow(10))
+	if h.bridge_rect.has_area():
+		blocked.append(h.bridge_rect.grow(10))
 	var offset = a.offset()
 	if run.map.seal:
 		blocked.append(Rect2(Sector.DOOR.get_center()+offset-Vector2(99,24),Vector2(198,48)))
@@ -353,6 +355,10 @@ func locate(h):
 		return
 	update(a)
 	if not route or direction==Vector2.ZERO:
+		return
+	# Let attack telegraphs and the commander's tactics occupy the screen.
+	# Preserve the chosen destination for when the pilot leaves the duel.
+	if a.run.bridge.active:
 		return
 	# The captain's in-world banner already identifies this exact contact.
 	# Keep tracking it and restore the arrow as soon as the banner leaves.

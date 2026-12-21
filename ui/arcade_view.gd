@@ -7,6 +7,7 @@ const Combat = preload("res://ui/explore_fx_combat.gd")
 const Hits = preload("res://ui/explore_fx_hits.gd")
 const Space = preload("res://ui/explore_fx_space.gd")
 const Signals = preload("res://ui/pursuit_signals.gd")
+const Bridge = preload("res://ui/bridge_signals.gd")
 const ATLAS = "res://assets/freeport.png"
 const Deck = preload("res://ui/explore_fx_deck.gd")
 const CROPS = [Rect2(6,4,613,567),Rect2(620,121,634,325),Rect2(13,574,609,653),Rect2(624,573,630,626)]
@@ -214,4 +215,11 @@ static func paint(c):
 			layer.fixtures.active_pass(c,d,hint)
 		if c.run.pursuit.active:
 			Signals.paint(c,d,c.run.pursuit,layer.mines)
+		if map.inside():
+			# The boss sits in the easternmost room. Request the atlases
+			# across the aisle, where earlier gate textures can be retired.
+			if not layer.warmed and not c.run.bridge.won and c.run.pos.x>380:
+				c.Textures.request(Bridge.Art.paths(map.area))
+				layer.warmed = true
+			Bridge.paint(c,d,c.run.bridge,layer.marks)
 	Combat.paint(c,d)
