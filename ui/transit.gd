@@ -7,18 +7,20 @@ const Map = preload("res://world/rogue_map.gd")
 const DURATION = .58
 const GLIDE = .32
 const LIGHTS = [Color("5aeebb"),Color("6cdaff"),Color("ffac56"),
-	Color("61ffdb"),Color("96a2ff"),Color("ff6452")]
+	Color("61ffdb"),Color("96a2ff"),Color("ff6452"),Color("80fce1")]
 const STEEL = Color("233f5e")
 var elapsed = DURATION
 var area = -1
 var collar = false
 var reverse = false
+var climbing = false
 
 func begin(origin,destination):
 	elapsed = 0.0 if origin!=destination else DURATION
 	area = destination
 	collar = destination in [Map.CINDER,Map.MERCY,Map.COURT]
 	reverse = destination==Map.PORT
+	climbing = origin==Map.SALT and destination==Map.DRIFT
 
 func finish():
 	elapsed = DURATION
@@ -32,6 +34,8 @@ func active(a):
 func scale_for(a):
 	if not active(a) or a.options.values.reduced_motion or a.options.values.low_flash:
 		return 1.0
+	if area==Map.SALT:
+		return 1.0+.47*(1.0-smoothstep(0,.51,elapsed))
 	var reach = 1.0-smoothstep(0,GLIDE,elapsed)
 	return 1.0+(.16 if reverse else -.25)*reach
 
@@ -48,12 +52,49 @@ func paint(a):
 		return
 	a.box(0,81,1440,725,Color("030c18",.67*fade))
 	var amount = 1-smoothstep(.18,.95,t)
-	if collar:
+	if area==Map.SALT or climbing:
+		atmosphere(a,p,ink,t,amount)
+	elif collar:
 		airlock(a,p,ink,t,amount)
 	elif reverse:
 		dock(a,p,ink,t,amount)
 	else:
 		launch(a,p,ink,t,amount)
+
+func atmosphere(c,p,ink,t,amount):
+	# Fly through two loose layers of mist. The first layer clears the
+	# entry lane before the second, giving depth during the short drop.
+	var sky = Color("a8ddf1")
+	var flight = Vector2.UP if climbing else Vector2.RIGHT
+	var side = flight.orthogonal()
+	var cleared = smoothstep(.04,.82,t)
+	for i in 46:
+		var band = -1 if i%2 else 1
+		var layer = float((i/2)%2)
+		var scale = 1+.64*layer
+		var depth = sin(i*49.71)
+		var x = 688*depth-136*t*scale
+		var y = (146+78*cos(i*8.17)+449*t*t*scale)*band
+		var cloud = p+flight*x+side*y
+		c.halo(cloud,366*scale,Color(sky,.33*(1-cleared)))
+		c.halo(cloud-side*52*band,156*scale,Color(ink,.11*(1-cleared)))
+	for i in 51:
+		var speed = .73+fposmod(i*.853,.51)
+		var x = 510-fposmod(i*72.33+1680*t*speed,1580.0)
+		var y = (53+fposmod(i*97.97,485.0))*(-1 if i%2 else 1)
+		var start = p+flight*x+side*y
+		var tint = Color(c.ICE,.53*amount*smoothstep(0,.12,t))
+		c.draw_line(start,start-flight*74*speed,tint,1.5,true)
+	# The compressed air peels back from the bow as the wake widens.
+	var edge = 54+136*t*t
+	var angle = flight.angle()
+	for j in 3:
+		var radius = edge+j*8
+		c.draw_arc(p,radius,angle-1.78,angle+1.78,46,Color(ink,(.41-.1*j)*amount),6-j,true)
+		for sign_y in [-1,1]:
+			var at = p+side*sign_y*radius
+			var line = PackedVector2Array([at,at-flight*62+side*sign_y*8,at-flight*222+side*sign_y*69])
+			c.draw_polyline_colors(line,PackedColorArray([Color(c.ICE,.7*amount),Color(ink,.52*amount),Color(ink,0)]),4,true)
 
 static func airlock(a,p,ink,t,amount):
 	# Move past several lit ribs of an octagonal steel hull. The details

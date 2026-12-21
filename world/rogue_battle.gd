@@ -8,6 +8,7 @@ const Deck = preload("res://world/rogue_environment.gd")
 const Pursuit = preload("res://world/pursuit.gd")
 const Bridge = preload("res://world/bridge.gd")
 const Convoy = preload("res://world/orbital_convoy.gd")
+const TideFight = preload("res://world/tide_fight.gd")
 const Hull = preload("res://world/airframes.gd")
 const MODES = ["fire","twin","scatter","arc","rail","drone"]
 const PACK = ["dart","weaver","dive","heavy","rail"]
@@ -56,6 +57,7 @@ var scenery = []
 var pursuit = Pursuit.new()
 var bridge = Bridge.new()
 var convoy = Convoy.new()
+var tide = TideFight.new()
 var rounds = []
 var sparks = []
 var beams = []
@@ -100,6 +102,7 @@ func arrive(g,area,where=null):
 	pursuit = Pursuit.new()
 	bridge = Bridge.new()
 	convoy = Convoy.new()
+	tide = TideFight.new()
 	record.visited |= 1<<area
 	rounds.clear()
 	sparks.clear()
@@ -136,6 +139,9 @@ func arrive(g,area,where=null):
 		recovery = 0
 		dock_crew()
 		return
+	if area==Sector.SALT:
+		tide.deploy(self)
+		return
 	# Stable IDs prevent XP, loot or evidence duplication across visits.
 	var rng = RandomNumberGenerator.new()
 	rng.seed = 5311+area*87+record.cycle*971
@@ -165,7 +171,7 @@ func spawn(id,p,kind,boss=false):
 		title = "Ministry jailer"
 	enemies.append({"id":id,"pos":p,"home":p,"hp":hp,"max":hp,"title":title,"class":kind,
 		"ace":-1,"escort":-1,"ward":false,"linked":false,"dormant":false,"stun":0.0,
-		"freight":false,"guard_ship":false,
+		"freight":false,"guard_ship":false,"tide":-1,
 		"kind":"ace" if elite else PACK[kind],"boss":boss,"elite":elite,"radius":78 if boss else SCALE[kind],
 		"locked":false,"tilt":0.0,"flash":0.0,"age":0.0,"phase":0,"cd":.25+fposmod(p.y*.032,.48),
 		"aim":Vector2.DOWN,"engaged":false,"enraged":false,"windup":0.0,"duration":0.0,
@@ -261,6 +267,7 @@ func pulse(g):
 	systems.pulse(self)
 	Deck.pulse(self,g)
 	pursuit.pulse(self)
+	tide.pulse(self)
 	if guard and record.enlisted() and wing_hp>0:
 		var restored = minf(16,record.ROSTER[record.escort][3]-wing_hp)
 		wing_hp += restored
@@ -513,6 +520,8 @@ func hit(e,amount):
 		return convoy.damage(self,amount)
 	if e.boss and (bridge.armor or bridge.screen):
 		amount = bridge.plating(self,amount)
+	if tide.screen and is_same(e,tide.target):
+		amount *= .58
 	if e.ward:
 		amount *= .35
 	elif e.stun>0:
@@ -609,6 +618,12 @@ func projectiles(g,dt):
 		if b.guided and b.seek.hp>0:
 			b.v = b.v.lerp(b.pos.direction_to(b.seek.pos)*640,dt*9)
 		b.pos += b.v*dt
+		# Salt spray scatters blind fire before it can sink installations
+		# beyond the horizon. Charged and guided ordnance keeps its reach.
+		if map.area==Sector.SALT and not b.bad and not b.guided and not b.has("charged") and b.age*b.v.length()>TideFight.SPRAY_RANGE:
+			burst(b.pos,16,"9be8ff",.22,"",null,"spray",b.v.normalized())
+			rounds.remove_at(i)
+			continue
 		if b.age>(3.6 if b.bad else 1.16) or not map.passable(b.pos) or collide(g,b):
 			rounds.remove_at(i)
 	for i in range(beams.size()-1,-1,-1):
@@ -664,6 +679,9 @@ func attack(g,e):
 	elif e.guard_ship:
 		for i in range(start,rounds.size()):
 			rounds[i].convoy = true
+	elif e.get("tide",-1)>=0:
+		for i in range(start,rounds.size()):
+			rounds[i].coast = e.id
 	g.sfx("turret",720+e.pos.x-pos.x)
 	Tactics.clear(e)
 
@@ -673,7 +691,8 @@ func phase_change(g,e):
 	e.cd = .57
 	Tactics.clear(e)
 	burst(e.pos,e.radius*1.8,"ffb253",.47,"",null,"pulse")
-	g.sfx("alarm",720+e.pos.x-pos.x)
+	if e.get("tide",-1)!=3:
+		g.sfx("alarm",720+e.pos.x-pos.x)
 	if notice_time<=0 and e.boss:
 		tell(e.title+"    /    Overdrive")
 
@@ -719,6 +738,10 @@ func maneuver(e,dist,dt):
 	e.pos = map.slide(e.pos,motion.limit_length()*thrust*dt,e.radius)
 
 func patrol(g,e,dt):
+	if map.area==Sector.SALT and (e.tide>=0 or e.dormant):
+		if e.tide==4:
+			TideFight.battery(self,g,e,dt)
+		return
 	if e.boss and is_same(e,bridge.boss):
 		bridge.tick(self,g,dt)
 		return
@@ -835,7 +858,8 @@ func save_reward(g):
 func defeat(g,e):
 	if not e.guard_ship:
 		record.taken[e.id] = true
-		if gear.reward(roundi((47 if e.boss else 20 if e.elite else 4)*Challenge.XP[level]))>0:
+		var xp = 47 if e.boss or e.get("tide",-1)==3 else 20 if e.elite else 4
+		if gear.reward(roundi(xp*Challenge.XP[level]))>0:
 			refresh()
 			g.sfx("up")
 	if gear.legendary(3):
@@ -854,14 +878,23 @@ func defeat(g,e):
 		pursuit.complete(self,g)
 		save_reward(g)
 		return
+	if e.get("tide",-1) in [0,1,2,3]:
+		tide.complete(self,g,e)
+		save_reward(g)
+		return
 	if e.escort>=0:
 		pursuit.escorts.erase(e)
+	if map.area==Sector.SALT and e.tide<0:
+		tide.escorts.erase(e)
 	var value = (125 if e.boss else 50 if e.elite else 5)*(2 if gear.legendary(7) else 1)
 	gear.scrap += value
 	if e.boss:
 		bridge.complete(self)
 		burst(e.pos,e.radius*1.7,"ff833c",.96,"",null,"flagship",e.aim)
 		sparks.back().ace = map.area
+	elif e.get("tide",-1)==4:
+		TideFight.disarm(self,e)
+		burst(e.pos,e.radius*1.9,"ff9543",.61,"",null,"battery",e.aim)
 	else:
 		burst(e.pos,e.radius*1.7,"ff833c",.38,"",null,"blast")
 	burst(e.pos+Vector2(0,34),6,"ffd28c",.8,"+%d"%value)
@@ -919,6 +952,8 @@ func tick(g,dt,v,aim,shoot):
 	if not safe_entry:
 		pursuit.tick(self,g,dt,aim)
 	convoy.tick(self,g,dt,aim)
+	if map.area==Sector.SALT:
+		tide.tick(self,g,dt)
 	weapons(g,dt,aim,shoot and not safe_entry)
 	turn(dt)
 	escort(g,dt)

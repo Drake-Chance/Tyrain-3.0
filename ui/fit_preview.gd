@@ -3,6 +3,7 @@ extends RefCounted
 # A comparison is a refit of the whole ship, including any set bonus that
 # would turn on or off. Keep each wing separate when checking mount power.
 const Gear = preload("res://gear.gd")
+const Powers = preload("res://world/set_powers.gd")
 
 static func project(gear,item,destination):
 	var parts = gear.equipped+gear.supports
@@ -12,6 +13,8 @@ static func project(gear,item,destination):
 	var current = parts[port]
 	var before = gear.stats_for(parts)
 	var old_families = Gear.Bio.counts(parts)
+	var power_before = Powers.full(parts)
+	var special_before = Gear.Loadouts.special(parts)
 	parts[port] = item
 	var after = gear.stats_for(parts)
 	var families = Gear.Bio.counts(parts)
@@ -24,6 +27,7 @@ static func project(gear,item,destination):
 		if gear.power(item)!=power:
 			changes.push_front([item.slot,power,gear.power(item)])
 	return {"old":current,"new":item,"before":before,"after":after,
+		"power":[power_before,Powers.full(parts)],"special":[special_before,Gear.Loadouts.special(parts)],
 		"changes":changes,"mount":port,"families":families,"was":old_families}
 
 static func feature(preview):
@@ -36,6 +40,11 @@ static func feature(preview):
 			"Collect a part to recharge Pulse","Every fourth volley arcs","Ten chained kills trigger overdrive",
 			"Shield break clears nearby shots"][part.relic]
 	if Gear.Bio.alien(part):
+		if not part.has("vault"):
+			match part.slot:
+				6: return "Half dash cooldown    /    Dash leaves explosive spores"
+				8: return "Pulse hatches a swarm of homing larvae"
+				9: return "Pulse fires an explosive spore behind you"
 		return Gear.Bio.describe(part)
 	if part.has("affix"):
 		return Gear.Affix.label(part)
@@ -57,10 +66,21 @@ static func feature(preview):
 
 static func breakpoint_note(preview):
 	var notes = []
+	for group in ["power","special"]:
+		var pair = preview[group]
+		if pair[0]==pair[1]:
+			continue
+		var abilities = Powers.NAMES if group=="power" else Gear.Loadouts.SPECIALS
+		if pair[0]>=0:
+			notes.append("Lose "+abilities[pair[0]])
+		if pair[1]>=0:
+			notes.append("Gain "+abilities[pair[1]])
 	for i in preview.families.size():
-		for n in [3,5]:
+		for n in ([2,4] if i==3 else [3,5]):
 			if (preview.families[i]>=n)!=(preview.was[i]>=n):
 				notes.append(("Gain " if preview.families[i]>=n else "Lose ")+Gear.Bio.LINES[i]+" "+str(n))
+	if notes.size()>=3:
+		return "   ".join(notes).replace("Gain ","+").replace("Lose ","−")
 	return "    /    ".join(notes)
 
 static func table(c,preview,x,y,width,columns,rows,spacing=29):

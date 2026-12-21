@@ -4,6 +4,8 @@ const Tactics = preload("res://world/rogue_tactics.gd")
 const Craft = preload("res://ui/pursuit_craft.gd")
 const Flagship = preload("res://ui/bridge_craft.gd")
 const Convoy = preload("res://ui/convoy_craft.gd")
+const TideArt = preload("res://ui/tide_art.gd")
+const TideSignals = preload("res://ui/tide_signals.gd")
 const WAR = Color("ff655c")
 const AMBER = Color("ffc060")
 const MAGENTA = Color("ff5c97")
@@ -64,13 +66,18 @@ static func charge_lane(c,p,q,r,k,ace):
 
 static func warning(c,e,d):
 	var p = e.pos+d
+	var site = e.get("tide",-1)
+	var dredge = site==3
 	if e.rush>0:
 		var axis = -e.aim
-		if e.ace>=0 and e.touch<=0:
+		if (e.ace>=0 or dredge) and e.touch<=0:
 			var remaining = Tactics.RUSH_RANGE*(e.rush/Tactics.RUSH_TIME)
 			var end = intercept(c.run.map,e.pos,e.aim,remaining,e.radius)+d
 			if p.distance_to(end)>2:
 				charge_lane(c,p,end,e.radius+14,1.0,true)
+		if dredge:
+			# Its four exhausts move with the articulated engine pontoons.
+			return
 		for side in [-1,1]:
 			var socket = p+axis.orthogonal()*side*e.radius*.45
 			c.draw_line(socket,socket+axis*86,Color(AMBER,.55),7,true)
@@ -87,9 +94,13 @@ static func warning(c,e,d):
 		if tip.distance_squared_to(p)<1:
 			continue
 		if rush:
-			charge_lane(c,p,tip,e.radius+14,k,e.ace>=0)
+			charge_lane(c,p,tip,e.radius+14,k,e.ace>=0 or dredge)
 			continue
 		var strong = .68 if lance else .36 if e.rays.size()>6 else .48
+		if site>=0:
+			# Avoid losing the aiming line against the amber-lit gantries.
+			c.draw_line(p,tip,Color(c.INK,.58),4.5,true)
+			strong += .14
 		c.draw_line(p,tip,Color(ink,strong*.27),9 if lance else 6,true)
 		c.draw_line(p,tip,Color(ink,strong+.15*k),1.8,true)
 		# One advancing tick on each live lane. It stops at the first wall.
@@ -99,6 +110,8 @@ static func warning(c,e,d):
 	if e.boss:
 		if e.rays:
 			c.draw_arc(p,e.radius+16,-PI*.5,-PI*.5+TAU*k,65,Color(ink,.95),3,true)
+	elif dredge and c.run.tide.screen:
+		c.draw_arc(p,e.radius-4,-PI*.5,-PI*.5+TAU*k,65,ink,2.8,true)
 	elif e.ace<0:
 		c.draw_arc(p,e.radius+8,-PI*.5,-PI*.5+TAU*k,46,Color(ink,.89),2.6,true)
 
@@ -130,6 +143,12 @@ static func laser(c,beam,d):
 
 static func enemy(c,e,d):
 	var p = e.pos+d
+	if e.get("tide",-1)>=0:
+		TideArt.status(c,e,p,d)
+		return
+	if e.get("dormant",false) and c.run.map.area==TideArt.Tide.ZONE:
+		TideArt.sleeping_guard(c,e,p)
+		return
 	if e.freight:
 		Convoy.carrier(c,c.run.convoy,d)
 	elif e.guard_ship:
@@ -259,6 +278,8 @@ static func aim(c):
 		c.draw_line(p+axis*10,p+axis*19,c.ICE,1.5,true)
 
 static func paint(c,d):
+	if c.run.map.area==TideArt.Tide.ZONE:
+		TideSignals.paint(c,d,c.run.tide.fields)
 	for e in c.run.enemies:
 		if SIGHT.has_point(e.pos+d):
 			warning(c,e,d)

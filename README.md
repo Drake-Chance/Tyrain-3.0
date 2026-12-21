@@ -1,10 +1,12 @@
-# Tyrain 3.0 · Windows Playtest 73
+# Tyrain 3.0 · Windows Playtest 74
 
 **[Download for Windows x64](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip)** · [Releases](https://github.com/Drake-Chance/Tyrain-3.0/releases) · [Exploration study](docs/exploration-study.md) · [Music kit](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/Tyrain-Music-Kit.zip)
 
 You pulled the survivors of the Lantern convoy from the wreckage. The Ministry put your name on the firing order. Two derelict freighters still carry the evidence that can clear you.
 
 **Explore** begins at Breakwater. Fly in any direction, raid the freighters and follow gold stargates into scrolling battles. The same ship carries your equipment, earnings and discoveries between them. This is a single-player playtest built in Godot 4.7.2.
+
+**[Watch the Saltglass highlights](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/saltglass-flight.mp4)** · [Find the descent](#descend-to-saltglass) · [Compare four loadouts](docs/saltglass-study.pdf)
 
 | Picket Drift | The Rift |
 | --- | --- |
@@ -101,6 +103,33 @@ Look for the gold freight symbol on the Waypoints board. In flight, open **Tab**
 | Track the Tithe Runner | Disable its drives |
 | --- | --- |
 | ![Map with both drives and the gear reward](docs/gallery/intercept.png) | ![Flying behind a Ministry convoy and targeting the second engine](docs/gallery/wake.png) |
+
+### Descend to Saltglass
+
+Win a stargate flight in Picket Drift or capture the Tithe Runner. Open **Tab** and plot a course to the planet in the east. Your first landing adds Saltglass to Breakwater’s Waypoints board.
+
+The Ministry has a dredge anchored off the coast. **Destroy any two pumps** to drop its shield. The one you leave running feeds an extra attack to Dredge Nine. Close within 360 m and press **Q** or gamepad **X** while a pump charges to break its defenses. Hit the exposed core for 50% extra damage.
+
+| Pump left running | Attack | How to escape |
+| --- | --- | --- |
+| Intake | Geyser | Move clear of the marked row. |
+| North lift | Shear | Sidestep the beams, then move back to center. |
+| South lift | Bloom | Cut inside the fan. |
+
+Cross the gap in Dredge Nine’s wave or dash through it to stun the ship. Watch the bow when the captain cuts the moorings. Sink her for **180 scrap** and a **Hatchling** wing that launches a swarm on Pulse.
+
+| Tideworks | Dredge Nine |
+| --- | --- |
+| ![The Intake charging its geyser over a coastal bridge](docs/gallery/saltglass.png) | ![Dredge Nine preparing a wave across the bay](docs/gallery/breaker.png) |
+
+<details>
+<summary>Secret in the southern shallows</summary>
+
+Cut all three pumps before or after the boss fight. Follow the green lights along the south coast by hand or plot a course to the nursery. Each one saves your progress. The first restores your shield, the second readies Dash and Pulse, and the last awards **Molt jets** that leave live spores when you dash. Both living rewards start at level 6 or higher and wait for space if your bays are full.
+
+Equip both to activate the two-piece **Brood** bonus. Every eighth kill sends three larvae after a nearby enemy. Additional living parts grow the swarm.
+
+</details>
 
 ### Hunt a Ministry ace
 
@@ -1016,6 +1045,13 @@ godot --headless --script tests/explore_title.gd
 godot --headless --script tests/explore_combat.gd
 godot --headless --script tests/explore_piloting.gd
 godot --headless --script tests/explore_helm.gd
+godot --headless --script tests/explore_saltglass.gd
+godot --headless --script tests/explore_nursery.gd
+godot --headless --script tests/explore_surface_map.gd
+godot --headless --script tests/explore_tide.gd
+godot --headless --script tests/explore_tide_art.gd
+godot --headless --script tests/explore_coast.gd
+godot --script tests/explore_paintings.gd
 godot --headless --script tests/explore_convoy.gd
 godot --headless --script tests/explore_convoy_art.gd
 godot --headless --script tests/explore_freight_intel.gd
@@ -1047,6 +1083,7 @@ godot --headless --script tests/explore_inventory.gd
 godot --audio-driver Dummy --script tests/explore_audio.gd
 godot --audio-driver Dummy --script tests/explore_audio_bridge.gd
 godot --audio-driver Dummy --script tests/explore_audio_convoy.gd
+godot --audio-driver Dummy --script tests/explore_audio_surface.gd
 python3 tests/explore_profile.py
 python3 tests/package_windows.py
 godot
@@ -1066,7 +1103,7 @@ To regenerate the four 13-pose airframe sheets from the 3D models, run `godot --
 
 The included art and music are ready to use. The title illustration, sector paintings, landscapes, character portraits, spacecraft, explosion frames and structure sprites are original AI-generated art. For the procedural backdrops, tools/sky.py and tools/worlds.py use Python, NumPy, Pillow and SciPy. The 16 music cues and 58 effects are already rendered. To reproduce them with NumPy, SciPy and FFmpeg, run `python3 tools/score.py`, `python3 tools/frontier.py`, `python3 tools/raids.py`, `python3 tools/hive.py`, `python3 tools/effects.py` and `python3 tools/signals.py`. Use `python3 tests/audio.py` to decode and check levels and loop boundaries. The earlier single-loop composition remains in tools/soundtrack.py.
 
-Explore adds 19 original sound clips. Use `python3 tools/explore_audio.py` with NumPy and FFmpeg to regenerate them. The audio test above uses a display and Godot’s stereo mixer. The freighter distress signal follows the nearest missing log and stops once both are recovered.
+Explore adds 64 original sound clips. Use `python3 tools/explore_audio.py` with NumPy and FFmpeg to regenerate them. The audio tests above use a display and Godot’s stereo mixer. The freighter distress signal follows the nearest missing log and stops once both are recovered. On Saltglass, listen for the foghorn, the rising pitch of the three lights and the change in rhythm when the dredge breaks free.
 
 Install matching Godot export templates before building releases.
 

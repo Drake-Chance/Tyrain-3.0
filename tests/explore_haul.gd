@@ -64,6 +64,7 @@ func play():
 	if not c.claimed:
 		print("Ended at ",run.pos," area ",run.map.area," panel ",panel.panel," hull ",run.hull)
 		return
+	check(run.map.sites.any(func(site):return site.kind=="descent"),"The descent is charted on the same tick as the cargo transfer")
 	tick(25)
 	check(not panel.freight_signal(1),"Claimed convoys are no longer advertised")
 	await checkpoint("secured")

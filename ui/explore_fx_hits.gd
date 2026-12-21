@@ -4,6 +4,7 @@ const Burns = preload("res://world/impact.gd")
 const Craft = preload("res://ui/pursuit_craft.gd")
 const Flagship = preload("res://ui/bridge_craft.gd")
 const Freight = preload("res://ui/convoy_signals.gd")
+const Debris = preload("res://ui/tide_debris.gd")
 const SIGHT = Rect2(-190,-190,1820,1280)
 
 static func fireball(c,p,s,f,still,quiet):
@@ -64,6 +65,28 @@ static func flagship(c,p,s,f,still,quiet):
 		var radius = 56+elapsed*173
 		c.draw_arc(p,radius,0,TAU,96,Color(Flagship.Art.GLOW[s.ace],f*.61),2.8,true)
 
+static func surface(c,p,s,f,still,quiet):
+	if still:
+		fireball(c,p,s,f,true,quiet)
+		return
+	Debris.breakup(c,p,s,f)
+	if s.kind=="battery":
+		fireball(c,p,s,f,false,quiet)
+		return
+	var elapsed = 1-f
+	for i in 3:
+		var life = 1-(elapsed-.064*i)/.39
+		if life<=0 or life>1:
+			continue
+		var offset = Vector2.UP.rotated(i*TAU/3.0)*s.r*.35
+		var vent = {"pos":s.pos+offset,"color":s.color,"r":s.r*.32}
+		fireball(c,p+offset,vent,life,false,true)
+	if elapsed>.19:
+		fireball(c,p,s,f/.81,false,quiet)
+	if not quiet:
+		var radius = s.r*(.42+elapsed*1.12)
+		c.draw_arc(p,radius,0,TAU,86,Color(Debris.Rigs.COLORS[s.ace],f*.72),3.1,true)
+
 static func contact(c,p,s,f,still,quiet):
 	var strength = f*(.38 if quiet else 1.0)
 	c.halo(p,24+s.r,Color(s.color,.83*strength))
@@ -75,6 +98,17 @@ static func contact(c,p,s,f,still,quiet):
 			var from = p+axis*radius*.61
 			c.draw_line(from,p+axis*radius,Color(s.color,strength),2,true)
 	c.draw_circle(p,2+s.r*.27*f,Color(c.ICE,strength),true,-1,true)
+
+static func spray(c,p,s,f,still,quiet):
+	var strength = f*(.38 if quiet else .78)
+	var radius = s.r*(.86 if still else 1.28-.92*f)
+	c.draw_arc(p,radius,0,TAU,22,Color(s.color,strength),1.7,true)
+	if still:
+		return
+	for i in 5:
+		var dir = s.axis.rotated((i-2)*.52)
+		var drop = p+dir*radius*(1.18 if i%2 else 1.55)
+		c.draw_line(drop,drop+dir*4,Color(c.ICE,strength),2,true)
 
 static func feedback(c,p,s,f,still,quiet):
 	var pulse = s.kind=="pulse"
@@ -136,6 +170,8 @@ static func paint(c,d):
 				ace(c,p,s,f,still,quiet)
 			"flagship":
 				flagship(c,p,s,f,still,quiet)
+			"tide","battery":
+				surface(c,p,s,f,still,quiet)
 			"convoy":
 				Freight.found(c,p,s,f,still)
 			"drive":
@@ -150,6 +186,8 @@ static func paint(c,d):
 				var k = 1-(s.life-s.time)/.14
 				if k>0:
 					contact(c,p,s,k,still,quiet)
+			"spray":
+				spray(c,p,s,f,still,quiet)
 			"loot":
 				c.halo(p,45,Color(s.color,.58*f))
 				c.draw_line(p,p-Vector2(0,47),Color(s.color,.87*f),2,true)

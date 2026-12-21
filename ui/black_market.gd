@@ -3,7 +3,6 @@ extends RefCounted
 const Gear = preload("res://gear.gd")
 const Fit = preload("res://ui/fit_preview.gd")
 const Port = preload("res://ui/explore_fx_port.gd")
-const Powers = preload("res://world/set_powers.gd")
 const CARD = Rect2(855,213,429,426)
 # world/rogue.gd purchase() rolls 1..100 with upper bounds 45, 80, 96, 100.
 const ODDS = [45,35,16,4]
@@ -236,26 +235,8 @@ static func reveal(h,point,item,tint,age,still):
 		h.draw_arc(point,58,angle-.26,angle+.26,10,tint,2.1,true)
 	h.icon(item,point,105*scale)
 
-static func breakpoints(preview,gear):
-	var notes = []
-	var parts = gear.equipped+gear.supports
-	var power = Powers.full(parts)
-	var special = Gear.Loadouts.special(parts)
-	parts[preview.mount] = preview.new
-	var next = Powers.full(parts)
-	if next!=power:
-		if power>=0:
-			notes.append("Lose "+Powers.NAMES[power])
-		if next>=0:
-			notes.append("Gain "+Powers.NAMES[next])
-	if special>=0 and special!=Gear.Loadouts.special(parts):
-		notes.append("Lose "+Gear.Loadouts.SPECIALS[special])
-	for i in preview.families.size():
-		var levels = [2,4] if i==3 else [3,5]
-		for n in levels:
-			if (preview.was[i]>=n)!=(preview.families[i]>=n):
-				notes.append(("Gain " if preview.families[i]>=n else "Lose ")+Gear.Bio.LINES[i]+" "+str(n))
-	return "    /    ".join(notes)
+static func breakpoints(preview,_gear):
+	return Fit.breakpoint_note(preview)
 
 static func totals(h,preview):
 	if preview.changes.size()<=5:

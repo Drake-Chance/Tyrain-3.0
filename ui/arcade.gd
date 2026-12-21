@@ -13,6 +13,7 @@ var run = preload("res://world/rogue_battle.gd").new()
 var hud = HUD.new()
 var ambience = preload("res://world/explore_audio.gd").new()
 var lantern = preload("res://world/lantern.gd").new()
+var brine = preload("res://world/brine.gd").new()
 var radio = preload("res://ui/radio.gd").new()
 var transit = preload("res://ui/transit.gd").new()
 var hero = preload("res://ui/arcade_ship.gd").new()
@@ -110,6 +111,9 @@ func score(id):
 
 func arrive(area,p=null):
 	View.prepare(self,area)
+	if area==Sector.SALT:
+		Textures.request([brine.Art.Hive.Swarm])
+	brine.arrive()
 	hud.loot.clear()
 	hud.flagship.reset()
 	camera.clear()
@@ -124,6 +128,7 @@ func arrive(area,p=null):
 	score(Sector.MUSIC[area])
 	ambience.enter(area)
 	radio.arrive(self,first,lantern.arrive(self))
+	run.map.check_descent()
 	run.convoy.deploy(run)
 	g.persist()
 	sync()
@@ -178,7 +183,7 @@ func interact(s):
 			var dest = s.to
 			var from = run.map.area
 			var point = null
-			if from in [2,3,4,5] and dest<from and dest>0:
+			if from in [2,3,4,5,Sector.SALT] and dest<from and dest>0:
 				var prior = Sector.new()
 				prior.build(dest,run.record)
 				for location in prior.sites:
@@ -195,7 +200,7 @@ func aim_point(p):
 
 func point(p):
 	for site in run.map.sites:
-		if View.site_rect(self,site).has_point(p) or p.distance_to(site.pos+offset())<(76 if site.kind=="stargate" else 52):
+		if View.site_rect(self,site).has_point(p) or p.distance_to(site.pos+offset())<(76 if site.kind in ["stargate","descent"] else 52):
 			if run.map.area==0:
 				hud.open(SERVICES[site.to])
 			elif run.pos.distance_to(site.pos)<=Sector.RADIUS:
@@ -449,6 +454,8 @@ func advance(dt):
 	var pilot = run.record.escort if run.record.enlisted() else -1
 	hud.chart.bearing.advance(self,input)
 	run.tick(g,dt,input,aim,options.values.auto_fire or focus or held.has(KEY_SPACE) or trigger)
+	if run.map.area==Sector.SALT:
+		brine.advance(self,dt)
 	camera.advance(self,dt,shield,flash,perfect,ace)
 	hud.flagship.advance(self,dt)
 	if controller and focus:

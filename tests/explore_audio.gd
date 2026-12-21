@@ -59,7 +59,7 @@ func bed_checks():
 	check(farewell.length()>.012,"Last transmission audible")
 	mode.hud.open("")
 	var sounds = {}
-	for id in 6:
+	for id in layer.ROOMS.size():
 		mode.arrive(id)
 		layer.next_detail = 40
 		await create_timer(.94).timeout
@@ -71,7 +71,7 @@ func bed_checks():
 		layer.next_detail = 0
 		await create_timer(.16).timeout
 		check(layer.events.has("detail") and layer.events.detail.playing,"Distant sound in "+layer.ROOMS[id])
-	check(sounds.size()==6,"Distinct area loops")
+	check(sounds.size()==layer.ROOMS.size(),"Distinct area loops")
 	mode.hud.open("map")
 	await create_timer(.65).timeout
 	check(layer.bed_level<.42,"Map softens the room")
@@ -356,6 +356,8 @@ func test():
 		layer.reward({"tier":2,"bounty":1})
 		layer.radio(true)
 		layer.transit(false)
+		mode.arrive(layer.Region.SALT)
+		layer.bloom(0)
 		check(not layer.is_processing() and not layer.get_child_count() and layer.library.is_empty(),"No headless voices or decoding")
 	else:
 		for bus in ["Master","Combat","Music","Alerts"]:

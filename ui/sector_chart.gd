@@ -8,10 +8,16 @@ const Intel = preload("res://world/pursuit_intel.gd")
 const Wanted = preload("res://ui/wanted_intel.gd")
 const Bridge = preload("res://ui/bridge_intel.gd")
 const Convoy = preload("res://ui/freight_intel.gd")
+const Coast = preload("res://ui/salt_coast.gd")
+const Surface = preload("res://ui/surface_course.gd")
+const Survey = preload("res://ui/surface_map.gd")
+const CoastIntel = preload("res://ui/surface_intel.gd")
+const Tide = Surface.Tide
 const LABEL = Color("061322f7")
 const TARGET = Color("ffc783")
 const PIN = Rect2(693,659,168,44)
 var bearing = Bearing.new()
+var survey = Survey.new()
 var pins = []
 var index = -1
 var marked = ""
@@ -45,6 +51,18 @@ func hover(p):
 		index = i
 
 func click(h,p):
+	if h.a.run.map.area==Tide.ZONE and not roster:
+		for i in 4:
+			if p.distance_to(Survey.badge_pos(i))<=22:
+				var point = pins.find_custom(func(item):return item.id==Tide.id(i))
+				if point<0:
+					h.note(Tide.name_of(i)+(" sunk." if i==3 else " offline."))
+				else:
+					index = -1 if index==point else point
+					badge_selected = index>=0
+					h.feedback = ""
+					h.a.g.sfx("tick")
+				return true
 	var zone = Wanted.badge_at(p) if roster else 0
 	if zone:
 		select_ace(h,0 if contact()==zone else zone)
@@ -109,6 +127,25 @@ func set_pin(h,key,zone=0):
 func ace_blip(h,e,p,full):
 	return Wanted.blip(h,e,p,full)
 
+func surface_map(h,rect,full):
+	if h.a.run.map.area!=Tide.ZONE:
+		return false
+	survey.paint(h,rect,full)
+	return true
+
+func surface_legend(h):
+	if h.a.run.map.area!=Tide.ZONE:
+		return false
+	Survey.legend(h)
+	return true
+
+func descent_blip(h,site,p,full):
+	if site.kind!="descent":
+		return false
+	h.draw_circle(p,13 if full else 6,h.INK)
+	Coast.icon(h,p,10 if full else 5)
+	return true
+
 func freight_blip(h,e,p,full):
 	if not e.get("freight",false):
 		return false
@@ -136,6 +173,14 @@ func freight_target():
 	return target if target.get("freight",false) else null
 
 func ace_card(h):
+	if not contact():
+		var site = pins[index].entity if index>=0 else null
+		if h.a.run.map.area==Tide.ZONE:
+			CoastIntel.card(h,site)
+			return true
+		if site and site.kind=="descent":
+			CoastIntel.descent(h,survey)
+			return true
 	if freight_target():
 		Convoy.card(h)
 		return true
@@ -187,14 +232,17 @@ func build(h):
 	var threats = []
 	for enemy in run.enemies:
 		var p = origin+enemy.pos*scale
-		if enemy.get("freight",false):
+		if enemy.get("tide",-1) in [0,1,2,3]:
+			avoid.append(Rect2(p-Vector2(14,14),Vector2(28,28)))
+			pins.append(pin(enemy,p,Survey.Art.COLORS[enemy.tide]))
+		elif enemy.get("freight",false):
 			avoid.append(Rect2(p-Vector2(14,14),Vector2(28,28)))
 			pins.append(pin(enemy,p,Convoy.tint(run.convoy)))
 		elif enemy.elite:
 			avoid.append(Rect2(p-Vector2(13,13),Vector2(26,26)))
 			if enemy.id!=map.jailer():
 				pins.append(pin(enemy,p,Wanted.Art.GOLD if enemy.get("ace",-1)>=0 else TARGET))
-		else:
+		elif not enemy.get("dormant",false) or map.area!=Tide.ZONE:
 			threats.append(p)
 	for s in map.sites:
 		var p = origin+s.pos*scale
@@ -202,17 +250,34 @@ func build(h):
 		match s.kind:
 			"stargate": color = Gate.color(h,s)
 			"cache": color = h.GOLD
+			"descent": color = Coast.FOAM
 			"witness": color = h.GREEN
 			_: color = h.AQUA if not map.area or run.record.unlocked(s.to) else h.RED
 		avoid.append(Rect2(p-Vector2(13,13),Vector2(26,26)))
 		pins.append(pin(s,p,color))
+	if map.area==Tide.ZONE:
+		for i in 4:
+			if not run.tide.sites[i]:
+				var wreck = run.tide.wreck if i==3 else Tide.position(i)
+				avoid.append(Rect2(origin+wreck*scale-Vector2.ONE*10,Vector2.ONE*20))
+		var bio = Surface.signal_at(h.a)
+		if bio:
+			var p = origin+bio.pos*scale
+			avoid.append(Rect2(p-Vector2(13,13),Vector2(26,26)))
+			var trail = pin(bio,p,Survey.LIME)
+			trail.lights = []
+			for light in bio.trail:
+				var point = origin+light*scale
+				trail.lights.append(point)
+				avoid.append(Rect2(point-Vector2.ONE*8,Vector2.ONE*16))
+			pins.append(trail)
 	var rescue = Bearing.rescue(h.a)
 	if rescue:
 		var p = origin+rescue.pos*scale
 		avoid.append(Rect2(p-Vector2(13,13),Vector2(26,26)))
 		pins.append(pin(rescue,p,h.GREEN))
 	var active = bearing.pinned(h.a)
-	roster = Intel.roster(h.a) or bearing.hunt.area>0
+	roster = (map.area!=Tide.ZONE and Intel.roster(h.a)) or bearing.hunt.area>0
 	marked = active.id if active else ""
 	if active and active.kind=="lead":
 		var p = origin+active.pos*scale
@@ -277,6 +342,8 @@ func at(p):
 	var radius = 15*15
 	for i in pins.size():
 		var d = pins[i].point.distance_squared_to(p)
+		for light in pins[i].get("lights",[]):
+			d = minf(d,light.distance_squared_to(p))
 		if d<radius:
 			radius = d
 			nearest = i
@@ -301,7 +368,7 @@ func plot(h,i):
 	if step.id!=item.id and not bearing.lead.active() and not bearing.hunt.area:
 		bearing.tracked = item.id
 	h.course_to(step.pos,item.goal if step.id==item.id else null)
-	bearing.hold_course(h.a,item.id)
+	bearing.hold_course(h.a,step.id if h.a.run.map.area==Tide.ZONE else item.id)
 	if zone and h.panel=="jumps":
 		h.selected = zone-1
 
@@ -311,7 +378,10 @@ func preview_course(h,item):
 	preview_id = item.id
 	preview = Bearing.reachable(h.a,item.entity)
 	var run = h.a.run
-	route = run.map.route(run.pos,preview.pos) if preview else []
+	if preview and run.map.area==Tide.ZONE:
+		route = Surface.plot(run,preview)
+	else:
+		route = run.map.route(run.pos,preview.pos) if preview else []
 
 func trace(h,tint):
 	var scale = h.CHART.size/h.a.run.map.bounds.size
@@ -320,11 +390,12 @@ func trace(h,tint):
 	for i in route.size():
 		var end = center+route[i]*scale
 		var delta = start.direction_to(end)
+		var light = preview.id==Surface.NEST and (route[i]==preview.pos or route[i] in preview.trail)
 		if start.distance_to(end)>29:
-			var p = start+delta*(12 if i==0 else 4)
-			var q = end-delta*(13 if i==route.size()-1 else 4)
+			var p = start+delta*(12 if i==0 or light else 4)
+			var q = end-delta*(13 if i==route.size()-1 or light else 4)
 			h.draw_dashed_line(p,q,Color(tint,.78),2.2,6)
-		if i<route.size()-1:
+		if i<route.size()-1 and not light:
 			h.draw_circle(end,4,h.INK)
 			h.draw_circle(end,2.6,tint)
 		start = end
@@ -338,6 +409,8 @@ func details(h,item,pinned):
 	var info = ""
 	if not route:
 		info = "No flight path"
+	elif not zone and not (pinned and bearing.lead.active()) and (h.a.run.map.area==Tide.ZONE or item.entity.kind=="descent"):
+		info = CoastIntel.detail(h.a,item.entity,preview,pinned)
 	elif preview.id!=item.id and bridge_target():
 		info = "Your pin returns to the commander when the bridge opens." if pinned else "Pin the commander to track the key holder first."
 	elif preview.id!=item.id:
@@ -386,6 +459,8 @@ func draw(h):
 	var zone = contact()
 	if roster:
 		Wanted.strip(h,zone,bearing.hunt.area)
+	elif h.a.run.map.area==Tide.ZONE:
+		Survey.header(h,pins[index].entity.get("tide",-1) if index>=0 else -1)
 	var focus = maxi(0,index)
 	var target = pins[focus]
 	var pinned = bearing.hunt.area==zone if zone else target.id==marked
@@ -393,7 +468,7 @@ func draw(h):
 	if not archived:
 		preview_course(h,target)
 		trace(h,Bearing.PIN_COLOR if pinned or zone else h.AQUA)
-		if bridge_target() and preview and preview.id!=target.id:
+		if (bridge_target() or h.a.run.map.area==Tide.ZONE) and preview and preview.id!=target.id:
 			Bridge.key_target(h,preview)
 	for i in pins.size():
 		var item = pins[i]

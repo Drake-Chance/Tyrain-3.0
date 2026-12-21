@@ -95,5 +95,30 @@ func test():
 	for i in range(2,7):
 		gear.equipped[i] = gear.roll(i,1,0)
 	check(Fit.breakpoint_note(Fit.project(gear,gear.roll(2,1,2),34))=="Lose Glacier 5","Warn when losing the 5-piece hull bonus")
+	var plain = gear.roll(8,1)
+	var wing = gear.graft(8)
+	var jets = gear.graft(6)
+	check(Fit.feature({"new":jets}).contains("Half dash") and Fit.feature({"new":wing}).contains("Pulse"),"Living effects name their Explore controls")
+	gear.equipped[6] = jets
+	var port = gear.SUPPORT
+	for n in range(1,5):
+		var fit = Fit.project(gear,wing,port)
+		check(Fit.breakpoint_note(fit)==("Gain Brood "+str(n+1) if n in [1,3] else ""),"Activate Brood at two and four parts")
+		gear.put(port,wing)
+		var back = Fit.project(gear,plain,port)
+		check(Fit.breakpoint_note(back)==("Lose Brood "+str(n+1) if n in [1,3] else ""),"Remove Brood at the same thresholds")
+		gear.put(port,plain)
+		gear.equipped[n] = gear.graft(n)
+	for i in 6:
+		gear.equipped[i] = gear.graft(i)
+		gear.equipped[i].chip = 2
+		gear.equipped[i].level = 7
+	var old = gear.equipped[0]
+	var swap = gear.roll(0,1)
+	var warning = Fit.breakpoint_note(Fit.project(gear,swap,32))
+	check(warning.contains("Lose Bloodroot") and warning.contains("Lose Thunderhead"),"Warn about losing a living set power and chip special")
+	gear.equipped[0] = swap
+	var gain = Fit.breakpoint_note(Fit.project(gear,old,32))
+	check(gain.contains("Gain Bloodroot") and gain.contains("Gain Thunderhead"),"Show both abilities when restored")
 	print("%d of %d gear comparison checks passed"%[checks-failures,checks])
 	quit(1 if failures else 0)

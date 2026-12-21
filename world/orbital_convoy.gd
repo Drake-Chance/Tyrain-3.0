@@ -196,6 +196,8 @@ func claim(run,g):
 	run.target = null
 	run.burst(hauler.pos,112,"65fee1",.84,"",null,"freight",hauler.aim)
 	salvage = Freight.reward(run,g,hauler.pos)
+	if run.map.check_descent():
+		run.tell("New descent    /    Saltglass    /    Northeast of the Rift")
 	signal_event("Claim")
 	run.save_reward(g)
 

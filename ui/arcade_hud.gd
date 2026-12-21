@@ -9,6 +9,8 @@ const Case = preload("res://ui/case_file.gd")
 const Radio = preload("res://ui/radio.gd")
 const Freight = preload("res://world/freight.gd")
 const ConvoyArt = preload("res://ui/convoy_art.gd")
+const Tide = preload("res://world/tide.gd")
+const Coast = preload("res://ui/brine_hud.gd")
 const Outfit = Rect2(1114,328,169,58)
 const GOLD = View.GOLD
 const FULL = Rect2(110,85,1220,730)
@@ -58,6 +60,9 @@ var bridge_rect = Rect2()
 var flagship = preload("res://ui/bridge_hud.gd").new()
 var loot = preload("res://ui/salvage_notice.gd").new()
 
+func halo(p,radius,tint):
+	draw_texture_rect(a.glow,Rect2(p-Vector2.ONE*radius,Vector2.ONE*2*radius),false,tint)
+
 func _ready():
 	a = get_parent()
 
@@ -100,6 +105,8 @@ func open(page):
 	if page=="crew" and a.run.record.escort>=0:
 		selected = a.run.record.escort
 	if page=="jumps":
+		if a.run.record.seen(Tide.ZONE):
+			Textures.request([Coast.Descent.REEF])
 		var next = chart.bearing.waypoint(a)
 		selected = (next if next>0 else a.anchor.get("area",1))-1
 	if page=="map":
@@ -145,13 +152,15 @@ func address(idx):
 	return idx if idx<32 else a.gear.RESERVE+idx-32
 
 func count():
-	return {"shop":10,"gamble":10,"crew":3,"jumps":5,"stash":64}.get(panel,0)
+	if panel=="jumps":
+		return 6 if a.run.record.seen(Tide.ZONE) else 5
+	return {"shop":10,"gamble":10,"crew":3,"stash":64}.get(panel,0)
 
 func row(i):
 	match panel:
 		"crew": return Rect2(158+i*381,230,362,367)
 		"stash": return Rect2(160+(i%8)*57+(i/32)*482,291+((i%32)/8)*50,53,46)
-		"jumps": return Rect2(158,219+i*83,525,73)
+		"jumps": return Rect2(158,216+i*76,525,69) if count()==6 else Rect2(158,219+i*83,525,73)
 	return Rect2(155+(i/5)*345,213+(i%5)*87,334,78)
 
 func choose(i):
@@ -552,6 +561,8 @@ func nav():
 			flagship.status(self)
 		elif run.convoy.active:
 			convoy_orders()
+		elif zone==Sector.SALT:
+			Coast.orders(self)
 		else:
 			var help = a.lantern.hint(a)
 			var rescue = help!="" and (incoming_rescue() or chart.bearing.id.begins_with("lantern-"))
@@ -594,6 +605,8 @@ func nav():
 		middle(720,776,run.noticed,18,ICE,true)
 
 func minimap(rect,full):
+	if chart.surface_map(self,rect,full):
+		return
 	var map = a.run.map
 	var scale_factor = rect.size/map.bounds.size
 	var center = rect.get_center()
@@ -611,6 +624,8 @@ func minimap(rect,full):
 		draw_circle(p,4 if full else 2,RED)
 	for s in map.sites:
 		var p = center+s.pos*scale_factor
+		if chart.descent_blip(self,s,p,full):
+			continue
 		var color = GOLD if s.kind=="cache" else GREEN if s.kind=="witness" else AQUA if s.to<0 or map.area==0 or a.run.record.unlocked(s.to) else RED
 		var size = 9 if full else 4
 		if s.kind=="stargate":
@@ -644,9 +659,10 @@ func chrome():
 func case_map():
 	minimap(CHART,true)
 	chart.draw(self)
-	View.Gate.diamond(self,Vector2(182,594),8,View.Gate.GOLD)
-	var discovered = a.run.record.gates.found().size()
-	caption(208,600,"STARGATES    %d / 21          GOLD   /   OPEN         CORAL   /   LOCKED         GREEN   /   CLEARED"%discovered,17,SILVER)
+	if not chart.surface_legend(self):
+		View.Gate.diamond(self,Vector2(182,594),8,View.Gate.GOLD)
+		var discovered = a.run.record.gates.found().size()
+		caption(208,600,"STARGATES    %d / 21          GOLD   /   OPEN         CORAL   /   LOCKED         GREEN   /   CLEARED"%discovered,17,SILVER)
 	var order = a.run.map.objective()
 	if not a.run.map.area:
 		var hop = chart.bearing.waypoint(a)
@@ -666,7 +682,8 @@ func case_map():
 			label(x,y+34,Record.FILES[i][1],24,ICE,true)
 			label(x,y+65,Record.FILES[i][0],18,SILVER)
 			line(x,y+88,1280,y+88,LINE)
-	label(902,656,"Witnesses    %d / 3     + Living part"%a.run.record.witnesses(),18,GREEN,true)
+	if a.run.map.area!=Tide.ZONE:
+		label(902,656,"Witnesses    %d / 3     + Living part"%a.run.record.witnesses(),18,GREEN,true)
 	label(164,748,"Broadcasts sent    %d"%a.run.record.wins,19,GOLD,true)
 	if can_reset():
 		button(OTHER,"New warrant    [LB]" if a.controller else "New warrant    [T]")
@@ -683,7 +700,7 @@ func waypoints():
 	var state = a.run.record
 	var lead = chart.bearing.lead
 	var next = chart.bearing.waypoint(a)
-	for i in 5:
+	for i in count():
 		var id = i+1
 		var unlocked = id==1 or state.seen(id)
 		var r = row(i)
@@ -697,15 +714,21 @@ func waypoints():
 			status = ("Beacon   /   " if anchored else "")+("Gate lead" if lead.active() else "Bounty")
 		right(664,r.position.y+43,status,16,GOLD if anchored or next==id else GREEN if unlocked else DIM,true)
 	var zone = selected+1
-	View.sprite(self,[3,1,1,3,2][selected],Vector2(977,345),394 if zone in [2,3] else 224)
+	if zone==Tide.ZONE:
+		Coast.planet(self)
+	else:
+		View.sprite(self,[3,1,1,3,2][selected],Vector2(977,345),394 if zone in [2,3] else 224)
 	caption(732,514,Sector.KINDS[zone],20,AQUA)
 	var lines = [
 		["Gold stargates lead to combat flights.","Board the derelicts to the northwest and northeast."],
 		["Ministry customs have the bridge key.","Check the north holds for Major Locke."],
 		["Inspect the south wards. Inspector Gray","is destroying the last witness records."],
 		["Marshal Pell guards the Court approach.","Destroy his gunship for docking clearance."],
-		["Pryce holds the key to the transmitter.","Breach the bridge and face Chancellor Voss."]
+		["Pryce holds the key to the transmitter.","Breach the bridge and face Chancellor Voss."],
+		Coast.waypoint(state)
 	][selected]
+	if zone==Sector.DRIFT and Tide.available(state) and not state.seen(Tide.ZONE):
+		lines = ["Saltglass is open northeast of the Rift.","Descend to the coast to hunt Dredge Nine."]
 	for i in 2:
 		label(732,555+29*i,lines[i],19,ICE)
 	if freight_signal(zone):
@@ -714,6 +737,8 @@ func waypoints():
 		ConvoyArt.badge(self,Vector2(762,634),18,GOLD)
 		caption(798,626,"INTERCEPT    /    "+Freight.name_of(zone).to_upper(),17,GOLD)
 		label(798,651,"Track on arrival   %s     /     %s"%[chart_key,Freight.prize(zone)],18,ICE,true)
+	elif zone==Tide.ZONE:
+		Coast.report(self,state)
 	if next>0 and lead.active():
 		caption(160,733,"TRACKING    /    "+state.gates.get_site(lead.id).title.to_upper(),18,GOLD)
 		label(160,767,lead.hint(a),18,ICE,true)
@@ -826,7 +851,11 @@ func stash():
 			size -= 1
 		label(160,654,hint,size,GOLD)
 		caption(628,511,"SHIP TOTALS    /    CHANGE IF FITTED",18,AQUA)
-		right(1281,511,Fit.breakpoint_note(preview),16,GOLD,true)
+		var note = Fit.breakpoint_note(preview)
+		var note_size = 16
+		while note_size>13 and bold.get_string_size(note,HORIZONTAL_ALIGNMENT_LEFT,-1,note_size).x>363:
+			note_size -= 1
+		right(1281,511,note,note_size,GOLD,true)
 		if preview.changes.size()<=8:
 			Fit.table(self,preview,628,540,330,2,4,31)
 		else:
@@ -876,7 +905,7 @@ func message_page():
 		label(159,323+38*i,lines[i],20,ICE)
 	line(157,519,1283,519,LINE)
 	caption(158,562,"FREE FLIGHT",20,AQUA)
-	label(159,603,"Left stick moves. Right stick aims and fires. A boards. RB dashes. X clears fire. LS switches wing orders." if a.controller else "WASD or click to fly. Hold right-click to aim. Shift dashes and Q clears fire. C switches wing orders.",19,ICE)
+	label(159,603,"Left stick moves. Right stick aims and fires. A boards. RB dashes. X clears fire. LS switches wing orders." if a.controller else "Steer with WASD or hold left mouse. Tap to plot. Right mouse fires. Shift dashes, Q pulses, C calls your wing.",19,ICE)
 	label(159,642,"Y swaps gear. View opens your map. LB recalls you to port if you avoid damage." if a.controller else "E interacts. I swaps gear. Tab opens your map. T recalls you to port if you avoid damage.",19,SILVER)
 	if a.run.systems.mastery.has_cells:
 		label(159,680,"A full bank releases a volley at your next target. Pulse also commands Echo and Relay wings.",18,GOLD)

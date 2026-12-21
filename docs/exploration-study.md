@@ -192,3 +192,25 @@ For a matched test we fitted the starter Twin lance, leveled all equipped parts 
 | Crown Mint on Ace | Destroyed after 15.8 s | Boarded in 18.7 s, 130 damage |
 
 Damage includes shield and hull. In these runs, steering traded a little speed for survival. The comparison changes steering, Dash and Pulse together. A human playtest should check how quickly the pilot recognizes when to leave the firing arc, especially with both escorts still alive.
+
+## Is the coast worth a detour?
+
+The [Saltglass flight path and equipment study](saltglass-study.pdf) plots one trip and compares four equipment choices. Like a side dungeon in the first act, the coast gives you something useful to bring back into the same investigation. The Ministry dredge and its pumps are optional. You can leave with a new part, come back for the rest from a waypoint, or keep going after the flight logs.
+
+A scripted pilot equipped the Twin lance, took one freighter log, captured the Tithe Runner, fitted Wake coil and descended. With seeds 727, 1433 and 9771 and each freighter taken first, that gives six routes. We ran each route four times, clearing all three pumps, following the lights and sinking Dredge Nine. The first equipment change on the coast came after that kill. The approach used automatic fire, steering, Pulse and deliberate wave crossings. We measured simulated flight time, excluding menus.
+
+The full excursion from arrival to the west exit took 96.5–106.7 seconds. The pilots banked 370–375 scrap and 7–9 items through the boss kill. All 24 pilots completed the investigation without a retry. These pilots knew the counters and the route. A first visit can take longer.
+
+| Fitted after Dredge Nine | Speed change | Hull + shield change | Time saved from that kill through Voss |
+| --- | ---: | ---: | ---: |
+| Hatchling | 0 px/s | +6.5 | 9.4 s |
+| Molt jets | +48.5 px/s | −37 | 11.1 s |
+| Both | +48.5 px/s | −30.5 | 16.3 s |
+
+Each entry is the median of six differences measured against the same start with the original gear. The PDF also shows the median for each group. Subtracting the two group medians can give a different result.
+
+In these six runs the jets made the ship faster in exchange for some defenses. They shed spores on Dash and keep the half cooldown shared by legendary thrusters. The wing responds to Pulse and the two living parts together wake the Brood swarm. The time saved falls well short of the cost of a full detour. The choice is whether to hunt a particular build or go straight for the evidence. A useful human playtest would try both routes and check whether the inventory makes the trade in defenses clear before committing to the swap.
+
+### Keeping the wing and swapping just the jets
+
+For a second comparison, six starts took The Rift before either freighter and fitted its Crosswind thrusters. Each flew twice, fitting Hatchling in both runs. One run kept the rockets on Dash and the other swapped to Molt jets. All 12 closed the case without a retry. In paired medians, changing to Molt added 40 px/s and cost 39 combined shield and hull. It saved 3.3 seconds on the remaining story but took 0.4 seconds longer against Voss. The third page of the study compares that choice with switching from Wake coil after claiming the convoy.

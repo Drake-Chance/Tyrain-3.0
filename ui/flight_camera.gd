@@ -10,12 +10,40 @@ var lead = Vector2.ZERO
 var impact = Vector2.ZERO
 var left = 0.0
 var hull = false
+var tracked = null
+var pressure = Vector2.ZERO
+var tail = 0.0
+var counters = 0
+const BREAKUP = .34
 
 func clear():
 	lead = Vector2.ZERO
 	shift = Vector2.ZERO
 	impact = Vector2.ZERO
 	left = 0
+	tracked = null
+	pressure = Vector2.ZERO
+	tail = 0.0
+	counters = 0
+
+func recoil(pilot,source,large):
+	# A single outgoing pulse from a collapsing installation. It does not
+	# create a damage marker or move the aim point relative to the screen.
+	var attenuation = 1-smoothstep(320,840,pilot.distance_to(source))
+	pressure = source.direction_to(pilot)*(12 if large else 7)*attenuation
+	tail = BREAKUP
+
+func coast(a):
+	var run = a.run
+	var fight = run.tide
+	if tracked and tracked.hp<=0:
+		recoil(run.pos,tracked.pos,tracked.tide==3)
+		a.g.feedback.play(a.g,"ace" if tracked.tide==3 else "demolition")
+	if counters!=fight.counters:
+		counters = fight.counters
+		if not run.perfect_dash:
+			a.g.feedback.play(a.g,"slip")
+	tracked = fight.target if fight.active else null
 
 func recent_hit(axis,broken):
 	impact = axis.normalized()
@@ -24,6 +52,7 @@ func recent_hit(axis,broken):
 
 func step(dt,speed,max_speed,reduced):
 	left = maxf(0,left-dt)
+	tail = maxf(0,tail-dt)
 	if reduced:
 		shift = Vector2.ZERO
 		lead = Vector2.ZERO
@@ -35,6 +64,9 @@ func step(dt,speed,max_speed,reduced):
 	var age = IMPACT-left
 	var travel = sin(age*36)*exp(-age*14)*(13 if hull else 6) if left>0 else 0.
 	shift = lead+impact*travel
+	if tail>0 and left<=0:
+		var t = BREAKUP-tail
+		shift += pressure*sin(t*35)*exp(-t*12)*(tail/BREAKUP)
 
 func advance(a,dt,prior_shield,flash,perfect,ace):
 	var run = a.run
@@ -49,6 +81,8 @@ func advance(a,dt,prior_shield,flash,perfect,ace):
 		a.g.feedback.play(a.g,"slip")
 	if ace and run.pursuit.defeated:
 		a.g.feedback.play(a.g,"ace")
+	if run.map.area==a.Sector.SALT:
+		coast(a)
 	step(dt,run.speed,run.stats[6],a.options.values.reduced_motion)
 
 func draw(h):

@@ -1,4 +1,4 @@
-"""Render the six locations and their short, original Explore sounds.
+"""Render the seven locations and their short, original Explore sounds.
 
 Run with Python, NumPy and an ffmpeg build with libvorbis. All synthesis
 happens here. The game only decodes short Vorbis clips. No input samples.
@@ -533,6 +533,187 @@ def shipping():
     render('secured', send(lock, .18))
 
 
+def coast():
+    # Two wave trains swell and recede at different speeds. Scatter the
+    # upper part of the wash across the speakers, keep the swell centered.
+    t = clock(12.5)
+    angle = TAU * t / t[-1]
+    swell = (.57 + .36 * np.sin(3 * angle) + .07 * np.sin(7 * angle + .1)) ** 2
+    foam = (.57 + .32 * np.sin(3 * angle - .49) + .11 * np.cos(5 * angle)) ** 2
+    deep = .47 * air(t, 139, 95) * (.73 + .27 * swell)
+    deep += .36 * air(t, 321, 163) * (.44 + .56 * swell)
+    deep += .32 * drone(t, 31, 3) * (.53 + .47 * np.cos(angle))
+    shore = air(t, 770, 360) * foam * .49
+    shore += air(t, 1860, 850) * np.roll(foam, RATE // 3) * .19
+    # A few tiny bubbles climb the stereo image on the receding tide.
+    for at in [.93, 1.19, 1.27, 5.53, 5.76, 9.2]:
+        u = clock(.14)
+        bubble = tone(u, rng.uniform(480, 890) * (1 - .57 * np.exp(-u * 36)))
+        add(shore, at, bubble * taper(u, .005, .09) * np.exp(-u * 27), .38)
+    room('saltglass', deep, shore, .81 * np.sin(2 * angle + .7))
+
+    # Descent starts in rarefied air, passes through cloud, then opens
+    # into a wide stereo wash. The first half-second leaves room for comms.
+    t = clock(1.88)
+    whistle = tone(t, 161 + 476 * np.exp(-1.72 * t), .45, 1.98)
+    spray = .44 * air(t, 231, 111) + .21 * air(t, 1480, 520)
+    dive = (.41 * whistle + spray) * taper(t, .62, 1.24)
+    add(dive, .73, strike(98, 1.04, .31), .75)
+    render('descent', send(dive, .34))
+
+    # Pilot wake. A repeating wash under the keel with three short
+    # splashes breaking up the steady white noise at cruising speed.
+    t = clock(3.73)
+    angle = TAU * t / 3.73
+    wake = air(t, 470, 238) * (.58 + .19 * np.sin(4 * angle))
+    wake += air(t, 1214, 538) * (.24 + .14 * np.sin(3 * angle + .5))
+    for at in [.26, .93, 2.61]:
+        u = clock(.63)
+        add(wake, at, air(u, 2490, 892) * taper(u, .096, .48), .43)
+    render('spray', wake, True, .13)
+
+    # A sonar call and its distant reflection. The little organisms
+    # answer the same note up two octaves, a rising G major triad.
+    t = clock(1.64)
+    buoy = np.zeros_like(t)
+    for at, key, gain in [(0, 43, 1), (.32, 50, .82), (.97, 50, .42)]:
+        u = clock(.67)
+        whistle = tone(u, hz(key) * (1 + .12 * np.exp(-u * 19)), .55, 2.04)
+        add(buoy, at, whistle * taper(u, .11, .39), gain)
+    render('buoy', buoy)
+    t = clock(.73)
+    light = tone(t, hz(67) * (1 - .36 * np.exp(-t * 53)), .57, 2.01)
+    light *= taper(t, .023, .31) * np.exp(-3.5 * t)
+    add(light, .086, bell(79, .47, .63, 1.38), .52)
+    add(light, .248, bell(86, .46, .46), .27)
+    render('biolight', send(light, .28))
+
+
+def salt_score():
+    """Three independent eight-bar parts for Whitewater, tools/frontier.py.
+
+    Each returns to the start of the harmony five times per 75-second
+    song. All three can enter anywhere, including in the middle of a bar.
+    """
+    beat = 60 / 128
+    water = np.zeros_like(clock(32 * beat))
+    iron = np.zeros_like(water)
+    brass = np.zeros_like(water)
+    roots = [43, 50, 52, 48, 45, 47, 48, 50]
+    # A descending three-note call, G D B, gradually answers the opening
+    # phrase higher up. The upbeats leave the lead's downbeats alone.
+    calls = [
+        [(1.5, 67, .52), (2.25, 62, .42), (2.93, 59, .94)],
+        [(.44, 57, 1.63)],
+        [(.55, 59, .65), (1.52, 62, .51), (2.25, 64, 1.59)],
+        [(1.44, 67, 1.91)],
+        [(.52, 69, .72), (1.51, 64, .67), (2.31, 60, 1.44)],
+        [(.45, 59, 1.75), (2.47, 62, 1.17)],
+        [(1.49, 64, .55), (2.26, 67, .52), (2.94, 72, .83)],
+        [(.47, 69, 1.32), (2.55, 62, 1.17)]
+    ]
+    for bar, root in enumerate(roots):
+        start = 4 * bar * beat
+        for position, key, length in calls[bar]:
+            u = clock(length * beat)
+            glide = .043 * np.exp(-u * 31)
+            trill = .0052 * np.sin(TAU * 4.85 * u) * np.minimum(1, 3.1 * u)
+            pitch = hz(key) * (1 - glide + trill)
+            reed = tone(u, pitch, .52 + .44 * np.exp(-7 * u), 2.01)
+            reed += .36 * tone(u, pitch * 1.004, .41, 1.0)
+            reed *= taper(u, .061, min(.25, u[-1] * .54))
+            add(water, start + beat * position, reed)
+        # Mechanical strokes behind the beat leave the snare clear.
+        for j, row in enumerate([0, 3, 7, 10] if bar % 2 == 0 else [0, 6, 11]):
+            u = clock(.39)
+            stamp = tone(u, hz(root) + 139 * np.exp(-u * 41),
+                         .47 + 1.41 * np.exp(-u * 19), 1.49)
+            stamp *= np.exp(-u * 7) * taper(u, .006, .19)
+            at = start + .019 + beat * row / 4
+            add(iron, at, stamp, 1 if j == 0 else .56)
+            add(iron, at + .042, strike(144, .26, .82), .33)
+        add(iron, start + beat * 3.3, strike(hz(root + 12), .31, .79), .53)
+        # Dredge Nine answers in pairs. Accent the pickup a fifth above
+        # the main note, then open the valve on the next downbeat.
+        for j, (row, interval) in enumerate([(0, 0), (6, 7), (8, 0), (13, 7)]):
+            if j == 3 and bar in [2, 5]:
+                continue
+            u = clock((.41 if j % 2 else 1.13) * beat)
+            pitch = hz(root + interval) * (1 - .17 * np.exp(-u * 34))
+            valve = tone(u, pitch, .73 + 1.56 * np.exp(-u * 6), 1.0)
+            valve += .45 * tone(u, pitch * 2.011, .77, .5)
+            valve *= taper(u, .04, .11) * np.exp(-1.74 * u)
+            add(brass, start + row * beat / 4, valve, .53 if j % 2 else 1)
+    render('sluice', iron, True)
+    render('shoal', send(water, .31), True)
+    render('dredge', send(brass, .14), True)
+
+
+def tide_signals():
+    # Geyser sends three pulses at the same spacing as the three locks.
+    t = clock(.89)
+    flow = air(t, 397, 170) * .21 * taper(t, .47, .31)
+    for i in range(3):
+        u = clock(.41)
+        pressure = tone(u, hz(57 + 5 * i) * (1.17 - .67 * np.exp(-13 * u)), 1.32, 2.05)
+        add(flow, .074 + .14 * i, pressure * taper(u, .017, .32))
+    render('geyser', flow)
+    # The beam cuts first in the center, then converges from both sides.
+    t = clock(.97)
+    first = np.zeros_like(t)
+    add(first, .01, bell(84, .29, 1.03, -2.4))
+    u = clock(.62)
+    seam = tone(u, 388 + 423 * u, .65, 2.08) + tone(u, 946 - 526 * u, .46)
+    add(first, .32, seam * taper(u, .043, .14), .54)
+    render('shear', first)
+    # Bloom. An inverted fifth curls away into a narrow band of air.
+    t = clock(1.05)
+    hiss = air(t, 1480, 413) * (1 - np.exp(-t * 2.7))
+    pulse = .71 + .29 * np.cos(TAU * (2.6 * t + 2.8 * t ** 2))
+    petals = tone(t, 348 - 105 * t, .84, 1.5) + .48 * tone(t, 522 + 13 * np.sin(TAU * t))
+    render('bloom', (petals + .38 * hiss) * pulse * taper(t, .086, .19))
+    # A double sonar marker for Breaker's opening. The crest that follows
+    # carries the same pitch so the safe lane has a continuous bearing.
+    sonar = np.zeros_like(clock(1.01))
+    for at, key, size in [(0, 69, .45), (.35, 69, .33), (.63, 74, .37)]:
+        u = clock(size)
+        marker = tone(u, hz(key) * (1 + .19 * np.exp(-33 * u)), .49, 1.99)
+        add(sonar, at, marker * taper(u, .022, .17))
+    render('breaker', sonar)
+    t = clock(1.8)
+    wave = air(t, 296, 125) + .54 * air(t, 1090, 413)
+    wave += .69 * tone(t, hz(74) + 5.4 * np.sin(TAU * 2.3 * t))
+    render('crest', wave * taper(t, .18, .64), rms=.13)
+
+    # Lower, short material for the actual impacts. The spout follows the
+    # three staggered blasts, the split beam opens up after its first cut.
+    spout = np.zeros_like(clock(.79))
+    for i in range(3):
+        u = clock(.5)
+        spray = air(u, 423 + 154 * i, 290) + .28 * air(u, 2100, 540)
+        spray += tone(u, 148 - 121 * u, .92)
+        add(spout, .14 * i, spray * taper(u, .018, .44))
+    render('spout', spout)
+    cut = np.zeros_like(clock(.81))
+    for at, rate in [(0, 855), (.37, 429)]:
+        u = clock(.43)
+        ray = tone(u, rate * np.exp(-3.8 * u), 1.27, 1.51)
+        add(cut, at, (ray + .26 * air(u, 1112, 656)) * taper(u, .007, .36))
+    render('cut', cut)
+
+    # A steam horn with a short opening blast and a final pair below
+    # half hull. Both settle before Dredge gives its next attack order.
+    for name, attacks in [('foghorn', [(0, 43)]), ('overdrive', [(0, 50), (.21, 55)])]:
+        call = np.zeros_like(clock(.58 + attacks[-1][0]))
+        for at, key in attacks:
+            u = clock(.58)
+            hz1 = hz(key) * (.82 + .18 * (1 - np.exp(-52 * u)))
+            pipe = tone(u, hz1, 1.32, 2.02) + .62 * tone(u, hz1 * 1.505, .64)
+            pipe += air(u, 635, 230) * .36 * np.exp(-22 * u)
+            add(call, at, pipe * taper(u, .036, .39))
+        render(name, send(call, .16))
+
+
 if __name__ == '__main__':
     ROOT.mkdir(exist_ok=True)
     locations()
@@ -544,4 +725,7 @@ if __name__ == '__main__':
     prizes()
     commanders()
     shipping()
+    coast()
+    salt_score()
+    tide_signals()
     print(sum(path.stat().st_size for path in ROOT.glob('*.ogg')), 'bytes')

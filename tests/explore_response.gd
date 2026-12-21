@@ -47,6 +47,18 @@ func response():
 	f.recent_hit(Vector2.UP,false)
 	f.step(.03,Vector2(50,150),300,true)
 	check(f.shift==Vector2.ZERO and f.left>0,"Reduced motion retains direction with no camera change")
+	f.clear()
+	f.recoil(Vector2.ZERO,Vector2(220,0),true)
+	f.step(.038,Vector2.ZERO,450,false)
+	check(f.shift.x< -5 and f.left==0 and f.impact==Vector2.ZERO,"A wreck pushes away without a hit indicator")
+	f.step(.04,Vector2.ZERO,450,true)
+	check(f.shift==Vector2.ZERO,"Reduced motion suppresses the wreck pressure")
+	f.step(.4,Vector2.ZERO,450,false)
+	check(f.shift==Vector2.ZERO,"Breakup settles cleanly")
+	f.recoil(Vector2.ZERO,Vector2(220,0),false)
+	f.recent_hit(Vector2.DOWN,true)
+	f.step(.033,Vector2.ZERO,450,false)
+	check(f.shift.x==0 and f.shift.y>0,"A simultaneous hit has priority")
 
 func live():
 	mode.jump(1)

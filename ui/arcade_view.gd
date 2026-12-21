@@ -9,6 +9,8 @@ const Space = preload("res://ui/explore_fx_space.gd")
 const Signals = preload("res://ui/pursuit_signals.gd")
 const Bridge = preload("res://ui/bridge_signals.gd")
 const Freight = preload("res://ui/convoy_signals.gd")
+const Descent = preload("res://ui/salt_descent.gd")
+const TideArt = preload("res://ui/tide_art.gd")
 const ATLAS = "res://assets/freeport.png"
 const Deck = preload("res://ui/explore_fx_deck.gd")
 const CROPS = [Rect2(6,4,613,567),Rect2(620,121,634,325),Rect2(13,574,609,653),Rect2(624,573,630,626)]
@@ -19,7 +21,9 @@ static func prepare(c,area):
 	# Draws never instantiate a new playfield for a portal preview. Only the
 	# destination paintings for this region go to the shared texture queue.
 	c.hero.trail.clear()
-	var images = [ATLAS,"res://sky.png",c.SCENERY]
+	var images = [ATLAS,c.SCENERY]
+	if area!=Sector.SALT:
+		images.append(Space.SKY)
 	if area==Sector.PORT:
 		images.append_array([Port.Freight.ART,c.TERRAIN[0]])
 	else:
@@ -28,7 +32,11 @@ static func prepare(c,area):
 			images.append_array([Deck.DECK,Deck.Rooms.PITS[area]])
 		if area in [Sector.CINDER,Sector.MERCY,Sector.COURT,Sector.DRIFT]:
 			images.append(Deck.LIVES)
-		if not c.gear.arcade.taken.has(c.run.Pursuit.id(area)):
+		if area==Sector.DRIFT and Sector.Tide.available(c.gear.arcade):
+			images.append(Descent.REEF)
+		if area==Sector.SALT:
+			images.append_array(TideArt.ART)
+		elif not c.gear.arcade.taken.has(c.run.Pursuit.id(area)):
 			images.append_array(Signals.Art.art_paths(area-1))
 		if Freight.Route.Freight.available(c.gear.arcade,area):
 			images.append_array(Freight.Art.PATHS)
@@ -48,6 +56,14 @@ static func sprite(c,i,p,width,tint=Color.WHITE):
 static func background(c,area):
 	var quiet = c.options.values.reduced_motion
 	var t = 0.0 if quiet else c.clock
+	if area==Sector.SALT:
+		var layer = c.get_node_or_null(Space.NAME)
+		if layer:
+			var d = c.offset()
+			layer.sea.update(layer,c,t,d)
+			layer.works.paint(c,d,t)
+			c.halo(c.run.pos+d,82,Color("04132094"))
+		return
 	var travel = c.CENTER-c.offset()
 	if c.run.map.inside() and Rect2(c.run.map.bounds.position+c.offset(),c.run.map.bounds.size).encloses(Rect2(0,0,1440,900)):
 		return
@@ -61,11 +77,23 @@ static func site_rect(c,site):
 	var p = site.pos+c.offset()
 	# Keep the nameplate clear of the aircraft on approach. The same
 	# rectangle drives hover, click-to-approach and paint.
-	var size = Vector2(234,56) if site.kind=="stargate" else Vector2(204,36)
-	var y = 152 if site.kind in ["wreck","citadel"] else 124 if site.kind=="stargate" else 106 if site.kind=="gate" else 71
+	var preview = site.kind in ["stargate","descent"]
+	var size = Vector2(234,56) if preview else Vector2(204,36)
+	var y = 152 if site.kind in ["wreck","citadel"] else 124 if preview else 106 if site.kind=="gate" else 71
 	var plate = Rect2(p+Vector2(0,y)-size*.5,size)
 	if plate.end.y>798 or plate.grow(50).has_point(c.run.pos+c.offset()):
 		plate.position.y -= 2*y
+	# A route near the upper corners can slip behind the wing panel or
+	# local map before its label clears the screen. Keep the clickable
+	# rectangle and the displayed text together as the ship flies past.
+	if not preview and plate.position.y<240:
+		var below = 240 if plate.end.x>1152 else 0
+		if plate.position.x<268 and c.run.record.enlisted():
+			below = 215
+		if below and plate.position.y<below:
+			if p.y<80:
+				return Rect2()
+			plate.position.y = below
 	# The southern cache and the Mint's locker border the patrol lanes.
 	# Retain the clickable cargo, but yield label space to the active ship.
 	if site.kind=="cache" and Freight.Craft.blocks(c,plate):
@@ -123,13 +151,23 @@ static func paint_site(c,site):
 	var r = site_rect(c,site)
 	var near = c.run.pos.distance_to(site.pos)<=Sector.RADIUS
 	var cursor = c.get_local_mouse_position()
-	var over = c.hud.panel=="" and not c.controller and (r.has_point(cursor) or cursor.distance_to(p)<(76 if site.kind=="stargate" else 52))
+	var radius = 76 if site.kind in ["stargate","descent"] else 52
+	var over = c.hud.panel=="" and not c.controller and (r.has_point(cursor) or cursor.distance_to(p)<radius)
 	var hot = over or near
 	if site.kind=="service":
 		Port.service(c,site,r,hot)
 		return
 	if site.kind=="stargate":
 		Gate.paint(c,site,p,r,hot)
+		return
+	if site.kind=="descent":
+		# Start the next two paintings as the planet comes into view.
+		# The sea and orbital previews already share the other textures.
+		var layer = c.get_node_or_null(Space.NAME)
+		if layer and not layer.warmed:
+			c.Textures.request([Space.Sea.ROCK,Space.Works.DECK])
+			layer.warmed = true
+		Descent.draw_site(c,site,p,r,hot)
 		return
 	var locked = site.to>=0 and not c.run.record.unlocked(site.to)
 	var tint = c.RED if locked else GOLD if site.kind=="cache" else c.GREEN if site.kind=="witness" else c.AQUA
@@ -206,6 +244,8 @@ static func paint(c):
 	background(c,map.area)
 	if map.inside():
 		Deck.paint(c,map.area,d)
+	elif map.area==Sector.SALT:
+		TideArt.paint(c,d)
 	if map.area:
 		boundary(c,Rect2(map.bounds.position+d,map.bounds.size),map.inside())
 		for p in c.run.record.gates.signals(map,c.run.pos):
@@ -217,6 +257,8 @@ static func paint(c):
 	var hint
 	if c.run.scenery and layer:
 		hint = layer.fixtures.floor_pass(c,d)
+	if map.area==Sector.SALT:
+		c.brine.paint(c,d)
 	course(c,d)
 	Freight.paint(c,c.run.convoy,d)
 	Hits.paint(c,d)

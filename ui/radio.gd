@@ -5,6 +5,7 @@ extends RefCounted
 const Campaign = preload("res://world/campaign.gd")
 const Record = preload("res://world/rogue.gd")
 const Sector = preload("res://world/rogue_map.gd")
+const Tide = preload("res://world/tide.gd")
 const PORTRAITS = "res://assets/pilots.png"
 const CREW = "res://assets/testimony.png"
 const JADE = 0
@@ -60,6 +61,13 @@ var lines = []
 var keyed = false
 var last_stand = false
 var cargo_seen = false
+var pumps = 0
+var dredge = false
+var nursery = false
+var bonded = false
+var surfaced = false
+var depth = 0
+var landing = false
 
 static func boss_portrait(h,zone,rect):
 	portrait(h,LEADERS.get(zone,CIVILIAN),rect)
@@ -124,6 +132,14 @@ func arrive(a,first,cue):
 	keyed = false
 	last_stand = false
 	cargo_seen = false
+	surfaced = false
+	depth = 0
+	landing = a.run.map.area==Sector.DRIFT and (a.run.record.seen(Tide.ZONE) or Tide.available(a.run.record))
+	if a.run.map.area==Tide.ZONE:
+		pumps = Tide.count(a.run.record)
+		dredge = Tide.won(a.run.record)
+		nursery = a.run.record.taken.has("6/nest")
+		bonded = dredge and nursery
 	if LEADERS.has(a.run.map.area):
 		a.Textures.request([CREW,PORTRAITS])
 	if cue!="":
@@ -147,10 +163,62 @@ func arrive(a,first,cue):
 			speak(a,VOSS,"Marshal Pell, destroy that ship. There will be no inquiry.")
 		Sector.COURT:
 			speak(a,VEGA,"Find Pryce. I need his bridge key to open the transmitter.")
+		Sector.SALT:
+			speak(a,VEGA,"Those pumps feed her shield. Cut any two and sink the dredge.")
+
+func shore(a):
+	var run = a.run
+	var fight = run.tide
+	var cleared = Tide.count(run.record)
+	if not dredge and Tide.won(run.record):
+		dredge = true
+		speak(a,JADE,"Her cargo’s marked ‘relief fuel’. This hatchling was inside.")
+	elif not nursery and run.record.taken.has("6/nest"):
+		nursery = true
+		pumps = cleared
+		speak(a,VEGA,"A shed pair of fins. Fit them and your dash leaves live spores.")
+	elif not bonded and dredge and nursery:
+		bonded = true
+		if run.systems.brood>=2:
+			speak(a,VEGA,"Your living parts are talking. Every eighth kill wakes a swarm.")
+		else:
+			speak(a,VEGA,"Fit the jets and the hatchling together. Eight kills wake a swarm.")
+	elif cleared>pumps:
+		pumps = cleared
+		if pumps==1:
+			speak(a,VEGA,"One more. A pump you leave running will feed her guns.")
+		elif pumps==2:
+			speak(a,JADE,"Shield’s gone. Take the last pump or hit the dredge now.")
+		else:
+			speak(a,JADE,"The tide’s back. Follow those lights in the southern shallows.")
+	elif fight.active and fight.index==3:
+		if depth<2 and fight.stage==2:
+			depth = 2
+			speak(a,VEGA,"She’s tearing free of her moorings. Mind that bow.")
+		elif depth==0:
+			depth = 1
+			speak(a,JADE,"See the split in that wave? Cross there to stun her.")
+	elif not surfaced and fight.active and fight.index in [0,1,2]:
+		if fight.counters>0:
+			surfaced = true
+			speak(a,VEGA,"You broke their charge. Hit the exposed core while it’s open." if fight.exposed>.85 else "You broke their charge. Each time you do that, the core opens.")
+			return
+		if run.charge>0:
+			return
+		surfaced = true
+		var key = "[X]" if a.controller else "[Q]"
+		speak(a,JADE,"Get close. Pulse %s when a pump charges to crack it open."%key)
 
 func intercept(a):
 	var run = a.run
 	var zone = run.map.area
+	if zone==Tide.ZONE:
+		shore(a)
+		return
+	if zone==Sector.DRIFT and not landing and run.map.descent and not run.convoy.active and not run.record.lantern.active(zone):
+		landing = true
+		speak(a,VEGA,"These shipments came from Saltglass. I’ve marked the descent.")
+		return
 	if run.convoy.active and not cargo_seen:
 		cargo_seen = true
 		var pilot = JADE if zone==Sector.REACH else VEGA

@@ -6,6 +6,7 @@ const Sector = preload("res://world/rogue_map.gd")
 const Intel = preload("res://world/pursuit_intel.gd")
 const Craft = preload("res://ui/pursuit_craft.gd")
 const Convoy = preload("res://ui/freight_intel.gd")
+const Surface = preload("res://ui/surface_course.gd")
 const PIN_COLOR = Color("ffc66d")
 const EDGES = Rect2(16,95,1408,696)
 const HEIGHT = 40
@@ -32,6 +33,7 @@ var marker = Rect2()
 var turn = PackedVector2Array()
 var direct = false
 var sample = Vector2.ZERO
+var offline = -1
 
 func reset():
 	# Local pins expire at the airlock. Leads and bounties resolve a new
@@ -40,6 +42,7 @@ func reset():
 	followed = ""
 	course = ""
 	intercepting = false
+	offline = -1
 	suggested = ""
 	id = ""
 	title = ""
@@ -70,6 +73,8 @@ static func find(a,key):
 		return null
 	if key.begins_with("lantern-"):
 		return rescue(a)
+	if key==Surface.NEST:
+		return Surface.signal_at(a)
 	for site in a.run.map.sites:
 		if site.id==key:
 			return site
@@ -84,6 +89,8 @@ func objective(a):
 	var state = run.record
 	var dest = -1
 	match map.area:
+		Sector.SALT:
+			return Surface.objective(a,suggested)
 		Sector.PORT:
 			dest = 5 if state.evidence(2) else 4
 		Sector.DRIFT:
@@ -122,12 +129,14 @@ func objective(a):
 # The east side of a sealed bridge is unreachable. Guide the pilot to
 # the key holder first, keeping the original pin for when the door opens.
 static func reachable(a,target):
+	if target and target.get("tide",-1)==3 and not Sector.Tide.open(a.run.record):
+		return Surface.pump(a.run)
 	if target and a.run.map.seal and target.pos.x>Sector.DOOR.end.x:
 		return find(a,a.run.map.officer())
 	return target
 
 static func interaction(target):
-	return null if target.has("elite") or target.kind in ["lantern","lead"] else target
+	return null if target.has("elite") or target.kind in ["lantern","lead","brine"] else target
 
 func waypoint(a):
 	if lead.active():
@@ -146,7 +155,11 @@ func pinned(a):
 	return hunt.target(a)
 
 func hold_course(a,key):
-	if a.run.path:
+	if a.run.path and a.run.map.area==Sector.SALT:
+		var target = reachable(a,find(a,key))
+		if target:
+			a.run.path = Surface.approach(a.run,target)
+	elif a.run.path:
 		Intel.approach(a.run,key)
 	if not a.run.path:
 		return
@@ -168,10 +181,11 @@ func hold_course(a,key):
 	a.g.sfx("tick")
 
 func cancel_intercept(a):
-	if not intercepting:
+	if not intercepting and course!=Surface.NEST:
 		return
-	intercepting = false
-	a.run.convoy.tracked = false
+	if intercepting:
+		intercepting = false
+		a.run.convoy.tracked = false
 	if a.run.path and a.run.path.back()==course_end:
 		a.run.path.clear()
 	course = ""
@@ -179,6 +193,10 @@ func cancel_intercept(a):
 # A pin tracks the live contact but never touches the helm. Only a plotted
 # course grants control, and even a single tick of manual input takes it back.
 func advance(a,input=Vector2.ZERO):
+	if course==Surface.NEST:
+		if input!=Vector2.ZERO or a.run.blink>0 or a.run.hull<=0:
+			cancel_intercept(a)
+		return
 	if not intercepting:
 		return
 	var run = a.run
@@ -246,7 +264,9 @@ func update(a):
 	seal = map.seal
 	# A clear straight line only needs a ray test. Interior routes use the
 	# movement graph and are kept across frames, including during a firefight.
-	if map.clear_ray(start,target.pos,CLEARANCE):
+	if map.area==Sector.SALT:
+		coastal_route(run,target,changed)
+	elif map.clear_ray(start,target.pos,CLEARANCE):
 		route = [target.pos]
 		direct = true
 	else:
@@ -264,6 +284,26 @@ func update(a):
 		return
 	distance = length_from(start,route)
 	direction = start.direction_to(route[0])
+
+func coastal_route(run,target,changed):
+	var n = Sector.Tide.count(run.record)
+	if run.path and course==target.id:
+		# Show the bearing to the current light even when the radar and
+		# the helm already know the rest of the route to the nursery.
+		var next = run.path.find(target.pos) if target.id==Surface.NEST else -1
+		route = run.path.slice(0,next+1) if next>=0 else run.path.duplicate()
+		if route.back()!=target.pos:
+			route.append(target.pos)
+	elif changed or not route or n!=offline or origin.distance_to(run.pos)>100 or goal.distance_to(target.pos)>65:
+		route = Surface.route(run,target)
+		origin = run.pos
+		goal = target.pos
+		offline = n
+	else:
+		route[-1] = target.pos
+		while route.size()>1 and run.pos.distance_to(route.front())<65:
+			route.pop_front()
+	direct = route.size()==1
 
 func exclusions(h):
 	var a = h.a
@@ -284,6 +324,10 @@ func exclusions(h):
 	if h.bridge_rect.has_area():
 		blocked.append(h.bridge_rect.grow(10))
 	var offset = a.offset()
+	if run.map.area==Sector.SALT:
+		var light = a.brine.target(a)
+		if light!=null:
+			blocked.append(Rect2(light+offset-Vector2.ONE*78,Vector2.ONE*156))
 	if run.map.seal:
 		blocked.append(Rect2(Sector.DOOR.get_center()+offset-Vector2(99,24),Vector2(198,48)))
 	for site in run.map.sites:
@@ -392,6 +436,12 @@ func locate(h):
 	# following the convoy can still find it after dodging off-screen.
 	if a.run.bridge.active:
 		return
+	if id==Surface.NEST and course==id and SCREEN.has_point(route.back()+a.offset()):
+		return
+	if a.run.map.area==Sector.SALT and a.run.tide.active:
+		var station = a.run.tide.target
+		if station and station.id==id and SCREEN.has_point(station.pos+a.offset()):
+			return
 	var convoy = a.run.convoy
 	if convoy.active and (id!=convoy.hauler.id or Convoy.Art.PLAYFIELD.has_point(convoy.hauler.pos+a.offset())):
 		return

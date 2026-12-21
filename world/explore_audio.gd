@@ -3,7 +3,10 @@ extends Node
 # Environmental sounds share Combat's warning ducking. Instruments and
 # percussion follow the beat and volume of the current built-in score.
 const Region = preload("res://world/rogue_map.gd")
-const ROOMS = ["breakwater","drift","cinder","mercy","reach","court"]
+const Tide = preload("res://world/tide.gd")
+const Coast = preload("res://ui/salt_coast.gd")
+const ROOMS = ["breakwater","drift","cinder","mercy","reach","court","saltglass"]
+const WHITEWATER = 7
 const TEMPO = 144.0
 const FADE = .72
 const DIRECTORY = "res://assets/effects/explore/"
@@ -12,6 +15,7 @@ const DIRECTORY = "res://assets/effects/explore/"
 const ROOTS = {
 	4:[50,50,51,50,46,48,43,45],
 	6:[52,48,53,47,52,43,50,47],
+	7:[43,50,52,48,45,47,48,50],
 	10:[53,53,49,51,46,44,49,48],
 	11:[50,53,48,43,46,48,45,45],
 	12:[45,45,46,43,45,48,50,52],
@@ -26,6 +30,8 @@ const TELLS = {"Rush":"rush","Mines":"mines","Crosshairs":"sights",
 const PRIZES = ["epic","legendary","living","bounty"]
 const ORDERS = {"Press":"press","Serum":"serum","Scalpel":"scalpel",
 	"Quarantine":"quarantine","Echo":"decree","Sweep":"sweep"}
+const SURFACE_ORDERS = {"Geyser":"geyser","Shear":"shear","Bloom":"bloom",
+	"Breaker":"breaker","Backwash":"breaker","Rush":"rush"}
 # A two-bar answer to Siege's alternating 7/8 and 9/8. Each entry
 # maps a sixteenth-note position to an interval over that bar's root.
 # Stage two develops the same figure by shifting its accents.
@@ -81,6 +87,11 @@ var engine_gain = 0.0
 var freight_cue = 0
 var stalled = false
 var contact = 0
+var tide_parts = {}
+var spray
+var installation = -1
+var dredge_stage = 0
+var tide_rest = 0.0
 
 func _ready():
 	set_process(false)
@@ -121,6 +132,7 @@ func enter(zone):
 	rooms[current].volume_linear = 0
 	blend = 0
 	area = zone
+	var descent = zone==Region.SALT and suspended!=zone
 	# A quick refit should not restart the distress call or bridge reveal.
 	if suspended==zone:
 		next_detail = maxf(3.0,next_detail)
@@ -139,13 +151,19 @@ func enter(zone):
 		freight_cue = 0
 		stalled = false
 		contact = 0
+		installation = -1
+		dredge_stage = 0
 	suspended = -1
 	last_panel = ""
 	if events.has("detail"):
 		events.detail.stop()
 	stop_freight()
+	stop_coast()
 	stop_squad()
 	stop_rhythm()
+	if descent:
+		next_detail = 3.9
+		cue("detail","descent",.156)
 	set_process(true)
 
 func stop_rhythm():
@@ -165,7 +183,7 @@ func stop_phrase():
 
 func stop_squad():
 	stop_phrase()
-	for slot in ["tell","reaction"]:
+	for slot in ["tell","reaction","crest"]:
 		if events.has(slot) and events[slot].playing:
 			events[slot].stop()
 
@@ -177,6 +195,7 @@ func stop_freight():
 		events.freight.stop()
 
 func silence():
+	stop_coast()
 	stop_freight()
 	stop_squad()
 	stop_rhythm()
@@ -206,7 +225,7 @@ func effects():
 func cue(slot,id,trim,interval=0.0,pitch=1.0,pan=0.0):
 	if not ready_to_play or effects()<=0 or cooldown.get(slot,0.0)>0:
 		return
-	var spatial = slot in ["detail","tell","discovery","freight"]
+	var spatial = slot in ["detail","tell","discovery","freight","crest"]
 	if not events.has(slot):
 		events[slot] = voice(spatial)
 		if slot=="tell":
@@ -228,6 +247,10 @@ func cue(slot,id,trim,interval=0.0,pitch=1.0,pan=0.0):
 
 func discovery(x):
 	cue("discovery","discovery",.19,.83,1.0,(x-720.0)/540.0)
+
+func bloom(index):
+	if area==Region.SALT and index in [0,1,2]:
+		cue("light","biolight",.19,0,pow(2.0,[0,4,7][index]/12.0))
 
 func radio(crew=false,lost=false):
 	if area<0:
@@ -303,6 +326,21 @@ func detail(run,dt):
 		Region.MERCY: cue("detail","monitor",.10,0,1.0,pan)
 		Region.REACH: cue("detail","radar",.12,0,1.0,pan)
 		Region.COURT: cue("detail","radio",.09,0,.71,pan)
+		Region.SALT:
+			var target = -1
+			var nearest = INF
+			for i in 4:
+				if run.record.taken.has(Tide.id(i)) or (i==3 and not Tide.open(run.record)):
+					continue
+				var distance = Tide.position(i).distance_squared_to(run.pos)
+				if distance<nearest:
+					target = i
+					nearest = distance
+			if target<0:
+				cue("detail","biolight",.085,0,.68,pan)
+			else:
+				var direction = (Tide.position(target).x-run.pos.x)/1700
+				cue("detail","buoy",.127,0,[1.0,1.19,1.5,.749][target],direction)
 
 # Drive health and speed set the engine note. Shift that note by
 # relative radial velocity even when only the listener is moving.
@@ -564,6 +602,150 @@ func bridge_fight(run,blocked,dt):
 					break
 	bridge_music()
 
+func stop_tide_parts():
+	for stem in tide_parts.values():
+		if stem.playing:
+			stem.stop()
+
+func stop_coast():
+	stop_tide_parts()
+	tide_rest = 0.0
+	if spray and spray.playing:
+		spray.stop()
+	if events.has("light") and events.light.playing:
+		events.light.stop()
+
+# The same shoreline drives the picture and the passing water. Smooth
+# short crossings of a peninsula instead of chopping the sound on/off.
+func skim(run,level,dt):
+	var speed = minf(1.38,run.speed.length()/340.0)
+	var wet = level>0 and speed>.02 and not Coast.land(run.pos)
+	if not wet and (not spray or not spray.playing):
+		return
+	if not spray:
+		spray = voice(true)
+		spray.stream = clip("spray",true)
+	var rate = .71+.32*speed
+	var volume = .30*level*speed*bed_level if wet else 0.0
+	if not spray.playing:
+		spray.volume_linear = 0
+		spray.pitch_scale = rate
+		spray.play()
+	var amount = 1-exp(-dt*11)
+	spray.position = Vector2(720-clampf(run.speed.x*.76,-315,315),450)
+	spray.pitch_scale = lerpf(spray.pitch_scale,rate,amount)
+	spray.volume_linear = lerpf(spray.volume_linear,volume,amount)
+	if level<=0 or (not wet and spray.volume_linear<.001):
+		spray.stop()
+
+# Eight bars of Whitewater at 128 beats per minute. Enter any part at
+# the current song position, including after a refit or a visit to the map.
+func tide_part(id,head,volume,dt):
+	var stem = tide_parts.get(id)
+	if volume<=0 and (not stem or not stem.playing):
+		return
+	if not stem:
+		stem = voice()
+		stem.stream = clip(id,true)
+		stem.bus = &"Music"
+		tide_parts[id] = stem
+	var span = stem.stream.get_length()
+	var at = fposmod(head,span)
+	if not stem.playing:
+		stem.volume_linear = 0
+		stem.play(at)
+	elif absf(wrapf(stem.get_playback_position()-at,-span*.5,span*.5))>.12:
+		stem.seek(at)
+	stem.volume_linear = lerpf(stem.volume_linear,volume,1-exp(-dt*4.5))
+	if volume<=0 and stem.volume_linear<.001:
+		stem.stop()
+
+func tide_music(run,pressure,dt):
+	var music = scene.g.music
+	var level = music_level(music,music.current)
+	if tide_rest>0 or level<=0 or music.current!=WHITEWATER or not music.players[WHITEWATER].playing:
+		stop_tide_parts()
+		return
+	var head = music.players[WHITEWATER].get_playback_position()+AudioServer.get_time_since_last_mix()
+	var cleared = Tide.count(run.record)
+	# As pumps go silent the low machinery gives way to the sea's
+	# three-note answer. The last surviving pump also powers the boss.
+	var iron = (3-cleared)*(.029+.047*pressure)
+	var sea = (.048*cleared+.045*int(run.tide.won))*(1-.51*pressure)
+	var brass = 0.0
+	if dredge_stage:
+		brass = .137 if dredge_stage==1 else .201
+		iron += .056 if run.tide.power>=0 else 0.0
+	tide_part("sluice",head,level*iron,dt)
+	tide_part("shoal",head,level*sea,dt)
+	tide_part("dredge",head,level*brass,dt)
+
+func breaker(run,impact):
+	var fight = run.tide
+	if fight.fields.is_empty() or fight.fields[0].kind!="wave":
+		if events.has("crest") and events.crest.playing:
+			events.crest.stop()
+		return
+	var wave = fight.fields[0]
+	# Project the opening onto the line through the pilot. Following
+	# the center of the emitter here would point at the dangerous water.
+	var side = wave.axis.orthogonal()
+	var offset = run.pos-wave.pos
+	var gap = side*(wave.slot-offset.dot(side))
+	var bearing = clampf(gap.x*2.55,-461,461)
+	if not wave.live:
+		if events.has("tell") and events.tell.playing:
+			events.tell.position.x = 720+bearing
+		return
+	if impact:
+		cue("crest","crest",.144,0,1.0,bearing/540)
+	if events.has("crest") and events.crest.playing:
+		var distance = absf(offset.dot(wave.axis))
+		events.crest.position.x = 720+bearing
+		events.crest.volume_linear = effects()*trims.crest*lerpf(1,.27,smoothstep(46,380,distance))
+
+func tide_fight(run,blocked,dt):
+	var fight = run.tide
+	var site = fight.index if fight.active else -1
+	var phase = fight.stage if site==3 else 0
+	var change = site!=installation or phase!=dredge_stage
+	var warning = fight.cue!=last_tell
+	var opening = fight.counters!=counters
+	var impact = fight.impacts!=impacts
+	installation = site
+	dredge_stage = phase
+	last_tell = fight.cue
+	counters = fight.counters
+	impacts = fight.impacts
+	if change or opening or blocked:
+		stop_squad()
+		cooldown.reaction = 0
+	if blocked:
+		stop_coast()
+		return
+	tide_rest = maxf(0,tide_rest-dt)
+	if site<0:
+		return
+	if change and phase:
+		tide_rest = .36
+		cue("reaction","foghorn" if phase==1 else "overdrive",.204)
+	if fight.exposed>0:
+		tide_rest = .08
+		if opening:
+			cue("reaction","breach",.18)
+		return
+	if warning:
+		warn(fight.target,run.pos,SURFACE_ORDERS.get(fight.order,""))
+	if fight.target.windup<=0 and events.has("tell") and events.tell.playing:
+		events.tell.stop()
+	if impact:
+		# A single recording contains all delayed strikes of the salvo.
+		match fight.last_impact:
+			"geyser": cue("reaction","spout",.152,.67)
+			"cut": cue("reaction","cut",.151,.67)
+			"fan": cue("reaction","spout",.142,0,.69)
+	breaker(run,impact)
+
 func rhythm(goal,dt):
 	var music = scene.g.music
 	var id = music.current
@@ -614,7 +796,9 @@ func _process(dt):
 		return
 	var panel = scene.hud.panel
 	var blocked = panel!="" or scene.g.muted
-	if bridge_phase or scene.run.bridge.active:
+	if area==Region.SALT:
+		tide_fight(scene.run,blocked,dt)
+	elif bridge_phase or scene.run.bridge.active:
 		bridge_fight(scene.run,blocked,dt)
 	else:
 		squad(scene.run,blocked)
@@ -628,7 +812,12 @@ func _process(dt):
 		if panel in ["intro","witness","evidence"]:
 			radio()
 	var goal = pressure(scene.run) if panel=="" else 0.0
-	rhythm(goal,dt)
+	if area==Region.SALT:
+		if panel=="":
+			skim(scene.run,level,dt)
+			tide_music(scene.run,goal,dt)
+	else:
+		rhythm(goal,dt)
 	if level<=0:
 		for player in rooms:
 			if player.playing:

@@ -6,14 +6,16 @@ const CINDER = 2
 const MERCY = 3
 const REACH = 4
 const COURT = 5
-const NAMES = ["Breakwater","Picket Drift","Cinder Maru","Blue Mercy","Crown Reach","High Court"]
-const KINDS = ["FREE PORT","BLOCKADE","FREIGHTER   /   ORE","FREIGHTER   /   MEDICAL","INNER ORBIT","MINISTRY   /   TRANSMITTER"]
-const MUSIC = [5,10,12,11,6,13]
-const OFFICERS = ["","Lt. Brand","Major Locke","Inspector Gray","Marshal Pell","Colonel Pryce"]
-const BOSSES = ["","","Warden Krail","Director Ives","","Chancellor Voss"]
-const START = [Vector2.ZERO,Vector2(0,650),Vector2(-1600,0),Vector2(-1600,0),Vector2(-1600,0),Vector2(-1600,0)]
+const Tide = preload("res://world/tide.gd")
+const SALT = Tide.ZONE
+const NAMES = ["Breakwater","Picket Drift","Cinder Maru","Blue Mercy","Crown Reach","High Court","Saltglass"]
+const KINDS = ["FREE PORT","BLOCKADE","FREIGHTER   /   ORE","FREIGHTER   /   MEDICAL","INNER ORBIT","MINISTRY   /   TRANSMITTER","COAST   /   TIDEWORKS"]
+const MUSIC = [5,10,12,11,6,13,7]
+const OFFICERS = ["","Lt. Brand","Major Locke","Inspector Gray","Marshal Pell","Colonel Pryce","Pump crew"]
+const BOSSES = ["","","Warden Krail","Director Ives","","Chancellor Voss","Dredge Nine"]
+const START = [Vector2.ZERO,Vector2(0,650),Vector2(-1600,0),Vector2(-1600,0),Vector2(-1600,0),Vector2(-1600,0),Tide.START]
 const CELLS = {CINDER:Vector2(-1550,650),MERCY:Vector2(0,-630),COURT:Vector2(-770,650)}
-const LOCKS = [Vector2.ZERO,Vector2(0,-330),Vector2(0,-640),Vector2(-800,640),Vector2(540,0),Vector2(800,-640)]
+const LOCKS = [Vector2.ZERO,Vector2(0,-330),Vector2(0,-640),Vector2(-800,640),Vector2(540,0),Vector2(800,-640),Tide.SITES[0]]
 const LIMIT = Rect2(-2000,-960,4000,1920)
 const DOOR = Rect2(1176,-138,48,276)
 const ROOM = Vector2(800,640)
@@ -27,6 +29,7 @@ var walls = []
 var seal = false
 var state
 var paths = AStar2D.new()
+var descent = false
 
 func inside():
 	return area in [CINDER,MERCY,COURT]
@@ -34,9 +37,18 @@ func inside():
 func site(kind,title,p,to=-1):
 	sites.append({"kind":kind,"title":title,"pos":p,"to":to,"id":"%d/%s/%d"%[area,kind,sites.size()]})
 
+func check_descent():
+	if area!=DRIFT or descent or not Tide.available(state):
+		return false
+	descent = true
+	site("descent",NAMES[SALT],Tide.DESCENT,SALT)
+	sites.back().id = "1/descent"
+	return true
+
 func build(zone,record):
 	state = record
 	area = zone
+	descent = false
 	sites.clear()
 	bounds = Rect2(-540,-325,1080,650) if area==PORT else LIMIT
 	match area:
@@ -50,6 +62,12 @@ func build(zone,record):
 			site("gate",NAMES[REACH],Vector2(0,-740),REACH)
 			site("cache","Seized freight",Vector2(1650,600))
 			site("cache","Seized freight",Vector2(-1650,600))
+			check_descent()
+		SALT:
+			bounds = Tide.BOUNDS
+			site("gate",NAMES[DRIFT],Tide.EXIT,DRIFT)
+			for i in Tide.CACHES.size():
+				site("cache",["Dock locker","Floodgate stores","Spare parts"][i],Tide.CACHES[i])
 		REACH:
 			site("gate",NAMES[DRIFT],Vector2(-1730,0),DRIFT)
 			site("citadel",NAMES[COURT],Vector2(1570,0),COURT)
@@ -245,6 +263,8 @@ func closest(p):
 	return found
 
 func patrols():
+	if area==SALT:
+		return []
 	if area==DRIFT:
 		return [Vector2(-700,490),Vector2(750,450),Vector2(-1200,-280),Vector2(1210,-300),
 			Vector2(-1450,550),Vector2(1480,600),Vector2(0,-650)]
@@ -259,6 +279,12 @@ func patrols():
 	return centers
 
 func objective():
+	if area==SALT:
+		if Tide.won(state):
+			return "Dredge sunk    /    Return west to Picket Drift"
+		if Tide.open(state):
+			return "Sink Dredge Nine in the eastern basin"
+		return "Cut power to the dredge    /    Pumps   %d of 2"%Tide.count(state)
 	if area==PORT:
 		return "Open Waypoints and launch into Picket Drift"
 	if state.evidence(2):
