@@ -98,11 +98,16 @@ func target(a):
 		# A bearing can point to a signal, but the ship still has to reach
 		# line of sight to chart it. The course itself cannot open the gate.
 		return {"kind":"lead","id":"gate-lead","title":"Gate signal","pos":next.pos,"to":-1}
+	return passage(map,next.area)
+
+# Gate leads and wanted pilots use the same physical exits. At Breakwater
+# they both start at the waypoint terminal, never at a remote coordinate.
+static func passage(map,area):
 	var hop = Sector.DRIFT
 	match map.area:
 		Sector.PORT: hop = Sector.SERVICES.find("Waypoints")
-		Sector.DRIFT: hop = Sector.REACH if next.area==Sector.COURT else next.area
-		Sector.REACH: hop = Sector.COURT if next.area==Sector.COURT else Sector.DRIFT
+		Sector.DRIFT: hop = Sector.REACH if area==Sector.COURT else area
+		Sector.REACH: hop = Sector.COURT if area==Sector.COURT else Sector.DRIFT
 		Sector.COURT: hop = Sector.REACH
 	for marker in map.sites:
 		if marker.to==hop:

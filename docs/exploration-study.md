@@ -126,3 +126,21 @@ Each count includes drops stored or awaiting delivery. Forced sales are excluded
 Across 15 scripted pairs on the same five seeds, the second warrant repeated 10 of 20 crossings seen on the first, down from 14 of 18 on Playtest 69. Each direction counts once per ship. All 30 revised warrants reached the end without the pilot getting stuck at a waypoint. These are simulated routes through known objectives. A human looking for hidden entrances or reading transmissions will take a different route.
 
 The [deck test](../tests/explore_decks.gd) follows paths to every room, fixture and gate before and after each officer falls. It also checks a fresh load of the same save. In the first 128 warrants we counted 104 layouts for Cinder Maru, 117 for Blue Mercy and 65 for High Court. High Court deliberately alternates four paths to Pryce so the main pursuit changes along with the side holds.
+
+## An optional first fight
+
+A well-marked side route lets a new player choose a tougher encounter after seeing its reward. In Playtest 71, [Pike's patrol](../world/pursuit.gd) waits southeast of the first stargate. The case file previews Slipjet, a thruster that adds missiles to a dash. A hunter can mark the patrol for a return trip. A pilot flying directly to either log can skip it.
+
+In the [fresh pilot test](../tests/explore_detour.gd) the pilot fits the spare Twin lance, hires Rook and plots a course from the map. From the launch lane the scripted approach took 2.12 seconds. The fight lasted 8.97 seconds with three timed dashes. The pilot finished with 28 of 64 shield and Rook had 148 of 160 hull. With seed 727, [the recovered part](gallery/slipjet.png) traded 8 shield and 42 pickup range for 95 speed and 6 percentage points of fire rate. The test fits the actual part, restarts and checks the payout and case state.
+
+## How much does mastery matter?
+
+For a late-game comparison we granted 5,000 XP to each fitted part of a solo Twin lance ship on Pilot. Each build flew two consecutive warrants on seeds 727, 1433 and 9771. These were direct simulated routes, excluding menus, shopping and optional gate flights. The branch numbers below are the two choices in the [mastery menu](../world/mastery.gd) in mount order, from the main gun through both wings to the rear gun.
+
+| Mastery choices, numbered from one | Median flight time for two warrants | Retries across three pairs |
+| --- | ---: | ---: |
+| No specializations | 193.75 s | 0 |
+| Rapid fire, Siege and First strike · 1 2 1 2 1 1 1 2 1 2 1 | 146.47 s | 0 |
+| Heavy charge, Cluster and Execution · 2 1 2 1 2 2 2 1 2 1 2 | 164.07 s | 0 |
+
+Ice Wall intercepted 893 projectiles across those nine runs. All three ships took zero hull damage. Mastery affected clear speed, but that sample gives little incentive to favor defensive choices. For the next balance pass, measure incoming fire through individual boss phases and whether a timely dodge reduces real hull losses on a veteran ship.

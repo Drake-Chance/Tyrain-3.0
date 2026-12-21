@@ -3,6 +3,8 @@ extends RefCounted
 # The nav computer keeps a destination ID, never a reference to an enemy
 # or site after its sector has been unloaded.
 const Sector = preload("res://world/rogue_map.gd")
+const Intel = preload("res://world/pursuit_intel.gd")
+const Craft = preload("res://ui/pursuit_craft.gd")
 const PIN_COLOR = Color("ffc66d")
 const EDGES = Rect2(16,95,1408,696)
 const HEIGHT = 40
@@ -10,6 +12,7 @@ const SCREEN = Rect2(0,81,1440,725)
 # Match the pilot's slide radius while allowing a ray tangent to a bulkhead.
 const CLEARANCE = 19.999
 var lead = preload("res://world/gate_lead.gd").new()
+var hunt = Intel.new()
 var tracked = ""
 var followed = ""
 var course = ""
@@ -29,8 +32,8 @@ var direct = false
 var sample = Vector2.ZERO
 
 func reset():
-	# Local pins expire at the airlock. A chosen gate lead continues across
-	# sectors and resolves a new local waypoint on the next map.
+	# Local pins expire at the airlock. Leads and bounties resolve a new
+	# local waypoint after travel without retaining the old scene.
 	tracked = ""
 	followed = ""
 	course = ""
@@ -123,14 +126,25 @@ static func reachable(a,target):
 static func interaction(target):
 	return null if target.has("elite") or target.kind in ["lantern","lead"] else target
 
+func waypoint(a):
+	if lead.active():
+		hunt.clear()
+		return lead.waypoint(a)
+	return hunt.waypoint(a)
+
 func pinned(a):
 	var item = find(a,tracked)
 	if item:
 		return item
 	tracked = ""
-	return lead.target(a) if lead.active() else null
+	if lead.active():
+		hunt.clear()
+		return lead.target(a)
+	return hunt.target(a)
 
 func hold_course(a,key):
+	if a.run.path:
+		Intel.approach(a.run,key)
 	if not a.run.path:
 		return
 	# Confirm each planned segment against the actual hull clearance before
@@ -235,6 +249,8 @@ func exclusions(h):
 			blocked.append(h.PROMPT.grow(8))
 	if run.notice_time>0:
 		blocked.append(Rect2(342,741,756,56))
+	if h.loot_rect.has_area():
+		blocked.append(h.loot_rect.grow(10))
 	var offset = a.offset()
 	if run.map.seal:
 		blocked.append(Rect2(Sector.DOOR.get_center()+offset-Vector2(99,24),Vector2(198,48)))
@@ -337,6 +353,11 @@ func locate(h):
 		return
 	update(a)
 	if not route or direction==Vector2.ZERO:
+		return
+	# The captain's in-world banner already identifies this exact contact.
+	# Keep tracking it and restore the arrow as soon as the banner leaves.
+	var ace = a.run.pursuit.leader
+	if ace and id==ace.id and Craft.PLAYFIELD.has_point(ace.pos+a.offset()):
 		return
 	var actor = a.run.pos+a.offset()
 	var nearby = direct and SCREEN.grow(-55).has_point(actor+direction*distance)

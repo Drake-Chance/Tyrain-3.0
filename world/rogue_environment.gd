@@ -137,7 +137,7 @@ static func detonate(run,g,s):
 		var risk = minf(18,run.hull+run.shield-1)
 		if risk>0:
 			run.slip(g)
-			run.hurt(g,risk)
+			run.hurt(g,risk,run.pos-s.pos)
 	for e in run.enemies:
 		if e.hp>0 and inside(run,s,e.pos):
 			run.hit(e,300)
@@ -210,7 +210,7 @@ static func sentry(run,g,s,dt):
 		var closest = Geometry2D.get_closest_point_to_segment(run.pos,s.pos,s.end)
 		if run.pos.distance_to(closest)<BEAM_HALF_WIDTH and run.map.clear_ray(s.pos,run.pos):
 			run.slip(g)
-			run.hurt(g,16*Challenge.DAMAGE[run.level])
+			run.hurt(g,16*Challenge.DAMAGE[run.level],s.aim)
 
 static func tick(run,g,dt):
 	var ready = []

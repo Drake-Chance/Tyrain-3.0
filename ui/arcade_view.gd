@@ -6,6 +6,7 @@ const Gate = preload("res://ui/explore_fx_gate.gd")
 const Combat = preload("res://ui/explore_fx_combat.gd")
 const Hits = preload("res://ui/explore_fx_hits.gd")
 const Space = preload("res://ui/explore_fx_space.gd")
+const Signals = preload("res://ui/pursuit_signals.gd")
 const ATLAS = "res://assets/freeport.png"
 const Deck = preload("res://ui/explore_fx_deck.gd")
 const CROPS = [Rect2(6,4,613,567),Rect2(620,121,634,325),Rect2(13,574,609,653),Rect2(624,573,630,626)]
@@ -25,6 +26,8 @@ static func prepare(c,area):
 			images.append_array([Deck.DECK,Deck.Rooms.PITS[area]])
 		if area in [Sector.CINDER,Sector.MERCY,Sector.COURT,Sector.DRIFT]:
 			images.append(Deck.LIVES)
+		if not c.gear.arcade.taken.has(c.run.Pursuit.id(area)):
+			images.append_array(Signals.Art.art_paths(area-1))
 		for site in c.gear.arcade.gates.catalog():
 			if site.area==area:
 				images.append(Gate.destination(c,site))
@@ -200,15 +203,15 @@ static func paint(c):
 	for site in map.sites:
 		paint_site(c,site)
 	c.lantern.paint(c)
-	var fixtures
+	var layer = c.get_node_or_null(Space.NAME)
 	var hint
-	if c.run.scenery:
-		var layer = c.get_node_or_null(Space.NAME)
-		if layer:
-			fixtures = layer.fixtures
-			hint = fixtures.floor_pass(c,d)
+	if c.run.scenery and layer:
+		hint = layer.fixtures.floor_pass(c,d)
 	course(c,d)
 	Hits.paint(c,d)
-	if fixtures:
-		fixtures.active_pass(c,d,hint)
+	if layer:
+		if c.run.scenery:
+			layer.fixtures.active_pass(c,d,hint)
+		if c.run.pursuit.active:
+			Signals.paint(c,d,c.run.pursuit,layer.mines)
 	Combat.paint(c,d)

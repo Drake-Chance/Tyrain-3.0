@@ -1,12 +1,29 @@
 extends Node
 
-# Environmental sounds share Combat's warning ducking. Only the rhythm
-# layer belongs to Music. It follows the current built-in score's beat.
+# Environmental sounds share Combat's warning ducking. Percussion and
+# horn phrases follow the beat and volume of the current built-in score.
 const Region = preload("res://world/rogue_map.gd")
 const ROOMS = ["breakwater","drift","cinder","mercy","reach","court"]
 const TEMPO = 144.0
 const FADE = .72
 const DIRECTORY = "res://assets/effects/explore/"
+# MIDI roots for each eight-bar progression in tools/score.py,
+# frontier.py, raids.py and flight_band.py. Keep the brass below the lead.
+const ROOTS = {
+	4:[50,50,51,50,46,48,43,45],
+	6:[52,48,53,47,52,43,50,47],
+	10:[53,53,49,51,46,44,49,48],
+	11:[50,53,48,43,46,48,45,45],
+	12:[45,45,46,43,45,48,50,52],
+	13:[54,50,45,52,47,50,54,49]
+}
+# Sixteenth-note offset, interval above the current chord's root, gain.
+const CALL = [[0,0,.21],[2,7,.15],[3,7,.14],[6,0,.18]]
+const ANSWER = [[0,7,.15],[2,0,.14],[3,7,.14],[6,12,.18]]
+const TELLS = {"Rush":"rush","Mines":"mines","Crosshairs":"sights",
+	"Wave":"shockwave","Flak ring":"shockwave","Guard fan":"volley",
+	"Broadside":"volley","Barrage":"volley"}
+const PRIZES = ["epic","legendary","living","bounty"]
 var scene
 var area = -1
 var suspended = -1
@@ -28,6 +45,14 @@ var events = {}
 var trims = {}
 var cooldown = {}
 var last_panel = ""
+var grade = 0
+var engaged = false
+var last_tell = 0
+var horns = []
+var phrase = []
+var phrase_track = -1
+var start_row = 0
+var next_note = 0
 
 func _ready():
 	set_process(false)
@@ -76,10 +101,13 @@ func enter(zone):
 		bridge = false
 		next_detail = 2.85 if zone==Region.PORT else 1.8
 		detail_index = 0
+		engaged = false
+		last_tell = 0
 	suspended = -1
 	last_panel = ""
 	if events.has("detail"):
 		events.detail.stop()
+	stop_squad()
 	stop_rhythm()
 	set_process(true)
 
@@ -89,7 +117,21 @@ func stop_rhythm():
 	tension = 0.0
 	rhythm_track = -1
 
+func stop_phrase():
+	if phrase_track<0:
+		return
+	for horn in horns:
+		horn.stop()
+	phrase_track = -1
+	phrase = []
+
+func stop_squad():
+	stop_phrase()
+	if events.has("tell") and events.tell.playing:
+		events.tell.stop()
+
 func silence():
+	stop_squad()
 	stop_rhythm()
 	for player in rooms:
 		if player.playing:
@@ -117,9 +159,12 @@ func effects():
 func cue(slot,id,trim,interval=0.0,pitch=1.0,pan=0.0):
 	if not ready_to_play or effects()<=0 or cooldown.get(slot,0.0)>0:
 		return
-	var spatial = slot=="detail"
+	var spatial = slot in ["detail","tell"]
 	if not events.has(slot):
 		events[slot] = voice(spatial)
+		if slot=="tell":
+			events[slot].bus = &"Alerts"
+			events[slot].panning_strength = 1.04
 	var player = events[slot]
 	if spatial:
 		player.position = Vector2(720+clampf(pan,-1,1)*540,450)
@@ -147,9 +192,25 @@ func ping(key):
 	if area<0:
 		return
 	if key=="up":
-		cue("level","level",.31,.46)
-	elif key=="loot":
+		cue("level","level",.19 if grade>=2 and cooldown.get("pickup",0)>0 else .31,.46)
+	elif key=="loot" and cooldown.get("pickup",0)<=0:
+		grade = 0
 		cue("pickup","pickup",.12 if cooldown.get("level",0)>0 else .27,.19)
+
+# Several ships can drop gear in a single blast. Upgrade the existing
+# pickup voice once for the best part, including a generic ping on this frame.
+func reward(item):
+	if area<0 or not item or effects()<=0:
+		return
+	var rank = 5 if item.has("bounty") else 4 if item.get("living",false) else item.tier
+	if rank<2:
+		ping("loot")
+		return
+	if cooldown.get("pickup",0)>0 and rank<=grade:
+		return
+	grade = rank
+	cooldown.pickup = 0
+	cue("pickup",PRIZES[rank-2],.18 if cooldown.get("level",0)>0 else .25,.72)
 
 func transit(back):
 	if not ready_to_play or effects()<=0:
@@ -210,12 +271,96 @@ func pressure(run):
 		strength = maxf(strength,.8*approach)
 	return strength
 
+func music_level(music,id):
+	# A local song has its own meter, phase and arrangement.
+	if not scene.g.music_on or id<0 or music.players[id].stream!=music.TRACKS[id]:
+		return 0.0
+	return scene.g.options.values.music_level*.1
+
+func fanfare(begin,victory):
+	if not begin and phrase_track<0:
+		return
+	var music = scene.g.music
+	var id = music.current
+	var level = music_level(music,id)
+	if level<=0 or not ROOTS.has(id) or not music.players[id].playing:
+		stop_phrase()
+		return
+	if phrase_track!=id or begin:
+		stop_phrase()
+		if not begin:
+			return
+	var source = music.players[id]
+	var rows = music.BPM[id]/15.0
+	var head = (source.get_playback_position()+AudioServer.get_time_since_last_mix())*rows
+	var span = roundi(source.stream.get_length()*rows)
+	if begin:
+		if not horns:
+			for i in 3:
+				var player = voice()
+				player.bus = &"Music"
+				horns.append(player)
+		phrase_track = id
+		phrase = ANSWER if victory else CALL
+		start_row = ceili(head)
+		next_note = 0
+	# The score can loop during a phrase. A note that was completely
+	# missed during a stall is dropped, never fired as a cluster.
+	var elapsed = wrapi(floori(head)-start_row,-2,span-2)
+	while next_note<phrase.size() and elapsed>=phrase[next_note][0]:
+		var i = next_note%horns.size()
+		var note = phrase[next_note]
+		next_note += 1
+		if elapsed!=note[0]:
+			continue
+		var held = next_note==phrase.size()
+		var bar = (start_row+note[0])%span/16
+		var key = ROOTS[id][bar%8]+note[1]
+		horns[i].stream = clip("horn_hold" if held else "horn_hit")
+		horns[i].pitch_scale = pow(2.0,(key-(55 if held else 50))/12.0)
+		trims[i] = note[2]
+		horns[i].volume_linear = level*trims[i]
+		horns[i].play()
+	var sounding = false
+	for i in horns.size():
+		if horns[i].playing:
+			sounding = true
+			horns[i].volume_linear = level*trims[i]
+	if next_note==phrase.size() and not sounding:
+		stop_phrase()
+
+func warn(leader,listener):
+	var id = TELLS.get(leader.hint,"")
+	if id=="" or effects()<=0 or leader.windup<.22:
+		return
+	# Leave a short gap before the muzzle flash even on the second dash.
+	var rate = clip(id).get_length()/(leader.windup-.075)
+	if rate<=1.7:
+		cue("tell",id,.245,0,maxf(rate,.78),(leader.pos.x-listener.x)/850.0)
+
+func squad(run,blocked):
+	var fight = run.pursuit
+	var active = fight.active and fight.leader!=null
+	var entry = active and not engaged
+	var ending = not active and engaged
+	var warning = active and fight.cue!=last_tell
+	engaged = active
+	last_tell = fight.cue
+	if blocked or ending:
+		stop_squad()
+		if blocked or not fight.defeated:
+			return
+	if warning:
+		warn(fight.leader,run.pos)
+	elif active and fight.leader.windup<=0 and events.has("tell") and events.tell.playing:
+		events.tell.stop()
+	fanfare(entry or ending,ending)
+
 func rhythm(goal,dt):
 	var music = scene.g.music
 	var id = music.current
-	var level = scene.g.options.values.music_level*.1
-	# A local song has its own meter, phase and arrangement.
-	if level<=0 or not scene.g.music_on or id<0 or music.players[id].stream!=music.TRACKS[id]:
+	var level = music_level(music,id)
+	if level<=0:
 		stop_rhythm()
 		return
 	if rhythm_track>=0 and rhythm_track!=id:
@@ -232,7 +377,7 @@ func rhythm(goal,dt):
 		pulse.pitch_scale = ratio
 		pulse.volume_linear = 0
 		pulse.play(fposmod(head*ratio,pulse.stream.get_length()))
-	pulse.volume_linear = level*tension*.21
+	pulse.volume_linear = level*tension*(.14 if phrase_track>=0 else .21)
 
 func _process(dt):
 	if scene.g.closing or (area>=0 and not scene.visible):
@@ -256,10 +401,11 @@ func _process(dt):
 		if not events.has("gate") or not events.gate.playing:
 			stop()
 		return
+	var panel = scene.hud.panel
+	squad(scene.run,panel!="" or scene.g.muted)
 	if scene.g.muted:
 		silence()
 		return
-	var panel = scene.hud.panel
 	if panel!=last_panel:
 		last_panel = panel
 		if panel in ["intro","witness","evidence"]:

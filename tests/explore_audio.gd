@@ -26,9 +26,12 @@ func meter(bus):
 	meters[bus] = capture
 
 func measure(bus,label,seconds=.44):
-	var capture = meters[bus]
-	capture.clear_buffer()
+	meters[bus].clear_buffer()
 	await create_timer(seconds).timeout
+	return reading(bus,label)
+
+func reading(bus,label):
+	var capture = meters[bus]
 	var block = capture.get_buffer(capture.get_frames_available())
 	var rms = Vector2.ZERO
 	var peak = 0.0
@@ -151,6 +154,128 @@ func combat():
 	game.trip.resume()
 	check(layer.area==2 and layer.bridge and layer.next_detail>3.0,"Refit preserves bridge reveal and distant cue timing")
 
+func prizes():
+	mode.arrive(1)
+	layer.next_detail = 60
+	await create_timer(.95).timeout
+	game.sfx("loot")
+	layer.reward({"tier":1})
+	check(layer.events.pickup.stream==layer.library.pickup,"Ordinary pickup stays on one voice")
+	var grades = {"epic":{"tier":2},"legendary":{"tier":3},"living":{"tier":3,"living":true},"bounty":{"tier":2,"bounty":1}}
+	for name in grades:
+		var part = grades[name]
+		layer.reward(part)
+		layer.reward({"tier":1})
+		game.sfx("loot")
+		check(layer.events.pickup.stream==layer.library[name],"One "+name+" cue takes priority over the generic sound")
+		var sound = await measure("Combat",name,.75)
+		check(sound.x>.015 and sound.x<.06,"Audible "+name+" chime with room for combat")
+	layer.reward({"tier":2})
+	layer.reward({"tier":3})
+	layer.reward({"tier":2})
+	game.sfx("up")
+	check(layer.events.pickup.stream==layer.library.legendary and layer.events.level.volume_linear<.17,"Simultaneous drops keep the best sound under a quieter level up")
+	game.options.values.effects_level = 0
+	await create_timer(.12).timeout
+	layer.reward({"tier":2,"bounty":1})
+	check(not layer.events.pickup.playing,"Effects at zero cancels and suppresses reward sounds")
+	game.options.values.effects_level = 8
+
+func horn_call(fight):
+	var score = game.music
+	var source = score.players[10]
+	var rows = score.BPM[10]/15.0
+	# Enter just before a chord change. Verify the actual note attacks,
+	# including the change from F to Db in bar three of Redshift.
+	source.seek(30.5/rows)
+	await create_timer(.05).timeout
+	meters.Music.clear_buffer()
+	fight.active = true
+	var heard = 0
+	var limit = Time.get_ticks_msec()+1800
+	while heard<4 and Time.get_ticks_msec()<limit:
+		await process_frame
+		if layer.phrase_track!=10 or layer.next_note<=heard:
+			continue
+		var part = layer.CALL[heard]
+		var row = layer.start_row+part[0]
+		var now = source.get_playback_position()+AudioServer.get_time_since_last_mix()
+		check(absf(now-row/rows)<.095,"Brass attack %d lands on the current sixteenth"%heard)
+		var player = layer.horns[heard%3]
+		var key = (53 if row<32 else 49)+part[1]
+		var pitch = pow(2.0,(key-(55 if heard==3 else 50))/12.0)
+		check(player.bus==&"Music" and is_equal_approx(player.pitch_scale,pitch),"Horn follows current chord %d"%heard)
+		heard += 1
+	check(heard==4 and layer.phrase==layer.CALL,"Leader has a distinct four-note entrance")
+	var level = reading("Music","Isolated brass")
+	check(level.x>.005 and level.x<.036,"Entrance leaves room for score")
+	game.options.values.music_level = 3
+	await create_timer(.14).timeout
+	check(is_equal_approx(layer.horns[0].volume_linear,.3*layer.CALL.back()[2]),"Music slider scales the current held note")
+	game.options.values.music_level = 7
+	fight.withdraw(mode.run)
+	await create_timer(.09).timeout
+	check(layer.phrase_track<0 and layer.horns.all(func(p):return not p.playing),"Retreat silences the phrase without a victory")
+
+func pursuit():
+	game.options.values.music = true
+	mode.arrive(1)
+	layer.next_detail = 60
+	var score = game.music
+	score.gain = 0
+	var fight = mode.run.pursuit
+	check(fight.leader!=null and not fight.active,"Picket pursuit available")
+	await create_timer(.7).timeout
+	await horn_call(fight)
+	# Keep a local song playing during the attack tells. The gameplay
+	# warnings are still required even with a replacement score.
+	var source = score.players[10]
+	source.stream = score.TRACKS[1]
+	source.play()
+	fight.engage(mode.run)
+	await create_timer(.2).timeout
+	check(layer.phrase_track<0,"A custom score does not acquire a brass part")
+	var side = -1
+	# Trigger the actual attack scheduler in all five areas, including
+	# the quick second dash and each shared secondary attack.
+	for test_case in [[1,1,"rush"],[2,0,"mines"],[3,0,"volley"],[4,0,"shockwave"],
+			[4,3,"volley"],[5,3,"shockwave"],[5,1,"volley"],[5,0,"sights"]]:
+		if mode.run.map.area!=test_case[0]:
+			mode.arrive(test_case[0])
+			fight = mode.run.pursuit
+			mode.run.pos = fight.leader.home+Vector2(50,0)
+			fight.tick(mode.run,game,1.0/60,Vector2.ZERO)
+			check(fight.active,"Proximity activates "+fight.leader.title)
+		var e = fight.leader
+		e.pos = mode.run.pos+Vector2(side*530,0)
+		e.phase = test_case[1]
+		fight.arm(mode.run)
+		var alert = await measure("Alerts",e.hint,e.windup+.09)
+		var tell = layer.events.tell
+		check(tell.stream==layer.library[test_case[2]],"Recognizable "+e.hint+" warning")
+		check(tell.stream.get_length()/tell.pitch_scale<e.windup-.05,"Warning clears the muzzle flash")
+		check((alert.y-alert.x)*side>.002 and alert.length()<.067,"Attack direction and comfortable cue level")
+		# The audio thread can finish a short 2D clip before the render
+		# thread receives the completion event on a busy software display.
+		await create_timer(.18).timeout
+		check(not tell.playing and layer.last_tell==fight.cue,"No repeat on a stationary windup")
+		side = -side
+	fight.arm(mode.run)
+	await create_timer(.12).timeout
+	fight.counter(mode.run,1.25)
+	await create_timer(.1).timeout
+	check(not layer.events.tell.playing,"Interrupted windup cancels its warning")
+	fight.complete(mode.run,game)
+	mode.radio.speak(mode,3,"Clear")
+	game.sfx("fire")
+	await create_timer(.16).timeout
+	check(layer.events.pickup.stream==layer.library.bounty,"The captured prototype supersedes the regular loot ping")
+	check(layer.phrase==layer.ANSWER and layer.events.radio.playing and layer.events.pickup.playing,"Brass answer, radio and bounty coexist")
+	var mixed = await measure("Master","Victory with gear and radio",.62)
+	check(mixed.length()>.04 and mixed.length()<.16,"Resolution sits in the score")
+	mode.arrive(0)
+	check(layer.phrase_track<0 and not layer.engaged,"A new location clears the encounter")
+
 func transitions():
 	mode.arrive(1)
 	layer.next_detail = 60
@@ -197,7 +322,7 @@ func transitions():
 	for sample in warnings:
 		total += sample.length_squared()
 	check(mixed.length()>.03 and layer.pulse.playing and total>1.0,"Score and environmental layers coexist with a warning")
-	check(layer.library.size()==19,"All synthesized sounds played")
+	check(layer.library.size()==30,"All synthesized sounds played")
 	mode.leave()
 	check(not layer.is_processing() and layer.get_children().all(func(p):return not p.playing),"Title leaves no Explore voices")
 	await create_timer(.26).timeout
@@ -217,6 +342,7 @@ func test():
 		mode.start()
 		mode.arrive(1)
 		layer.ping("up")
+		layer.reward({"tier":2,"bounty":1})
 		layer.radio(true)
 		layer.transit(false)
 		check(not layer.is_processing() and not layer.get_child_count() and layer.library.is_empty(),"No headless voices or decoding")
@@ -227,6 +353,8 @@ func test():
 		await bed_checks()
 		await beacon()
 		await combat()
+		await prizes()
+		await pursuit()
 		await transitions()
 		for bus in meters:
 			var id = AudioServer.get_bus_index(bus)

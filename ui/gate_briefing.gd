@@ -31,6 +31,7 @@ static func track(h):
 		nav.lead.clear()
 		a.run.tell("Gate lead cleared")
 	elif nav.lead.start(a,site):
+		nav.hunt.clear()
 		nav.tracked = ""
 		nav.course = ""
 		a.run.tell(nav.lead.hint(a))

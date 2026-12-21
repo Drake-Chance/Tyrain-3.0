@@ -16,11 +16,13 @@ var lantern = preload("res://world/lantern.gd").new()
 var radio = preload("res://ui/radio.gd").new()
 var transit = preload("res://ui/transit.gd").new()
 var hero = preload("res://ui/arcade_ship.gd").new()
+var camera = preload("res://ui/flight_camera.gd").new()
 var held = {}
 var stick = Vector2.ZERO
 var aim_stick = Vector2.ZERO
 var trigger = false
 var next_armed = true
+var mount_armed = true
 var focus = false
 var mouse = Vector2.ZERO
 var track = -1
@@ -44,9 +46,13 @@ func start():
 	g.release_controls()
 	gear = g.gear
 	hero.gear = gear
+	if not gear.recovered.is_connected(receive):
+		gear.recovered.connect(receive)
+		gear.trained.connect(promote)
 	controller = g.controls.pad
 	anchor.clear()
 	hud.chart.bearing.lead.clear()
+	hud.chart.bearing.hunt.clear()
 	show()
 	arrive(0)
 	transit.finish()
@@ -57,6 +63,8 @@ func leave():
 	if not visible:
 		return
 	stop()
+	gear.recovered.disconnect(receive)
+	gear.trained.disconnect(promote)
 	ambience.stop()
 	hide()
 	g.dock = true
@@ -67,7 +75,17 @@ func leave():
 	g.set_music()
 	g.front.open(g.Frontend.Page.TITLE)
 
+func receive(part,queued):
+	if visible and run.map.area:
+		hud.loot.receive(part,queued)
+		ambience.reward(part)
+
+func promote(part,old_level):
+	if visible and run.map.area:
+		hud.loot.promotion(part,old_level)
+
 func stop():
+	g.feedback.reset()
 	focus = false
 	held.clear()
 	stick = Vector2.ZERO
@@ -89,6 +107,8 @@ func score(id):
 
 func arrive(area,p=null):
 	View.prepare(self,area)
+	hud.loot.clear()
+	camera.clear()
 	stop()
 	var first = not gear.arcade.seen(area)
 	transit.begin(run.map.area,area)
@@ -163,7 +183,7 @@ func interact(s):
 			arrive(dest,point)
 
 func offset():
-	return CENTER if run.map.area==0 else CENTER-run.pos
+	return CENTER if run.map.area==0 else CENTER-run.pos+camera.shift
 
 func aim_point(p):
 	return p-offset()
@@ -203,6 +223,7 @@ func tilt(value):
 func device(id=-1):
 	var pad = id>=0
 	if pad!=controller or (pad and id!=g.controls.device):
+		g.feedback.reset()
 		stick = Vector2.ZERO
 		aim_stick = Vector2.ZERO
 		trigger = false
@@ -214,6 +235,17 @@ func device(id=-1):
 		g.controls.device = id
 
 func analog(ev):
+	if ev.axis==JOY_AXIS_TRIGGER_RIGHT:
+		if ev.axis_value<.32:
+			mount_armed = true
+		elif hud.panel!="stash" and ev.axis_value>.55:
+			mount_armed = false
+		elif hud.panel=="stash" and mount_armed and ev.axis_value>.65:
+			device(ev.device)
+			mount_armed = false
+			hud.key(KEY_F)
+		if hud.panel=="stash":
+			return
 	if ev.axis==JOY_AXIS_TRIGGER_LEFT and hud.panel=="stash":
 		if ev.axis_value<.32:
 			next_armed = true
@@ -260,7 +292,7 @@ func aim_at():
 		if gap<best and gap<part.radius+28 and run.map.clear_ray(run.pos,part.pos):
 			best = gap
 			cursor = relative
-	mouse = CENTER+cursor
+	mouse = CENTER+camera.shift+cursor
 	return cursor
 
 func handle(ev):
@@ -332,9 +364,11 @@ func handle(ev):
 	match code:
 		KEY_ESCAPE: pause()
 		KEY_TAB,KEY_F1: hud.open("map")
-		KEY_I: hud.open("stash")
+		KEY_I: hud.inventory()
 		KEY_O:
-			if run.map.area==0:
+			if hud.training():
+				return
+			elif run.map.area==0:
 				g.trip.outfit()
 			else:
 				hud.open("stash")
@@ -345,8 +379,14 @@ func handle(ev):
 				interact(site)
 			elif run.map.area==0:
 				hud.open("jumps")
-		KEY_Q: run.pulse(g)
-		KEY_SHIFT: run.boost(g,direction())
+		KEY_Q:
+			if run.charge<=0 and run.map.area:
+				g.feedback.play(g,"nova")
+			run.pulse(g)
+		KEY_SHIFT:
+			if run.dash<=0:
+				g.feedback.play(g,"dash")
+			run.boost(g,direction())
 		KEY_T:
 			if run.map.area:
 				recall = 1.35
@@ -357,13 +397,21 @@ func advance(dt):
 	if hud.panel!="" or not visible:
 		return
 	transit.advance(dt)
+	hud.loot.advance(self,dt)
 	var input = direction()
 	if input!=Vector2.ZERO:
 		waypoint = null
 	var aim = aim_at()
 	var health = run.shield+run.hull
+	var shield = run.shield
+	var flash = run.damage_flash
+	var perfect = run.perfect_dash
+	var ace = run.pursuit.active
 	var pilot = run.record.escort if run.record.enlisted() else -1
 	run.tick(g,dt,input,aim,options.values.auto_fire or focus or held.has(KEY_SPACE) or trigger)
+	camera.advance(self,dt,shield,flash,perfect,ace)
+	if controller and focus:
+		mouse = CENTER+camera.shift+aim
 	radio.advance(self,dt,pilot)
 	if run.hull>0:
 		radio.call_in(self,lantern.advance(self,dt))

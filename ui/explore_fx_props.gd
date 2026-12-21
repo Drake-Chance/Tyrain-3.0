@@ -236,7 +236,8 @@ static func label(c,p,item):
 			words += "    /    "+action
 	var width = c.bold.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x+24
 	var y = p.y+item.radius+30
-	if y>779 or absf(p.x-c.CENTER.x)<width*.5+48 and absf(y-c.CENTER.y)<61:
+	var hero = c.run.pos+c.offset()
+	if y>779 or absf(p.x-hero.x)<width*.5+48 and absf(y-hero.y)<61:
 		y = p.y-item.radius-36
 	var x = clampf(p.x,14+width*.5,1426-width*.5)
 	var box = Rect2(x-width*.5,y-14,width,28)

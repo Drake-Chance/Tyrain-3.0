@@ -111,6 +111,13 @@ func icon(item,center,size,_tint=Color.WHITE):
 		Hardware.crown(self,center,Vector2.ONE*size*.92)
 	if item.has("affix"):
 		Hardware.Affix.emblem(self,item,center+Vector2(-.29,.12)*size,maxf(5.1,size*.17))
+	if item.has("bounty"):
+		var badge = center+Vector2(-.28,-.25)*size
+		var d = clampf(size*.115,4.,10.)
+		draw_circle(badge,d+1,INK)
+		for i in 2:
+			var p = badge+Vector2(0,d*(.17-i*.62))
+			draw_polyline(PackedVector2Array([p+Vector2(-d*.8,0),p+Vector2(0,d*.45),p+Vector2(d*.8,0)]),Color("ffd28c"),maxf(1.15,d*.28),true)
 	if item.has("signature"):
 		Hardware.Signature.emblem(self,item,center,size)
 	if item.has("mastery"):

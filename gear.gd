@@ -1,7 +1,11 @@
 extends RefCounted
 
+signal recovered(part,queued)
+signal trained(part,previous)
+
 const Mastery = preload("res://world/mastery.gd")
 const Affix = preload("res://world/affixes.gd")
+const Wanted = preload("res://world/wanted_rewards.gd")
 const Signature = preload("res://world/trophies.gd")
 const Tune = preload("res://world/tuning.gd")
 const Core = preload("res://world/cores.gd")
@@ -155,6 +159,8 @@ func specimen(index,difficulty):
 	return part
 
 func title(item):
+	if item.has("bounty"):
+		return Wanted.NAMES[item.bounty]
 	if item.has("vault"):
 		return Affix.SPECIMENS[item.vault]
 	if item.has("signature"):
@@ -182,7 +188,8 @@ static func pattern(item):
 	if item.slot==1:
 		if item.model==2:
 			return "Blast radius %d"%(155+stage*40)
-		return "%d missiles per volley"%((item.model+1+stage)*(2 if item.tier==3 else 1))
+		var count = (item.model+1+stage)*(2 if item.tier==3 else 1)
+		return "1 missile per volley" if count==1 else "%d missiles per volley"%count
 	if stage==0:
 		return "New pattern at level 4"
 	match item.model:
@@ -244,8 +251,12 @@ func add_xp(item, amount):
 func reward(amount):
 	var count = 0
 	for item in equipped+supports:
-		if item and add_xp(item, amount) > 0:
+		if not item:
+			continue
+		var previous = item.level
+		if add_xp(item, amount) > 0:
 			count += 1
+			trained.emit(item,previous)
 	return count
 
 func price(item):
@@ -349,13 +360,15 @@ func filtered(item):
 func collect(item):
 	var index = free_slot()
 	if index<0:
-		if item.tier==3 or item.has("chip") or (item.tier==2 and priority(item)):
+		if item.tier==3 or item.has("chip") or item.has("bounty") or (item.tier==2 and priority(item)):
 			pending_rewards.append(item)
+			recovered.emit(item,true)
 			return true
 		scrap += price(item)
 		return false
 	put(index,item)
 	recent.push_front(item)
+	recovered.emit(item,false)
 	return true
 
 func move_item(src, dst):
@@ -500,7 +513,7 @@ func restore(path):
 			return false
 		if item.base<1 or item.xp<0 or item.get("locked",false) is not bool:
 			return false
-		if not Relics.valid(item) or not Bio.valid(item) or not Signature.valid(item) or not Affix.valid(item) or not Mastery.valid(item):
+		if not Relics.valid(item) or not Bio.valid(item) or not Signature.valid(item) or not Affix.valid(item) or not Mastery.valid(item) or not Wanted.valid(item):
 			return false
 		if item.has("relic"):
 			item.relic = int(item.relic)

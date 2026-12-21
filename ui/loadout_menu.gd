@@ -39,6 +39,8 @@ func open(tab=0):
 	computer = maxi(0,game.gear.core if game.gear.core>=0 else game.gear.cores.find(true))
 	Textures.request([Rivals.ART])
 	var pos = Fits.MOUNTS.find(game.selected)
+	if pos<0 and game.gear.at(game.selected):
+		pos = Fits.MOUNTS.find(game.fitting_port(game.gear.at(game.selected)))
 	mount = pos if pos>=0 else 0
 	var part = game.gear.at(Fits.MOUNTS[mount])
 	chip = part.get("chip",0) if part else 0
@@ -70,7 +72,7 @@ func leave():
 	if armed:
 		reset()
 	else:
-		game.selected = Fits.MOUNTS[mount]
+		# Browsing sockets must not turn Equip into Unequip on return.
 		hide()
 	game.sfx("tick")
 

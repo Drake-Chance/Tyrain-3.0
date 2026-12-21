@@ -5,6 +5,8 @@ extends RefCounted
 const Bio = preload("res://world/biology.gd")
 const Relics = preload("res://world/relics.gd")
 const Affix = preload("res://world/affixes.gd")
+const Signature = preload("res://world/trophies.gd")
+var mastery = preload("res://world/explore_mastery.gd").new()
 var traits = Affix.new()
 var relics = Relics.new()
 var power = []
@@ -20,9 +22,11 @@ var living = []
 
 func inspect(run):
 	var gear = run.gear
-	traits.fit(gear.equipped+gear.supports)
+	var parts = gear.equipped+gear.supports
+	traits.fit(parts)
+	mastery.fit(parts)
 	living.clear()
-	for part in gear.equipped+gear.supports:
+	for part in parts:
 		living.append(Bio.grade(part))
 	brood = living.size()-living.count(0)
 	power.clear()
@@ -30,7 +34,8 @@ func inspect(run):
 		power.append(relics.power(run,id,0))
 	power[5] += relics.power(run,5,1)
 
-func tick(run,dt):
+func tick(run,dt,g=null):
+	mastery.tick(run,dt,g)
 	shell = maxf(0,shell-dt)
 	chain_time = maxf(0,chain_time-dt)
 	overdrive = maxf(0,overdrive-dt)
@@ -68,9 +73,9 @@ func damage(run,b,e):
 			bonus += .35+.1*grade[Affix.LUNGE]
 		if grade[Affix.ANCHOR] and traits.idle>=.7:
 			bonus += .25+.1*grade[Affix.ANCHOR]
-	elif grade[Affix.CULL] and b.fx in ["rocket","bomb"] and e.hp<=e.max*.35:
+	elif grade[Affix.CULL] and b.has("missile") and e.hp<=e.max*.35:
 		bonus = .35+.15*grade[Affix.CULL]
-	return b.power*(1+bonus)
+	return mastery.damage(run,b,e,b.power*(1+bonus))
 
 func flare(run,id):
 	if relics.last!=id or relics.last_time<=0:
@@ -95,6 +100,7 @@ func hatch(run,count,damage):
 		run.fire(run.pos,aim.rotated((i-(count-1)*.5)*.49),515,damage,"larva",false,e)
 
 func pulse(run):
+	mastery.pulse(run)
 	if run.gear.core==0:
 		run.shield = minf(run.stats[4],run.shield+40)
 		run.volley(run.pos,run.face,8,TAU/8,693,run.stats[0]*2,"arc")
@@ -112,6 +118,7 @@ func pulse(run):
 		flare(run,5)
 
 func dash(run,g):
+	mastery.dash(run)
 	var salvo = traits.active[Affix.SALVO] if run.gear.equipped[1] else 0
 	if run.gear.core!=1 and not living[6] and not power[0] and not salvo:
 		return
@@ -131,7 +138,7 @@ func dash(run,g):
 		if mark:
 			var fx = "bomb" if run.gear.equipped[1].has("vault") else "rocket"
 			for i in salvo+1:
-				run.fire(run.pos,run.dashed.rotated((i-salvo*.5)*.42),780,run.stats[1]*.76,fx,false,mark)
+				run.fire(run.pos,run.dashed.rotated((i-salvo*.5)*.42),780,run.stats[1]*.76,fx,false,mark).missile = true
 			signal_trait(run,Affix.SALVO)
 	if power[0]:
 		var e = run.nearest(run.pos,625)
@@ -142,6 +149,7 @@ func dash(run,g):
 		g.sfx("rocket")
 
 func salvo(run):
+	mastery.salvo(run)
 	if living[0] and run.salvos%3==0:
 		hatch(run,2,run.stats[0]*(.35+.12*living[0]))
 	if living[3] and run.shield<=0:
@@ -156,15 +164,24 @@ func salvo(run):
 	if overdrive>0:
 		run.cooldown[0] *= .58
 
+func arm_missile(run, shot):
+	shot.missile = true
+	var rack = run.gear.equipped[1]
+	if Signature.fitted(rack,1) and missiles%2==1:
+		shot.fx = "bomb"
+		shot.radius = 126+24*run.gear.rank(rack)
+
 func rack(run):
 	missiles += 1
+	mastery.rack(run)
 	if run.gear.airframe==2 and missiles%3==0:
 		for side in [-1,1]:
-			run.fire(run.pos,run.face.rotated(side*.35),728,run.stats[1]*.7,"rocket",false,run.target)
+			run.fire(run.pos,run.face.rotated(side*.35),728,run.stats[1]*.7,"rocket",false,run.target).missile = true
 	if run.gear.core==2:
 		run.cooldown[1] /= 1.6
 
 func fracture(run):
+	mastery.fracture(run)
 	if living[4] and shell<=0:
 		shell = 4.0
 		hatch(run,4+living[4],run.stats[4]*.35)
@@ -214,8 +231,7 @@ func impact(run,b,id):
 		relics.charge += 1
 		if relics.charge>=5:
 			relics.charge = 0
-			for i in [2,3]:
-				run.cooldown[i] = maxf(0,run.cooldown[i]-.01*power[2])
+			mastery.recharge(run,.01*power[2])
 			flare(run,2)
 
 func kill(run,e):
@@ -243,10 +259,9 @@ func kill(run,e):
 				repair(run,12)
 
 func collect(run):
+	mastery.collect(run)
 	var n = traits.active[Affix.SCAVENGER]
-	if n:
-		for i in [2,3]:
-			run.cooldown[i] = maxf(0,run.cooldown[i]-.1-.1*n)
+	if n and mastery.recharge(run,.1+.1*n):
 		signal_trait(run,Affix.SCAVENGER)
 	if living[7]:
 		repair(run,6+2*living[7])

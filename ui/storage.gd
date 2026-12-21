@@ -26,6 +26,9 @@ func _ready():
 	game = get_parent()
 
 func open():
+	if game.away_from_port():
+		game.message("Manage storage at Breakwater")
+		return
 	orders.active = false
 	mount = -1
 	tier = -1

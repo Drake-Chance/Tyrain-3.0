@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Burns = preload("res://world/impact.gd")
+const Craft = preload("res://ui/pursuit_craft.gd")
 const SIGHT = Rect2(-190,-190,1820,1280)
 
 static func fireball(c,p,s,f,still,quiet):
@@ -24,6 +25,22 @@ static func fireball(c,p,s,f,still,quiet):
 		var q = p+axis*radius*(.94+fposmod(angle+j*.43,.74))
 		c.draw_line(q,q+axis*6,Color(s.color,f),2,true)
 		c.draw_line(q,q+axis*2,Color(c.ICE,f),1,true)
+
+static func ace(c,p,s,f,still,quiet):
+	if still:
+		fireball(c,p,s,f,still,quiet)
+		return
+	Craft.breakup(c,p,s,f,quiet)
+	var elapsed = 1.0-f
+	for side in [-1,1]:
+		var life = 1.0-(elapsed-(.04 if side<0 else .15))/.49
+		if life<=0 or life>1:
+			continue
+		var socket = Vector2(side*43,-18).rotated(Vector2.DOWN.angle_to(s.axis))
+		var flame = {"pos":s.pos+socket,"color":s.color,"r":42}
+		fireball(c,p+socket,flame,life,false,true)
+	if elapsed>.19:
+		fireball(c,p,s,f/.81,false,quiet)
 
 static func contact(c,p,s,f,still,quiet):
 	var strength = f*(.38 if quiet else 1.0)
@@ -61,10 +78,10 @@ static func conduit(c,p,q,s,f,still):
 	c.draw_polyline(points,Color(s.color,.55*f),7,true)
 	c.draw_polyline(points,Color(c.ICE,.95*f),2,true)
 
-static func label_rect(p,width,placed):
+static func label_rect(p,width,placed,below=false):
 	var plate = Rect2(p-Vector2(width*.5+11,21),Vector2(width+22,29))
 	var original = plate.position.y
-	for side in [-1,1]:
+	for side in [1,-1] if below else [-1,1]:
 		plate.position.y = original
 		for _row in placed.size():
 			var before = plate.position.y
@@ -73,7 +90,7 @@ static func label_rect(p,width,placed):
 					plate.position.y = other.position.y-33 if side<0 else other.end.y+4
 			if plate.position.y==before:
 				break
-		if plate.position.y>86:
+		if plate.position.y>86 and plate.end.y<798:
 			break
 	placed.append(plate)
 	return plate
@@ -91,6 +108,10 @@ static func paint(c,d):
 			conduit(c,p,s.end+d,s,f,still)
 			continue
 		match s.kind:
+			"hunt":
+				Craft.reveal(c,p,s,f,still)
+			"ace":
+				ace(c,p,s,f,still,quiet)
 			"blast":
 				fireball(c,p,s,f,still,quiet)
 			"impact":
@@ -107,7 +128,7 @@ static func paint(c,d):
 		if s.words:
 			labels.append(s)
 	# The light column of one drop should never obscure a neighboring name.
-	var placed = []
+	var placed = [Rect2(c.run.pos+d-Vector2(56,56),Vector2(112,112))]
 	for s in labels:
 		var p = s.pos+d
 		var f = clampf(s.time/s.life,0,1)
@@ -116,8 +137,8 @@ static func paint(c,d):
 		p.y -= text_y+(0 if still else 42*(1-f))
 		var alpha = smoothstep(0,.24,f)
 		var width = c.bold.get_string_size(s.words,HORIZONTAL_ALIGNMENT_LEFT,-1,type_size).x
-		if s.kind=="loot" or s.kind=="dodge":
-			var plate = label_rect(p,width,placed)
+		if s.kind in ["loot","dodge","bounty"]:
+			var plate = label_rect(p,width,placed,s.kind=="bounty")
 			p.y = plate.position.y+21
 			c.cut_panel(plate,Color(c.INK,alpha*.94),5)
 			c.draw_line(plate.position,plate.position+Vector2(width+12,0),Color(s.color,alpha),1.6,true)

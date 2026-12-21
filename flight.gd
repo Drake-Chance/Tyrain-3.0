@@ -75,6 +75,7 @@ var music
 var keys:
 	get: return options.bindings
 var controls
+var feedback = preload("res://ui/flight_feedback.gd").new()
 var music_on:
 	get: return options.values.music
 var score = 0
@@ -147,6 +148,9 @@ func set_option(key,value):
 	options.update(key,value)
 	if key=="fullscreen":
 		options.apply_display()
+	if key=="vibration":
+		feedback.reset()
+		feedback.play(self,"dash")
 	if key=="mouse":
 		release_controls()
 	if key=="sound" and muted:
@@ -161,6 +165,7 @@ func quit_game():
 	if closing:
 		return
 	closing = true
+	feedback.reset()
 	if fleet.ending:
 		finish(true)
 	else:
@@ -302,6 +307,7 @@ func volume(key):
 	return -80 if level<=0 else trim+linear_to_db(level)
 
 func release_controls():
+	feedback.reset()
 	charged.requested = false
 	controls.reset()
 	following = false
@@ -341,6 +347,7 @@ func steer(dt, movement, boost):
 		traits.dash(self)
 		mastery.dash(self)
 		burst(pilot,AQUA)
+		feedback.play(self,"dash")
 		sfx("dash")
 	if following:
 		# Keep up with small moves immediately. Cap large changes so gear and dash still matter.
@@ -707,6 +714,7 @@ func pulse():
 	if mastery.branch[3]==1:
 		mastery.bank(self,2)
 	Gear.Core.pulse(self)
+	feedback.play(self,"nova")
 	sfx("nova")
 
 func roll_critical():
@@ -770,6 +778,7 @@ func damage(amount,normal=Vector2.UP):
 	fractures.detach(self,paid)
 	var key = "shield" if shield>0 else "fracture" if absorbed else "hit"
 	impacts.react(normal,key)
+	feedback.play(self,key)
 	if key=="fracture":
 		relics.fracture(self)
 		biology.fracture(self)

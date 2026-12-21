@@ -5,6 +5,7 @@ const Challenge = preload("res://world/difficulty.gd")
 const Tactics = preload("res://world/rogue_tactics.gd")
 const Systems = preload("res://world/rogue_systems.gd")
 const Deck = preload("res://world/rogue_environment.gd")
+const Pursuit = preload("res://world/pursuit.gd")
 const Hull = preload("res://world/airframes.gd")
 const MODES = ["fire","twin","scatter","arc","rail","drone"]
 const PACK = ["dart","weaver","dive","heavy","rail"]
@@ -29,6 +30,7 @@ var speed = Vector2.ZERO
 var bank = 0.0
 var recoil = 0.0
 var damage_flash = 0.0
+var impact_axis = Vector2.ZERO
 var dash_trace = []
 var safe_entry = false
 var perfect_dash = false
@@ -49,6 +51,7 @@ var wing_guard = 0.0
 var wing_face = Vector2.UP
 var enemies = []
 var scenery = []
+var pursuit = Pursuit.new()
 var rounds = []
 var sparks = []
 var beams = []
@@ -90,6 +93,7 @@ func arrive(g,area,where=null):
 	record = gear.arcade
 	map.build(area,record)
 	scenery = Deck.build(area,record.taken)
+	pursuit = Pursuit.new()
 	record.visited |= 1<<area
 	rounds.clear()
 	sparks.clear()
@@ -106,6 +110,7 @@ func arrive(g,area,where=null):
 	bank = 0
 	recoil = 0
 	damage_flash = 0
+	impact_axis = Vector2.ZERO
 	dash_trace.clear()
 	perfect_dash = false
 	safe_entry = area==Sector.DRIFT and where==null
@@ -137,6 +142,7 @@ func arrive(g,area,where=null):
 	if map.inside():
 		spawn(map.boss(),Vector2(1600,0),5,true)
 		spawn(map.jailer(),Sector.CELLS[area]+Vector2(140,0),5)
+	pursuit.deploy(self)
 
 func spawn(id,p,kind,boss=false):
 	if record.taken.has(id):
@@ -150,11 +156,13 @@ func spawn(id,p,kind,boss=false):
 	if id==map.jailer():
 		title = "Ministry jailer"
 	enemies.append({"id":id,"pos":p,"home":p,"hp":hp,"max":hp,"title":title,"class":kind,
+		"ace":-1,"escort":-1,"ward":false,"linked":false,"dormant":false,"stun":0.0,
 		"kind":"ace" if elite else PACK[kind],"boss":boss,"elite":elite,"radius":78 if boss else SCALE[kind],
 		"locked":false,"tilt":0.0,"flash":0.0,"age":0.0,"phase":0,"cd":.25+fposmod(p.y*.032,.48),
 		"aim":Vector2.DOWN,"engaged":false,"enraged":false,"windup":0.0,"duration":0.0,
 		"style":Tactics.style(map.area,id==map.jailer(),boss) if elite else "",
 		"rays":[],"hint":"","power":0.0,"rush":0.0,"motion":Vector2.ZERO,"touch":0.0,"alert":0.0})
+	return enemies.back()
 
 func steer(v,dt):
 	# Translation always answers the input on this tick. Banking and the hull's
@@ -243,6 +251,7 @@ func pulse(g):
 	burst(pos,430,"64dffe",.42,"",null,"pulse")
 	systems.pulse(self)
 	Deck.pulse(self,g)
+	pursuit.pulse(self)
 	if guard and record.enlisted() and wing_hp>0:
 		var restored = minf(16,record.ROSTER[record.escort][3]-wing_hp)
 		wing_hp += restored
@@ -261,7 +270,7 @@ func nearest(p,reach,skip=[]):
 	var found
 	var best = reach
 	for e in enemies:
-		if e.hp<=0 or e.id in skip:
+		if e.hp<=0 or e.dormant or e.id in skip or pursuit.reserve(e,pos):
 			continue
 		var dist = e.pos.distance_to(p)
 		if dist<best and map.clear_ray(p,e.pos):
@@ -284,7 +293,7 @@ func acquire():
 	if safe_entry:
 		return null
 	var other = nearest(pos,555)
-	if not target or target.hp<=0 or is_same(target,other) or target.has("state"):
+	if not target or target.hp<=0 or is_same(target,other) or target.has("state") or target.dormant or pursuit.reserve(target,pos):
 		return other
 	# Steady the sight on crossing enemies. Break lock for a closer threat.
 	var gap = pos.distance_to(target.pos)
@@ -345,7 +354,8 @@ func weapons(g,dt,aim,shoot):
 		systems.salvo(self)
 		if gear.legendary(0):
 			for side in [-1,1]:
-				fire(pos,face.rotated(side*.32),850,d*.55,"bolt")
+				var extra = fire(pos,face.rotated(side*.32),850,d*.55,"bolt")
+				extra.primary = true
 	if not target:
 		return
 	var rack = gear.equipped[1]
@@ -358,6 +368,7 @@ func weapons(g,dt,aim,shoot):
 			var course = pos.direction_to(target.pos).rotated((i-(count-1)*.5)*.34)
 			var shot = fire(pos,course,610,stats[1]*[1,.68,1.5][rack.model],
 				"bomb" if rack.model==2 else "rocket",false,target)
+			systems.arm_missile(self,shot)
 			if rack.model==2:
 				shot.radius = 155+40*gear.rank(rack)
 		systems.rack(self)
@@ -378,7 +389,12 @@ func weapons(g,dt,aim,shoot):
 		var amount = gear.power(part)
 		var fx = ["needle","repair","arc"][part.model] if i<2 else ["needle","buck","spore"][part.model]
 		var n = 3 if fx=="buck" else 2 if fx=="needle" else 1
-		volley(p,p.direction_to(other.pos),n,.08,800,amount*(.66 if n>1 else 1),fx)
+		var ray = p.direction_to(other.pos)
+		var start = rounds.size()
+		volley(p,ray,n,.08,800,amount*(.66 if n>1 else 1),fx)
+		for j in range(start,rounds.size()):
+			rounds[j].support = true
+		systems.mastery.support(self,i,p,ray)
 
 func escort(g,dt):
 	if not record.enlisted():
@@ -423,11 +439,13 @@ func toggle_guard(g):
 	burst(wing,52,"60ecbb",.35,"",null,"guard")
 	g.sfx("mirror" if guard else "charge")
 
-func hurt(g,amount):
+func hurt(g,amount,axis=Vector2.ZERO):
 	if invincible>0:
 		return
+	impact_axis = axis.normalized()
 	recovery = Challenge.RECOVERY[level]
 	invincible = .32
+	amount = systems.mastery.absorb(self,amount)
 	var absorb = minf(amount,shield)
 	shield -= absorb
 	hull = maxf(0,hull-(amount-absorb))
@@ -471,11 +489,17 @@ func hurt_escort(g,amount):
 	burst(wing,94,"ff6539",.55,"",null,"blast")
 
 func hit(e,amount):
-	if e.hp<=0:
-		return
-	e.hp -= maxf(1,roundf(amount))
+	if e.hp<=0 or e.dormant:
+		return 0
+	if e.ward:
+		amount *= .35
+	elif e.stun>0:
+		amount *= 1.5
+	var dealt = maxf(1,roundf(amount))
+	e.hp -= dealt
 	e.flash = .07
 	e.alert = 2.25
+	return dealt
 
 func slip(g):
 	# One reward per dash, only while passing through live fire.
@@ -489,9 +513,11 @@ func slip(g):
 
 func collide(g,b):
 	if b.bad:
+		if systems.mastery.intercept(self,g,b):
+			return true
 		if Hull.hit(gear.airframe,(b.pos-pos).rotated(-Vector2.UP.angle_to(heading)),19):
 			if invincible<=0:
-				hurt(g,b.power)
+				hurt(g,b.power,b.v)
 				return true
 			slip(g)
 		if record.enlisted() and b.pos.distance_to(wing)<20 and wing_guard<=0:
@@ -507,7 +533,7 @@ func collide(g,b):
 	if fixture and impact(g,b,fixture,true):
 		return true
 	for e in enemies:
-		if e.hp<=0 or b.pos.distance_to(e.pos)>e.radius+5 or e.id in b.struck:
+		if e.hp<=0 or e.dormant or b.pos.distance_to(e.pos)>e.radius+5 or e.id in b.struck:
 			continue
 		if impact(g,b,e):
 			return true
@@ -518,7 +544,7 @@ func impact(g,b,e,fixture=false):
 	if fixture:
 		Deck.hit(self,g,e,amount)
 	else:
-		hit(e,amount)
+		amount = hit(e,amount)
 	systems.impact(self,b,e.id)
 	b.struck.append(e.id)
 	g.sfx("impact",720+e.pos.x-pos.x)
@@ -534,7 +560,7 @@ func impact(g,b,e,fixture=false):
 		burst(e.pos,radius,"ff9b47",.23,"",null,"blast")
 		for other in enemies:
 			if not is_same(other,e) and e.pos.distance_to(other.pos)<radius and map.clear_ray(e.pos,other.pos):
-				hit(other,b.power*.65)
+				hit(other,systems.damage(self,b,other)*.65)
 	if b.fx=="arc":
 		var start = e.pos
 		for i in b.get("jumps",2+gear.rank(gear.equipped[0])):
@@ -542,7 +568,7 @@ func impact(g,b,e,fixture=false):
 			if not other:
 				break
 			burst(start,1,"b69bff",.16,"",other.pos)
-			hit(other,b.power*.57)
+			hit(other,systems.damage(self,b,other)*.57)
 			b.struck.append(other.id)
 			start = other.pos
 	return true
@@ -570,7 +596,7 @@ func projectiles(g,dt):
 				beam.live = true
 			if Geometry2D.get_closest_point_to_segment(pos,beam.a,beam.b).distance_to(pos)<24:
 				slip(g)
-				hurt(g,beam.damage)
+				hurt(g,beam.damage,beam.b-beam.a)
 			if record.enlisted() and Geometry2D.get_closest_point_to_segment(wing,beam.a,beam.b).distance_to(wing)<25:
 				hurt_escort(g,beam.damage)
 
@@ -582,6 +608,7 @@ func lock_on(g,e,dir,damage):
 	g.sfx("lock",720+e.pos.x-pos.x)
 
 func attack(g,e):
+	var start = rounds.size()
 	var v = (239+map.area*13)*Challenge.SPEED[level]
 	var rate = Challenge.RATE[level]/1.18
 	e.cd = Tactics.wait_time(e,rate)
@@ -602,6 +629,9 @@ func attack(g,e):
 				fire(e.pos,ray,velocity,e.power,fx,true)
 				if e.hint=="Barrage":
 					fire(e.pos,ray,velocity*.62,e.power,fx,true)
+	if e.ace>=0 or e.escort>=0:
+		for i in range(start,rounds.size()):
+			rounds[i].hunter = true
 	g.sfx("turret",720+e.pos.x-pos.x)
 	Tactics.clear(e)
 
@@ -634,7 +664,7 @@ func rush(g,e,dt):
 	if e.touch>0:
 		return
 	if e.pos.distance_to(pos)<e.radius+14:
-		hurt(g,e.power)
+		hurt(g,e.power,e.aim)
 		slip(g)
 		e.touch = .6
 	elif record.enlisted() and e.pos.distance_to(wing)<e.radius+12:
@@ -642,9 +672,12 @@ func rush(g,e,dt):
 		e.touch = .6
 
 func maneuver(e,dist,dt):
+	if e.escort==2:
+		pursuit.orbit(self,e,dt)
+		return
 	var motion = Tactics.motion(e,pos,dist)
 	for other in enemies:
-		if is_same(e,other):
+		if is_same(e,other) or other.dormant:
 			continue
 		if e.pos.distance_squared_to(other.pos)<pow(e.radius+other.radius+22,2):
 			motion -= e.pos.direction_to(other.pos)*.86
@@ -663,7 +696,10 @@ func patrol(g,e,dt):
 	if e.rush>0:
 		rush(g,e,dt)
 		return
-	if (dist>695 and e.alert<=0) or not map.clear_ray(e.pos,pos):
+	var reserved = pursuit.reserve(e,pos)
+	if reserved or (dist>695 and e.alert<=0) or not map.clear_ray(e.pos,pos):
+		if reserved:
+			e.cd = maxf(e.cd,.85)
 		if e.engaged:
 			Tactics.clear(e)
 			e.engaged = false
@@ -714,6 +750,7 @@ func loot(g,drop,p,source=Salvage.FIELD):
 		systems.collect(self)
 	elif not gear.collect(drop):
 		name += "  /  Sold +%d"%gear.price(drop)
+		systems.collect(self)
 	else:
 		systems.collect(self)
 		if dst<0:
@@ -760,8 +797,6 @@ func save_reward(g):
 
 func defeat(g,e):
 	record.taken[e.id] = true
-	var value = (125 if e.boss else 50 if e.elite else 5)*(2 if gear.legendary(7) else 1)
-	gear.scrap += value
 	if gear.reward(roundi((47 if e.boss else 20 if e.elite else 4)*Challenge.XP[level]))>0:
 		refresh()
 		g.sfx("up")
@@ -771,6 +806,14 @@ func defeat(g,e):
 		hull = minf(hull+2,stats[5])
 	systems.kill(self,e)
 	charge = maxf(0,charge-(1.25 if gear.airframe==3 else .48))
+	if e.ace>=0:
+		pursuit.complete(self,g)
+		save_reward(g)
+		return
+	if e.escort>=0:
+		pursuit.escorts.erase(e)
+	var value = (125 if e.boss else 50 if e.elite else 5)*(2 if gear.legendary(7) else 1)
+	gear.scrap += value
 	burst(e.pos,e.radius*1.7,"ff833c",.38,"",null,"blast")
 	burst(e.pos+Vector2(0,34),6,"ffd28c",.8,"+%d"%value)
 	g.sfx("rupture" if e.elite else "blast",720+e.pos.x-pos.x)
@@ -805,7 +848,7 @@ func tick(g,dt,v,aim,shoot):
 		if sparks[i].time<=0:
 			sparks.remove_at(i)
 	steer(v,dt)
-	systems.tick(self,dt)
+	systems.tick(self,dt,g)
 	if map.area==0:
 		if speed!=Vector2.ZERO:
 			face = speed.normalized()
@@ -819,12 +862,14 @@ func tick(g,dt,v,aim,shoot):
 		safe_entry = absf(pos.x)<225 and pos.y>=225 and aim==Vector2.ZERO
 	if recovery<=0:
 		shield = minf(stats[4],shield+dt*Challenge.REGEN[level]*(1.75 if gear.legendary(4) else 1.0))
+	if not safe_entry:
+		pursuit.tick(self,g,dt,aim)
 	weapons(g,dt,aim,shoot and not safe_entry)
 	turn(dt)
 	escort(g,dt)
 	if not safe_entry:
 		for e in enemies:
-			if e.hp>0:
+			if e.hp>0 and e.ace<0 and e.escort<0:
 				patrol(g,e,dt)
 	resolving_hits = true
 	projectiles(g,dt)

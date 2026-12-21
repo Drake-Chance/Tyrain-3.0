@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Tactics = preload("res://world/rogue_tactics.gd")
+const Craft = preload("res://ui/pursuit_craft.gd")
 const WAR = Color("ff655c")
 const AMBER = Color("ffc060")
 const MAGENTA = Color("ff5c97")
@@ -36,15 +37,20 @@ static func intercept(map,p,axis,length,radius):
 			length = near
 	return p+axis*length
 
-static func charge_lane(c,p,q,r,k):
+static func charge_lane(c,p,q,r,k,ace):
 	var dir = p.direction_to(q)
 	var normal = dir.orthogonal()
-	var offset = normal*r
-	c.draw_line(p,q,Color(WAR,.09+.08*k),r*2,true)
+	c.draw_line(p,q,Color(WAR,(.19 if ace else .09)+.08*k),r*2,true)
 	for side in [-1,1]:
-		var shift = side*offset
-		c.draw_line(p+shift,q+shift,Color(AMBER,.66),1.8,true)
-	c.draw_arc(q,r,dir.angle()-.5*PI,dir.angle()+.5*PI,33,Color(AMBER,.76),2,true)
+		var offset = normal*r*side
+		if ace:
+			c.draw_line(p+offset,q+offset,Color(c.INK,.83),6,true)
+		c.draw_line(p+offset,q+offset,Color(AMBER,.98 if ace else .66),3 if ace else 1.6,true)
+		if ace and not c.options.values.reduced_motion:
+			var point = p.lerp(q,k)+offset
+			c.halo(point,30,Color(AMBER,.8))
+			c.draw_line(point,point-dir*24,c.ICE,3,true)
+	c.draw_arc(q,r,dir.angle()-.5*PI,dir.angle()+.5*PI,33,Color(AMBER,.84 if ace else .76),4 if ace else 2,true)
 	var steps = maxi(1,floori(p.distance_to(q)/52))
 	for i in steps:
 		var amount = float(i+1)/steps
@@ -58,6 +64,11 @@ static func warning(c,e,d):
 	var p = e.pos+d
 	if e.rush>0:
 		var axis = -e.aim
+		if e.ace>=0 and e.touch<=0:
+			var remaining = Tactics.RUSH_RANGE*(e.rush/Tactics.RUSH_TIME)
+			var end = intercept(c.run.map,e.pos,e.aim,remaining,e.radius)+d
+			if p.distance_to(end)>2:
+				charge_lane(c,p,end,e.radius+14,1.0,true)
 		for side in [-1,1]:
 			var socket = p+axis.orthogonal()*side*e.radius*.45
 			c.draw_line(socket,socket+axis*86,Color(AMBER,.55),7,true)
@@ -68,13 +79,13 @@ static func warning(c,e,d):
 	var rush = e.hint=="Rush"
 	var lance = e.hint=="Lances"
 	var reach = Tactics.RUSH_RANGE if rush else 936 if lance else clampf(e.pos.distance_to(c.run.pos)+62,210,680)
-	var ink = AMBER if rush else MAGENTA if lance else WAR
+	var ink = AMBER if rush or e.ace>=0 else MAGENTA if lance else WAR
 	for dir in e.rays:
 		var tip = intercept(c.run.map,e.pos,dir,reach,e.radius if rush else 0)+d
 		if tip.distance_squared_to(p)<1:
 			continue
 		if rush:
-			charge_lane(c,p,tip,e.radius+14,k)
+			charge_lane(c,p,tip,e.radius+14,k,e.ace>=0)
 			continue
 		var strong = .68 if lance else .36 if e.rays.size()>6 else .48
 		c.draw_line(p,tip,Color(ink,strong*.27),9 if lance else 6,true)
@@ -83,7 +94,8 @@ static func warning(c,e,d):
 		var point = p.lerp(tip,.61 if c.options.values.reduced_motion else .22+.76*k)
 		c.draw_line(point,point-dir*15,Color(ink,.86),3,true)
 	c.halo(p,e.radius*2,Color(ink,.45*k))
-	c.draw_arc(p,e.radius+8,-PI*.5,-PI*.5+TAU*k,46,Color(ink,.89),2.6,true)
+	if e.ace<0:
+		c.draw_arc(p,e.radius+8,-PI*.5,-PI*.5+TAU*k,46,Color(ink,.89),2.6,true)
 
 static func laser(c,beam,d):
 	var a = beam.a+d
@@ -112,14 +124,22 @@ static func laser(c,beam,d):
 		c.draw_line(end,end-side*(36-24*k),Color(c.ICE,.84),1.8,true)
 
 static func enemy(c,e,d):
-	var actor = e.duplicate()
-	actor.pos += d
-	var p = actor.pos
-	c.enemy_art(actor,[2,3,5].find(c.run.map.area) if e.boss else 0,false)
-	if e==c.run.target and e.engaged:
+	var p = e.pos+d
+	if e.ace>=0:
+		Craft.captain(c,e,p)
+	elif e.escort>=0:
+		Craft.wing(c,e,p)
+	else:
+		var actor = e.duplicate()
+		actor.pos = p
+		c.enemy_art(actor,[2,3,5].find(c.run.map.area) if e.boss else 0,false)
+	if is_same(e,c.run.target) and e.engaged:
+		var radius = e.radius+(21 if e.ace>=0 else 6)
 		for i in 4:
 			var a = (i+.5)*PI*.5
-			c.draw_arc(p,e.radius+6,a-.24,a+.24,10,Color(c.AQUA,.8),2,true)
+			c.draw_arc(p,radius,a-.24,a+.24,10,Color(c.AQUA,.8),2,true)
+	if e.ace>=0 or e.escort>=0:
+		return
 	if not e.elite:
 		if e.engaged or e.hp<e.max:
 			var y = p.y-e.radius-17
@@ -133,7 +153,8 @@ static func enemy(c,e,d):
 	var spacing = e.radius+73
 	var y = p.y-spacing
 	var size = Vector2(208,49)
-	if y<115 or absf(x-c.CENTER.x)<143 and absf(y-c.CENTER.y)<65:
+	var pilot = c.run.pos+d
+	if y<115 or absf(x-pilot.x)<143 and absf(y-pilot.y)<65:
 		y = p.y+spacing
 	var rect = Rect2(Vector2(x,y)-size*.5,size)
 	c.cut_panel(rect,Color(tint,.86),6)
@@ -237,5 +258,8 @@ static func paint(c,d):
 	dash(c,d)
 	for beam in c.run.beams:
 		laser(c,beam,d)
+	var ace = c.run.pursuit.leader
+	if ace:
+		Craft.title(c,ace,ace.pos+d)
 	rounds(c,d)
 	aim(c)

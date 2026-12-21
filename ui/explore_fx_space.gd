@@ -8,6 +8,7 @@ const SCREEN = Rect2(-140,-140,1720,1180)
 const SKY = "res://sky.png"
 const NAME = "ExploreSpace"
 var fixtures = Effects.new()
+var mines = Effects.new()
 
 static func prepare(c,area,images):
 	if DisplayServer.get_name()=="headless":
@@ -22,6 +23,7 @@ static func prepare(c,area,images):
 		layer.material.shader = ATMOSPHERE
 		c.add_child(layer)
 	layer.fixtures.reset()
+	layer.mines.reset()
 	layer.visible = area in [Sector.DRIFT,Sector.REACH]
 	if not layer.visible:
 		layer.texture = null
@@ -150,4 +152,4 @@ static func atmosphere(c,area,t,travel,quiet):
 		fragments(c,t,travel,quiet)
 	if area in [Sector.DRIFT,Sector.REACH]:
 		# Preserve the pilot's silhouette when passing above an ice shard.
-		c.halo(c.CENTER,92,Color("030715c9"))
+		c.halo(c.run.pos+c.offset(),92,Color("030715c9"))

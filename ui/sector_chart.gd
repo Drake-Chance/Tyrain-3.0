@@ -4,6 +4,8 @@ extends RefCounted
 # Route each selection to the real point in space, never to the text offset.
 const Gate = preload("res://ui/explore_fx_gate.gd")
 const Bearing = preload("res://ui/bearing.gd")
+const Intel = preload("res://world/pursuit_intel.gd")
+const Wanted = preload("res://ui/wanted_intel.gd")
 const LABEL = Color("061322f7")
 const TARGET = Color("ffc783")
 const PIN = Rect2(693,659,168,44)
@@ -14,9 +16,15 @@ var marked = ""
 var preview = null
 var route = []
 var preview_id = ""
+var dossier = 0
+var roster = false
+var badge_selected = false
 
 func reset():
 	bearing.reset()
+	dossier = 0
+	roster = false
+	badge_selected = false
 	pins.clear()
 	index = -1
 	marked = ""
@@ -25,19 +33,34 @@ func reset():
 	preview_id = ""
 
 func hover(p):
+	# Do not flip cards as the pointer crosses the chart on its way from
+	# a squadron badge to the Pin button. Direct clicks remain available.
+	if badge_selected:
+		return
 	var i = at(p)
 	if i>=0:
+		dossier = 0
 		index = i
 
 func click(h,p):
-	if not PIN.has_point(p):
-		return false
-	toggle(h)
-	return true
+	var zone = Wanted.badge_at(p) if roster else 0
+	if zone:
+		select_ace(h,0 if contact()==zone else zone)
+		badge_selected = dossier==zone
+		return true
+	if PIN.has_point(p):
+		toggle(h)
+		return true
+	if h.CHART.has_point(p):
+		dossier = 0
+		badge_selected = false
+	return false
 
 func right_click(h,p):
 	if not h.CHART.has_point(p):
 		return
+	dossier = 0
+	badge_selected = false
 	var i = at(p)
 	if i>=0:
 		index = i
@@ -49,15 +72,30 @@ func right_click(h,p):
 func toggle(h):
 	if pins.is_empty():
 		return
+	var zone = contact()
+	if zone:
+		if index<0:
+			select_ace(h,0)
+			return
+		if bearing.hunt.area==zone:
+			set_pin(h,"")
+		else:
+			set_pin(h,pins[index].id,zone)
+		select_ace(h,zone)
+		return
 	index = maxi(0,index)
 	var key = pins[index].id
 	set_pin(h,"" if marked==key else key)
 	h.a.g.sfx("equip")
 
-func set_pin(h,key):
+func set_pin(h,key,zone=0):
 	var rebuild = bearing.lead.active()
+	if not zone:
+		bearing.hunt.clear()
+	elif not bearing.hunt.start(h.a,zone):
+		return
 	bearing.lead.clear()
-	bearing.tracked = key
+	bearing.tracked = "" if zone else key
 	bearing.course = ""
 	marked = key
 	h.feedback = ""
@@ -66,8 +104,49 @@ func set_pin(h,key):
 	if rebuild:
 		build(h)
 
+func ace_blip(h,e,p,full):
+	return Wanted.blip(h,e,p,full)
+
+func contact():
+	if dossier:
+		return dossier
+	return pins[index].entity.get("ace",-1)+1 if index>=0 else 0
+
+func ace_card(h):
+	var zone = contact()
+	if not zone:
+		return false
+	Wanted.card(h,zone)
+	return true
+
+func select_ace(h,zone):
+	if zone and not Intel.known(h.a.run.record,zone):
+		h.note("Visit another sector to identify this pilot.")
+		return
+	index = -1
+	dossier = zone
+	badge_selected = false
+	if zone:
+		var target = Intel.towards(h.a,zone)
+		if target:
+			index = pins.find_custom(func(item): return item.id==target.id)
+	h.feedback = ""
+	h.a.g.sfx("tick")
+
+func next_ace(h):
+	if not roster:
+		return false
+	for zone in Intel.AREAS:
+		if zone>contact() and Intel.known(h.a.run.record,zone):
+			select_ace(h,zone)
+			return true
+	select_ace(h,0)
+	return true
+
 func build(h):
 	index = -1
+	dossier = 0
+	badge_selected = false
 	preview_id = ""
 	pins.clear()
 	var run = h.a.run
@@ -81,7 +160,7 @@ func build(h):
 		if enemy.elite:
 			avoid.append(Rect2(p-Vector2(13,13),Vector2(26,26)))
 			if enemy.id!=map.jailer():
-				pins.append(pin(enemy,p,TARGET))
+				pins.append(pin(enemy,p,Wanted.Art.GOLD if enemy.get("ace",-1)>=0 else TARGET))
 		else:
 			threats.append(p)
 	for s in map.sites:
@@ -100,6 +179,7 @@ func build(h):
 		avoid.append(Rect2(p-Vector2(13,13),Vector2(26,26)))
 		pins.append(pin(rescue,p,h.GREEN))
 	var active = bearing.pinned(h.a)
+	roster = Intel.roster(h.a) or bearing.hunt.area>0
 	marked = active.id if active else ""
 	if active and active.kind=="lead":
 		var p = origin+active.pos*scale
@@ -119,6 +199,8 @@ func build(h):
 		if pins[i].id==bearing.course:
 			index = i
 			break
+	if bearing.hunt.area and index>=0 and pins[index].id==marked and map.area!=bearing.hunt.area:
+		dossier = bearing.hunt.area
 	for item in pins:
 		# Lockers get the same hover/selection affordance without filling
 		# narrow corridors with duplicate labels.
@@ -170,20 +252,25 @@ func at(p):
 func cycle(h,step):
 	if pins.is_empty():
 		return
+	dossier = 0
+	badge_selected = false
 	index = posmod((0 if step<0 and index<0 else index)+step,pins.size())
 	h.feedback = ""
 	h.a.g.sfx("tick")
 
 func plot(h,i):
 	var item = pins[i]
+	var zone = contact() if i==index else 0
 	var step = Bearing.reachable(h.a,item.entity)
 	if not step:
 		h.note("No route to this destination.")
 		return
-	if step.id!=item.id and not bearing.lead.active():
+	if step.id!=item.id and not bearing.lead.active() and not bearing.hunt.area:
 		bearing.tracked = item.id
 	h.course_to(step.pos,item.goal if step.id==item.id else null)
 	bearing.hold_course(h.a,item.id)
+	if zone and h.panel=="jumps":
+		h.selected = zone-1
 
 func preview_course(h,item):
 	if preview_id==item.id:
@@ -210,7 +297,8 @@ func trace(h,tint):
 		start = end
 
 func details(h,item,pinned):
-	var color = Bearing.PIN_COLOR if pinned else h.AQUA
+	var zone = contact()
+	var color = Bearing.PIN_COLOR if pinned or zone else h.AQUA
 	var prefix = "PINNED" if pinned else "NEXT" if index<0 else "COURSE"
 	h.caption(166,677,prefix,17,color)
 	h.label(248,677,item.title,18,h.ICE,true)
@@ -219,6 +307,11 @@ func details(h,item,pinned):
 		info = "No flight path"
 	elif preview.id!=item.id:
 		info = "Bridge sealed. First reach "+preview.title+"."
+	elif zone:
+		if zone==h.a.run.map.area:
+			info = Wanted.Rewards.summary(zone)
+		else:
+			info = ("Tracking " if pinned else "Pin to track ")+Intel.Pursuit.NAMES[zone]+" across sectors."
 	elif pinned and bearing.lead.active():
 		info = bearing.lead.hint(h.a)
 	elif item.entity.kind=="lantern":
@@ -249,11 +342,16 @@ func details(h,item,pinned):
 func draw(h):
 	if pins.is_empty():
 		return
+	var zone = contact()
+	if roster:
+		Wanted.strip(h,zone,bearing.hunt.area)
 	var focus = maxi(0,index)
 	var target = pins[focus]
-	var pinned = target.id==marked
-	preview_course(h,target)
-	trace(h,Bearing.PIN_COLOR if pinned else h.AQUA)
+	var pinned = bearing.hunt.area==zone if zone else target.id==marked
+	var archived = zone and index<0
+	if not archived:
+		preview_course(h,target)
+		trace(h,Bearing.PIN_COLOR if pinned or zone else h.AQUA)
 	for i in pins.size():
 		var item = pins[i]
 		var hot = i==index
@@ -279,4 +377,12 @@ func draw(h):
 		if selected:
 			h.draw_rect(rect.grow(1),Bearing.PIN_COLOR,false,1.6)
 		h.middle(rect.get_center().x,rect.position.y+17,item.title,16,h.INK if hot else item.color,true)
-	details(h,target,pinned)
+	if archived:
+		var record = h.a.run.record
+		var done = Intel.paid(record,zone)
+		h.caption(166,677,"PAID" if done else "AWAY",17,h.GREEN if done else h.SILVER)
+		h.label(248,677,Intel.Pursuit.NAMES[zone],18,h.ICE,true)
+		h.label(166,700,Intel.next_hint(record,zone) if done else "No signal. Return to this sector.",16,h.SILVER)
+		h.button(PIN,"Back    "+("[X]" if h.a.controller else "[Q]"))
+	else:
+		details(h,target,pinned)

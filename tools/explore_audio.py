@@ -312,6 +312,96 @@ def transit():
         render('return' if back else 'cross', send(tail, .25), rms=.18)
 
 
+def ministry():
+    # One brass player, two articulations. The game places individual
+    # notes on the score's sixteenths and retunes them to the current bar.
+    for held in [False, True]:
+        t = clock(.86 if held else .29)
+        tick = np.floor(t * 96) / 96
+        scoop = -1.35 * np.exp(-tick * 53)
+        vibrato = .11 * np.sin(TAU * 5.2 * tick) * np.clip(4 * tick - .65, 0, 1)
+        freq = hz(55 if held else 50) * 2 ** ((scoop + vibrato) / 12)
+        lip = .58 + 1.52 * np.exp(-t * 16) + .15 * np.sin(TAU * 3 * tick)
+        brass = tone(t, freq, lip, 1) + .31 * tone(t, 2.007 * freq, lip * .39)
+        brass += .29 * tone(t, .996 * freq, .63, 2) + .13 * air(t, 894, 405) * np.exp(-t * 31)
+        brass *= taper(t, .014, .55 if held else .15) * np.exp(-t * (1.2 if held else 4))
+        render('horn_hold' if held else 'horn_hit', send(brass, .18), rms=.14)
+
+    # The first sound describes the attack, the last part counts down.
+    # Each signal ends early to leave space for the actual shot.
+    t = clock(.37)
+    x = t / t[-1]
+    rush = tone(t, 188 + 601 * x ** 2, .36 + .91 * x, 1.49)
+    rush += .51 * air(t, 700, 305) * (1 - x) + .37 * tone(t, 378 - 214 * x)
+    render('rush', rush * taper(t, .022, .096))
+
+    mines = np.zeros_like(clock(.78))
+    for at, note in [(0, 73), (.31, 69), (.54, 61)]:
+        add(mines, at, strike(hz(note) * .5, .29, .63), .66)
+        add(mines, at + .027, bell(note, .25, .71, -1.8))
+    render('mines', mines)
+
+    fan = np.zeros_like(clock(.32))
+    for i in range(4):
+        u = clock(.118)
+        tooth = tone(u, (255 + 97 * i) * (1 + 3.6 * u), 1.27, 2.16)
+        tooth += .26 * air(u, 1350, 410) * np.exp(-u * 43)
+        add(fan, .064 * i, tooth * taper(u, .004, .068))
+    render('volley', fan)
+
+    t = clock(.58)
+    ring = tone(t, 420 + 120 * np.cos(TAU * t / .58), .87, 1.5)
+    ring += .4 * tone(t, 725 - 613 * t, .61, 2.002)
+    ring *= .7 - .25 * np.cos(TAU * t / .29)
+    render('shockwave', ring * taper(t, .03, .14))
+
+    # Two tuning forks draw together and the beat frequency disappears.
+    t = clock(.86)
+    spread = 71 * (1 - t / t[-1]) ** 3
+    target = tone(t, 625 - spread, .62) + tone(t, 625 + spread, .4)
+    target *= (.28 + .11 * np.sin(TAU * t / .23)) * taper(t, .035, .16)
+    for at in [.0, .34, .56, .71]:
+        add(target, at, bell(78, .105, .71, .15), .64)
+    render('sights', target)
+
+
+def prizes():
+    # Epic and legendary items share a rising pair. The latter opens
+    # into a wider second answer above the ordinary pickup register.
+    for legendary in [False, True]:
+        out = np.zeros_like(clock(1.36 if legendary else .85))
+        for at, note in [(0, 69), (.095, 76), (.246, 83)]:
+            add(out, at, bell(note, .56, .61, -1.6))
+            add(out, at + .024, bell(note - 12, .45, .57), .46)
+        if legendary:
+            for at, note in [(.375, 81), (.51, 88)]:
+                add(out, at, bell(note, .82, .58), .69)
+                add(out, at, bell(note - 12, .77, .78), .74)
+            add(out, .27, strike(222, .75, .35), .58)
+        render('legendary' if legendary else 'epic', send(out, .31))
+
+    # A living graft takes a breath, then sings the same interval.
+    t = clock(1.05)
+    airways = .11 * air(t, 995, 325) * np.sin(TAU * 2.24 * t) ** 2
+    for at, note, bend in [(0, 57, -4.4), (.112, 64, 2.3), (.31, 71, -3.1)]:
+        u = clock(.68)
+        freq = hz(note) * 2 ** ((bend * np.exp(-u * 15) + .33 * np.sin(TAU * 7.4 * u)) / 12)
+        purr = tone(u, freq, .24 + .92 * np.exp(-u * 8), 1.51)
+        purr += .51 * tone(u, 2.003 * freq, .42)
+        add(airways, at, purr * taper(u, .033, .43) * np.exp(-u * 4.3))
+    render('living', send(airways, .23))
+
+    # A confiscated Ministry part snaps into the bay. Its high, delayed
+    # double chime clears the downbeat of the victory horn.
+    latch = np.zeros_like(clock(1.08))
+    add(latch, .006, strike(302, .19, .91))
+    add(latch, .092, strike(164, .31, .78), .78)
+    for at, note in [(.216, 76), (.361, 83)]:
+        add(latch, at, bell(note, .65, .49, -.85), .89)
+        add(latch, at + .028, bell(note + .087, .56, .34), .54)
+    render('bounty', send(latch, .21), rms=.14)
+
+
 if __name__ == '__main__':
     ROOT.mkdir(exist_ok=True)
     locations()
@@ -319,4 +409,6 @@ if __name__ == '__main__':
     combat()
     radio_and_items()
     transit()
+    ministry()
+    prizes()
     print(sum(path.stat().st_size for path in ROOT.glob('*.ogg')), 'bytes')

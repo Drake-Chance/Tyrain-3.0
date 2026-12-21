@@ -37,6 +37,8 @@ static func feature(preview):
 			"Shield break clears nearby shots"][part.relic]
 	if Gear.Bio.alien(part):
 		return Gear.Bio.describe(part)
+	if part.has("affix"):
+		return Gear.Affix.label(part)
 	if part.slot in [0,1]:
 		if part.slot==0 and Gear.rank(part)==0:
 			return Gear.PATTERNS[part.model]+"    /    Evolves at Lv 4"

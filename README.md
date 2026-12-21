@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 70
+# Tyrain 3.0 · Windows Playtest 71
 
 **[Download for Windows x64](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip)** · [Releases](https://github.com/Drake-Chance/Tyrain-3.0/releases) · [Exploration study](docs/exploration-study.md) · [Music kit](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/Tyrain-Music-Kit.zip)
 
@@ -68,6 +68,24 @@ Follow Jade’s ferry through the three escorts in order. Iona leads to Red Mesa
 | F | Toggle automatic fire. On a controller use the right stick to aim and fire independently, or hold RT to shoot at nearby threats. |
 | Esc | Pause, resume or save and exit. **S** or gamepad **X** opens Settings. **H** or gamepad **Y** while paused in port changes difficulty. |
 
+### Hunt a Ministry ace
+
+Look southeast on the Picket Drift map for Lt. Mara Pike. Hover over her badge or use the D-pad to inspect her squad and see the reward. Each region has an optional ace. The bounty list appears after your first win against Pike or a visit to a second region. **L** or **LS** cycles through known pilots on the map. Pin a target with **Q** or **X** to follow it through port. Press **Enter** or **A** to approach.
+
+| Region | Ministry ace | Counter | Prototype |
+| --- | --- | --- | --- |
+| Picket Drift | Lt. Mara Pike | Dash across her charge path. | **Slipjet** thrusters fire missiles when you dash with a rack fitted. |
+| Cinder Maru | Cmdr. Rusk | Pulse before the mines burst. | **Shattercap** missiles hit harder against wounded targets. |
+| Blue Mercy | Dr. Vela | Dash through the shield links to her escorts. | **Lifeline** repairs a critically damaged hull once per sortie. |
+| Crown Reach | Marshal Sable | Fly through a gap or dash through the ring. | **Eventide** rewards close-range gunfire. |
+| High Court | Judge Tern | Wait for the crosshairs to lock, then leave both lines. | **Verdict** releases shards every fifth kill. |
+
+Each ace pays once per warrant. Inspect a cleared badge to read the intercepted record. Your first copy of a prototype is pinned. If both bays are full, it waits for a free slot.
+
+| Pike lines up a charge | Compare her thrusters |
+| --- | --- |
+| ![Pike telegraphs her approach in gold](docs/gallery/pike-charge.png) | ![Two thruster options with Slipjet selected](docs/gallery/slipjet.png) |
+
 ### Distress calls and freighter hazards
 
 Clear a stargate flight in each of the first three regions. Follow the [green rescue cue](docs/gallery/after-rift.png) after returning, or come back later. Each checkpoint saves as you reach it. Returning from a past playtest with a victory in the region also unlocks its call. Hover over a rescued ship at Breakwater to review its permanent benefit.
@@ -87,6 +105,11 @@ Aim at a fuel cell to chain an explosion through a patrol. Break a green repair 
 * **4 · Mercenaries** manages the roster. **5 · Waypoints** jumps to previously visited areas. **6 · Case file** shows objectives, witnesses and progress.
 
 The outfitter and stash compare actual ship totals, including model tuning, fitted chips and set bonuses. Choose a wing with **Q** before buying a sidekick. After a purchase press **I** or gamepad **Y** to select that exact part, even if it went straight to reserve.
+
+* **Compare a mount.** Click a part in the top row of Cargo & stash. The outlined replacements include both bays. Click the mount again to cycle. **F** or **RT** toggles mount selection. Move left or right to switch mounts and up or down to compare parts. To review the fitted unit when you have no spares, press **O** or **RS**.
+* **Inspect a drop.** Press **I** or **Y** while its pickup notice is visible. The hold opens on that copy, even if a rarer part is waiting. During a level-up notice **O** or **RS** selects the part that grew. At level 10 this opens its first free mastery choice.
+* **Watch your charge.** Charge masteries, three Tidal parts and complete level 7 sets light up three cells beside your scrap counter. When full, your next targeted volley activates your charged gun or set power. Pulse commands Echo and Relay wings. Dash triggers Feral volleys and Razor deflections.
+* **Adjust flight feedback.** An arc around your hull points toward incoming hits. In Settings, Reduced motion centers the camera and Controller vibration sets the strength of impacts, dashes and pulses.
 
 Press **O** at port, in your inventory or at a gate for full outfitting. Press **Enter** to return to where you were. Explore and scrolling battles share your airframe, gear, part XP, scrap and stash. Each uses its own flight model and cooldowns. Manual sidekick commands and six-chip specials are available during gate flights.
 
@@ -958,6 +981,16 @@ godot --headless --script tests/stargates.gd
 godot --headless --script tests/explore_title.gd
 godot --headless --script tests/explore_combat.gd
 godot --headless --script tests/explore_piloting.gd
+godot --headless --script tests/explore_response.gd
+godot --headless --script tests/explore_mounts.gd
+godot --headless --script tests/explore_hangar.gd
+godot --headless --script tests/explore_rewards.gd
+godot --headless --script tests/explore_intel.gd
+godot --headless --script tests/explore_pursuit.gd
+godot --headless --script tests/explore_detour.gd
+godot --headless --script tests/explore_ace_art.gd
+godot --headless --script tests/explore_mastery.gd
+godot --headless --script tests/explore_mastery_perks.gd
 godot --headless --script tests/explore_bearing.gd
 godot --headless --script tests/gate_lead.gd
 godot --headless --script tests/lantern.gd

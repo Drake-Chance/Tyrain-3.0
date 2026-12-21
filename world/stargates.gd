@@ -60,7 +60,7 @@ func _init():
 
 	zone = Region.COURT
 	_add(zone,Vector2(0,35),"central","hive",0,"Mutate through four chambers. Kill the Empress.")
-	_add(zone,Vector2(1600,650),"southeast","gauntlet",0,"Seven flagships. One ship. Choose repairs or risk.")
+	_add(zone,Vector2(1400,535),"southeast","gauntlet",0,"Seven flagships. One ship. Choose repairs or risk.")
 
 func _add(area,pos,bearing,route,index,brief):
 	var id = route+"-"+str(index)

@@ -7,6 +7,7 @@ func _init():
 	music = preload("res://world/score.gd").new()
 
 func _exit_tree():
+	feedback.reset()
 	stop_audio()
 	Textures.finish()
 
@@ -124,6 +125,17 @@ func load_profile(legacy,backup_on_open):
 func browsing_gear():
 	return dock and not (arcade.visible or front.visible or loadout.visible or yard.visible or comparison.visible or tuning.visible or master_panel.visible or storage.visible or workshop.visible or flight_log.visible)
 
+func away_from_port():
+	# The full hangar, practice room and flight log all suspend Explore.
+	# Hiding the sector for a refit does not dock the player at Breakwater.
+	return (arcade.visible or trip.active()) and arcade.run.map.area!=0
+
+func set_option(key,value):
+	if key=="difficulty" and away_from_port():
+		message("Return to Breakwater to change difficulty")
+		return
+	super.set_option(key,value)
+
 func _process(dt):
 	Textures.update()
 	clock += dt
@@ -227,6 +239,9 @@ func sort_parts():
 	update_gear()
 
 func recycle_common():
+	if away_from_port():
+		message("Return to Breakwater to salvage gear")
+		return
 	var preview = gear.recycle(bay)
 	if preview[0]<=0:
 		bulk = false
@@ -281,7 +296,7 @@ func bay_tabs(items):
 		if i==bay:
 			box(r.position.x,r.end.y-3,r.size.x,3,AQUA)
 	button(SORT_BAY,"Sort")
-	button(BULK,"Confirm?" if bulk else "Salvage common",bulk)
+	button(BULK,"Port only" if away_from_port() else "Confirm?" if bulk else "Salvage common",bulk,away_from_port())
 
 
 func check_focus():
@@ -290,6 +305,7 @@ func check_focus():
 		pause_on_blur()
 
 func pause_on_blur():
+	feedback.reset()
 	controls.reset()
 	if arcade.visible:
 		arcade.pause()
@@ -793,6 +809,9 @@ func upgrade_selected():
 			message("Earn scrap from kills or salvage")
 
 func salvage_selected():
+	if away_from_port():
+		message("Return to Breakwater to salvage gear")
+		return
 	var part = gear.at(selected)
 	bulk = false
 	if part and not gear.mounted(selected):
@@ -1031,7 +1050,13 @@ func draw_details():
 		button(Rect2(1036,706,157,48),("Level   [Y]  ·  %d" if controls.pad else "Level up · %d")%cost,false,gear.scrap<cost)
 	var locked = not gear.can_recycle(item)
 	var status = "Saved ship" if gear.builds.holds(item) else "Chip fitted" if item.has("chip") else "Pinned"
-	button(Rect2(1204,706,167,48),status if locked else "Confirm?" if confirm else "Salvage +%d"%gear.price(item),confirm,gear.mounted(selected) or locked)
+	var resale = "Sell at port" if away_from_port() else "Sell for %d?"%gear.price(item) if confirm else "Salvage +%d"%gear.price(item)
+	var sell_rect = Rect2(1204,706,167,48)
+	if confirm and not locked and not away_from_port():
+		frame(sell_rect,Color("411927"),RED)
+		middle(sell_rect.get_center().x,736,resale,17,ICE,true)
+	else:
+		button(sell_rect,status if locked else resale,false,gear.mounted(selected) or locked or away_from_port())
 
 func hangar():
 	if sector==0:
@@ -1045,10 +1070,11 @@ func hangar():
 	label(59,140,Hull.NAMES[gear.airframe],24,ICE,true)
 	right(235,138,"[P]" if not controls.pad else "RB",16,hue,true)
 	chevron(Vector2(249,131),hue,.76)
-	button(DIFFICULTY,Challenge.NAMES[difficulty]+("    [H]" if not flying and not controls.pad else ""),false,flying)
+	var field = away_from_port()
+	button(DIFFICULTY,Challenge.NAMES[difficulty]+("    /    In flight" if field else "    [H]" if not flying and not controls.pad else ""),false,flying or field)
 	var count = gear.pending_rewards.size()
 	var title = "Manage storage" if count==0 else "Storage   /   %d waiting"%count
-	button(STORAGE,title+("    [LB×2]" if controls.pad else "    [R]"))
+	button(STORAGE,"Manage at port" if field else title+("    [LB×2]" if controls.pad else "    [R]"),false,field)
 	var items = gear.alternatives(picker.port)
 	if picker.listed and selected not in items:
 		picker.listed = false
@@ -1158,12 +1184,16 @@ func hangar():
 func route_bar():
 	if trip.active() and not flying:
 		var gate = trip.state==trip.State.OUTFIT and trip.return_page=="gate"
+		var cargo = trip.state==trip.State.OUTFIT and trip.return_page=="stash"
 		var title = trip.site.title if gate else arcade.Sector.NAMES[arcade.run.map.area]
 		var hint = "Review your flight plan before crossing" if gate else "Your ship and crew are waiting"
+		if cargo:
+			hint = "A    Equip or remove      /      B    Back to Cargo" if controls.pad else "E    Equip or remove      /      Esc    Back to Cargo"
 		caption(46,835,"STARGATE" if gate else "EXPLORE",18,AQUA)
 		label(46,864,title,21,ICE,true)
 		label(390,851,hint,19,SILVER)
-		button(Rect2(1110,815,280,58),("Back to gate" if gate else "Back to Explore")+("   [Start]" if controls.pad else "   [Enter]"),true)
+		var back = "Back to gate" if gate else "Back to Cargo" if cargo else "Back to Explore"
+		button(Rect2(1110,815,280,58),back+("   [Start]" if controls.pad else "   [Enter]"))
 		return
 	var destination_id = frontier.active if flying else frontier.pending
 	if gauntlet.active if flying else gauntlet.pending:

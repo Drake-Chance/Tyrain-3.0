@@ -17,7 +17,8 @@ const SETTINGS = [
 	["music","Music","B"],
 	["music_level","Music volume",""],
 	["low_flash","Reduced flashes",""],
-	["stick_deadzone","Stick dead zone",""]
+	["stick_deadzone","Stick dead zone",""],
+	["vibration","Controller vibration",""]
 ]
 const GUIDE = [
 	["Steer","MOUSE","Move the pointer anywhere over the playfield. No click needed."],
@@ -209,7 +210,7 @@ func card_rect(i):
 	return Rect2(74+i*438,172,416,556)
 
 func setting_rect(i):
-	return Rect2(288,163+i*54,864,51)
+	return Rect2(288,163+i*50,864,47)
 
 func change_level():
 	pilot.set_option("difficulty",(pilot.difficulty+1)%4)
