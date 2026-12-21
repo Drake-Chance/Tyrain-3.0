@@ -211,7 +211,49 @@ static func imprint(c,h,p,masks):
 	c.draw_arc(Vector2.ZERO,42,-PI*.5,TAU*time-PI*.5,52,PALE,2.6,true)
 	c.draw_set_transform(Vector2.ZERO)
 
+# A yellow timer fills while the charge arms. The four jaws open and
+# the core turns red when contact is dangerous. The two white chevrons
+# show that this hazard can be countered with a dash.
+static func trail(c,p,mine,masks):
+	var shape = sight(masks,c.run.map,mine.pos,mine.RADIUS)
+	var armed = mine.live()
+	var k = (mine.LIFETIME-mine.age)/(mine.LIFETIME-mine.WARNING) if armed else mine.age/mine.WARNING
+	var tint = Color("ff5341") if armed else Color("ffd26b")
+	var still = c.options.values.reduced_motion
+	var low = c.options.values.low_flash
+	var size = 17 if armed else 12
+	var angle = PI*.25 if still else PI*.25+mine.age*.76
+	c.draw_set_transform(p)
+	outline(c,shape,tint,.24 if armed else .075,3.0 if armed else 1.6)
+	c.draw_arc(Vector2.ZERO,35,-PI*.5,-PI*.5+TAU*k,54,INK,6,true)
+	c.draw_arc(Vector2.ZERO,35,-PI*.5,-PI*.5+TAU*k,54,PALE,2.5,true)
+	for i in 4:
+		c.draw_set_transform(p,angle+i*PI*.5)
+		c.cut_panel(Rect2(size-6,-7,16,14),INK,4)
+		c.cut_panel(Rect2(size-4,-5,12,10),Color("52617d"),3)
+		c.box(size+3,-4,3,8,tint)
+		c.box(size,-4,1,8,PALE)
+	c.draw_set_transform(p)
+	c.draw_circle(Vector2.ZERO,15,INK,true,-1,true)
+	c.draw_arc(Vector2.ZERO,13,0,TAU,24,Color("b8cce5"),2,true)
+	if not low:
+		c.halo(Vector2.ZERO,27 if armed else 18,Color(tint,.52))
+	c.draw_circle(Vector2.ZERO,10,tint,true,-1,true)
+	if armed:
+		for i in [-1,1]:
+			var v = Vector2(42*i,0)
+			Signals.chevron(c,v,Vector2(-i,0),6.5,PALE)
+		c.poly([-7,-1,1,-8,-1,-2,7,1,-1,8,1,2],INK)
+	else:
+		c.box(-2,-7,4,8,INK)
+		c.box(-2,3,4,4,INK)
+	c.draw_set_transform(Vector2.ZERO)
+
 static func paint(c,d,scene,masks):
+	if scene.mine.active():
+		trail(c,scene.mine.pos+d,scene.mine,masks)
+		if not scene.fields:
+			return
 	if not scene.fields:
 		if masks.fields:
 			masks.reset()

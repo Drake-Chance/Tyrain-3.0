@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 78
+# Tyrain 3.0 · Windows Playtest 79
 
 **[Download the Windows x64 ZIP](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip)** · [Releases](https://github.com/Drake-Chance/Tyrain-3.0/releases) · [Watch the new Ship screen](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/ship.mp4)
 
@@ -68,6 +68,10 @@ At Breakwater, **1** opens Ship, **2** buys known gear, **3** gambles for a moun
 | Pause | Esc | B or Start |
 
 While paused at Breakwater use **H** or **Y** to change difficulty. Damage interrupts recall. A temporary beacon lets you jump back to the spot you left during the same session.
+
+### Turn a mine against its commander
+
+On Pilot difficulty and above, circling a commander for half a turn can leave a **trail mine** in your path. Leave the yellow circle before it turns red. Steer around it on your next pass or dash through it with **Shift** or **RB**. If the commander is in sight, the mine interrupts the attack and exposes the hull. Keep firing while the health bar is green.
 
 ### Recover the second recorder
 

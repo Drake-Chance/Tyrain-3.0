@@ -294,3 +294,27 @@ The passive bonuses did most of the work against Krail. Arc flash jumps to nearb
 Movement still mattered more. Comparing just the empty and fully active builds on Pilot, stationary ships won 12 of 18 fights and took hull damage every time. Circling won all 18 without losing hull. On Veteran, seven of those 18 moving ships took hull damage. On Ace, 13 did. A predictable circuit was enough to survive every moving trial. That leaves room to improve the way commanders respond to a pilot who keeps flying the same path.
 
 Run `godot --headless --script tests/explore_pressure.gd -- study` to reproduce the 126 bridge trials. The [short flight recording](gallery/powers.mp4) shows a separate encounter with a Ministry ace in open space.
+
+## What happens on the second lap?
+
+In Playtest 78 a single rectangular route beat every commander in the moving trials. Playtest 79 lets a commander set one mine on that route after the pilot circles in one direction for half a turn. It stays where it was placed. Reversing early, flying a different route on the next lap or crossing it during a dash all give the pilot a way out. The commanders have the same hull and weapons as before.
+
+We replayed the bridge tests with two approaches. One pilot flew the same four waypoints. The other steered toward a live mine and dashed whenever it was within 140 units and Dash was available. Both used Pulse and automatic fire. Steering toward the mine changes the rest of the fight, including which other shots the ship crosses.
+
+| Difficulty | Circuit wins | Dash wins | Hull damaged on circuit | Hull damaged with dash |
+| --- | ---: | ---: | ---: | ---: |
+| Pilot | 18/18 | 18/18 | 8/18 | 0/18 |
+| Veteran | 18/18 | 18/18 | 18/18 | 8/18 |
+| Ace | 15/18 | 18/18 | 18/18 | 11/18 |
+
+Each column uses the same level 7 ship, Rook, three seeds and three commanders. Two equipment choices cover empty sockets and the Thunderhead build. On Pilot the median fight lasted 10.2 seconds on the circuit and 8.7 seconds with the dash. The second pilot broke 27 of 32 mines. These tests use precise scripted reactions and isolated fights. They show a payoff for changing course. They cannot measure how quickly a player will recognize the warning.
+
+Run the full comparison from the project root. For the first command, compare the moving rows with `orbit=1` and `fit=0` or `fit=3` against the second command. The last three numbers count mines deployed, contacted without a dash and broken by a dash. Use the third command for warning time, expiry, withdrawal, Cadet behavior and dash contacts at 30, 60 and 120 physics updates per second.
+
+```sh
+godot --headless --script tests/explore_pressure.gd -- study
+godot --headless --script tests/explore_pressure.gd -- dash
+godot --headless --script tests/explore_trail.gd
+```
+
+[Watch the scripted fight on Cinder Maru](gallery/trail.mp4). The clip starts with the bridge unlocked and the patrols cleared so you can see Krail's warning, the dash and the green damage window.

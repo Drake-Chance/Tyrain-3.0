@@ -32,7 +32,7 @@ func kit(loadout):
 			check(gear.builds.install(gear,32+i,0 if i==ember else 2),"Installed without a loaner")
 		check(gear.scrap==959,"One common cost for all socketed builds")
 
-func battle(area,loadout,moving,number):
+func battle(area,loadout,moving,number,react=false):
 	kit(loadout)
 	seed(number)
 	gear.arcade.taken["%d/officer"%area] = true
@@ -55,7 +55,7 @@ func battle(area,loadout,moving,number):
 	for frame in 3600:
 		if run.hull<=0 or fight.won:
 			break
-		if moving and run.path.is_empty():
+		if moving and run.blink<=0 and run.path.is_empty():
 			run.path = run.map.route(run.pos,CENTER+ORBIT[lap%4])
 			lap += 1
 		if run.charge<=0 and run.nearest(run.pos,300):
@@ -64,6 +64,10 @@ func battle(area,loadout,moving,number):
 			if loadout==CAST and elapsed==14:
 				check(run.special.activate(run,self),"Cast Thunderhead")
 			elapsed += 1
+		var mine = fight.mine
+		if react and mine.live() and run.dash<=0 and run.pos.distance_to(mine.pos)<=140:
+			var dr = run.pos.direction_to(mine.pos)
+			run.boost(self,dr)
 		var before = run.shield+run.hull
 		tick(1,Vector2.ZERO,true)
 		low = minf(low,run.shield)
@@ -77,18 +81,19 @@ func battle(area,loadout,moving,number):
 	check(not fight.won or second,"Victory includes the second phase")
 	check((run.links.counts[1]>0)==(loadout>=LINK),"Arc flash requires different weapon colors")
 	check(run.special.trigger==int(loadout==CAST),"Only the active trial uses Thunderhead")
-	print("CASE ",area," ",difficulty," ",loadout," ",int(moving)," ",contacts," ",roundi(damage)," ",roundi(low)," ",roundi(low_hull)," ",roundi(run.wing_hp)," ",int(fight.won)," ",elapsed," ",number," ",fight.cue)
+	print("CASE ",area," ",difficulty," ",loadout," ",int(moving)," ",contacts," ",roundi(damage)," ",roundi(low)," ",roundi(low_hull)," ",roundi(run.wing_hp)," ",int(fight.won)," ",elapsed," ",number," ",fight.cue," ",fight.mine.laid," ",fight.mine.hits," ",fight.mine.broken)
 	saves.clear()
 
 func _initialize():
-	var study = "study" in OS.get_cmdline_user_args()
-	print("CASE deck difficulty fit orbit hits damage low_shield low_hull wing won frames seed orders")
+	var react = "dash" in OS.get_cmdline_user_args()
+	var study = react or "study" in OS.get_cmdline_user_args()
+	print("CASE deck difficulty fit orbit hits damage low_shield low_hull wing won frames seed orders laid hits returned")
 	for area in [2,3,5]:
 		for grade in [1,2,3] if study else [1]:
 			difficulty = grade
-			for move in [false,true] if study else [true]:
-				for loadout in range(4) if move and grade==1 else [EMPTY,CAST]:
+			for move in [false,true] if study and not react else [true]:
+				for loadout in range(4) if move and grade==1 and not react else [EMPTY,CAST]:
 					for n in SEEDS if study else [SEEDS[0]]:
-						battle(area,loadout,move,n)
+						battle(area,loadout,move,n,react)
 	print("%d of %d bridge loadout checks passed"%[checks-failures,checks])
 	quit(int(failures>0))

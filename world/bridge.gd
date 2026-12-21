@@ -43,6 +43,7 @@ var counters = 0
 var impacts = 0
 var last_impact = ""
 var fields = []
+var mine = preload("res://world/trail_mine.gd").new()
 var remaining = 0
 var next = 0.0
 var lost = 0.0
@@ -63,6 +64,7 @@ func cease(run):
 	run.rounds = run.rounds.filter(func(b):return not b.get("flagship",false))
 
 func withdraw(run):
+	mine.reset()
 	cease(run)
 	active = false
 	boss.engaged = false

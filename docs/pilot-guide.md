@@ -83,6 +83,18 @@ Fire while the hull reads **Exposed**. At half hull, each commander changes atta
 | --- | --- |
 | ![Sol points out Krail’s vent during the furnace attack](gallery/krail.png) | ![Voss reverses her transmitter sweep in overdrive](gallery/voss.png) |
 
+### Turn a trail mine against a commander
+
+[Watch the dash against Krail](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/trail.mp4)
+
+On Pilot, Veteran and Ace, a half turn around a commander can put a mine right on your route. It stays where it appears. Reversing your turn before reaching half a circle breaks the pattern. Flying straight through the middle also works.
+
+* **Yellow with an exclamation mark** gives you 1.2 seconds to leave the circle. Keep flying. Dashing before the mine arms spends your dash without triggering the counter.
+* **Red with a lightning bolt** means the mine is live. Avoid it for 3.8 seconds or aim your movement through the center and press **Shift** or **RB**. You can also click a destination just beyond the mine and then dash.
+* **Exposed** gives you a chance to hit back. A dash through a live mine counts as a perfect dodge. With a clear line from the mine to the commander, it interrupts the attack and opens the hull for 1.1 seconds of 50% extra damage. A counter already in progress keeps its original timer.
+
+There can be only one mine at a time. The commander has to wait six seconds between deployments and then watch for another half turn. Leaving the fight disarms the mine. Cadet skips this attack.
+
 ### Recover the second recorder
 
 Someone loaded two recorders onto **Cinder Maru**. Only one reached the bridge. Board the freighter in northwest Picket Drift and open **Tab**. Open the **Officer’s safe** in the southeast hold or rescue **Dockhand Sol** in the southwest. Either reveals a freight lift in the south hold. If you already did one of those things on this warrant, the lift is waiting.

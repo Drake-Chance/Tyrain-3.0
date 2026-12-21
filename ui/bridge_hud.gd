@@ -117,6 +117,8 @@ static func instruction(bridge,area):
 			return bridge.tip
 		if ORDERS.has(bridge.order):
 			return ORDERS[bridge.order]
+	if bridge.mine.active():
+		return bridge.mine.instruction()
 	return DEFAULTS[area]
 
 static func status(h):
@@ -132,6 +134,9 @@ static func status(h):
 		var attack = ROW.get(b.order,b.order)
 		label = prefix+attack.to_upper()
 		tint = h.GOLD
+	elif b.mine.active():
+		label = "TRAIL MINE    /    "+("LIVE" if b.mine.live() else "ARMING")
+		tint = h.RED if b.mine.live() else h.GOLD
 	h.caption(26,835,label,18,tint)
 	h.label(26,875,instruction(b,run.map.area),22,h.ICE,true)
 

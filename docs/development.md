@@ -35,6 +35,7 @@ godot --headless --script tests/explore_special_art.gd
 godot --headless --script tests/explore_power_controls.gd
 godot --headless --script tests/explore_sentry.gd
 godot --headless --script tests/explore_pressure.gd
+godot --headless --script tests/explore_trail.gd
 godot --headless --script tests/explore_foundry.gd
 godot --headless --script tests/explore_forge.gd
 godot --headless --script tests/explore_foundry_map.gd

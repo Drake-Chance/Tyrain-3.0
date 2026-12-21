@@ -34,6 +34,8 @@ static func objective(run):
 			return "Fire while the commander is exposed."
 		if run.bridge.tip!="":
 			return run.bridge.tip+"."
+		if run.bridge.mine.active():
+			return run.bridge.mine.instruction()+"."
 	if run.map.area==Sector.COURT:
 		return "Defeat Voss and broadcast the evidence."
 	return "Defeat the commander to recover the flight log."

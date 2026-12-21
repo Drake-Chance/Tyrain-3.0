@@ -1112,6 +1112,8 @@ func tick(g,dt,v,aim,shoot):
 		for e in enemies:
 			if e.hp>0 and e.ace<0 and e.escort<0 and not e.freight and not e.guard_ship:
 				patrol(g,e,dt)
+	if bridge.active:
+		bridge.mine.tick(self,g,dt,origin,burn)
 	resolving_hits = true
 	projectiles(g,dt)
 	if not scenery.is_empty():
