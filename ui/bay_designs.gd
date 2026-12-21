@@ -277,7 +277,7 @@ func evolution(h,c):
 		h.label(957,636,"2 living parts hatch a swarm every 8 kills.",16,h.SILVER)
 		h.label(957,661,"4 living parts also repair 12 hull per swarm.",16,h.SILVER)
 	else:
-		h.right(1396,608,"%s  →  %s"%[Strain.NAMES[current],Strain.NAMES[strain]],17,tint,true)
+		h.right(1396,608,"%s  to  %s"%[Strain.NAMES[current],Strain.NAMES[strain]],17,tint,true)
 		stat_table(h,changes,636,2)
 
 func stat_table(h,rows,y,limit):

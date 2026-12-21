@@ -327,7 +327,7 @@ func header(h):
 	if not maxed:
 		var level = part.duplicate()
 		level.level += 1
-		text += "    →    +%d%s"%[h.gear.power(level),Gear.UNITS[part.slot]]
+		text += "    to    +%d%s"%[h.gear.power(level),Gear.UNITS[part.slot]]
 	h.fit_text(660,275,text,246,17,h.SILVER)
 	h.line(921,199,921,279,h.LINE)
 	h.label(943,220,"Level %d"%part.level,20,h.ICE,true)
@@ -407,7 +407,7 @@ func comparison(h):
 		var up = row[2]>row[1]
 		var stat = row[0]
 		var unit = Gear.UNITS[stat]
-		var text = "%s   %d%s → %d%s"%[Gear.STATS[stat],row[1],unit,row[2],unit]
+		var text = "%s   %d%s to %d%s"%[Gear.STATS[stat],row[1],unit,row[2],unit]
 		h.fit_text(639+193*i,713,text,184,16,h.GREEN if up else h.RED,true)
 
 func bench(h):

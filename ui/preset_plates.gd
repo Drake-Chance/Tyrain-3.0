@@ -82,7 +82,7 @@ func family(h,i,r,counts,trial,trained):
 	var y = r.position.y
 	var ink = Bio.COLORS[i]
 	h.label(x+14,y+27,Bio.LINES[i],19,ink,true)
-	var summary = "%d fitted"%counts[i] if counts[i]==trial[i] else "%d → %d"%[counts[i],trial[i]]
+	var summary = "%d fitted"%counts[i] if counts[i]==trial[i] else "%d to %d"%[counts[i],trial[i]]
 	h.right(r.end.x-13,y+27,summary,16,h.SILVER if counts[i]==trial[i] else ink)
 	h.label(x+14,y+52,Powers.NAMES[i],16,h.ICE)
 	for k in Powers.NEED:
@@ -145,7 +145,7 @@ func power_note(active,proposed):
 		return "Lose "+names[before]
 	if before<0:
 		return "Gain "+names[after]
-	return names[before]+" → "+names[after]
+	return names[before]+" to "+names[after]
 
 func comparison(h):
 	var gear = h.gear

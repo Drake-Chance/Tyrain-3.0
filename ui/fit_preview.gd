@@ -166,5 +166,5 @@ static func chip_note(gear,part,current):
 		detail = "+%d%s %s at 3"%[chips.EXTRA[i],gear.UNITS[stat],gear.STATS[stat].to_lower()]
 	else:
 		detail = "%s at 6"%chips.SPECIALS[i]
-	var tally = "%d → %d"%[count,fitted] if count!=fitted else str(count)
+	var tally = "%d to %d"%[count,fitted] if count!=fitted else str(count)
 	return "%s    %s    /    %s"%[chips.NAMES[i],tally,detail]

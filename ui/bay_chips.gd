@@ -355,7 +355,7 @@ func option(h,i,before,after):
 		if j>=after and j<before:
 			paint = h.RED
 		h.box(x+14+j*20,y+165,16,6,paint)
-	var count = "%d fitted"%before if before==after else "%d → %d"%[before,after]
+	var count = "%d fitted"%before if before==after else "%d to %d"%[before,after]
 	h.right(x+200,y+174,count,16,tint if after else h.SILVER,true)
 
 func controls(h):
@@ -369,7 +369,7 @@ func changes(h,parts,before,tally):
 	if old_chip>=0 and before[old_chip]>=6 and tally[old_chip]<6:
 		var report = "Lose "+Fits.SPECIALS[old_chip]
 		if tally[chip]>=6:
-			report = Fits.SPECIALS[old_chip]+" → "+Fits.SPECIALS[chip]
+			report = Fits.SPECIALS[old_chip]+" to "+Fits.SPECIALS[chip]
 		h.right(943,508,report,17,h.ORANGE,true)
 	elif before[chip]<6 and tally[chip]>=6:
 		h.right(943,508,"Gain "+Fits.SPECIALS[chip],17,h.GREEN,true)
@@ -385,7 +385,7 @@ func changes(h,parts,before,tally):
 		var y = 543+28*(n/2)
 		var suffix = h.gear.UNITS[k]
 		h.label(x,y,SHORT[k],16,h.SILVER)
-		h.right(x+183,y,"%d%s → %d%s"%[old[k],suffix,trial[k],suffix],16,h.GREEN if trial[k]>old[k] else h.RED,true)
+		h.right(x+183,y,"%d%s to %d%s"%[old[k],suffix,trial[k],suffix],16,h.GREEN if trial[k]>old[k] else h.RED,true)
 		n += 1
 	if not n:
 		var text = "Ship totals are unchanged."
@@ -431,7 +431,7 @@ func pairs(h,parts):
 	var before = link_total(fitted)
 	var after = link_total(colors)
 	h.corner(LINKS)
-	var total = "%d / 6"%after if before==after else "%d → %d"%[before,after]
+	var total = "%d / 6"%after if before==after else "%d to %d"%[before,after]
 	h.fit_text(989,508,"Weapon links    "+total,229,20,h.ICE,true)
 	if h.home():
 		h.right(1401,508,h.short("Trials","PgUp / PgDn","LB / RB"),16,h.SILVER)
