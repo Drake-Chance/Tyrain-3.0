@@ -28,19 +28,19 @@ const GUIDE = [
 	["Fire","LMB  /  SPACE","Tap to spend charge. Hold to fire. F switches auto-fire."],
 	["Sidekicks","Z   /   X","Use the charged ability on the left or right wing. Watch the bars below."],
 	["Rear gun","V   /   MMB","Switch the turret between tracking enemies and firing behind you."],
-	["Refit","I  /  ESC","Pause and swap gear. Right-click an item or drag it to a mount."],
+	["Refit","I  /  ESC","Pause in Ship. Select a mount, then a matching spare. Enter fits it."],
 	["Collect","FLY NEAR","Catch blue shield fragments. Tab compares your latest pickup."]
 ]
 const GEAR_HELP = [
-	["Fit gear","E","Equip the selected part. Drag a sidekick to either wing."],
-	["Storage","C   /   T","C changes cargo bays. T transfers a part to the other bay."],
-	["Pin","L","Pinned, saved and socketed parts are protected from salvage."],
-	["Foundry","G","Build a weapon. Switch to sidekicks or rear guns with Tab."],
-	["Firing range","R","Test a foundry weapon. Keys 1–4 change its power level."],
-	["Sockets","K","Level 4 opens one chip socket. Fit chips on mounted parts."],
-	["Chips","1–4","Pick a chip. Enter installs it. R returns it to storage."],
+	["Open Ship","I","One ship, eleven mounts. Pick a part on the hull or a tile below it."],
+	["Compare","PARTS","Matching spares light up in Cargo and Stash. Select one to preview it."],
+	["Equip","ENTER","Your new part goes on the ship. The previous one takes its place."],
+	["Upgrade","U","Train with scrap, tune a bonus or choose a mastery at level 10."],
+	["Craft","G","Build a weapon or find a relic you earned on a stargate flight."],
+	["Sockets","K","Fit one chip per installed part at level 4. Match three for a bonus."],
+	["Save a ship","BUILDS","Save your frame, computer and all eleven parts in one of three slots."],
 	["Special","E IN GATES","Match six chips to unlock a special. It recharges in 28 seconds."],
-	["Saved ships","K THEN TAB","Save a ship in one of three slots. P in outfitting opens airframes."]
+	["Test fire","F2 AT PORT","Try the preview for free. Esc returns to your ship without fitting it."]
 ]
 const TACTICS = [
 	["Difficulty","H","Change difficulty while paused at Breakwater. Each setting has its own records."],
@@ -54,30 +54,30 @@ const TACTICS = [
 	["Chains","5 SECONDS","Keep scoring kills without taking damage to reach ×5 points."]
 ]
 const ADVANCED = [
-	["Shipyard","O","From outfitting, compare all eleven mounts. I opens the 3D view."],
-	["Build preview","R","In the Shipyard, test the preview for free. Tab tries a full Brood."],
-	["Tuning","V","In outfitting, replace one bonus. R tests the changes first."],
+	["Rotate ship","V","Switch views without losing your place. Click a visible part to inspect it."],
+	["Equipment XP","UPGRADE","Each fitted part earns XP. New bonuses unlock at levels 4, 7 and 10."],
+	["Tuning","UPGRADE","Choose a bonus to replace, then select the replacement and its grade."],
 	["Epic traits","PURPLE DROPS","Each trait grows at levels 4, 7 and 10. Only the best copy applies."],
-	["Weapon links","K THEN L","Mix chip colors on weapons and hit one target within 1.65 seconds."],
+	["Weapon links","CHIPS","Mix chip colors on weapons and hit one target within 1.65 seconds."],
 	["Flight log","D","After a flight, compare damage and inspect the parts you found."],
 	["Overrun","LEFT / RIGHT","Pick a rank at a sector gate. Defeat two commanders and win."],
 	["Deep vaults","GOLD RING","In a secret mission destroy all six targets and fly through the ring."],
 	["The Hive","STARGATE","Choose a living part, then fight or extract at each chamber gate."]
 ]
 const REFIT = [
-	["Compare","X","In outfitting, compare exact spares. Up and Down change mounts."],
-	["Test changes","R","In Compare, fly both ships for free. Use 1 and 2 to switch."],
-	["Target loot","R THEN L","In outfitting, pick a priority mount for drops and freighters."],
-	["Recycling","R THEN L","Auto-salvage level 1 commons or rares. Priority loot skips this rule."],
-	["Level up","U","Every fitted part earns XP. Spend scrap to raise one level."],
-	["Mastery","U AT LEVEL 10","Choose a branch. The first choice is free. Test both with R."],
-	["Recover a chip","R THEN U","Remove a chip from a stored part without destroying the part."],
-	["Synergies","S","In outfitting, see what powers your ship. Try any bonus with R."],
-	["Outfitting","O AT PORT","At Breakwater, open the full workshop to manage parts and upgrades."]
+	["Move parts","T","In Parts, move the selected spare between Cargo and Stash."],
+	["Pin a part","L","Pinned parts, saved builds and installed chips keep spares safe."],
+	["Target loot","STORAGE","Choose a priority mount for drops and freighters, then select Apply."],
+	["Salvage","STORAGE","Auto-salvage level 1 commons or rares. Priority loot skips this rule."],
+	["Compare copies","PGUP / PGDN","Cycle spares for one mount. Use Q to try the other wing."],
+	["Mastery","UPGRADE","At level 10 choose a branch. The first choice is free."],
+	["Recover a chip","CHIPS","Return the chip to stock without destroying its part."],
+	["Test changes","1 / 2","During a comparison in the range, switch between fitted and proposed."],
+	["Return","ESC","One press closes Ship. Your fitted gear and saved builds stay with you."]
 ]
 const Intercepts = preload("res://ui/intercepts.gd")
 const MANUAL_PAGES = [GUIDE,GEAR_HELP,TACTICS,ADVANCED,[],[],REFIT,[],[]]
-const MANUAL_TABS = ["Gate flight","Equipment","Tactics","Upgrades","Specialists","Intercepts","Refitting","Practice","Explore"]
+const MANUAL_TABS = ["Gate flight","Ship","Tactics","Upgrades","Specialists","Intercepts","Storage","Practice","Explore"]
 const EXPLORE_TAB = 8
 const Exercise = preload("res://world/exercises.gd")
 const TRAIN = Title.TRAIN
@@ -192,6 +192,8 @@ func open(view, via_hangar=false):
 func back():
 	if from_dock:
 		hide()
+		if pilot.ship_ui.origin=="flight" and pilot.flying and pilot.dock:
+			pilot.ship_ui.resume_tools()
 		if pilot.trip.state==pilot.trip.State.OPTIONS:
 			pilot.trip.resume()
 			return
@@ -351,6 +353,7 @@ func confirm_choice():
 			elif page==Page.QUIT:
 				pilot.quit_game()
 			else:
+				pilot.ship_ui.origin = ""
 				pilot.finish(false)
 				pilot.outcome = "Flight ended"
 				pilot.recorder.session.outcome = pilot.outcome
@@ -409,7 +412,7 @@ func menu_input(ev):
 			pilot.arcade.start()
 		elif page==Page.TITLE and ev.keycode==KEY_G:
 			explore_guide()
-		elif page==Page.TITLE and ev.keycode in [KEY_J,KEY_I]:
+		elif page==Page.TITLE and ev.keycode==KEY_J:
 			open(Page.JUKEBOX)
 		elif page in [Page.STORY,Page.ROUTES] and ev.keycode in [KEY_1,KEY_2,KEY_3]:
 			choose(ev.keycode-KEY_1)
@@ -701,7 +704,7 @@ func routes():
 	var locked = (secret_page and not pilot.gear.maps[selection]) or (vault_page and not pilot.gear.vaults[selection])
 	var switch_text = "Secret missions" if vault_page else "Main sectors" if secret_page else "Secret missions    %d / 3"%pilot.gear.maps.count(true)
 	button(SWITCH,switch_text+("   [RB]" if pilot.controls.pad else "   [Tab]"))
-	button(LOADOUT,"Ship outfitting   [X]" if pilot.controls.pad else "Ship outfitting   [I]")
+	button(LOADOUT,"Ship   [X]" if pilot.controls.pad else "Ship   [I]")
 	button(ACTION,"Signal locked" if locked else "Launch   [A]   ›" if pilot.controls.pad else "Launch    [Enter]    ›",true,locked)
 
 func options():
@@ -851,7 +854,7 @@ func chapters():
 		right(1338,704,"Best score    %08d"%pilot.gear.records.get(id,{}).get("score",0),16,hue,true)
 	elif not locked:
 		right(1338,704,"4–6 minutes",16,hue,true)
-	button(LOADOUT,"Outfitting    [X]" if pilot.controls.pad else "Outfitting    [I]",false,locked)
+	button(LOADOUT,"Ship    [X]" if pilot.controls.pad else "Ship    [I]",false,locked)
 	button(ACTION,"Locked" if locked else "Replay chapter" if cleared else "Begin chapter",not locked,locked)
 
 const MANUAL_ART = "res://assets/flight_manual.webp"

@@ -2,7 +2,7 @@ extends Node2D
 
 # The same pilot owns both flights. Keep the current sector alive while its
 # pilot is in the fitting bay or on the other side of a gate.
-enum State { IDLE, OUTFIT, SORTIE, OPTIONS, STORAGE }
+enum State { IDLE, OUTFIT, SORTIE, OPTIONS }
 const CENTER = Vector2(720,450)
 const TRANSIT = .48
 
@@ -13,10 +13,6 @@ var site = null
 var rank = 0
 var sample = 0
 var return_page = ""
-var return_selection = 0
-var return_wing = false
-var return_mount = -1
-var return_part = null
 var transit = 0.0
 var inbound = false
 
@@ -35,27 +31,6 @@ func options():
 	suspend_world(State.OPTIONS)
 	g.front.open(g.Frontend.Page.OPTIONS,true)
 	g.sfx("equip")
-
-func storage():
-	if active() or not a.visible or a.hud.panel!="stash" or a.run.map.area!=0:
-		return
-	return_page = "stash"
-	return_mount = -1
-	return_part = null
-	return_selection = a.hud.selected if a.hud.selected>=0 else a.hud.mounts.previous
-	return_wing = a.hud.right_wing
-	suspend_world(State.STORAGE)
-	g.choose_bay(int(return_selection>=32))
-	g.selected = a.hud.address(return_selection)
-	g.refit.begin(g)
-	g.storage.open()
-
-func close_storage(inspect):
-	if state!=State.STORAGE:
-		return
-	if inspect:
-		return_selection = g.selected if g.selected<32 else g.selected-g.gear.RESERVE+32
-	resume()
 
 func inspect(marker):
 	site = marker
@@ -97,31 +72,8 @@ func suspend_world(next):
 	g.persist()
 
 func outfit(installed=-1):
-	if active() or not a.visible:
-		return
-	return_page = a.hud.panel
-	return_mount = a.hud.mounts.port if return_page=="stash" else -1
-	return_part = a.gear.at(a.hud.address(a.hud.selected)) if return_page=="stash" else null
-	return_selection = a.hud.selected if a.hud.selected>=0 else a.hud.mounts.previous
-	return_wing = a.hud.right_wing
-	suspend_world(State.OUTFIT)
-	g.dock = true
-	g.refresh()
-	g.choose_bay(int(return_page=="stash" and return_selection>=32))
-	if g.gear.mounted(installed):
-		g.picker.select(g,installed)
-	elif return_page=="stash" and a.hud.mounts.empty(a.hud):
-		g.picker.select(g,return_mount)
-	elif return_page=="stash":
-		g.selected = a.hud.address(return_selection)
-		# Assign the destination after the selected item. Its setter resets
-		# the hangar picker so the previous candidate cannot redirect a swap.
-		g.picker.port = return_mount
-		var item = g.gear.at(g.selected)
-		if item and item.slot==8:
-			g.picker.wing = g.gear.SUPPORT+int(return_wing)
-	g.refit.begin(g)
-	g.sfx("equip")
+	if not active() and a.visible:
+		a.hud.open("stash",installed)
 
 func train():
 	if active() or not a.visible or a.hud.panel!="gate":
@@ -179,19 +131,6 @@ func resume():
 		cross(true)
 	else:
 		a.hud.open(return_page)
-		if return_page=="stash":
-			# A sort or transfer may have moved the same item. If the pilot
-			# equipped it, the displaced part now occupies its previous cell.
-			var found = g.gear.locate(return_part)
-			return_part = null
-			if found>=0 and not g.gear.mounted(found):
-				return_selection = a.hud.mounts.index_of(found)
-			a.hud.selected = return_selection
-			a.hud.right_wing = return_wing
-			if return_mount>=0:
-				a.hud.mounts.port = return_mount
-				a.hud.mounts.previous = return_selection
-				a.hud.mounts.sync(a.hud)
 		g.sfx("equip")
 	a.show()
 	a.score(a.track)

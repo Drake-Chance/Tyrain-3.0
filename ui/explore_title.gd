@@ -186,7 +186,7 @@ func guide(c):
 		["Interact","E or click","A"],
 		["Dash","Shift","RB"],
 		["Pulse","Q","X"],
-		["Cargo","I","Y"],
+		["Ship","I","Y"],
 		["Map","Tab","View"],
 		["Recall","T","LB"],
 		["Pause","Esc","B or Start"]
@@ -198,5 +198,5 @@ func guide(c):
 		c.frame(Rect2(x,y,161,45),Color("122940"),c.LINE)
 		c.middle(x+81,y+29,row[2 if pad else 1],18,c.AQUA,true)
 		c.label(x+179,y+30,row[0],20,c.ICE,true)
-	var port = "Use the right stick to aim and fire. Press it at port to outfit your ship." if pad else "Hold right mouse to aim. Press O at port to outfit your ship."
+	var port = "Use the right stick to aim and fire. Y opens Ship." if pad else "Hold right mouse to aim. I opens Ship."
 	c.label(75,752,port+" Inside a stargate, the screen scrolls. See Gate flight for controls.",18,c.SILVER)

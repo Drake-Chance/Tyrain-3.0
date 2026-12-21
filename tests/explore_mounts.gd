@@ -1,34 +1,43 @@
 extends "res://tests/expedition.gd"
 
-var picker
+var bay
+var parts
 var kit
 
-func trigger(value):
+func axis(id,value):
 	var ev = InputEventJoypadMotion.new()
 	ev.device = 0
-	ev.axis = JOY_AXIS_TRIGGER_RIGHT
+	ev.axis = id
 	ev.axis_value = value
 	game._input(ev)
 
+func trigger(value):
+	axis(JOY_AXIS_TRIGGER_RIGHT,value)
+
 func slot():
-	return panel.address(panel.selected)
+	return bay.index_of(bay.source)
 
 func item():
-	return kit.at(slot())
+	return bay.item()
 
 func mount(index):
-	click(picker.tile(index).get_center())
+	click(bay.model.tile(index).get_center())
+
+func select_cell(i):
+	click(parts.cell(i).get_center())
 
 func layout():
-	var occupied = [panel.SELL,panel.NEW,panel.GO,panel.Outfit,panel.MANAGE,panel.CLOSE,panel.OTHER,panel.EXTRA]
-	var controls = [picker.TOGGLE,picker.PREV,picker.NEXT]
-	for i in picker.PORTS.size():
-		controls.append(picker.tile(i))
+	var occupied = [bay.TEST,bay.BACK]
+	var controls = [parts.PREV,parts.NEXT,parts.PIN,parts.SELL,parts.TRANSFER,parts.FIND,parts.EQUIP,parts.WING,parts.REMOVE]
+	for i in bay.PAGES.size():
+		controls.append(bay.tab(i))
+	for i in bay.PORTS.size():
+		controls.append(bay.model.tile(i))
 	for i in 64:
-		controls.append(panel.row(i).grow(2))
-		check(picker.index_of(panel.address(i))==i,"Display and storage resolve to the same slot %d"%i)
+		controls.append(parts.cell(i))
+		check(bay.index_of(bay.address(i))==i,"Display and storage resolve to the same slot %d"%i)
 	for rect in controls:
-		var free = panel.FULL.encloses(rect)
+		var free = Rect2(0,0,1440,900).encloses(rect)
 		for used in occupied:
 			free = free and not rect.intersects(used)
 		check(free,"Unobstructed target at "+str(rect.position))
@@ -36,42 +45,41 @@ func layout():
 
 func starter():
 	tap(KEY_I)
-	check(panel.panel=="stash" and picker.port<0,"All items are visible on entry")
+	check(bay.visible and bay.page=="parts" and bay.picked(),"Both holds and fitted ship on entry")
 	layout()
 	var spare = item()
 	var installed = kit.equipped[0]
 	var scrap = kit.scrap
 	var autofire = game.options.values.auto_fire
 	mount(0)
-	check(picker.port==32 and is_same(item(),spare) and kit.title(item())=="Twin lance","Starter gun comparison selects the exact spare")
-	tap(KEY_F)
-	check(picker.port<0 and game.options.values.auto_fire==autofire,"Cargo shortcut leaves flight preferences alone")
+	check(not bay.picked() and is_same(item(),installed),"Selecting the current mount inspects its fitted part")
+	mount(0)
+	check(bay.port==32 and is_same(item(),spare) and kit.title(item())=="Twin lance","Starter gun comparison selects the exact spare")
+	check(game.options.values.auto_fire==autofire,"Ship navigation leaves flight preferences alone")
 	tap(KEY_X)
-	check(panel.selling,"Arm a sale before selecting another mount")
+	check(bay.confirmation.begins_with("sell"),"Arm a sale before selecting another mount")
 	mount(9)
-	check(picker.empty(panel) and panel.selected==-1 and item()==null and not panel.selling,"No match clears the prior item and sale")
-	for key in [KEY_ENTER,KEY_X,KEY_X,KEY_T]:
-		tap(key)
+	check(bay.port==73 and not bay.picked() and bay.confirmation.is_empty(),"No match clears the prior item and sale")
+	for code in [KEY_ENTER,KEY_X,KEY_X,KEY_T]:
+		tap(code)
 	check(kit.scrap==scrap and is_same(kit.at(0),spare) and is_same(kit.equipped[0],installed),"No stale sale, transfer or equip on an empty match")
-	click(picker.TOGGLE.get_center())
-	check(picker.port<0 and is_same(item(),spare),"All parts returns to the last real selection")
-	tap(KEY_F)
+	select_cell(0)
+	check(bay.port==32 and is_same(item(),spare),"Direct selection leaves a mount with no spares")
 	tap(KEY_A)
-	check(picker.port==kit.SUPPORT+2 and picker.empty(panel),"Mount navigation wraps to the rear gun")
+	check(bay.port==kit.SUPPORT+2 and not bay.picked(),"Mount navigation wraps to the rear gun")
 	tap(KEY_D)
-	check(picker.port==32 and is_same(item(),spare),"Mount navigation wraps back to the main gun")
-	tap(KEY_RIGHT)
-	tap(KEY_L)
-	check(game.storage.visible and game.selected==0,"Manage opens a valid slot from an empty mount")
-	tap(KEY_ESCAPE)
-	check(panel.panel=="stash" and is_same(item(),spare),"Manage restores the previous item")
+	check(bay.port==32 and is_same(item(),spare),"Mount navigation wraps back to the main gun")
+	click(bay.tab(5).get_center())
+	check(bay.page=="storage" and bay.visible and not game.storage.visible,"Storage is an inline tool on Ship")
+	click(bay.tab(0).get_center())
+	check(bay.page=="parts" and is_same(item(),spare),"Parts restores the previous item")
 	mount(5)
 	tap(KEY_O)
-	check(game.trip.active() and game.selected==kit.CAPACITY+5,"Outfit opens the fitted hull from a mount without spares")
-	tap(KEY_ESCAPE)
-	check(panel.panel=="stash" and picker.empty(panel) and picker.port==kit.CAPACITY+5,"Outfit restores the empty mount")
-	tap(KEY_F)
-	check(panel.panel=="stash" and is_same(item(),spare),"Outfit restores the previous item")
+	check(not bay.visible and mode.visible,"The former Outfit shortcut closes Ship in one action")
+	tap(KEY_O)
+	check(bay.visible and bay.page=="parts" and bay.port==37 and not bay.picked(),"The same Ship screen retains the empty replacement filter")
+	select_cell(0)
+	check(is_same(item(),spare),"A direct spare click reopens the original comparison")
 	tap(KEY_ESCAPE)
 
 func duplicates():
@@ -79,56 +87,59 @@ func duplicates():
 	var original = kit.roll(8,1,2)
 	for i in 64:
 		var kind = 9 if i%9==8 else i%9
-		kit.put(panel.address(i),original.duplicate(true) if i in wings else kit.roll(kind,1))
+		kit.put(bay.address(i),original.duplicate(true) if i in wings else kit.roll(kind,1))
 	tap(KEY_I)
 	mount(9)
-	check(picker.port==kit.SUPPORT+1 and panel.right_wing and panel.selected==wings[0],"A full pair of bays focuses the first available wing")
-	check(kit.alternatives(picker.port).size()==wings.size(),"All spare sidekicks, excluding fitted copies")
+	check(bay.port==kit.SUPPORT+1 and slot()==wings[0],"A full pair of bays focuses the first available wing")
+	check(kit.alternatives(bay.port).size()==wings.size(),"All spare sidekicks, excluding fitted copies")
 	for i in wings.size():
-		check(panel.selected==wings[i] and is_same(item(),kit.at(panel.address(wings[i]))),"Identical wing roll at physical address "+str(wings[i]))
+		check(slot()==wings[i] and is_same(item(),kit.at(bay.address(wings[i]))),"Identical wing roll at physical address "+str(wings[i]))
 		if i%3==0:
-			click(picker.NEXT.get_center())
+			click(parts.NEXT.get_center())
 		elif i%3==1:
-			mount(9)
+			pad(JOY_BUTTON_RIGHT_SHOULDER)
 		else:
-			tap(KEY_S)
-	check(panel.selected==wings.front(),"Cycle wraps through both bays")
-	click(picker.PREV.get_center())
-	check(panel.selected==63 and picker.location(panel.selected)=="STASH   32","Reverse cycle reaches the last stash slot")
-	pad(JOY_BUTTON_DPAD_DOWN)
-	check(panel.selected==1 and picker.location(panel.selected)=="CARGO   02","Pad returns to the first matching cargo slot")
-	pad(JOY_BUTTON_DPAD_UP)
+			tap(KEY_PAGEDOWN)
+	check(slot()==wings.front(),"Cycle wraps through both bays")
+	click(parts.PREV.get_center())
+	check(slot()==63 and parts.Cards.location(bay,bay.source)=="STASH  32","Reverse cycle reaches the last stash slot")
+	pad(JOY_BUTTON_RIGHT_SHOULDER)
+	check(slot()==1 and parts.Cards.location(bay,bay.source)=="CARGO  02","Pad returns to the first matching cargo slot")
+	pad(JOY_BUTTON_LEFT_SHOULDER)
 	var chosen = item()
 	tap(KEY_Q)
-	check(is_same(item(),chosen) and not panel.right_wing and picker.port==kit.SUPPORT,"Keyboard wing switch preserves the chosen copy")
+	check(is_same(item(),chosen) and bay.port==kit.SUPPORT,"Keyboard wing switch preserves the chosen copy")
 	pad(JOY_BUTTON_X)
-	check(is_same(item(),chosen) and panel.right_wing and picker.port==kit.SUPPORT+1,"Pad wing switch preserves the chosen copy")
+	check(is_same(item(),chosen) and bay.port==kit.SUPPORT+1,"Pad wing switch preserves the chosen copy")
 	var left = kit.supports[0]
 	var right = kit.supports[1]
-	var proposed = panel.Fit.project(kit,item(),panel.destination(item()))
+	var proposed = bay.Fit.project(kit,item(),bay.port)
 	check(proposed.mount==9 and is_same(proposed.old,right),"The preview compares the chosen wing")
 	pad(JOY_BUTTON_A)
 	check(is_same(kit.supports[1],chosen) and is_same(kit.supports[0],left),"Equip targets the right wing only")
-	check(is_same(item(),right) and panel.selected==63 and run.stats==proposed.after,"The old part returns to the same slot and the preview matches flight")
-	pad(JOY_BUTTON_DPAD_LEFT)
-	check(picker.port==kit.SUPPORT and not panel.right_wing and is_same(item(),right),"Adjacent wing retains the candidate")
-	pad(JOY_BUTTON_DPAD_RIGHT)
-	check(picker.port==kit.SUPPORT+1 and panel.right_wing,"Pad right switches to the correct side")
-	click(panel.row(40).get_center())
-	check(panel.selected==40 and picker.port==kit.SUPPORT+1,"Direct click on another match stays focused")
+	check(is_same(kit.at(bay.address(63)),right) and not bay.picked() and run.stats==proposed.after,"Displaced part returns to its slot and the preview matches flight")
+	select_cell(63)
+	click(parts.WING.get_center())
+	check(bay.port==kit.SUPPORT and is_same(item(),right),"Adjacent wing retains the candidate")
+	click(parts.WING.get_center())
+	check(bay.port==kit.SUPPORT+1,"Mouse switches to the correct side")
+	select_cell(40)
+	check(slot()==40 and bay.port==kit.SUPPORT+1,"Direct click on another match stays focused")
 	tap(KEY_X)
-	click(panel.row(0).get_center())
-	check(panel.selected==0 and picker.port<0 and not panel.selling,"Direct selection of a different type releases focus and cancels selling")
+	select_cell(0)
+	check(slot()==0 and bay.port==32 and bay.confirmation.is_empty(),"Different type changes the mount and cancels selling")
 	mount(8)
 	var moving = item()
 	tap(KEY_T)
-	check(panel.selected==1 and is_same(item(),moving),"Full stash cannot lose a candidate")
+	check(slot()==1 and is_same(item(),moving),"Full stash cannot lose a candidate")
 	kit.put(kit.RESERVE+2,null)
-	pad(JOY_BUTTON_LEFT_SHOULDER)
-	check(panel.selected==34 and is_same(item(),moving) and picker.port==kit.SUPPORT,"Transfer follows the selected copy across bays")
-	pad(JOY_BUTTON_RIGHT_SHOULDER)
-	pad(JOY_BUTTON_RIGHT_SHOULDER)
-	check(panel.selected==40 and item().slot==8 and not panel.selling,"Selling advances to the next actual match")
+	pad(JOY_BUTTON_RIGHT_STICK)
+	check(slot()==34 and is_same(item(),moving) and bay.port==kit.SUPPORT,"Transfer follows the selected copy across bays")
+	pad(JOY_BUTTON_BACK)
+	pad(JOY_BUTTON_BACK)
+	check(kit.at(kit.RESERVE+2)==null and not bay.picked() and bay.confirmation.is_empty(),"Selling cannot carry an old confirmation or preview")
+	pad(JOY_BUTTON_A)
+	check(item().slot==8 and bay.picked(),"The next comparison remains on the same wing")
 	tap(KEY_ESCAPE)
 
 func handoff():
@@ -143,25 +154,23 @@ func handoff():
 			tap(KEY_I)
 			if focus:
 				mount(8+side)
-			elif panel.right_wing!=bool(side):
+			select_cell(38)
+			if bay.port!=dest:
 				tap(KEY_Q)
-			click(panel.row(38).get_center())
-			check(is_same(item(),wing) and panel.destination(item())==dest,"Physical wing and exact reserve copy selected")
-			click(panel.Outfit.get_center())
-			check(game.browsing_gear() and game.selected==kit.RESERVE+6 and game.fitting_port(wing)==dest,"Outfit uses the chosen wing")
-			click(game.comparison.OPEN.get_center())
-			check(game.comparison.visible and game.comparison.mount==8+side,"Compare targets the same socket")
-			click(game.comparison.BACK.get_center())
-			click(Rect2(870,706,155,48).get_center())
+			check(is_same(item(),wing) and bay.port==dest,"Physical wing and exact reserve copy selected")
+			click(bay.tab(1).get_center())
+			check(bay.page=="upgrade" and bay.source==kit.RESERVE+6 and bay.port==dest,"Inline Upgrade uses the chosen wing")
+			click(bay.tab(0).get_center())
+			check(bay.page=="parts" and bay.port==dest and is_same(item(),wing),"Comparison targets the same socket")
+			click(parts.EQUIP.get_center())
 			check(is_same(kit.at(dest),wing) and is_same(kit.supports[1-side],other),"Fit only the chosen wing")
-			click(game.MENU.get_center())
-			check(panel.panel=="stash" and panel.right_wing==bool(side) and is_same(item(),outgoing),"Return to the displaced sidekick")
-			check(picker.port==(dest if focus else -1),"Restore original mount filter")
+			check(bay.port==dest and not bay.picked() and is_same(kit.at(kit.RESERVE+6),outgoing),"Retain the fitted ship and leave the displaced wing in the same slot")
 			tap(KEY_ESCAPE)
+			check(not bay.visible and mode.visible,"One Back from Ship restores Explore")
 
 func deliveries():
 	for i in 64:
-		kit.put(panel.address(i),kit.roll(4,0))
+		kit.put(bay.address(i),kit.roll(4,0))
 	var last = kit.roll(6,0)
 	kit.put(0,last)
 	var incoming = kit.relic(1)
@@ -171,9 +180,9 @@ func deliveries():
 	check(is_same(item(),last),"Only the matching thrusters are selected")
 	tap(KEY_X)
 	tap(KEY_X)
-	check(picker.empty(panel) and is_same(kit.at(0),incoming) and panel.finds.has(0),"Incompatible queued delivery never takes the sold item's focus")
+	check(not bay.picked() and is_same(kit.at(0),incoming) and bay.recent_address()==0,"Incompatible queued delivery never takes the sold item's focus")
 	tap(KEY_N)
-	check(picker.port<0 and is_same(item(),incoming),"New find jumps out of the empty filter")
+	check(bay.port==kit.destination(incoming) and is_same(item(),incoming),"New find jumps out of the empty filter")
 	tap(KEY_ESCAPE)
 	var same_type = kit.relic(0)
 	kit.put(0,last)
@@ -182,56 +191,85 @@ func deliveries():
 	mount(6)
 	tap(KEY_X)
 	tap(KEY_X)
-	check(picker.port==38 and is_same(item(),same_type) and panel.finds.has(0) and not panel.selling,"A compatible delivery keeps focus, gets a new badge and never inherits the sale")
+	check(bay.port==38 and is_same(item(),same_type) and bay.recent_address()==0 and bay.confirmation.is_empty(),"A compatible delivery keeps focus, gets a new badge and never inherits the sale")
 	tap(KEY_ESCAPE)
 	for i in 64:
-		kit.put(panel.address(i),kit.roll(8,1,0))
+		kit.put(bay.address(i),kit.roll(8,1,0))
 	tap(KEY_I)
 	mount(8)
 	for i in 64:
-		check(panel.selected==i and slot()==panel.address(i),"All 64 identical copies remain independently addressable "+str(i))
-		tap(KEY_DOWN)
-	check(panel.selected==0,"Full-bay wrap")
+		check(slot()==i and bay.source==bay.address(i),"All 64 identical copies remain independently addressable "+str(i))
+		tap(KEY_PAGEDOWN)
+	check(slot()==0,"Full-bay wrap")
 	tap(KEY_ESCAPE)
 
 func held_fire():
 	mode.jump(1)
 	for keyboard in [false,true]:
 		trigger(.91)
+		axis(JOY_AXIS_LEFT_X,.90)
+		axis(JOY_AXIS_LEFT_Y,.74)
 		check(mode.trigger,"The right trigger is down in flight")
 		if keyboard:
 			tap(KEY_I)
 		else:
 			pad(JOY_BUTTON_Y)
+		var initial = bay.port
 		trigger(.97)
-		check(panel.panel=="stash" and picker.port<0 and not mode.trigger,"Held fire does not select a mount when opening cargo with "+("I" if keyboard else "Y"))
+		axis(JOY_AXIS_LEFT_X,.93)
+		axis(JOY_AXIS_LEFT_Y,.96)
+		check(bay.visible and bay.page=="parts" and not mode.trigger and bay.port==initial,"Held motion does not change the entry tab or mount via "+("I" if keyboard else "Y"))
+		check(not bay.picked(),"A held downward stick never auto-selects a spare on entry")
+		axis(JOY_AXIS_LEFT_X,.08)
+		axis(JOY_AXIS_LEFT_Y,0)
+		axis(JOY_AXIS_LEFT_X,.92)
+		axis(JOY_AXIS_LEFT_X,.99)
+		check(bay.port==bay.PORTS[posmod(bay.PORTS.find(initial)+1,11)],"Fresh horizontal stick motion selects once")
+		axis(JOY_AXIS_LEFT_X,0)
+		select_cell(32)
+		pad(JOY_BUTTON_X)
+		var side = bay.port
+		axis(JOY_AXIS_LEFT_Y,-.92)
+		axis(JOY_AXIS_LEFT_Y,-1)
+		axis(JOY_AXIS_LEFT_X,.79)
+		check(not bay.picked() and is_same(item(),kit.at(side)) and bay.port==side,"Stick up inspects fitted hardware, ignoring diagonal drift")
+		axis(JOY_AXIS_LEFT_X,0)
+		axis(JOY_AXIS_LEFT_Y,0)
+		axis(JOY_AXIS_LEFT_Y,.96)
+		axis(JOY_AXIS_LEFT_Y,1)
+		check(bay.picked() and is_same(item(),kit.cargo[0]) and bay.port==side,"Stick down compares the first matching copy, without switching wings")
+		axis(JOY_AXIS_LEFT_Y,0)
 		trigger(.18)
 		trigger(.9)
 		trigger(1.0)
-		check(picker.port==kit.SUPPORT,"A fresh trigger press focuses once")
+		check(bay.page=="upgrade","Fresh trigger press changes tabs once")
 		trigger(0)
 		trigger(.88)
-		check(picker.port<0,"A second trigger press exits focus")
+		check(bay.page=="chips","Release and press again to change tabs")
 		trigger(0)
 		pad(JOY_BUTTON_B)
-		check(panel.panel=="" and not mode.trigger,"Returning to flight releases fire")
+		check(not bay.visible and mode.visible and not mode.trigger,"Returning to flight releases fire")
 
 func protections():
 	kit.put(0,null)
 	kit.put(1,null)
 	var first = kit.Wanted.claim(run,game,{"pos":run.pos})
 	var repeat = kit.Wanted.claim(run,game,{"pos":run.pos})
-	check(picker.protection(kit,first)=="Pinned" and not kit.can_recycle(first),"First bounty copy explains its sale lock")
-	check(picker.protection(kit,repeat)=="" and kit.can_recycle(repeat),"Second bounty copy remains sellable")
+	check(parts.protection(kit,first)=="Pinned" and not kit.can_recycle(first),"First bounty copy explains its sale lock")
+	check(parts.protection(kit,repeat)=="" and kit.can_recycle(repeat),"Second bounty copy remains sellable")
 	mode.arrive(Sector.PORT)
 	tap(KEY_I)
-	mount(first.slot)
-	click(panel.row(0).get_center())
+	select_cell(0)
 	tap(KEY_X)
 	tap(KEY_X)
-	check(not panel.selling and is_same(item(),first),"Selected bounty lock survives a repeated sell command")
-	tap(KEY_S)
-	check(is_same(item(),repeat) and picker.protection(kit,item())=="","Switching copies updates the displayed protection status")
+	check(bay.confirmation.is_empty() and is_same(item(),first),"Selected bounty lock survives a repeated sell command")
+	tap(KEY_PAGEDOWN)
+	check(is_same(item(),repeat) and parts.protection(kit,item())=="","Switching copies updates the displayed protection status")
+	repeat.level = 4
+	repeat.chip = 1
+	tap(KEY_X)
+	tap(KEY_X)
+	check(bay.confirmation.is_empty() and is_same(item(),repeat) and parts.sell_label(bay,item())=="Chip fitted","Socketed gear stays protected in both holds")
 	tap(KEY_ESCAPE)
 
 func test():
@@ -240,7 +278,8 @@ func test():
 	boot()
 	tap(KEY_ENTER)
 	tap(KEY_ENTER)
-	picker = panel.mounts
+	bay = game.ship_ui
+	parts = bay.parts
 	kit = game.gear
 	starter()
 	duplicates()
@@ -254,4 +293,4 @@ func test():
 		if FileAccess.file_exists(file):
 			DirAccess.remove_absolute(file)
 	print("%d of %d equipped mount checks passed"%[checks-failures,checks])
-	quit(1 if failures else 0)
+	quit(int(failures>0))

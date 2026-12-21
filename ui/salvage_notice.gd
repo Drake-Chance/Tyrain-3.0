@@ -168,5 +168,5 @@ func draw(h):
 	if drop and not queued:
 		h.button(CHECK,"Inspect  [Y]" if a.controller else "Inspect  [I]")
 	elif not drop:
-		h.button(CHECK,"Outfit  [RS]" if a.controller else "Outfit  [O]")
+		h.button(CHECK,"Upgrade  [RS]" if a.controller else "Upgrade  [O]")
 	return AREA

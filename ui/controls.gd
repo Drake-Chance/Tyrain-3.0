@@ -257,7 +257,7 @@ func button_press(index,down):
 		game.loadout.hide()
 		send(KEY_F3)
 	elif game.flight_log.visible:
-		send({LT:KEY_V,JOY_BUTTON_A:KEY_ENTER,JOY_BUTTON_X:KEY_L,JOY_BUTTON_Y:KEY_TAB,JOY_BUTTON_B:KEY_ESCAPE,
+		send({LT:KEY_V,JOY_BUTTON_A:KEY_ENTER,JOY_BUTTON_Y:KEY_TAB,JOY_BUTTON_B:KEY_ESCAPE,
 			JOY_BUTTON_LEFT_SHOULDER:KEY_PAGEUP,JOY_BUTTON_RIGHT_SHOULDER:KEY_PAGEDOWN}.get(index,0))
 	elif game.loadout.visible and game.loadout.page==0 and index==JOY_BUTTON_RIGHT_SHOULDER:
 		send(KEY_L)
@@ -295,7 +295,7 @@ func button_press(index,down):
 	elif game.front.visible and game.front.page==game.Frontend.Page.ROUTES and index==JOY_BUTTON_LEFT_SHOULDER:
 		send(KEY_C)
 	elif not game.front.visible and not game.dock and index==JOY_BUTTON_X:
-		send(KEY_F2)
+		send(KEY_I if game.trip.active() else KEY_F2)
 	elif not game.front.visible and not game.dock and index==JOY_BUTTON_Y:
 		send(KEY_D)
 	elif game.front.visible or not game.dock:
@@ -334,7 +334,7 @@ func next_slot(slot,bay,key):
 	return 32
 
 const EXPLORE = 3
-const PAGES = ["Gate flight","Outfitting","Menus & tools","Explore"]
+const PAGES = ["Gate flight","Ship","Menus & tools","Explore"]
 const GUIDE = [
 	[
 		["Steer","Mouse or WASD","Left stick or D-pad"],
@@ -344,32 +344,32 @@ const GUIDE = [
 		["Activate six-chip special","E","Y"],
 		["Command sidekicks","Z  /  X","LB  /  RB"],
 		["Switch rear aim","Middle mouse or V","Press right stick"],
-		["Pause for equipment","I or Esc","Start"],
+		["Pause in Ship","I or Esc","Start"],
 		["Leave the firing range","Esc","Start"]
 	],[
-		["Inspect slots","Arrow keys","Stick or D-pad"],
-		["Cycle matching spares","PgUp / PgDn or scroll","Flick right stick left / right"],
-		["List spares or return to grid","Space","Flick right stick down / up"],
-		["Equip or remove","E or right mouse","A"],
-		["Upgrade the selected part","U","Y"],
-		["Pin or unpin","L","X"],
-		["Switch bay or move part","C  /  T","LT  /  RT"],
-		["Sort bay","Home","Press left stick"],
-		["Salvage with confirmation","Delete twice","Press right stick twice"],
-		["Foundry or builds","G  /  K","LB  /  RB"],
-		["Return or resume","Enter","Start"],
-		["Exit or end flight","Esc or End while paused","B"]
+		["Select a mount","Click the ship or use A / D","Left stick left / right"],
+		["Compare matching spares","PgUp / PgDn or scroll","LB / RB"],
+		["Browse stored parts","Arrow keys","D-pad"],
+		["Inspect fitted part or spare","Click fitted card or spare","Left stick up / down"],
+		["Fit the selected spare","Enter","A"],
+		["Switch wings","Q","X"],
+		["Inspect the next drop","N","Y"],
+		["Move a spare to the other bay","T","Press right stick"],
+		["Pin or unpin a part","L","Press left stick"],
+		["Switch tools","[  /  ]","LT / RT"],
+		["Rotate the ship","V","Flick right stick"],
+		["Close Ship or resume flight","Esc or I","B"]
 	],[
 		["Choose and confirm","Arrows and Enter","Stick or D-pad and A"],
 		["Back or cancel","Esc","B"],
 		["Open the flight guide at title","G","Y"],
 		["Open gate practice at title","F2","RT"],
 		["Open the jukebox at title","J","X"],
-		["Change foundry or builds tab","Tab","Y"],
-		["Test a weapon or airframe","R","X"],
-		["Range power levels","1  /  2  /  3  /  4","D-pad up, down, left, right"],
-		["Remove chip or save over slot","R","X"],
-		["Clear saved ship","Delete twice","Press right stick twice"]
+		["Test fire at Breakwater","F2","Start"],
+		["Switch range samples","1 / 2","D-pad up / down"],
+		["Remove a fitted part in Parts","R twice","Fitted, then View twice"],
+		["Sell a spare at port in Parts","X twice","Spare, then View twice"],
+		["Withdraw from a paused flight","End","Start"]
 	],[
 		["Steer or set a course","WASD, hold LMB or click","Left stick or D-pad"],
 		["Interact or enter a stargate","E or click a target","A"],
@@ -377,8 +377,8 @@ const GUIDE = [
 		["Fire manually","Space or hold right mouse","RT or right stick"],
 		["Dash while moving","Shift","RB"],
 		["Clear shots with a pulse","Q","X"],
-		["Open cargo and equipment","I","Y"],
-		["Open outfitting at port","O","Press right stick"],
+		["Open Ship","I","Y"],
+		["Ship from gate briefing","I","Press right stick"],
 		["Guard your mercenary","C","Press left stick"],
 		["Open the map","Tab","View"],
 		["Recall to Breakwater","T","LB"],

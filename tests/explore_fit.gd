@@ -66,7 +66,7 @@ func test():
 	click(panel.OTHER.get_center())
 	check(panel.selected==33 and is_same(gear.reserve[1],purchase),"Review most recent exact receipt in reserve")
 	var left = gear.supports[0]
-	click(panel.GO.get_center())
+	click(game.ship_ui.parts.EQUIP.get_center())
 	check(is_same(gear.supports[0],left) and is_same(gear.supports[1],purchase),"Right wing comparison carries into Equip")
 	panel.open("gamble")
 	panel.choose(6)

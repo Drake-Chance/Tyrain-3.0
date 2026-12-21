@@ -131,18 +131,20 @@ func interface_and_crew():
 	press(KEY_ESCAPE)
 	press(KEY_1)
 	check(panel.selected==1 and is_same(panel.finds[1],gear.cargo[1]),"Uninspected purchase is highlighted")
-	click(panel.row(0).get_center())
+	var ship = game.ship_ui
+	click(ship.parts.cell(0).get_center())
 	gear.builds.assign(gear,0)
 	var gun = gear.equipped[0]
 	var spare = gear.cargo[0]
 	gear.add_xp(spare,81)
 	press(KEY_ENTER)
+	click(ship.parts.cell(0).get_center())
 	press(KEY_T)
 	check(is_same(gear.reserve[0],gun) and is_same(gear.equipped[0],spare) and spare.level==2,"Transfer preserves identity and XP")
 	press(KEY_X)
 	press(KEY_X)
 	check(is_same(gear.reserve[0],gun) and gear.builds.holds(gun),"Saved part cannot be sold")
-	click(panel.row(1).get_center())
+	click(ship.parts.cell(1).get_center())
 	press(KEY_X)
 	check(gear.cargo[1]!=null and gear.scrap==15,"Sale requires confirmation")
 	press(KEY_X)

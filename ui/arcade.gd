@@ -24,8 +24,6 @@ var held = {}
 var stick = Vector2.ZERO
 var aim_stick = Vector2.ZERO
 var trigger = false
-var next_armed = true
-var mount_armed = true
 var focus = false
 var mouse = Vector2.ZERO
 var track = -1
@@ -96,7 +94,6 @@ func stop():
 	stick = Vector2.ZERO
 	aim_stick = Vector2.ZERO
 	trigger = false
-	next_armed = true
 	recall = 0
 	waypoint = null
 	run.path.clear()
@@ -295,25 +292,6 @@ func device(id=-1):
 		g.controls.device = id
 
 func analog(ev):
-	if ev.axis==JOY_AXIS_TRIGGER_RIGHT:
-		if ev.axis_value<.32:
-			mount_armed = true
-		elif hud.panel!="stash" and ev.axis_value>.55:
-			mount_armed = false
-		elif hud.panel=="stash" and mount_armed and ev.axis_value>.65:
-			device(ev.device)
-			mount_armed = false
-			hud.key(KEY_F)
-		if hud.panel=="stash":
-			return
-	if ev.axis==JOY_AXIS_TRIGGER_LEFT and hud.panel=="stash":
-		if ev.axis_value<.32:
-			next_armed = true
-		elif next_armed and ev.axis_value>.65:
-			device(ev.device)
-			next_armed = false
-			hud.next_find()
-		return
 	if hud.panel!="" or ev.axis not in [JOY_AXIS_LEFT_X,JOY_AXIS_LEFT_Y,JOY_AXIS_RIGHT_X,JOY_AXIS_RIGHT_Y,JOY_AXIS_TRIGGER_RIGHT]:
 		return
 	if (not controller or ev.device!=g.controls.device) and absf(ev.axis_value)<.4:
@@ -356,6 +334,9 @@ func aim_at():
 	return cursor
 
 func handle(ev):
+	if g.ship_ui.visible:
+		g.ship_ui.handle(ev)
+		return
 	if ev is InputEventJoypadMotion:
 		analog(ev)
 		return
@@ -398,8 +379,6 @@ func handle(ev):
 			JOY_BUTTON_START:KEY_ESCAPE,JOY_BUTTON_X:KEY_Q,JOY_BUTTON_Y:KEY_I,JOY_BUTTON_BACK:KEY_TAB,
 			JOY_BUTTON_LEFT_STICK:KEY_C,JOY_BUTTON_RIGHT_STICK:KEY_O,
 			JOY_BUTTON_LEFT_SHOULDER:KEY_T,JOY_BUTTON_RIGHT_SHOULDER:KEY_SHIFT}.get(ev.button_index,0)
-		if hud.panel=="stash" and ev.button_index==JOY_BUTTON_RIGHT_SHOULDER:
-			code = KEY_X
 	elif ev is InputEventKey and not ev.echo:
 		if ev.pressed:
 			device()
@@ -434,12 +413,8 @@ func handle(ev):
 		KEY_TAB,KEY_F1: hud.open("map")
 		KEY_I: hud.inventory()
 		KEY_O:
-			if hud.training():
-				return
-			elif run.map.area==0:
-				g.trip.outfit()
-			else:
-				hud.open("stash")
+			if not hud.training():
+				hud.inventory()
 		KEY_C: run.toggle_guard(g)
 		KEY_E,KEY_ENTER,KEY_KP_ENTER:
 			var site = run.map.closest(run.pos)

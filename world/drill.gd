@@ -2,6 +2,7 @@ extends RefCounted
 
 const Gear = preload("res://gear.gd")
 const RETURN = Rect2(1152,17,247,46)
+const SPECIAL = Rect2(1002,858,232,38)
 const LEVELS = [1,4,7,10]
 const TARGETS = [Vector2(268,253),Vector2(500,290),Vector2(720,223),Vector2(720,420),Vector2(940,290),Vector2(1172,253)]
 
@@ -9,6 +10,7 @@ var profile
 var airframe = -1
 var tuning = false
 var comparing = false
+var sample_ship = {}
 var mastering = false
 var stage_id = 1
 var samples = [0.0,0.0]
@@ -29,7 +31,7 @@ var part
 var damage = 0.0
 var respawns = []
 
-func begin(game,recipe,tier,trial=-1,preview=[],rival=-1):
+func begin(game,recipe,tier,trial=-1,preview=[],rival=-1,computer=-2):
 	if active or game.flying:
 		return
 	# Swap in an isolated ship. No score, loot, skill or inventory changes cross
@@ -55,9 +57,15 @@ func begin(game,recipe,tier,trial=-1,preview=[],rival=-1):
 	if trial>=0:
 		test.supports = profile.supports.duplicate(true)
 		test.core = duel if duel>=0 else profile.core
+		if computer!=-2:
+			test.core = computer
 		if shipyard:
 			test.equipped = preview.slice(0,8,1,true)
 			test.supports = preview.slice(8,11,1,true)
+			if duel<0 and not lab and "ship_ui" in game and game.ship_ui.previewing and (
+					test.airframe!=profile.airframe or test.core!=profile.core or
+					test.equipped!=profile.equipped or test.supports!=profile.supports):
+				sample_ship = {"parts":preview.duplicate(true),"airframe":test.airframe,"core":test.core}
 		game.gear = test
 		game.loadout.hide()
 		part = null
@@ -81,7 +89,10 @@ func comparison(i):
 	return Rect2(242+i*228,17,216,46)
 
 func comparison_mode():
-	return comparing or mastering or tuning
+	return not sample_ship.is_empty() or comparing or mastering or tuning
+
+func special_ready(game):
+	return shipyard and not lab and duel<0 and game.special.kind>=0 and game.ship_ui.previewing
 
 func compare(game,i):
 	if not active or not comparison_mode() or i not in [0,1]:
@@ -89,7 +100,14 @@ func compare(game,i):
 	samples[stage_id] = damage/maxf(1,game.elapsed)
 	stage_id = i
 	var hardware
-	if comparing:
+	if not sample_ship.is_empty():
+		# Each switch starts a fresh, isolated run with the same targets.
+		# Frames and computers travel with the preview, including saved ships.
+		airframe = profile.airframe if i==0 else sample_ship.airframe
+		game.gear.airframe = airframe
+		game.gear.core = profile.core if i==0 else sample_ship.core
+		hardware = ((profile.equipped+profile.supports) if i==0 else sample_ship.parts).duplicate(true)
+	elif comparing:
 		var pair = game.comparison
 		hardware = (pair.current if i==0 else pair.proposed).duplicate(true)
 	elif mastering:
@@ -148,6 +166,15 @@ func stop(game):
 	active = false
 	game.refresh()
 	game.set_music()
+	if "ship_ui" in game and game.ship_ui.previewing:
+		sample_ship.clear()
+		lab = null
+		game.rivals.reset()
+		duel = -1
+		airframe = -1
+		shipyard = false
+		game.ship_ui.return_trial()
+		return
 	if duel>=0:
 		game.loadout.open(3)
 		game.loadout.computer = duel
@@ -197,7 +224,7 @@ func tick(game,dt):
 	if duel>=0:
 		game.special.tick(game,dt)
 		return
-	if lab:
+	if lab or ("ship_ui" in game and game.ship_ui.previewing):
 		game.special.tick(game,dt)
 	if razor_trial>=0 or (lab and lab.incoming()):
 		game.immune = 2
@@ -250,7 +277,8 @@ func hud(game):
 		game.middle(700,48,"%d DAMAGE    /    %d TARGETS"%[roundi(damage),game.kills],18,game.ICE,true)
 	var rate = damage/maxf(1,game.elapsed)
 	game.right(1082,48,"%.1f DPS"%rate,21,game.GREEN,true)
-	game.button(RETURN,"Return    [Start]" if game.controls.pad else "Return    [Esc]" if airframe>=0 else "Back to foundry    [Esc]",true)
+	var back = "Back to Ship" if "ship_ui" in game and game.ship_ui.previewing else "Return" if airframe>=0 else "Back to foundry"
+	game.button(RETURN,back+("    [Start]" if game.controls.pad else "    [Esc]"),true)
 	game.box(0,854,1440,46,game.INK)
 	if lab:
 		lab.trial_hud(game)
@@ -262,8 +290,15 @@ func hud(game):
 		game.right(1392,883,"Dash   %.1fs"%maxf(0,game.dash),17,game.AQUA,true)
 		return
 	if airframe>=0:
-		game.caption(41,884,("%.1fs     /     %d DAMAGE     /     %d TARGETS"%[game.elapsed,roundi(damage),game.kills]) if comparison_mode() else "SHIPYARD    /    SIMULATED EQUIPMENT" if shipyard else "TEST FLIGHT    /    YOUR CURRENT EQUIPMENT",19,game.SILVER)
+		game.caption(41,884,("%.1fs     /     %d DAMAGE     /     %d TARGETS"%[game.elapsed,roundi(damage),game.kills]) if comparison_mode() else "TEST FIRE    /    PREVIEW ONLY" if shipyard else "TEST FLIGHT    /    YOUR CURRENT EQUIPMENT",19,game.SILVER)
 		game.support.hud(game)
+		if special_ready(game):
+			var chip = game.special.kind
+			var cd = game.special.cooldown
+			var key = "Y" if game.controls.pad else game.keys.name(10)
+			var label = Gear.Loadouts.SPECIALS[chip]+"    "+("["+key+"]" if cd<=0 else "%d s"%ceili(cd))
+			game.button(SPECIAL,label,cd<=0)
+			game.meter(SPECIAL.position.x,SPECIAL.end.y-4,SPECIAL.size.x,1.0-cd/game.special.COOLDOWN,Gear.Loadouts.COLOR[chip],4)
 		game.right(1392,883,"Dash   %.1fs"%maxf(0,game.dash),17,game.AQUA,true)
 		return
 	var hint = "F   Auto-fire on" if game.auto_fire else "F   Auto-fire off"

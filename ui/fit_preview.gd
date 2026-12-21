@@ -154,3 +154,17 @@ static func market(h,item):
 			while size>13 and h.bold.get_string_size(note,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x>375:
 				size -= 1
 			h.label(x+19,587,note,size,h.AQUA,true)
+
+static func chip_note(gear,part,current):
+	var chips = Gear.Loadouts
+	var i = part.chip
+	var count = chips.counts(gear.equipped+gear.supports)[i]
+	var fitted = count if current and current.get("chip",-1)==i else count+1
+	var detail
+	if fitted<=3:
+		var stat = chips.BOOST[i]
+		detail = "+%d%s %s at 3"%[chips.EXTRA[i],gear.UNITS[stat],gear.STATS[stat].to_lower()]
+	else:
+		detail = "%s in gates at 6"%chips.SPECIALS[i]
+	var tally = "%d → %d"%[count,fitted] if count!=fitted else str(count)
+	return "%s    %s    /    %s"%[chips.NAMES[i],tally,detail]

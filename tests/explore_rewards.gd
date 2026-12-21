@@ -120,11 +120,14 @@ func test():
 	check(is_same(panel.loot.growth,gun) and gun.level==10,"Bank a real weapon mastery")
 	var wallet = game.gear.scrap
 	tap(KEY_O)
-	check(game.master_panel.visible and is_same(game.master_panel.item,gun),"Present the exact newly mastered item")
-	tap(KEY_2)
+	var ship = game.ship_ui
+	check(ship.visible and ship.page=="upgrade" and is_same(ship.item(),gun),"Present the exact newly mastered item in Ship")
+	click(ship.upgrade.branch_rect(1).get_center())
 	tap(KEY_ENTER)
-	check(not game.master_panel.visible and gun.get("mastery")==1 and game.gear.scrap==wallet,"First mastery costs no scrap")
+	check(not ship.confirmation.is_empty() and not gun.has("mastery"),"Preview first mastery before accepting")
 	tap(KEY_ENTER)
+	check(ship.visible and gun.get("mastery")==1 and game.gear.scrap==wallet,"First mastery costs no scrap")
+	tap(KEY_ESCAPE)
 	check(mode.visible and panel.panel=="" and run.systems.mastery.has_cells,"Return to Explore with Heavy charge active")
 	game.free()
 	print("%d of %d recovery checks passed"%[checks-failures,checks])

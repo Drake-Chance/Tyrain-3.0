@@ -86,7 +86,9 @@ func inspect(g):
 	var address = g.gear.locate(item)
 	g.bay = int(address>=Gear.RESERVE)
 	g.selected = address
-	g.comparison.open()
+	g.ship_ui.inspect(address)
+	g.ship_ui.switch("parts")
+	forget(item)
 
 func active():
 	return timer>0 and featured!=null
@@ -106,4 +108,4 @@ func draw(g):
 	g.label(61,893,source,14,tint,true)
 	g.label(153,893,change,14,value,true)
 	g.frame(Rect2(303,862,120,32),Color(tint,.22),tint if hover else Color(tint,.45))
-	g.middle(363,883,"Compare  [LS]" if g.controls.pad else "Compare  [Tab]",15,g.ICE,true)
+	g.middle(363,883,"Ship  [LS]" if g.controls.pad else "Ship  [Tab]",15,g.ICE,true)

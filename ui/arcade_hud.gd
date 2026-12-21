@@ -13,16 +13,12 @@ const ConvoyArt = preload("res://ui/convoy_art.gd")
 const Tide = preload("res://world/tide.gd")
 const Foundry = preload("res://ui/foundry_hud.gd")
 const Coast = preload("res://ui/brine_hud.gd")
-const Outfit = Rect2(1114,328,169,58)
 const GOLD = View.GOLD
 const FULL = Rect2(110,85,1220,730)
 const CLOSE = Rect2(1130,116,156,44)
 const GO = Rect2(960,713,324,62)
 const OTHER = Rect2(603,713,338,62)
 const EXTRA = Rect2(157,713,339,62)
-const SELL = Rect2(1114,252,169,66)
-const MANAGE = Rect2(1114,395,169,61)
-const NEW = Rect2(1114,200,169,43)
 const LOCAL_MAP = Rect2(1162,114,238,114)
 const CHART = Rect2(165,227,696,334)
 const BAG = Rect2(976,17,151,45)
@@ -37,7 +33,6 @@ const FORMAT = {
 	"shop":["BREAKWATER   /   PARTS","Outfitter"],
 	"gamble":["BREAKWATER   /   BLIND LOTS","Gamble"],
 	"crew":["BREAKWATER   /   CONTRACTS","Mercenaries"],
-	"stash":["PILOT   /   EQUIPMENT","Cargo & stash"],
 	"pause":["FLIGHT SUSPENDED","Paused"],
 	"down":["RECOVERY CREW","Towed to Breakwater"],
 	"witness":["RESCUE   /   WITNESS","Statement recorded"],
@@ -53,9 +48,7 @@ var last_item = null
 var receipt = -1
 var finds = {}
 var right_wing = false
-var selling = false
 var chart = preload("res://ui/sector_chart.gd").new()
-var mounts = preload("res://ui/stash_mounts.gd").new()
 var trader = preload("res://ui/black_market.gd").new()
 var loot_rect = Rect2()
 var bridge_rect = Rect2()
@@ -94,23 +87,20 @@ func _ready():
 
 func inventory():
 	var exact = loot.inspect(a.gear)
-	open("stash")
-	if exact>=0:
-		selected = exact
+	open("stash",address(exact) if exact>=0 else -1)
 
 func training():
 	var installed = loot.training(a.gear)
 	if installed<0:
 		return false
-	loot.clear()
-	a.g.trip.outfit(installed)
-	if a.g.gear.at(installed).level==a.gear.MAX_LEVEL:
-		a.g.master_panel.open()
+	open("stash",installed,-1,"upgrade")
 	return true
 
-func open(page):
-	if panel=="stash":
-		acknowledge()
+func open(page,part_address=-1,wing=-1,tool="parts"):
+	var previous_panel = panel
+	if panel=="stash" and a.g.ship_ui.visible:
+		a.g.ship_ui.hide()
+		a.g.ship_ui.origin = ""
 	a.stop()
 	if page!="":
 		a.transit.finish()
@@ -123,7 +113,6 @@ func open(page):
 	receipt = -1
 	trader.reset()
 	right_wing = a.gear and a.gear.supports[0]!=null and a.gear.supports[1]==null
-	selling = false
 	if page in ["intro","evidence"]:
 		Textures.request([Radio.Campaign.CHAPTERS,Radio.Campaign.PORTRAITS,Radio.PORTRAITS])
 	if page!="evidence":
@@ -142,20 +131,8 @@ func open(page):
 		chart.build(self)
 	if page=="stash":
 		loot.clear()
-		mounts.reset()
-		for i in 64:
-			if a.gear.at(address(i)):
-				selected = i
-				break
-		list_finds()
-		if finds:
-			selected = finds.keys()[0]
+		a.g.ship_ui.start("explore",part_address,wing,tool,"gate" if previous_panel=="gate" else "")
 	queue_redraw()
-
-func acknowledge():
-	if finds.has(selected) and is_same(a.gear.at(address(selected)),finds[selected]):
-		a.gear.acknowledge(finds[selected])
-	finds.erase(selected)
 
 func list_finds():
 	finds.clear()
@@ -167,13 +144,6 @@ func list_finds():
 			var slot = a.gear.locate(part)
 			if slot>=0 and not a.gear.mounted(slot):
 				finds[slot if slot<32 else slot-a.gear.RESERVE+32] = part
-
-func next_find():
-	selling = false
-	feedback = ""
-	acknowledge()
-	if finds:
-		choose(finds.keys()[0])
 
 func address(idx):
 	if idx<0:
@@ -193,12 +163,11 @@ func destinations():
 func count():
 	if panel=="jumps":
 		return destinations().size()
-	return {"shop":10,"gamble":10,"crew":3,"stash":64}.get(panel,0)
+	return {"shop":10,"gamble":10,"crew":3}.get(panel,0)
 
 func row(i):
 	match panel:
 		"crew": return Rect2(158+i*381,230,362,367)
-		"stash": return Rect2(160+(i%8)*57+(i/32)*482,291+((i%32)/8)*50,53,46)
 		"jumps":
 			match count():
 				7: return Rect2(158,212+i*66,525,61)
@@ -207,12 +176,7 @@ func row(i):
 	return Rect2(155+(i/5)*345,213+(i%5)*87,334,78)
 
 func choose(i):
-	if panel=="stash" and selected!=i:
-		acknowledge()
-	if panel=="stash":
-		mounts.select(self,i)
 	selected = i
-	selling = false
 	feedback = ""
 	last_item = null
 	receipt = -1
@@ -223,9 +187,6 @@ func note(text,ok=false):
 	success = ok
 	a.g.sfx("equip" if ok else "alarm")
 	if ok:
-		if panel=="stash":
-			list_finds()
-			mounts.sync(self)
 		a.run.refresh()
 		a.g.persist()
 
@@ -233,55 +194,6 @@ func destination(item):
 	if item.slot==8:
 		return a.gear.SUPPORT+int(right_wing)
 	return a.gear.destination(item)
-
-func transfer():
-	selling = false
-	var gear = a.gear
-	var src = address(selected)
-	var part = gear.at(src)
-	if not part:
-		return
-	var idx = (gear.reserve if selected<32 else gear.cargo).find(null)
-	if idx<0:
-		note("Destination full")
-		return
-	idx += 32 if selected<32 else 0
-	if gear.move_item(src,address(idx)):
-		selected = idx
-		note(gear.title(part)+" moved to "+("stash" if selected>=32 else "cargo"),true)
-
-func equip():
-	selling = false
-	var gear = a.gear
-	var item = gear.at(address(selected))
-	if not item:
-		return
-	var chip = item.get("chip",-1)
-	var current = gear.Loadouts.counts(gear.equipped+gear.supports) if chip>=0 else []
-	if gear.move_item(address(selected),destination(item)):
-		var message = gear.title(item)+" fitted"
-		if chip>=0 and current[chip]==2 and gear.Loadouts.counts(gear.equipped+gear.supports)[chip]==3:
-			var stat = gear.Loadouts.BOOST[chip]
-			message = "%s ×3    /    +%d%s %s"%[gear.Loadouts.NAMES[chip],gear.Loadouts.EXTRA[chip],gear.UNITS[stat],gear.STATS[stat]]
-		note(message,true)
-
-func sell():
-	if a.run.map.area!=0 or selected<0:
-		return
-	var gear = a.gear
-	var source = address(selected)
-	var part = gear.at(source)
-	if not gear.can_recycle(part):
-		note("Choose an unpinned part without sockets or saved builds")
-		return
-	var cost = gear.price(part)
-	if not selling:
-		note(("Press RB" if a.controller else "Press X")+" again to sell "+gear.title(part)+" for %d scrap"%cost)
-		selling = true
-		return
-	if gear.salvage(source):
-		note("Sold "+gear.title(part)+"    /    +%d scrap"%cost,true)
-	selling = false
 
 func buy():
 	var gear = a.gear
@@ -304,10 +216,10 @@ func review_purchase():
 	var dst = trader.latest(a.gear)
 	var wing = right_wing
 	var purchased = trader.part
-	open("stash")
 	if purchased and dst>=0 and is_same(purchased,a.gear.at(dst)):
-		selected = dst if dst<32 else dst-a.gear.RESERVE+32
-		right_wing = wing
+		open("stash",dst,int(wing))
+	else:
+		open("stash")
 
 func hire():
 	var state = a.run.record
@@ -325,11 +237,9 @@ func inspect_salvage():
 		return
 	var at = a.gear.locate(part)
 	confirm()
-	open("stash")
+	open("stash",at)
 	if at<0:
-		note("Legendary part queued. Free a slot to collect it.",true)
-	elif not a.gear.mounted(at):
-		selected = at if at<32 else at-a.gear.RESERVE+32
+		a.g.ship_ui.notice("Legendary part queued. Free a slot to collect it.")
 
 func confirm():
 	match panel:
@@ -344,7 +254,6 @@ func confirm():
 				chart.plot(self,chart.index)
 			else:
 				open("")
-		"stash": equip()
 		"shop","gamble": buy()
 		"crew": hire()
 		"jumps":
@@ -373,7 +282,6 @@ func can_reset():
 
 func alternate():
 	match panel:
-		"stash": transfer()
 		"pause","intro": a.leave()
 		"map":
 			if can_reset():
@@ -384,7 +292,8 @@ func alternate():
 			open("jumps")
 
 func key(code):
-	if panel=="stash" and mounts.key(self,code):
+	if panel=="stash":
+		a.g.ship_ui.key(code)
 		return
 	if code==KEY_ESCAPE:
 		if panel=="intro": a.leave()
@@ -392,7 +301,7 @@ func key(code):
 		else: open("")
 	elif code in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE,KEY_E]:
 		confirm()
-	elif code==KEY_O and panel in ["gate","stash"]:
+	elif panel=="gate" and (code==KEY_O or (code==KEY_I and not a.controller)):
 		a.g.trip.outfit()
 	elif panel=="map" and code==KEY_Q:
 		chart.toggle(self)
@@ -421,23 +330,15 @@ func key(code):
 		var target = "map" if code==KEY_TAB else "stash"
 		if panel not in ["intro","evidence","witness","down","reset"]:
 			open("" if panel==target else target)
-	elif panel=="stash" and code==KEY_X:
-		sell()
-	elif panel=="stash" and (code==KEY_L or (a.controller and code==KEY_C)):
-		a.g.trip.storage()
-	elif panel=="stash" and code==KEY_N:
-		next_find()
-	elif code==KEY_Q and (panel=="stash" or (panel in ["shop","gamble"] and selected==8)):
+	elif code==KEY_Q and panel in ["shop","gamble"] and selected==8:
 		right_wing = not right_wing
-		selling = false
 		a.g.sfx("tick")
 	elif panel=="pause" and code==KEY_H and not a.run.map.area:
 		a.g.set_option("difficulty",(a.g.difficulty+1)%4)
 	elif count():
-		var stride = 8 if panel=="stash" else 1
 		var step = 5 if panel in ["shop","gamble"] else 1
 		if code in [KEY_UP,KEY_W,KEY_DOWN,KEY_S]:
-			choose(posmod(selected+(-stride if code in [KEY_UP,KEY_W] else stride),count()))
+			choose(posmod(selected+(-1 if code in [KEY_UP,KEY_W] else 1),count()))
 		elif code in [KEY_LEFT,KEY_A,KEY_RIGHT,KEY_D]:
 			choose(posmod(selected+(-step if code in [KEY_LEFT,KEY_A] else step),count()))
 		elif code>=KEY_1 and code<KEY_1+mini(count(),9):
@@ -446,6 +347,9 @@ func key(code):
 			choose(9)
 
 func click(p):
+	if panel=="stash":
+		a.g.ship_ui.click(p)
+		return true
 	if panel!="":
 		if panel=="evidence" and flagship.finale>0:
 			flagship.finale = 0
@@ -455,8 +359,6 @@ func click(p):
 			return true
 		if panel=="gate":
 			Briefing.click(self,p)
-			return true
-		if panel=="stash" and mounts.click(self,p):
 			return true
 		if panel=="map" and chart.click(self,p):
 			return true
@@ -471,21 +373,13 @@ func click(p):
 			key(KEY_ESCAPE)
 		elif panel=="pause" and OPTIONS.has_point(p):
 			a.g.trip.options()
-		elif panel=="stash" and SELL.has_point(p):
-			sell()
-		elif panel=="stash" and Outfit.has_point(p):
-			key(KEY_O)
-		elif panel=="stash" and MANAGE.has_point(p):
-			a.g.trip.storage()
-		elif panel=="stash" and NEW.has_point(p):
-			next_find()
 		elif GO.has_point(p):
 			confirm()
 		elif OTHER.has_point(p):
 			if panel in ["shop","gamble"]: review_purchase()
 			else: alternate()
 		elif EXTRA.has_point(p):
-			if panel in ["stash","shop","gamble"]: key(KEY_Q)
+			if panel in ["shop","gamble"]: key(KEY_Q)
 			if panel=="pause": key(KEY_H)
 		return true
 	var checking = loot_rect.has_area() and loot.CHECK.has_point(p)
@@ -570,7 +464,7 @@ func nav():
 	label(29,64,Sector.NAMES[zone],29,ICE,true)
 	if not zone:
 		caption(393,31,"SAFE HARBOR    /    DIFFICULTY   "+a.g.Challenge.NAMES[a.g.difficulty].to_upper(),17,GREEN)
-		label(393,60,"Choose a berth or outfit your ship    "+("[RS]" if a.controller else "[O]"),20,ICE,true)
+		label(393,60,"Choose a berth or open Ship    "+("[Y]" if a.controller else "[I]"),20,ICE,true)
 	else:
 		for i in 2:
 			var x = 335+i*211
@@ -588,7 +482,7 @@ func nav():
 		for i in 3:
 			meter(825+i*41,49,36,reserve-i,GOLD if reserve>=3 else AQUA,7)
 	var added = a.gear.recent.size()
-	button(BAG,"Gear"+(" +%d"%added if added else "")+("   [Y]" if a.controller else "   [I]"))
+	button(BAG,"Ship"+(" +%d"%added if added else "")+("   [Y]" if a.controller else "   [I]"))
 	button(MAP,"Map    [View]" if a.controller else "Map    [Tab]")
 	button(MENU,"Start" if a.controller else "Esc")
 	if zone:
@@ -813,76 +707,6 @@ func trade():
 func wing_button():
 	button(EXTRA,"Wing    /    "+("Right" if right_wing else "Left")+("    [X]" if a.controller else "    [Q]"))
 
-func stash():
-	var gear = a.gear
-	button(Outfit,"Outfit    [RS]" if a.controller else "Outfit    [O]")
-	if not a.run.map.area:
-		button(MANAGE,"Manage    [LS]" if a.controller else "Manage    [L]")
-	if finds:
-		button(NEW,"%d new"%finds.size()+("    [LT]" if a.controller else "    [N]"))
-	if gear.pending_rewards:
-		right(1091,282,"%d queued"%gear.pending_rewards.size(),16,GOLD,true)
-	for i in 2:
-		var bay = gear.cargo if i==0 else gear.reserve
-		caption(160+482*i,282,("CARGO" if i==0 else "STASH    /    RESERVE")+"     %d of 32"%(32-bay.count(null)),19,AQUA)
-	for i in 64:
-		var r = row(i)
-		var item = gear.at(address(i))
-		var color = Color(gear.COLORS[item.tier]) if item else LINE
-		frame(r,Color("1c364e") if selected==i else PANEL,color if item else LINE)
-		if item:
-			icon(item,r.get_center(),39)
-			if item.has("chip"):
-				gear.Loadouts.icon(self,item.chip,r.end-Vector2(11,11),20)
-			if not gear.can_recycle(item):
-				mounts.lock_icon(self,r.position+Vector2(12,12))
-			if finds.has(i):
-				var edge = r.position+Vector2(53,0)
-				poly([edge.x-14,edge.y,edge.x,edge.y,edge.x,edge.y+14],GREEN)
-		if selected==i:
-			draw_rect(r.grow(2),ICE,false,2)
-	mounts.draw(self)
-	var part = gear.at(address(selected))
-	if part:
-		if a.run.map.area==0:
-			button(SELL,("Confirm" if selling else "Sell   +%d"%gear.price(part))+("   [RB]" if a.controller else "   [X]"),selling,not gear.can_recycle(part))
-		var equipped = gear.at(destination(part))
-		var color = Color(gear.COLORS[part.tier])
-		icon(part,Vector2(208,579),80)
-		if part.has("chip"):
-			gear.Loadouts.icon(self,part.chip,Vector2(233,603),28)
-		label(268,560,gear.title(part),23,color,true)
-		mounts.progress(self,part)
-		var installed = gear.title(equipped)+"    /    Lv %d"%equipped.level if equipped else "Empty"
-		var fitted_size = 18
-		while fitted_size>14 and bold.get_string_size("Fitted    "+installed,HORIZONTAL_ALIGNMENT_LEFT,-1,fitted_size).x>340:
-			fitted_size -= 1
-		label(268,623,"Fitted    "+installed,fitted_size,ICE,true)
-		var preview = Fit.project(gear,part,destination(part))
-		var hint = Fit.feature(preview)
-		var size = 17
-		while size>13 and font.get_string_size(hint,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x>455:
-			size -= 1
-		label(160,654,hint,size,GOLD)
-		if part.has("chip"):
-			mounts.chip_line(self,part,equipped)
-		caption(628,511,"SHIP TOTALS    /    CHANGE IF FITTED",18,AQUA)
-		var note = Fit.breakpoint_note(preview)
-		var note_size = 16
-		while note_size>13 and bold.get_string_size(note,HORIZONTAL_ALIGNMENT_LEFT,-1,note_size).x>363:
-			note_size -= 1
-		right(1281,511,note,note_size,GOLD,true)
-		if preview.changes.size()<=8:
-			Fit.table(self,preview,628,540,330,2,4,31)
-		else:
-			Fit.table(self,preview,628,540,211,3,4,31)
-		if part.slot==8:
-			wing_button()
-	elif not mounts.empty(self):
-		label(160,570,"Choose a part in either bay.",21,SILVER)
-	button(OTHER,"To "+("stash" if selected<32 else "cargo")+("    [LB]" if a.controller else "    [T]"),false,not part)
-	button(GO,"Equip    [A]" if a.controller else "Equip    [Enter]",true,not part)
-
 func message_page():
 	var lines = []
 	var subtitle = ""
@@ -922,13 +746,13 @@ func message_page():
 	line(157,519,1283,519,LINE)
 	caption(158,562,"FREE FLIGHT",20,AQUA)
 	label(159,603,"Left stick moves. Right stick aims and fires. A boards. RB dashes. X clears fire. LS switches wing orders." if a.controller else "Steer with WASD or hold left mouse. Tap to plot. Right mouse fires. Shift dashes, Q pulses, C calls your wing.",19,ICE)
-	label(159,642,"Y swaps gear. View opens your map. LB recalls you to port if you avoid damage." if a.controller else "E interacts. I swaps gear. Tab opens your map. T recalls you to port if you avoid damage.",19,SILVER)
+	label(159,642,"Y opens Ship. View opens your map. LB recalls you to port if you avoid damage." if a.controller else "E interacts. I opens Ship. Tab opens your map. T recalls you to port if you avoid damage.",19,SILVER)
 	if a.run.systems.mastery.has_cells:
 		label(159,680,"A full bank releases a volley at your next target. Pulse also commands Echo and Relay wings.",18,GOLD)
 	Case.buttons(self,primary,second)
 
 func _draw():
-	if not a or not a.gear:
+	if not a or not a.gear or panel=="stash":
 		return
 	if panel=="evidence" and flagship.finale>0:
 		flagship.aftermath(self)
@@ -957,7 +781,6 @@ func _draw():
 			"evidence": Case.evidence(self)
 			"map": case_map()
 			"jumps": waypoints()
-			"stash": stash()
 			"crew": Crew.draw(self)
 			"shop","gamble": trade()
 			_: message_page()

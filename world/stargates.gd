@@ -265,7 +265,7 @@ func trail(gear,site,discovered=false):
 			var next = Story.unlocked(gear)
 			if next<Story.TITLES.size():
 				return "Follow the ferry to "+_lead("story-"+str(next))
-			return "The ferry is safe. Oriel is ready in the Shipyard."
+			return "The ferry is safe. Oriel is ready in Ship    /    Builds."
 		"frontier":
 			if not won:
 				var chip = gear.builds.NAMES[Frontier.PAYOUT[i]]
@@ -276,7 +276,7 @@ func trail(gear,site,discovered=false):
 				if not gear.arcade.unlocked(Region.REACH):
 					return "Both flight logs open the path to the Boneyard"
 				return "Trace the fleet to "+_lead(Frontier.record(3))
-			return "Oriel is ready in the Shipyard"
+			return "Oriel is ready in Ship    /    Builds"
 		"hunt":
 			if not won:
 				return Hunt.HINTS[i]

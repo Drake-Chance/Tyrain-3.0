@@ -41,8 +41,10 @@ const MENU = Rect2(722,23,173,43)
 const SECRET_MENU = Rect2(363,650,231,58)
 const SECRET_SHIP = Rect2(796,650,281,58)
 const RETURN_SHIP = Rect2(666,650,312,58)
+const RESULT_SHIP = Rect2(349,650,276,58)
 var front = Frontend.new()
 var arcade = preload("res://ui/arcade.gd").new()
+var ship_ui = preload("res://ui/ship_bay.gd").new()
 var trip = preload("res://ui/expedition.gd").new()
 const GRID = Vector2(850,166)
 const CELL = 68
@@ -93,6 +95,7 @@ func _ready():
 	flight_log.hide()
 	add_child(controls)
 	add_child(trip)
+	add_child(ship_ui)
 	Textures.request([SECTORS,Airframe.POSES[gear.airframe],WORLDS[sector],FLEET,MUNITIONS,
 		SUPPORT_ART,impacts.ATLAS,SCENERY,SKY,Hull.LIVERY[gear.airframe]]+Hardware.ATLAS)
 
@@ -124,7 +127,7 @@ func load_profile(legacy,backup_on_open):
 	persist()
 
 func browsing_gear():
-	return dock and not (arcade.visible or front.visible or loadout.visible or yard.visible or comparison.visible or tuning.visible or master_panel.visible or storage.visible or workshop.visible or flight_log.visible)
+	return dock and not (ship_ui.visible or arcade.visible or front.visible or loadout.visible or yard.visible or comparison.visible or tuning.visible or master_panel.visible or storage.visible or workshop.visible or flight_log.visible)
 
 func away_from_port():
 	# The full hangar, practice room and flight log all suspend Explore.
@@ -357,7 +360,10 @@ func change_view():
 		dock = not dock
 		if dock:
 			refit.begin(self)
+			if not school.active:
+				ship_ui.start("flight")
 		else:
+			ship_ui.hide()
 			recorder.refit(self)
 		release_controls()
 		set_music()
@@ -400,6 +406,11 @@ func open_secrets():
 	set_music()
 
 func _input(event):
+	if not closing and ship_ui.visible:
+		ship_ui.handle(event)
+		return
+	if event is InputEventJoypadMotion:
+		ship_ui.observe_axis(event)
 	if arcade.visible and not closing:
 		arcade.handle(event)
 		return
@@ -416,6 +427,9 @@ func _input(event):
 	dispatch_input(event)
 
 func dispatch_input(event):
+	if ship_ui.visible:
+		ship_ui.handle(event)
+		return
 	if arcade.visible:
 		arcade.handle(event)
 		return
@@ -474,6 +488,8 @@ func dispatch_input(event):
 		elif event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
 			if drill.lab and drill.lab.section==drill.lab.CHIP and drill.lab.SKILL.has_point(event.position):
 				special.activate(self)
+			elif drill.special_ready(self) and drill.SPECIAL.has_point(event.position):
+				special.activate(self)
 			elif drill.RETURN.has_point(event.position):
 				drill.stop(self)
 			elif drill.comparison_mode():
@@ -531,9 +547,14 @@ func dispatch_input(event):
 			flight_log.open()
 			return
 	if trip.active() and not flying and not dock:
-		if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_ESCAPE,KEY_I,KEY_ENTER,KEY_KP_ENTER]:
+		var key = event.keycode if event is InputEventKey and event.pressed and not event.echo else 0
+		var click = event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT
+		if key in [KEY_I,KEY_O] or (click and RESULT_SHIP.has_point(event.position)):
+			dock = true
+			ship_ui.start("debrief",gear.locate(prize) if prize else -1)
+		elif key in [KEY_ESCAPE,KEY_ENTER,KEY_KP_ENTER]:
 			trip.resume()
-		elif event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT and RETURN_SHIP.has_point(event.position):
+		elif click and RETURN_SHIP.has_point(event.position):
 			trip.resume()
 		return
 	if event is InputEventMouseMotion:
@@ -1401,7 +1422,7 @@ func hud():
 	if special.kind>=0:
 		special.hud(self)
 	else:
-		button(Rect2(1227,18,172,44),"Gear   [Start]" if controls.pad else "Inventory  [I]")
+		button(Rect2(1227,18,172,44),"Ship   [Start]" if controls.pad else "Ship  [I]")
 	box(0,854,1440,46,Color("06101df4"))
 	var parts = "1 part" if loot_count==1 else "%d parts"%loot_count
 	var tally = "1 kill" if kills==1 else "%d kills"%kills
@@ -1451,7 +1472,7 @@ func results():
 		caption(535,72,("CROWNED    /    " if gauntlet.active else "SPECIMEN    /    " if vault.active>=0 else "BROOD RECOVERED    /    " if hive.active else "HYBRID RECOVERED     /     " if siege.active>=0 else "RELIC RECOVERED     /     ")+gear.SLOTS[prize.slot].to_upper(),17,tint)
 		label(534,104,gear.title(prize),25,ICE,true)
 		right(1002,75,"Level %d"%prize.level if gauntlet.active or hive.active or vault.active>=0 else "Living relic" if siege.active>=0 else "Foundry    /    Relics",16,SILVER)
-		right(1002,103,("+1 spore" if spores_earned==1 else "+%d spores"%spores_earned)+"    /    Shipyard",16,Gear.Bio.BIO,true)
+		right(1002,103,("+1 spore" if spores_earned==1 else "+%d spores"%spores_earned)+"    /    Ship",16,Gear.Bio.BIO,true)
 	if unlocked_ship>=0:
 		var tone = Hull.COLORS[unlocked_ship]
 		frame(Rect2(406,762,628,76),INK,tone)
@@ -1542,6 +1563,7 @@ func results():
 	if recorder.session:
 		button(flight_log.report_button(),"Flight log    [Y]" if controls.pad else "Flight log    [D]")
 	if trip.active():
+		button(RESULT_SHIP,"Ship    [X]" if controls.pad else "Ship    [I]")
 		button(RETURN_SHIP,"Back through gate    [A]" if controls.pad else "Back through gate    [Enter]",true)
 		return
 	if gear.maps[sector]:
@@ -1550,7 +1572,7 @@ func results():
 	button(SECRET_SHIP if gear.maps[sector] else RETURN_SHIP,action.replace("[Enter]","[A]") if controls.pad else action,true)
 
 func _draw():
-	if arcade.visible:
+	if arcade.visible or ship_ui.visible:
 		return
 	if school.active:
 		battlefield()
@@ -1559,7 +1581,7 @@ func _draw():
 	if school.report:
 		school.panel(self,true)
 		return
-	if comparison.visible or master_panel.visible or flight_log.visible or tuning.visible or yard.visible or storage.visible or loadout.visible or workshop.visible or (front.visible and front.page!=Frontend.Page.ABORT):
+	if comparison.visible or master_panel.visible or flight_log.visible or tuning.visible or yard.visible or storage.visible or loadout.visible or workshop.visible or front.visible:
 		return
 	if dock:
 		hangar()

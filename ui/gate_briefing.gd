@@ -182,5 +182,5 @@ static func draw(h):
 				hint = name+" holds the gate. Dash through fire or skim shots to call for "+state.service.SKILLS[state.escort]+"."
 		h.label(158,662,hint,18,h.SILVER)
 	h.button(h.EXTRA,"Flight school   /   1–2 min"+("    [X]" if pad else "    [F2]"))
-	h.button(h.OTHER,"Outfit ship    [RS]" if pad else "Outfit ship    [O]")
+	h.button(h.OTHER,"Ship    [RS]" if pad else "Ship    [I]")
 	h.button(h.GO,action,true)

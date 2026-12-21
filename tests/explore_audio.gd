@@ -149,10 +149,20 @@ func combat():
 	mode.score(12)
 	await create_timer(.12).timeout
 	check(not layer.pulse.playing,"Music toggle silences the rhythm")
-	game.trip.outfit()
-	check(not layer.is_processing() and layer.suspended==2,"Refit suspends the freighter")
-	game.trip.resume()
+	await open_ship()
+	check(layer.area==2 and layer.bed_level<.6 and not layer.pulse.playing,"Ship lowers the room and silences combat")
+	await close_ship()
 	check(layer.area==2 and layer.bridge and layer.next_detail>3.0,"Refit preserves bridge reveal and distant cue timing")
+
+func open_ship():
+	mode.hud.inventory()
+	await create_timer(.38).timeout
+	check(game.ship_ui.visible and layer.last_panel=="stash","Ship blocks combat cues")
+
+func close_ship():
+	game.ship_ui.key(KEY_ESCAPE)
+	await process_frame
+	check(not game.ship_ui.visible and mode.hud.panel=="","Back returns to the same encounter")
 
 func prizes():
 	mode.arrive(1)

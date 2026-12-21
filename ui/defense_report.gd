@@ -27,7 +27,7 @@ func handle(c,event):
 		match event.keycode:
 			KEY_D, KEY_I:
 				shown = false
-				c.hide()
+				c.close_report()
 			KEY_ESCAPE, KEY_V: shown = false
 			KEY_TAB: rates = not rates
 			KEY_PAGEUP, KEY_LEFT, KEY_UP: switch(c,-1)

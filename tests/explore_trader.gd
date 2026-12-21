@@ -87,7 +87,7 @@ func ship_totals():
 	check(actual.preview==view.preview and kit.scrap==prior-view.price,"Receipt shows the same projected refit and charged price")
 	click(panel.OTHER.get_center())
 	check(panel.panel=="stash" and is_same(kit.at(panel.address(panel.selected)),actual.item),"Review opens the delivered part")
-	click(panel.GO.get_center())
+	click(game.ship_ui.parts.EQUIP.get_center())
 	check(kit.stats()==view.preview.after and run.stats==kit.stats(),"Actual equip reproduces ship totals")
 	tap(KEY_ESCAPE)
 	var test_kit = Gear.new()

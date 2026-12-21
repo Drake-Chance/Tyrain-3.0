@@ -128,11 +128,12 @@ func handle(game,event):
 	if report:
 		if go or back:
 			report = false
-			if back:
-				if game.trip.active():
-					game.trip.resume()
-				else:
-					game.front.open(game.Frontend.Page.TITLE)
+			if back and game.trip.active():
+				game.trip.resume()
+			elif back:
+				game.front.open(game.Frontend.Page.TITLE)
+			else:
+				game.ship_ui.start("school")
 			game.sfx("equip")
 		return true
 	if game.dock:
@@ -284,11 +285,11 @@ func panel(game,complete):
 	game.label(430,402,"Pilot certified" if complete else "Training paused",41,game.ICE,true)
 	if complete:
 		game.label(432,453,"Course complete    /    %d kills     •     %02d:%02d"%[game.kills-kills,int(elapsed)/60,int(elapsed)%60],19,game.SILVER)
-		game.label(432,487,"First clear   +90 scrap    /    Shrike ready in Airframes." if issued else "Time to take your own ship for a spin.",18,TINT,true)
+		game.label(432,487,"First clear   +90 scrap    /    Shrike ready in Ship." if issued else "Time to take your own ship for a spin.",18,TINT,true)
 	else:
-		game.label(432,453,"Your own equipment is safe in the hangar.",19,game.SILVER)
+		game.label(432,453,"Your fitted ship is unchanged.",19,game.SILVER)
 		game.label(432,487,"Leaving resets this run. Resume to keep practicing.",18,game.SILVER)
 	var pad = game.controls.pad
 	var destination = "Back to gate" if game.trip.active() else "Title"
 	game.button(LEAVE,(destination if complete else "Leave school")+("   [B]" if pad else "   [Esc]"))
-	game.button(CONTINUE,("Outfitting" if complete else "Resume")+("   [A]" if pad else "   [Enter]"),true)
+	game.button(CONTINUE,("Ship" if complete else "Resume")+("   [A]" if pad else "   [Enter]"),true)

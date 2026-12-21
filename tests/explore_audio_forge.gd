@@ -46,9 +46,9 @@ func descent():
 	check(layer.rooms[layer.current].stream==layer.library.foundry,"A new room opens")
 	check(clear_deck(),"No distant tactical warning at the entrance")
 	aligned("capstan")
-	game.trip.outfit()
+	await open_ship()
 	check(quiet(),"Refit suspends Magnetite parts")
-	game.trip.resume()
+	await close_ship()
 	await create_timer(.42).timeout
 	check(not layer.events.detail.playing,"Refit never replays the descent")
 	aligned("capstan")

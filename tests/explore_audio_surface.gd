@@ -39,9 +39,9 @@ func descent():
 		"Buoy points east to Intake")
 	layer.events.detail.stop()
 	layer.next_detail = 120
-	game.trip.outfit()
+	await open_ship()
 	check(quiet(),"Refit suspends music parts")
-	game.trip.resume()
+	await close_ship()
 	await create_timer(.29).timeout
 	check(not layer.events.detail.playing,"No second descent after a refit")
 	aligned("sluice")
@@ -100,6 +100,9 @@ func exposed():
 	await create_timer(.12).timeout
 	check(fight.exposed>0 and layer.events.reaction.stream==layer.library.breach,"Opening gets a release sound")
 	check(quiet() and not layer.events.tell.playing,"No attack or pressure under a counter")
+	# The player stops immediately. Drain the last rendered block before
+	# measuring the Music bus, even when the mixer trails a busy frame.
+	await create_timer(.10).timeout
 	var rest = await measure("Music","Exposed",.27)
 	check(rest.length()<.0001,"Only the underlying score remains")
 	fight.tick(run,game,fight.exposed+.01)

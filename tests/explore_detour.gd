@@ -63,9 +63,9 @@ func chase():
 	tap(KEY_I)
 	var selected = game.gear.at(panel.address(panel.selected))
 	check(is_same(selected,part),"Inspection follows the awarded part")
-	click(panel.mounts.tile(6).get_center())
-	check(panel.mounts.port==Gear.CAPACITY+6,"Focus thrusters")
-	var preview = panel.Fit.project(game.gear,part,panel.mounts.port)
+	var ship = game.ship_ui
+	check(ship.visible and ship.port==Gear.CAPACITY+6,"Focus thrusters")
+	var preview = panel.Fit.project(game.gear,part,ship.port)
 	tap(KEY_ENTER)
 	check(is_same(game.gear.equipped[6],part) and run.stats==preview.after,"Ship gains the advertised total")
 	tap(KEY_ESCAPE)

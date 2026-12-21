@@ -26,10 +26,10 @@ func fit(gear):
 		active = -1
 
 func activate(game):
-	if (game.drill.active and game.drill.duel<0 and not game.drill.lab) or game.dock or not game.flying or game.fleet.ending:
+	if (game.drill.active and game.drill.duel<0 and not game.drill.lab and not game.ship_ui.previewing) or game.dock or not game.flying or game.fleet.ending:
 		return
 	if kind<0:
-		game.message("Fit 6 matching chips to unlock a special    /    Builds [K] in outfitting")
+		game.message("Fit 6 matching chips to unlock a special    /    Ship    ·    Chips")
 		return
 	if cooldown>0:
 		game.message("%s    /    Ready in %ds"%[Fits.SPECIALS[kind],ceili(cooldown)])
@@ -116,4 +116,4 @@ func hud(game):
 	Fits.icon(game,kind,p-Vector2(17,1),51)
 	game.middle(p.x+20,p.y+5,("Y" if game.controls.pad else game.keys.name(10)) if ready else str(ceili(cooldown)),12 if ready and game.keys.name(10).length()>2 else 17,game.ICE if ready else game.DIM,true)
 	game.meter(ACTION.position.x,ACTION.end.y-4,ACTION.size.x,1.0-cooldown/COOLDOWN,tint,4)
-	game.button(INVENTORY,"Start" if game.controls.pad else "Gear   [I]")
+	game.button(INVENTORY,"Start" if game.controls.pad else "Ship   [I]")

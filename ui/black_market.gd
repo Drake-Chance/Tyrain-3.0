@@ -354,13 +354,13 @@ func footer(h,view):
 		h.label(158,739,hint,17,h.ICE,true)
 		var info = "Each roll spends %d scrap."%view.price if view.gamble else "Next delivery    /    "+location(view.next)
 		if occupied:
-			info = "Queued gear takes the next free slot." if gear.pending_rewards else "Sell a spare from your inventory."
+			info = "Queued gear takes the next free slot." if gear.pending_rewards else "Sell a spare in Ship."
 		h.label(158,766,info,16,h.SILVER)
 	var buy = "Roll" if view.gamble else "Buy"
 	if view.revealed:
 		buy += " again"
 	buy += "   /   %d scrap"%view.price+("   [A]" if pad else "   [Enter]")
-	var review = "Inspect "+gear.title(part) if view.receipt>=0 else "View inventory"
+	var review = "Inspect "+gear.title(part) if view.receipt>=0 else "Open Ship"
 	var tint = Color(Gear.COLORS[part.tier]) if view.gamble and view.revealed else view.tint
 	action(h,h.OTHER,review+("   [Y]" if pad else "   [I]"),tint,view.revealed or blocked)
 	action(h,h.GO,buy,view.tint,not view.revealed and not blocked,blocked)

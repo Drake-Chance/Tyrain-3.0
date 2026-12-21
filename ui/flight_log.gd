@@ -5,8 +5,7 @@ const Book = preload("res://world/recorder.gd")
 const ENTRY = Rect2(907,23,136,43)
 const DEFENSE = Rect2(687,789,182,57)
 const BACK = Rect2(74,789,235,57)
-const PIN = Rect2(882,789,179,57)
-const INSPECT = Rect2(1073,783,295,69)
+const INSPECT = Rect2(882,789,486,57)
 const COMPARE = Rect2(340,789,325,57)
 const PREVIOUS = Rect2(1197,170,45,39)
 const NEXT = Rect2(1320,170,45,39)
@@ -81,19 +80,13 @@ func inspect():
 	game.controls.keyboard_focus = true
 	game.toast_time = 0
 	hide()
+	game.ship_ui.start("flight" if game.flying else "debrief",address)
 	game.sfx("equip")
 
-func mark():
-	if not display:
-		return
-	var gear = game.gear
-	var part = display[index].item
-	if gear.locate(part)<0:
-		game.sfx("alarm")
-		return
-	part.locked = not gear.protected_item(part)
-	game.persist()
-	game.sfx("tick")
+func close_report():
+	hide()
+	if game.ship_ui.origin=="flight" and game.flying and game.dock:
+		game.ship_ui.resume_tools()
 
 func handle(event):
 	if guards.shown:
@@ -116,10 +109,9 @@ func handle(event):
 			KEY_PAGEUP: step_page(-1)
 			KEY_PAGEDOWN: step_page(1)
 			KEY_TAB: rates = not rates
-			KEY_L: mark()
 			KEY_ENTER,KEY_KP_ENTER,KEY_E: inspect()
-			KEY_D,KEY_ESCAPE,KEY_I:
-				hide()
+			KEY_D,KEY_ESCAPE,KEY_I,KEY_F4:
+				close_report()
 				game.sfx("tick")
 		return
 	if event is not InputEventMouseButton or not event.pressed:
@@ -131,7 +123,7 @@ func handle(event):
 		return
 	var p = event.position
 	if BACK.has_point(p):
-		hide()
+		close_report()
 		game.sfx("tick")
 	elif DEFENSE.has_point(p):
 		guards.open(self)
@@ -139,8 +131,6 @@ func handle(event):
 		rates = not rates
 	elif INSPECT.has_point(p):
 		inspect()
-	elif PIN.has_point(p):
-		mark()
 	elif PREVIOUS.has_point(p):
 		step_page(-1)
 	elif NEXT.has_point(p):
@@ -212,7 +202,7 @@ func where(part):
 		return "Salvaged"
 	if gear.mounted(id):
 		return "Equipped"
-	return "Reserve %d"%(1+id-Gear.RESERVE) if id>=Gear.RESERVE else "Cargo %d"%(1+id)
+	return "Stash %d"%(1+id-Gear.RESERVE) if id>=Gear.RESERVE else "Cargo %d"%(1+id)
 
 func parts_panel(s):
 	var gear = game.gear
@@ -265,7 +255,7 @@ func parts_panel(s):
 	var dest = gear.destination(part)
 	var old = gear.at(dest)
 	if id<0:
-		var reason = "Waiting for a cargo or reserve slot." if status!="Salvaged" else "This item has already been salvaged." if entry.kept else "Full inventory. This part became %d scrap."%gear.price(part)
+		var reason = "Waiting for a Cargo or Stash slot." if status!="Salvaged" else "This item has already been salvaged." if entry.kept else "Full inventory. This part became %d scrap."%gear.price(part)
 		if entry.get("filtered",false):
 			reason = "Loot rules converted this part into %d scrap."%gear.price(part)
 		label(826,632,reason,17,ORANGE)
@@ -317,5 +307,4 @@ func _draw():
 	button(COMPARE,("Show totals" if rates else "Compare DPS")+("   [Y]" if pad else "   [Tab]"),rates)
 	var item = display[index].item if display else null
 	var present = game.gear.locate(item)>=0
-	button(PIN,("Unpin" if game.gear.protected_item(item) else "Pin")+("   [X]" if pad else "   [L]"),false,not present)
-	button(INSPECT,"Inspect   [A]" if pad else "Inspect in bay   [Enter]",present,not present)
+	button(INSPECT,"Inspect in Ship   [A]" if pad else "Inspect in Ship   [Enter]",present,not present)
