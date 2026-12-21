@@ -86,6 +86,8 @@ func _ready():
 		region_sizes.append(pt)
 
 func inventory():
+	if training():
+		return
 	var exact = loot.inspect(a.gear)
 	open("stash",address(exact) if exact>=0 else -1)
 
@@ -93,7 +95,7 @@ func training():
 	var installed = loot.training(a.gear)
 	if installed<0:
 		return false
-	open("stash",installed,-1,"upgrade")
+	open("stash",installed,-1,"chips" if loot.socket_opened() else "upgrade")
 	return true
 
 func open(page,part_address=-1,wing=-1,tool="parts"):
@@ -346,6 +348,8 @@ func key(code):
 		elif code==KEY_0 and panel in ["shop","gamble"]:
 			choose(9)
 
+const PowerBar = preload("res://ui/special_hud.gd")
+
 func click(p):
 	if panel=="stash":
 		a.g.ship_ui.click(p)
@@ -382,10 +386,11 @@ func click(p):
 			if panel in ["shop","gamble"]: key(KEY_Q)
 			if panel=="pause": key(KEY_H)
 		return true
-	var checking = loot_rect.has_area() and loot.CHECK.has_point(p)
-	if checking and training():
+	if a.run.map.area and a.run.special.kind>=0 and PowerBar.ACTION.has_point(p):
+		a.power()
 		return true
-	if BAG.has_point(p) or (checking and loot.inspect(a.gear)>=0):
+	var checking = loot_rect.has_area() and loot.CHECK.has_point(p)
+	if BAG.has_point(p) or (checking and (loot.inspect(a.gear)>=0 or loot.training(a.gear)>=0)):
 		inventory()
 	elif MAP.has_point(p) or (a.run.map.area and flagship.hide_map<=0 and LOCAL_MAP.has_point(p)):
 		open("map")
@@ -475,7 +480,15 @@ func nav():
 			meter(x,49,180,v/maxf(1,maximum),AQUA if i else ORANGE,7)
 	var mastery = run.systems.mastery
 	var cells = zone and mastery.has_cells
-	right(944,35 if cells else 49,"%d   SCRAP"%a.gear.scrap,19,GOLD,true)
+	var balance = "%d   SCRAP"%a.gear.scrap
+	var baseline = 35 if cells else 49
+	var width = bold.get_string_size(balance,HORIZONTAL_ALIGNMENT_LEFT,-1,19).x
+	right(944,baseline,balance,19,GOLD,true)
+	if zone and a.scrap_timer>0:
+		var gain = "+%d"%a.scrap_gain
+		var room = 944-width-757
+		if bold.get_string_size(gain,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x<room:
+			right(944-width-12,baseline,gain,17,Color(GREEN,smoothstep(0,.33,a.scrap_timer)),true)
 	if cells:
 		var reserve = mastery.charged.reserve
 		caption(762,59,"VOLLEY",15,GOLD if reserve>=3 else SILVER)
@@ -528,8 +541,11 @@ func nav():
 				label(x,873,"Through fire",19,GOLD,true)
 			else:
 				label(x,873,"Ready" if t<=0 else "%.1f s"%(ceilf(t*10)*.1),19,GREEN if t<=0 else SILVER,true)
-		caption(1174,839,"RECALL    [LB]" if a.controller else "RECALL    [T]",18,GOLD)
-		label(1174,873,"Return to port",19,ICE,true)
+		if run.special.kind>=0:
+			PowerBar.controls(self)
+		else:
+			caption(1174,839,"RECALL    [LB]" if a.controller else "RECALL    [T]",18,GOLD)
+			label(1174,873,"Return to port",19,ICE,true)
 	else:
 		frame(Rect2(0,820,1440,80),Color("030d19ef"))
 		var hop = chart.bearing.waypoint(a)

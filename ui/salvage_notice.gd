@@ -97,6 +97,9 @@ func training(gear):
 	var mounted = gear.locate(growth)
 	return mounted if gear.mounted(mounted) else -1
 
+func socket_opened():
+	return growth and from_level<4 and growth.level==4
+
 func bonus(gear):
 	if growth.level==10:
 		return "Choose a mastery    /    First choice free"
@@ -147,6 +150,10 @@ func draw(h):
 	var head = label+"    /    "+kind
 	if not drop and trained>1:
 		head = "LEVEL UP    /    %d PARTS"%trained
+	var socket = not drop and socket_opened()
+	if socket:
+		head = "SOCKETS OPEN" if trained>1 else "SOCKET OPEN"
+		tint = h.AQUA
 	var time = 1.0 if a.options.values.reduced_motion else smoothstep(0,.2,duration-left)
 	var x = AREA.position.x
 	var y = AREA.position.y
@@ -161,6 +168,8 @@ func draw(h):
 	h.caption(x+112,y+30,head,17,tint)
 	h.label(x+112,y+61,gear.title(part)+"   Lv %d"%part.level,23,h.ICE,true)
 	var body = detail(gear) if drop else bonus(gear)
+	if socket:
+		body = "Fit two weapon colors to trigger a link."
 	var size = 17
 	while size>13 and h.font.get_string_size(body,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x>360:
 		size -= 1
@@ -168,5 +177,5 @@ func draw(h):
 	if drop and not queued:
 		h.button(CHECK,"Inspect  [Y]" if a.controller else "Inspect  [I]")
 	elif not drop:
-		h.button(CHECK,"Upgrade  [RS]" if a.controller else "Upgrade  [O]")
+		h.button(CHECK,("Chips" if socket else "Upgrade")+("  [Y]" if a.controller else "  [I]"))
 	return AREA

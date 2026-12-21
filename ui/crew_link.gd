@@ -65,6 +65,9 @@ func advance(a,dt):
 # Mark a single approaching round, never a charge or a projectile behind
 # cover. The mark doesn't steer the ship, alter timing, or award the dodge.
 static func ready(run):
+	# Mirror will turn the incoming shot before the pilot can dodge it.
+	if run.special.active==1:
+		return false
 	if run.map.area==0 or run.hull<=0 or run.guard or run.safe_entry or run.dash>0 or run.formation.cooldown>0 or not run.record.enlisted():
 		return false
 	var traits = run.systems.mastery.traits
@@ -88,6 +91,7 @@ static func incoming(run):
 		var approach = -b.v.dot(rel)/speed
 		if approach<0 or d2-approach*approach>20*20:
 			continue
+		speed *= run.links.speed(run,b.pos)
 		var time = approach/speed
 		if time<.07 or time>.78 or time>=best or approach>run.DASH_RANGE+speed*.134:
 			continue

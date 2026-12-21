@@ -387,6 +387,10 @@ func tab(i):
 	return Rect2(535+148*i,104,143,60)
 
 func hint():
+	if page=="parts" and picked():
+		var link = chips.part_hint(self)
+		if link!="":
+			return link
 	if page=="parts" and picked() and item().has("chip"):
 		return Fit.chip_note(gear,item(),fitted())
 	if page=="storage" and gear.pending_rewards:
@@ -404,7 +408,7 @@ func hint():
 				return "Upgrading a spare keeps it in storage. Choose Parts to fit it."
 			return "Fitted parts gain XP in combat. At level 10, choose a mastery."
 		"chips":
-			return "Fit chips from level 4. Match three for a bonus or six for a gate special."
+			return chips.hint(self)
 		"builds":
 			if builds.group==builds.SET:
 				return "Amber mounts would change. Select one to keep its current part."

@@ -24,6 +24,7 @@ var held = {}
 var stick = Vector2.ZERO
 var aim_stick = Vector2.ZERO
 var trigger = false
+var special_held = {}
 var focus = false
 var mouse = Vector2.ZERO
 var track = -1
@@ -32,6 +33,9 @@ var waypoint
 var recall = 0.0
 var controller = false
 var scan_interval = 0.0
+var wallet = 0
+var scrap_gain = 0
+var scrap_timer = 0.0
 
 func _ready():
 	g = get_parent()
@@ -86,6 +90,8 @@ func promote(part,old_level):
 		hud.loot.promotion(part,old_level)
 
 func stop():
+	wallet = gear.scrap if gear else 0
+	scrap_timer = 0.0
 	hud.chart.bearing.cancel_intercept(self)
 	helm.stop()
 	g.feedback.reset()
@@ -291,7 +297,34 @@ func device(id=-1):
 	if pad:
 		g.controls.device = id
 
+func power():
+	if not run.map.area or hud.panel!="" or run.special.kind<0:
+		return
+	if run.special.activate(run,g):
+		if run.special.active==1:
+			crew.opening = null
+		g.feedback.play(g,"nova")
+	elif run.safe_entry:
+		run.tell("Leave the landing zone to use this power")
+
+# A trigger can also change tools inside Ship. Require a release when
+# crossing a menu boundary so closing Ship never spends a ready power.
+func observe_power(ev):
+	if ev.axis!=JOY_AXIS_TRIGGER_LEFT:
+		return false
+	if ev.axis_value<.28:
+		special_held.erase(ev.device)
+	elif ev.axis_value>.65 and not special_held.has(ev.device):
+		special_held[ev.device] = true
+		return true
+	return false
+
 func analog(ev):
+	if ev.axis==JOY_AXIS_TRIGGER_LEFT:
+		if observe_power(ev) and hud.panel=="":
+			device(ev.device)
+			power()
+		return
 	if hud.panel!="" or ev.axis not in [JOY_AXIS_LEFT_X,JOY_AXIS_LEFT_Y,JOY_AXIS_RIGHT_X,JOY_AXIS_RIGHT_Y,JOY_AXIS_TRIGGER_RIGHT]:
 		return
 	if (not controller or ev.device!=g.controls.device) and absf(ev.axis_value)<.4:
@@ -411,11 +444,9 @@ func handle(ev):
 	match code:
 		KEY_ESCAPE: pause()
 		KEY_TAB,KEY_F1: hud.open("map")
-		KEY_I: hud.inventory()
-		KEY_O:
-			if not hud.training():
-				hud.inventory()
+		KEY_I,KEY_O: hud.inventory()
 		KEY_C: run.toggle_guard(g)
+		KEY_R: power()
 		KEY_E,KEY_ENTER,KEY_KP_ENTER:
 			var site = run.map.closest(run.pos)
 			if site:
@@ -436,6 +467,17 @@ func handle(ev):
 				recall = 1.35
 			else:
 				hud.open("jumps")
+
+# Show one running total beside the wallet. Loot, shots and critical hits
+# stay legible when a whole squadron goes down together.
+func earnings(dt):
+	scrap_timer = maxf(0,scrap_timer-dt)
+	if gear.scrap>wallet:
+		scrap_gain = gear.scrap-wallet+(scrap_gain if scrap_timer>0 else 0)
+		scrap_timer = 1.65
+	elif gear.scrap<wallet:
+		scrap_timer = 0
+	wallet = gear.scrap
 
 func advance(dt):
 	if not visible:
@@ -459,6 +501,7 @@ func advance(dt):
 	var pilot = run.record.escort if run.record.enlisted() else -1
 	hud.chart.bearing.advance(self,input)
 	run.tick(g,dt,input,aim,options.values.auto_fire or focus or held.has(KEY_SPACE) or trigger)
+	earnings(dt)
 	if run.map.area==Sector.SALT:
 		brine.advance(self,dt)
 	camera.advance(self,dt,shield,flash,perfect,ace)

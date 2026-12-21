@@ -9,6 +9,7 @@ const Wing = preload("res://ui/wing_flight.gd")
 const Support = preload("res://ui/wing_actions.gd")
 const Bellwire = preload("res://ui/bellwire_art.gd")
 const Foundry = preload("res://ui/foundry_art.gd")
+const Chips = preload("res://world/loadouts.gd")
 const SIGHT = Rect2(-190,-190,1820,1280)
 
 static func fireball(c,p,s,f,still,quiet):
@@ -204,6 +205,15 @@ static func paint(c,d):
 					contact(c,p,s,k,still,quiet)
 			"spray":
 				spray(c,p,s,f,still,quiet)
+			"chip":
+				var age = s.life-s.time
+				var phase = smoothstep(.23,.79,age)
+				if phase<1:
+					var q = p if still else p.lerp(c.run.pos+d,phase)-Vector2(0,sin(phase*PI)*52)
+					var scale = 1.0-smoothstep(.67,1.0,phase)
+					c.halo(q,67*scale,Color(s.color,.56))
+					c.draw_circle(q,17*scale,c.INK)
+					Chips.icon(c,s.chip,q,38*scale)
 			"loot":
 				c.halo(p,45,Color(s.color,.58*f))
 				c.draw_line(p,p-Vector2(0,47),Color(s.color,.87*f),2,true)
@@ -222,11 +232,11 @@ static func paint(c,d):
 		var p = s.pos+d
 		var f = clampf(s.time/s.life,0,1)
 		var type_size = 17 if s.kind=="loot" else 19
-		var text_y = 55 if s.kind in ["loot","dodge","patch"] else 12
+		var text_y = 55 if s.kind in ["loot","dodge","patch","chip"] else 12
 		p.y -= text_y+(0 if still else 42*(1-f))
 		var alpha = smoothstep(0,.24,f)
 		var width = c.bold.get_string_size(s.words,HORIZONTAL_ALIGNMENT_LEFT,-1,type_size).x
-		if s.kind in ["loot","dodge","bounty","patch"]:
+		if s.kind in ["loot","dodge","bounty","patch","chip"]:
 			var plate = label_rect(p,width,placed,s.kind=="bounty")
 			p.y = plate.position.y+21
 			c.cut_panel(plate,Color(c.INK,alpha*.94),5)

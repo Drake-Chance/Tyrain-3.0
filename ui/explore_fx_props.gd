@@ -42,6 +42,12 @@ func footprint(map,item):
 	for i in 72:
 		angles.append(i*TAU/72)
 	edge_angles(angles,Rect2(map.bounds.position-item.pos,map.bounds.size),item.reach)
+	# Don't cut across a map corner when both edges lie inside the field.
+	for x in [map.bounds.position.x,map.bounds.end.x]:
+		for y in [map.bounds.position.y,map.bounds.end.y]:
+			var tip = Vector2(x,y)-item.pos
+			if tip.length_squared()<item.reach*item.reach:
+				angles.append(fposmod(tip.angle(),TAU))
 	for wall in map.walls:
 		if not wall.grow(item.reach).has_point(item.pos):
 			continue
@@ -195,6 +201,14 @@ static func markings(c,item,p,hover):
 	if item.hp>0 and (hover or item.hp<item.max or item.state=="charging"):
 		c.box(p.x-24,p.y-r-10,48,6,c.INK)
 		c.meter(p.x-23,p.y-r-9,46,item.hp/float(item.max),tint,4)
+	if item.kind=="sentry" and item.state!="live":
+		var locked = item.state=="charging"
+		var color = Scenery.Chips.COLOR[item.chip]
+		# Keep the prize on the back of the gun, clear of the firing line.
+		var q = p-item.aim*(r-6)
+		c.draw_circle(q,16 if locked else 12,c.INK)
+		c.ring(q.x,q.y,15 if locked else 11,Color(color,1.0 if locked else .45),2)
+		Scenery.Chips.icon(c,item.chip,q,29 if locked else 21)
 
 static func nearest_hint(c,items,d):
 	if c.hud.panel!="" or not c.controller and not PLAYFIELD.has_point(c.mouse):
@@ -218,7 +232,40 @@ static func nearest_hint(c,items,d):
 			best = distance
 	return hint
 
+static func sentry_label(c,p,item):
+	var charging = item.state=="charging"
+	var prize = Scenery.Chips.NAMES[item.chip]+" chip"
+	var text = ("Interrupt now" if charging else "Destroy during lock")+"    /    "+prize
+	var width = c.bold.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x+25
+	var x = clampf(p.x,14+width*.5,1426-width*.5)
+	var side = -1 if item.aim.y>=0 else 1
+	# The beam and its edges must stay readable even when the battery
+	# points straight at the pilot. Put the label behind the barrel.
+	var choice = Vector2(x,p.y+side*73)
+	var offset = c.offset()
+	for q in [choice,Vector2(p.x-signf(item.aim.x)*(62+width*.5),p.y),
+			Vector2(x,p.y-side*69)]:
+		var area = Rect2(q-Vector2(width*.5,15),Vector2(width,30))
+		if not PLAYFIELD.grow(-4).encloses(area) or area.intersects(c.hud.LOCAL_MAP):
+			continue
+		if area.grow(44).has_point(c.run.pos+offset) or area.grow(37).has_point(p):
+			continue
+		if charging and (q-p).dot(item.aim)>0:
+			continue
+		choice = q
+		break
+	if choice.y<104 or choice.y>780:
+		return
+	var box = Rect2(choice-Vector2(width*.5,15),Vector2(width,30))
+	var color = Scenery.Chips.COLOR[item.chip]
+	c.cut_panel(box,color,5)
+	c.cut_panel(box.grow(-1.5),Color("041120f5"),5)
+	c.middle(choice.x,choice.y+6,text,16,c.ICE,true)
+
 static func label(c,p,item):
+	if item.kind=="sentry":
+		sentry_label(c,p,item)
+		return
 	var words = NAME[item.kind]
 	var color = TINT[item.kind]
 	match item.state:
@@ -268,5 +315,5 @@ func active_pass(c,d,hint):
 			continue
 		sprite(c,item,p,t,false)
 		markings(c,item,p,hint==item)
-		if (hint==item or item.state in ["primed","field"]) and PLAYFIELD.has_point(p):
+		if (hint==item or item.state in ["primed","field"] or (item.state=="charging" and not hint)) and PLAYFIELD.has_point(p):
 			label(c,p,item)

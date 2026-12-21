@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 77
+# Tyrain 3.0 · Windows Playtest 78
 
 **[Download the Windows x64 ZIP](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip)** · [Releases](https://github.com/Drake-Chance/Tyrain-3.0/releases) · [Watch the new Ship screen](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/ship.mp4)
 
@@ -29,7 +29,7 @@ The ship stays on the left as you change tools. **Back** closes Ship in one step
 | --- | --- |
 | Parts | Compare, equip, remove, pin, transfer or sell. Switch wings with **Q**. |
 | Upgrade | Spend scrap to train a part, tune one bonus or pick a mastery at level 10. |
-| Chips | Fit chips to mounted parts at level 4. Match three for a bonus or six for a gate special. |
+| Chips | Fit chips at level 4. Pair two weapon colors, match three for a bonus or match six for a special. |
 | Builds | Save three ships, change airframes and flight cores, or put together a set from parts you own. |
 | Craft | Build a weapon, recover an earned relic, or grow and evolve living equipment under Designs. |
 | Storage | Filter and sort both bays, set pickup rules and mark spares to salvage at Breakwater. |
@@ -37,6 +37,14 @@ The ship stays on the left as you change tools. **Back** closes Ship in one step
 Use **3D view** or **V** to turn the ship. You can still click its mounts. At Breakwater, **F2** tests your preview on a temporary ship. No equipment, XP or scrap changes carry out of the range.
 
 [Equipment tables and controls](docs/pilot-guide.md#build-your-ship) · [See an angled preview](docs/gallery/ship-3d.png) · [Watch the comparison and upgrade](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/ship.mp4)
+
+### Try your first weapon link
+
+At level 4, open **Ship → Chips**. Fit **Ember** to your main gun and choose **Next weapon**. Fit **Bastion** on your missiles. Both chips come with a new pilot. Hit one enemy with both weapons within 1.65 seconds to trigger **Breach**. The broken ring marks a target taking 30% more weapon damage for three seconds.
+
+The same chips work in free flight and through a stargate. Six chips of one color unlock an active power. Try it at Breakwater with **Try** in Chips, even before you own six.
+
+[Watch Thunderhead in action](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/powers.mp4) · [Compare all six weapon links](docs/pilot-guide.md#weapon-links)
 
 ## Explore
 
@@ -52,6 +60,7 @@ At Breakwater, **1** opens Ship, **2** buys known gear, **3** gambles for a moun
 | Interact | E or Enter | A |
 | Dash | Shift | RB |
 | Pulse | Q | X |
+| Six-chip power | R or click the power | LT |
 | Cover or attack | C | Press left stick |
 | Open Ship | I | Y |
 | Open map | Tab | View |
@@ -72,7 +81,7 @@ Board **Cinder Maru** northwest of Breakwater’s jump point in Picket Drift. Op
 
 Gold diamonds open scrolling flights. Coral marks a lock, green a victory. Approach a signal to keep it on the map. At a locked gate, **Track lead** points toward the missing requirement. At an open one, choose **Flight school** for a loaner lesson or **Enter** to take your own ship through.
 
-Move the mouse to steer in a scrolling flight. **Shift** dashes, **Q** or right-click clears shots, **I** pauses in Ship and **Esc** resumes. After the flight, **D** opens your damage log and **Enter** returns you to the point of departure in Explore.
+Move the mouse to steer in a scrolling flight. **Shift** dashes, **Q** or right-click clears shots, **E** activates your six-chip power, **I** pauses in Ship and **Esc** resumes. After the flight, **D** opens your damage log and **Enter** returns you to the point of departure in Explore.
 
 [Find all 21 stargates](docs/pilot-guide.md#stargates) · [Meet the wingmates](docs/pilot-guide.md#fly-with-a-wingmate) · [Descend to Saltglass](docs/pilot-guide.md#descend-to-saltglass) · [Hunt an ace](docs/pilot-guide.md#hunt-a-ministry-ace)
 

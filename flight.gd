@@ -921,7 +921,7 @@ func destroy(e):
 	levels_gained += leveled
 	if leveled > 0:
 		if (gear.equipped+gear.supports).any(func(part): return part and part.level==4 and part.xp<xp):
-			message("Level 4    /    Chip sockets open in Builds [K]")
+			message("Sockets open    /    Ship    [%s]    /    Chips"%("Start" if controls.pad else "I"))
 		else:
 			message("%d parts leveled up" % leveled)
 		sfx("up")

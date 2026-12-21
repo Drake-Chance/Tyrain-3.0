@@ -24,6 +24,8 @@ const DASH_SAMPLES = 8
 const SAFE_FLIGHT = 3.4
 var map = Sector.new()
 var systems = Systems.new()
+var special = preload("res://world/explore_special.gd").new()
+var links = preload("res://world/explore_links.gd").new()
 var gear
 var record
 var level = 1
@@ -82,6 +84,8 @@ func tell(msg):
 func refresh():
 	stats = gear.stats()
 	systems.inspect(self)
+	special.fit(gear)
+	links.fit(gear.equipped+gear.supports)
 	if map.area==Sector.PORT:
 		hull = stats[5]
 		shield = stats[4]
@@ -138,6 +142,8 @@ func arrive(g,area,where=null):
 		salvos = 0
 		cooldown.fill(0)
 	refresh()
+	special.arrive(self)
+	links.arrive(self)
 	wing = pos
 	if area==Sector.PORT:
 		charge = 0
@@ -390,11 +396,13 @@ func weapons(g,dt,aim,shoot):
 			5: volley(pos,face,5 if tier>0 and salvos%(4-tier)==0 else 3,.095,880,d*.60,"drone")
 		for i in range(first,rounds.size()):
 			rounds[i].primary = true
+			links.arm(rounds[i],0)
 		systems.salvo(self)
 		if gear.legendary(0):
 			for side in [-1,1]:
 				var extra = fire(pos,face.rotated(side*.32),850,d*.55,"bolt")
 				extra.primary = true
+				links.arm(extra,0)
 	if not target:
 		return
 	var rack = gear.equipped[1]
@@ -408,6 +416,7 @@ func weapons(g,dt,aim,shoot):
 			var shot = fire(pos,course,610,stats[1]*[1,.68,1.5][rack.model],
 				"bomb" if rack.model==2 else "rocket",false,target)
 			systems.arm_missile(self,shot)
+			links.arm(shot,1)
 			if rack.model==2:
 				shot.radius = 155+40*gear.rank(rack)
 		systems.rack(self)
@@ -435,6 +444,7 @@ func weapons(g,dt,aim,shoot):
 		volley(p,ray,n,.08,800,amount*(.66 if n>1 else 1),fx)
 		for j in range(start,rounds.size()):
 			rounds[j].support = true
+			links.arm(rounds[j],2+i)
 		systems.mastery.support(self,i,p,ray)
 
 func escort(g,dt):
@@ -565,7 +575,7 @@ func crossing_time(start,end,angle,size):
 	var t = clampf(-first.dot(delta)/delta.length_squared(),0,1)
 	return t if (first+delta*t).length_squared()<19*19 else -1.0
 
-func crossings(origin,seconds):
+func crossings(origin,seconds,dt=0.0):
 	# A quick boost and a closing shot can trade places between two ticks.
 	# Sweep only rounds already in flight, over the active part of the dash,
 	# in the same elliptical hitbox used for direct projectile collisions.
@@ -576,10 +586,11 @@ func crossings(origin,seconds):
 	for b in rounds:
 		if not b.bad:
 			continue
-		var t = crossing_time(b.pos-origin,b.pos+b.v*seconds-pos,angle,size)
+		var travel = b.v*seconds*links.speed(self,b.pos,dt)
+		var t = crossing_time(b.pos-origin,b.pos+travel-pos,angle,size)
 		if t<=0:
 			continue
-		var impact = b.pos+b.v*seconds*t
+		var impact = b.pos+travel*t
 		if map.clear_ray(b.pos,impact) and map.clear_ray(origin.lerp(pos,t),impact):
 			b.crossed = true
 
@@ -608,7 +619,7 @@ func razor_crossing(b,dt):
 		if d>limit:
 			step *= limit/d
 		var end = start+axis*minf(d,limit)
-		var next = shot+b.v*step
+		var next = shot+b.v*step*links.speed(self,shot,blink-left+maxf(dt,1./120))
 		var t = crossing_time(shot-start,next-end,angle,size)
 		if t>0 and b.age+blink-left+step*t<=3.6:
 			var pilot = start.lerp(end,t)
@@ -633,8 +644,15 @@ func slip(g,crossed=false):
 	g.sfx("mirror")
 	formation.begin(self)
 
+# Returns from Mirror, burst fragments and wingmate crossfire can start
+# right against a wall. Trace both the segment and final contact.
+func trace_shot(b):
+	return map.area==Sector.ASH or b.has("crossfire") or b.has("special") or b.has("link_flare")
+
 func collide(g,b,dt=1./60):
 	if b.bad:
+		if special.active==1 and special.reflect(self,g,b):
+			return false
 		var thorns = systems.mastery.traits.razor.remaining if blink>0 else 0
 		if systems.mastery.intercept(self,g,b):
 			if thorns>0 and thorns>systems.mastery.traits.razor.remaining and razor_crossing(b,dt):
@@ -661,17 +679,27 @@ func collide(g,b,dt=1./60):
 	for e in enemies:
 		if e.hp<=0 or e.dormant or b.pos.distance_to(e.pos)>e.radius+5 or e.id in b.struck:
 			continue
-		if (map.area==Sector.ASH or b.has("crossfire")) and not map.clear_ray(b.pos,e.pos):
+		if trace_shot(b) and not map.clear_ray(b.pos,e.pos):
 			continue
 		if impact(g,b,e):
 			return true
 	return false
 
 func impact(g,b,e,fixture=false):
+	# Secondary fire cannot seed another reaction or damage an objective
+	# that the player did not aim at.
+	if b.has("special"):
+		return not fixture and special.impact(self,g,b,e)
+	if b.has("link_flare"):
+		if fixture or not links.legal(self,e):
+			return false
+		hit(e,b.power)
+		return true
 	var amount = systems.damage(self,b,e)
 	if fixture:
 		Deck.hit(self,g,e,amount)
 	else:
+		amount = links.react(self,g,b,e,amount)
 		amount = hit(e,amount)
 		if e.freight and amount==0:
 			# A plate can absorb a shot, but cannot trigger on-hit bonuses.
@@ -714,10 +742,13 @@ func projectiles(g,dt):
 			b.tail.pop_front()
 		if b.guided and b.seek.hp>0:
 			b.v = b.v.lerp(b.pos.direction_to(b.seek.pos)*640,dt*9)
-		if (map.area==Sector.ASH or b.has("crossfire")) and not map.clear_ray(b.pos,b.pos+b.v*dt):
+		var travel = b.v*dt
+		if b.bad and links.zones:
+			travel *= links.speed(self,b.pos)
+		if trace_shot(b) and not map.clear_ray(b.pos,b.pos+travel):
 			rounds.remove_at(i)
 			continue
-		b.pos += b.v*dt
+		b.pos += travel
 		# Salt spray scatters blind fire before it can sink installations
 		# beyond the horizon. Charged and guided ordnance keeps its reach.
 		if map.area==Sector.SALT and not b.bad and not b.guided and not b.has("charged") and b.age*b.v.length()>TideFight.SPRAY_RANGE:
@@ -1010,7 +1041,6 @@ func defeat(g,e):
 		burst(e.pos,e.radius*1.9,"ff9543",.61,"",null,"battery",e.aim)
 	else:
 		burst(e.pos,e.radius*1.7,"ff833c",.38,"",null,"blast")
-	burst(e.pos+Vector2(0,34),6,"ffd28c",.8,"+%d"%value)
 	g.sfx("rupture" if e.elite else "blast",720+e.pos.x-pos.x)
 	if e.elite or randf()<.105+minf(.065,stats[7]*.00024):
 		var slot = gear.priority_slot if e.elite else -1
@@ -1051,7 +1081,7 @@ func tick(g,dt,v,aim,shoot):
 	var burn = minf(blink,dt)
 	steer(v,dt)
 	if burn>0 and not perfect_dash and invincible>0:
-		crossings(origin,burn)
+		crossings(origin,burn,dt)
 	systems.tick(self,dt,g)
 	if map.area==0:
 		if speed!=Vector2.ZERO:
@@ -1068,6 +1098,8 @@ func tick(g,dt,v,aim,shoot):
 		shield = minf(stats[4],shield+dt*Challenge.REGEN[level]*(1.75 if gear.legendary(4) else 1.0))
 	if not safe_entry:
 		pursuit.tick(self,g,dt,aim)
+		links.tick(self,g,dt)
+		special.tick(self,g,dt)
 	convoy.tick(self,g,dt,aim)
 	if map.area==Sector.SALT:
 		tide.tick(self,g,dt)

@@ -7,6 +7,7 @@ const Mastery = preload("res://world/mastery.gd")
 const Charged = preload("res://world/charged.gd")
 const Logbook = preload("res://world/recorder.gd")
 const Support = preload("res://world/support.gd")
+const Links = preload("res://world/reactions.gd")
 var choices = Mastery.new()
 var charged = Charged.new()
 var traits = preload("res://world/explore_mastery_traits.gd").new()
@@ -24,7 +25,10 @@ func fit(parts):
 	choices.fit(parts)
 	traits.fit(parts)
 	sets.fit(parts)
-	charged_gun = branch[0] == 1 or branch[3] >= 0 or branch[4] == 0 or branch[7] == 1 or traits.tidal()
+	# A newly socketed Storm / Vortex pair needs a working cell bank
+	# before the pilot has a mastery or a complete set.
+	var surge = Links.matches(Links.read(parts), Links.SURGE)
+	charged_gun = surge or branch[0] == 1 or branch[3] >= 0 or branch[4] == 0 or branch[7] == 1 or traits.tidal()
 	has_cells = parts[0] != null and (charged_gun or sets.kind >= 0)
 	for i in 2:
 		if not parts[8+i] or branch[9-i] != 1:

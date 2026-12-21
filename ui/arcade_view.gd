@@ -4,6 +4,8 @@ const Sector = preload("res://world/rogue_map.gd")
 const Port = preload("res://ui/explore_fx_port.gd")
 const Gate = preload("res://ui/explore_fx_gate.gd")
 const Combat = preload("res://ui/explore_fx_combat.gd")
+const Special = preload("res://ui/explore_fx_special.gd")
+const Links = preload("res://ui/explore_fx_links.gd")
 const Hits = preload("res://ui/explore_fx_hits.gd")
 const Space = preload("res://ui/explore_fx_space.gd")
 const Signals = preload("res://ui/pursuit_signals.gd")
@@ -301,6 +303,9 @@ static func paint(c):
 		c.brine.paint(c,d)
 	course(c,d)
 	Freight.paint(c,c.run.convoy,d)
+	if map.area:
+		Links.floor_pass(c,d)
+		Special.paint(c,d)
 	Hits.paint(c,d)
 	if layer:
 		if c.run.scenery:
@@ -315,3 +320,5 @@ static func paint(c):
 				layer.warmed = true
 			Bridge.paint(c,d,c.run.bridge,layer.marks)
 	Combat.paint(c,d)
+	if map.area:
+		Links.paint(c,d)

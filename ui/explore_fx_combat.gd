@@ -257,6 +257,10 @@ static func rounds(c,d):
 			var n = b.v.normalized().orthogonal()
 			for side in [-1,1]:
 				c.draw_line(shot.pos+n*side*7,shot.pos+n*side*10,ink,1.9,true)
+		if shot.get("link_flare",false):
+			shot.fx = "needle"
+		elif shot.get("special",-1)==0:
+			shot.guided = true # Keep the missile hull while searching for a lock.
 		c.round_art(shot,reduced,c.options.values.low_flash)
 
 static func aim(c):

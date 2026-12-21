@@ -2,6 +2,7 @@ extends RefCounted
 
 const Sector = preload("res://world/rogue_map.gd")
 const Challenge = preload("res://world/difficulty.gd")
+const Chips = preload("res://world/loadouts.gd")
 
 # The names, not their array positions, identify a wreck across visits. Keep
 # the entry lane, gate labels, civilian routes and the bridge itself clear.
@@ -13,24 +14,24 @@ const DECKS = {
 		["crusher-b","cell",Vector2(-122,-690)],
 		["hold-a","cell",Vector2(1008,580)],
 		["hold-b","cell",Vector2(1040,740)],
-		["hold-gun","sentry",Vector2(1040,885)],
-		["cargo-gun","sentry",Vector2(-1370,-810)]
+		["hold-gun","sentry",Vector2(1040,885),1],
+		["cargo-gun","sentry",Vector2(-1370,-810),0]
 	],
 	Sector.MERCY:[
 		["triage","med",Vector2(-1329,-235)],
 		["ward","med",Vector2(-1020,723)],
 		["isolation","med",Vector2(211,-116)],
 		["surgery","med",Vector2(1036,-123)],
-		["checkpoint","sentry",Vector2(-213,184)],
-		["cargo-gun","sentry",Vector2(-1040,-806)],
-		["hold-gun","sentry",Vector2(1040,830)]
+		["checkpoint","sentry",Vector2(-213,184),3],
+		["cargo-gun","sentry",Vector2(-1040,-806),2],
+		["hold-gun","sentry",Vector2(1040,830),3]
 	],
 	Sector.COURT:[
 		["reactor-a","cell",Vector2(-1030,-793)],
 		["reactor-b","cell",Vector2(-975,-632)],
-		["reactor-gun","sentry",Vector2(-1020,-478)],
+		["reactor-gun","sentry",Vector2(-1020,-478),2],
 		["dispensary","med",Vector2(541,725)],
-		["hold-gun","sentry",Vector2(1030,715)]
+		["hold-gun","sentry",Vector2(1030,715),0]
 	]
 }
 const SPECS = {
@@ -52,6 +53,8 @@ static func build(area,taken):
 			"max":spec.hp,"radius":spec.radius,"reach":spec.reach,"state":"spent" if wreck else "idle",
 			"timer":0.0,"duration":spec.duration,"flash":0.0,"cooldown":.45,"focused":false,
 			"aim":Vector2.UP,"end":row[2],"motion":Vector2.ZERO})
+		if row[1]=="sentry":
+			fixtures.back().chip = row[3]
 	return fixtures
 
 # Manual fire snaps to the item under the cursor. Passive weaponry may
@@ -120,7 +123,16 @@ static func hit(run,g,s,damage):
 			s.state = "spent"
 			s.timer = 0
 			run.burst(s.pos,69,"ff8855",.36,"",null,"blast")
-			run.burst(s.pos,16,"ffdb7c",.93,"Interrupted  +20" if interrupted else "+12")
+			if interrupted:
+				# Stock and wreck flag are saved in the same transaction. Nothing
+				# enters Cargo, including when both storage bays are full.
+				run.gear.builds.stock[s.chip] += 1
+				var text = Chips.NAMES[s.chip]+" chip    +20 scrap"
+				run.burst(s.pos,28,Chips.COLOR[s.chip],1.85,text,null,"chip")
+				run.sparks.back().chip = s.chip
+				g.sfx("loot",pan)
+			else:
+				run.burst(s.pos,16,"ffdb7c",.93,"+12")
 			g.sfx("rupture",pan)
 			consume(run,g,s,20 if interrupted else 12)
 

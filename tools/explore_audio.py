@@ -1131,6 +1131,135 @@ def recuperator():
     render('shedding', crack)
 
 
+def chip_links():
+    """The link always speaks at the target. Keep the six sources mono."""
+    # Breach. A bolt catches, then tears open two layers of plate.
+    t = clock(.353)
+    split = tone(t, 83+241*np.exp(-34*t), 1.7*np.exp(-22*t), 1.46)
+    split *= np.exp(-11*t)*taper(t, .002, .08)
+    add(split, .008, strike(216, .32, 1.1), .99)
+    add(split, .076, strike(127, .26, .75), 1.22)
+    add(split, .107, strike(481, .19, .82), .83)
+    render('link_breach', split)
+
+    # Arc flash. Current crosses three small air gaps, faster on each jump.
+    arc = np.zeros_like(clock(.293))
+    u = clock(.13)
+    for i, delay in enumerate([0, .092, .166]):
+        pitch = 328+150*i+949*np.exp(-62*u)
+        spark = tone(u, pitch, .71+1.16*np.exp(-33*u), 1.38)
+        spark += .69*air(u, 1690, 749)*np.exp(-18*u)
+        spark *= np.exp(-18*u)*taper(u, .002, .067)
+        add(arc, delay, spark, 1-.15*i)
+    render('link_arc', arc)
+
+    # Flare. Ten sputtering splinters follow one wide pressure pulse.
+    t = clock(.408)
+    burst = .71*air(t, 340, 258)+.46*tone(t, 108+73*np.exp(-28*t), .86)
+    burst *= np.exp(-6.8*t)*taper(t, .009, .16)
+    for i in range(10):
+        u = clock(.124)
+        hiss = air(u, 1400+245*(i%4), 472)
+        hiss += .71*tone(u, 349+(470+83*(i%3))*np.exp(-22*u))
+        add(burst, .024+.03*i, hiss*taper(u, .002, .11)*np.exp(-20*u), .81-.042*i)
+    render('link_flare', burst)
+
+    # Induction. The two fields converge on the same shield overtone.
+    t = clock(.421)
+    lock = (1-np.minimum(t/.211, 1))**2
+    coils = tone(t, hz(74)*(1-.53*lock), .56, 2)
+    coils += .8*tone(t, hz(74)*(1+.67*lock), .39, 2.007)
+    coils *= taper(t, .032, .244)
+    add(coils, .187, bell(69, .21, .68), 1.39)
+    render('link_induction', coils)
+
+    # Stasis. A slowing clock on the falling edge of a pressure wave.
+    t = clock(.536)
+    sink = tone(t, 91+353*np.exp(-6*t), 1.17, 1.99)
+    sink += .47*air(t, 452, 160)
+    sink *= taper(t, .022, .264)
+    for i, at in enumerate([.007, .052, .121, .229, .392]):
+        add(sink, at, strike(591-i*89, .14, .96), 1.19-.11*i)
+    render('link_stasis', sink)
+
+    # Surge. The capacitor latches at half the full-charge interval.
+    t = clock(.325)
+    bank = tone(t, 118+1070*t**1.31, .28+3.98*t, 2.0)
+    bank *= (.75+.25*np.cos(TAU*t*23))*taper(t, .018, .135)
+    for i, key in enumerate([62, 69, 74]):
+        add(bank, .007+.092*i, bell(key, .187, 1.37, -4), .94)
+    add(bank, .224, strike(446, .096, .71), .67)
+    render('link_surge', bank)
+
+
+def chip_powers():
+    """One shot per real release. Direct energy stays in the center."""
+    # Firestorm. Five launch rails discharge a few milliseconds apart.
+    # The sample ends before the next weapon volley, even when downpitched.
+    t = clock(.467)
+    flame = .85*tone(t, 97+206*np.exp(-20*t), .89, 1.56)
+    flame += .54*air(t, 229, 119)
+    jet = send(flame*taper(t, .007, .346), .16)
+    for i, pan in enumerate([0, -.45, .45, -.64, .64]):
+        u = clock(.31)
+        ignition = tone(u, 210+882*u+37*i, .57, 2.02)
+        ignition += air(u, 829+67*i, 393)+.33*air(u, 2302, 534)
+        ignition *= np.exp(-6.4*u)*taper(u, .007, .123)
+        add(ignition, 0, strike(172+27*i, .134, .73), 1.12)
+        add(jet, .009+i*.034, ignition[:, None]*np.sqrt([1-pan, 1+pan]), .61)
+    render('power_firestorm', jet)
+
+    # Mirror. A widening glass edge blooms from the cockpit, with a
+    # separate, much shorter glint for a real intercepted projectile.
+    t = clock(.816)
+    rim = tone(t, hz(62)*(1-.49*np.exp(-18*t)), .42, 2.01)
+    rim += .37*tone(t, hz(69)*(1+.24*np.exp(-11*t)), .29, 2)
+    rim *= taper(t, .05, .42)
+    for n, pitch in enumerate([74, 81, 86]):
+        add(rim, .031+n*.081, bell(pitch, .45, .44, -1), .72)
+    render('power_mirror', send(rim, .26))
+
+    t = clock(.164)
+    deflect = tone(t, 515+644*np.exp(-51*t), .52, 2.004)
+    deflect *= taper(t, .002, .141)
+    add(deflect, .018, bell(81, .145, .63), .75)
+    render('power_rebound', deflect)
+
+    # Thunderhead. A short electrical leader gives way to the slower
+    # pressure front, then two scattered reflections beyond the hull.
+    t = clock(.559)
+    cloud = .8*tone(t, 82+176*np.exp(-23*t), .71, 1.44)
+    cloud += air(t, 157, 113)
+    thunder = send(cloud*taper(t, .047, .397), .29)
+    for i, pan in enumerate([0, .33, -.34, -.2, .28]):
+        u = clock(.198)
+        bolt = tone(u, 190+1088*np.exp(-41*u), 1.18, 1.51)
+        bolt += air(u, 1064, 827)+.64*air(u, 2022, 377)*np.exp(-28*u)
+        bolt *= taper(u, .002, .137)*np.exp(-12*u)
+        add(thunder, [.003, .038, .101, .212, .331][i],
+            bolt[:, None]*np.sqrt([1-pan, 1+pan]), 1.57-.243*i)
+    render('power_thunder', thunder)
+
+    # Recovery. Two heartbeats answer one another across the hull.
+    t = clock(1.123)
+    breath = .45*air(t, 720, 220)*taper(t, .38, .735)
+    for i, note in enumerate([57, 62, 69, 74]):
+        u = clock(.698)
+        voice = tone(u, hz(note)*(1-.07*np.exp(-29*u)), .43, 1.994)
+        add(breath, .029+i*.113, voice*taper(u, .142, .507), .89-.117*i)
+    for i, at in enumerate([.004, .157, .541, .689]):
+        u = clock(.247)
+        beat = tone(u, 81+84*np.exp(-19*u), .67, 2)
+        add(breath, at, beat*taper(u, .013, .19), 1.67 if i%2==0 else 1.14)
+    render('power_recovery', send(breath, .23))
+
+    # Ready. A quiet fifth, once on recharge. Never a loop.
+    ready = np.zeros_like(clock(.308))
+    add(ready, .002, bell(62, .2, .42, -1))
+    add(ready, .097, bell(69, .21, .36), .82)
+    render('power_ready', ready)
+
+
 if __name__ == '__main__':
     ROOT.mkdir(exist_ok=True)
     locations()
@@ -1155,4 +1284,7 @@ if __name__ == '__main__':
     forge_signals()
     witness()
     recuperator()
+    rng = np.random.default_rng(3078)
+    chip_links()
+    chip_powers()
     print(sum(path.stat().st_size for path in ROOT.glob('*.ogg')), 'bytes')

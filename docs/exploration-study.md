@@ -265,3 +265,32 @@ We took the two gallery parts and Bellwire through the Rift with no mercenary. F
 The percentages compare each seed against its own control. Enemy deaths alter later targeting, and the figures cover **only the left wing**. The fastest and slowest clears in this sample were just 5.7 seconds apart. The clearest difference was how quickly a player could see the new part work. Bellwire now lights up when Dash is ready and a target is in range. In free flight that test also accounts for walls.
 
 [Watch the scripted crossing](gallery/black-foundry.mp4) or run `godot --headless --script tests/explore_foundry.gd` to check the two discovery paths, return beacon, fight, locker comparisons and reload. The script sends actual keyboard and mouse events through the game. Frame counts and clearance tests can catch an obscured cable. They cannot tell us whether a new pilot will spot the cue in time.
+
+## How soon does the first chip pay off?
+
+A new pilot carries one chip of each color. At level 4 a weapon can take its first chip. The level reminder selects that part in **Ship → Chips**. Fit Ember to the main gun, choose **Next weapon** and fit Bastion to the missiles. The first time both weapons hit the same target within 1.65 seconds, a broken ring marks **Breach**. The target takes 30% more weapon damage for three seconds.
+
+We flew twelve solo routes in Playtest 78, then repeated each one and fitted the pair using the Ship controls. Three seeds (727, 1799 and 7795) crossed with the two starter guns give six pilots per route. Each pilot used normal XP and spent zero scrap on the pair. The direct route visited the two freighters, the Reach and the Court. The other pilots flew straight to The Rift and cleared the gate.
+
+| Pilot route | Time until both weapons reached level 4 | First Breach after leaving Ship | Activations through the finish |
+| --- | ---: | ---: | ---: |
+| Direct warrant | 66.7 s | 1.97 s | 35–44 |
+| The Rift | 45.5 s | 3.63 s | 48–63 |
+
+Times are medians of active flying at 60 physics steps per second. The clock starts on leaving port. A script already knows the route and skips the time a player would spend reading, looking around and deciding what to fit. The longest wait for a first Breach was 10.07 seconds in The Rift, including the gap between waves.
+
+### Do the chips change a bridge fight?
+
+We took the same level 7 ship with Rook into each bridge and flew a rectangular circuit using automatic fire and Pulse. The table gives median fight times on Pilot over the same three seeds. Each comparison starts at full hull with the commander alone. The last column adds one Thunderhead activation near the start of the fight.
+
+| Commander | Empty sockets | Six Storm, Ember on Targeting | Move Ember to the gun for Arc flash | Also fire Thunderhead |
+| --- | ---: | ---: | ---: | ---: |
+| Krail | 10.13 s | 9.03 s | 9.03 s | 9.02 s |
+| Ives | 11.37 s | 10.00 s | 10.00 s | 8.78 s |
+| Voss | 25.77 s | 22.80 s | 22.80 s | 21.43 s |
+
+The passive bonuses did most of the work against Krail. Arc flash jumps to nearby enemies and has little to do against a lone commander. That makes the choice between chain lightning and Breach worth considering before a bridge.
+
+Movement still mattered more. Comparing just the empty and fully active builds on Pilot, stationary ships won 12 of 18 fights and took hull damage every time. Circling won all 18 without losing hull. On Veteran, seven of those 18 moving ships took hull damage. On Ace, 13 did. A predictable circuit was enough to survive every moving trial. That leaves room to improve the way commanders respond to a pilot who keeps flying the same path.
+
+Run `godot --headless --script tests/explore_pressure.gd -- study` to reproduce the 126 bridge trials. The [short flight recording](gallery/powers.mp4) shows a separate encounter with a Ministry ace in open space.

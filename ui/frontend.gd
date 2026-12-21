@@ -39,7 +39,7 @@ const GEAR_HELP = [
 	["Craft","G","Build a weapon or find a relic you earned on a stargate flight."],
 	["Sockets","K","Fit one chip per installed part at level 4. Match three for a bonus."],
 	["Save a ship","BUILDS","Save your frame, computer and all eleven parts in one of three slots."],
-	["Special","E IN GATES","Match six chips to unlock a special. It recharges in 28 seconds."],
+	["Special","R  /  E IN GATES","Match six chips to unlock a special. It recharges in 28 seconds."],
 	["Test fire","F2 AT PORT","Try the preview for free. Esc returns to your ship without fitting it."]
 ]
 const TACTICS = [

@@ -27,6 +27,14 @@ godot --headless --script tests/explore_bay_storage.gd
 godot --headless --script tests/explore_bay_upgrade.gd
 godot --headless --script tests/explore_bay_builds.gd
 godot --headless --script tests/explore_bay_designs.gd
+godot --headless --script tests/explore_bay_links.gd
+godot --headless --script tests/explore_links.gd
+godot --headless --script tests/explore_link_art.gd
+godot --headless --script tests/explore_special.gd
+godot --headless --script tests/explore_special_art.gd
+godot --headless --script tests/explore_power_controls.gd
+godot --headless --script tests/explore_sentry.gd
+godot --headless --script tests/explore_pressure.gd
 godot --headless --script tests/explore_foundry.gd
 godot --headless --script tests/explore_forge.gd
 godot --headless --script tests/explore_foundry_map.gd
@@ -79,6 +87,7 @@ godot --audio-driver Dummy --script tests/explore_audio_convoy.gd
 godot --audio-driver Dummy --script tests/explore_audio_surface.gd
 godot --audio-driver Dummy --script tests/explore_audio_wing.gd
 godot --audio-driver Dummy --script tests/explore_audio_forge.gd
+godot --audio-driver Dummy --script tests/explore_audio_chips.gd
 python3 tests/explore_profile.py
 python3 tests/package_windows.py
 godot

@@ -106,6 +106,7 @@ var salute_in = 0.0
 var port_parts = {}
 var ferry
 var foundry
+var chips
 
 func _ready():
 	set_process(false)
@@ -176,6 +177,10 @@ func enter(zone):
 	actions = scene.run.formation.count
 	stop_escort()
 	stop_weapon()
+	if zone!=Region.PORT and not chips:
+		chips = preload("res://world/explore_audio_chips.gd").new(self)
+	if chips:
+		chips.arrive(scene.run)
 	if foundry:
 		foundry.stop()
 	if zone==Region.ASH:
@@ -261,7 +266,7 @@ func effects():
 func cue(slot,id,trim,interval=0.0,pitch=1.0,pan=0.0,start=0.0):
 	if not ready_to_play or effects()<=0 or cooldown.get(slot,0.0)>0:
 		return
-	var spatial = slot in ["detail","tell","discovery","freight","crest","assist","bellwire"]
+	var spatial = slot in ["detail","tell","discovery","freight","crest","assist","bellwire","link","deflect"]
 	if not events.has(slot):
 		events[slot] = voice(spatial)
 		if slot=="tell":
@@ -1014,6 +1019,8 @@ func _process(dt):
 		squad(scene.run,blocked)
 	if area in [Region.DRIFT,Region.REACH]:
 		freight(scene.run,blocked or level<=0,dt)
+	if chips and area!=Region.PORT:
+		chips.advance(scene.run,blocked or level<=0)
 	if scene.g.muted:
 		silence()
 		return

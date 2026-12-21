@@ -406,6 +406,8 @@ func open_secrets():
 	set_music()
 
 func _input(event):
+	if event is InputEventJoypadMotion and (ship_ui.visible or not arcade.visible):
+		arcade.observe_power(event)
 	if not closing and ship_ui.visible:
 		ship_ui.handle(event)
 		return

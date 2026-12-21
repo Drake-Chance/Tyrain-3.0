@@ -377,6 +377,7 @@ const GUIDE = [
 		["Fire manually","Space or hold right mouse","RT or right stick"],
 		["Dash while moving","Shift","RB"],
 		["Clear shots with a pulse","Q","X"],
+		["Activate six-chip special","R or click its icon","LT"],
 		["Open Ship","I","Y"],
 		["Ship from gate briefing","I","Press right stick"],
 		["Guard your mercenary","C","Press left stick"],
@@ -399,7 +400,7 @@ func _draw():
 	caption(144,202,"ACTION",19,SILVER)
 	caption(618,202,"MOUSE & KEYBOARD",19,AQUA)
 	caption(991,202,"CONTROLLER",19,ORANGE)
-	var spacing = 39 if GUIDE[section].size()>10 else 47
+	var spacing = mini(47,floori(469.0/GUIDE[section].size()))
 	for i in GUIDE[section].size():
 		var row = GUIDE[section][i]
 		var y = 244+i*spacing

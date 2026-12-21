@@ -42,6 +42,7 @@ Follow Jade’s ferry through the three escorts in order. Iona leads to Red Mesa
 | Tap left mouse | Plot a route around walls or approach an entrance. Tap an entrance under the ship to open it. Drag away to leave. Steering takes over from a plotted course. |
 | Right mouse held | Aim and fire at the pointer while flying independently. Automatic fire tracks nearby enemies by default. Hold Space for target tracking with auto-fire off. |
 | Shift, Q | Dash through danger or clear nearby rounds with a pulse. Kills shorten the pulse cooldown. |
+| R | Activate the power from six matching chips. You can also click its icon beside Pulse. |
 | C | Order your wingmate into cover or back on attack. In cover, your pilot shares shields with them and a pulse repairs 16 wing hull. |
 | E, Enter | Board a ship, take a gate or open nearby cargo. |
 | Tab | Pause for the area map and case file. Click to fly, or right-click a marker to pin it for manual navigation. Use arrows and **Q** or D-pad and **X** to pin. Click the bearing at the screen edge to take its route. |
@@ -169,7 +170,15 @@ Clear a stargate flight in each of the first three regions. Follow the [green re
 | Cinder Maru | Stay inside the tug’s ring while slipping clear of the orange cutting beam three times. | Pulse recharges 15% sooner. |
 | Blue Mercy | Meet the medical shuttle in the east passage. Lead it south inside its ring. | Your hull and surviving wingmate recover between fights. |
 
-Aim at a fuel cell to chain an explosion through a patrol. Break a green repair unit and stay inside the cloud to restore damaged hulls and shields. Shoot a sentry while its beam locks, or pulse nearby. Bulkheads block the effects. Repeat warrants rearrange the passages while preserving rescue progress and the bridge seal.
+Aim at a fuel cell to chain an explosion through a patrol. Break a green repair unit and stay inside the cloud to restore damaged hulls and shields. Bulkheads block the effects. Repeat warrants rearrange the passages while preserving rescue progress and the bridge seal.
+
+### Interrupt a sentry
+
+Look for the chip on the back of a sentry gun. Destroy it while the red guide line is narrowing to recover that chip and 20 scrap. The lock lasts 1.25 seconds. Hold the right mouse button over the turret or pulse nearby. Once the beam fires, move out of its path. A surviving sentry will start another lock. Destroying it outside the lock gives 12 scrap.
+
+![The Ember sentry locking onto a new pilot at Bonded cargo](gallery/sentry.png)
+
+On **Cinder Maru** fly to Bonded cargo in the northwest for Ember or the southeast hold for Bastion. **Blue Mercy** has Storm in the northwest and Vortex at the checkpoint and southeast hold. **High Court** has Storm near the reactor and Ember in the southeast. A recovered chip goes straight into **Ship → Chips** even if both storage bays are full. Each gun pays once per warrant.
 
 ### Breakwater services
 
@@ -252,18 +261,22 @@ In **Builds**, choose a set. The preview uses the parts you own and shows which 
 
 ### Chip sockets and saved ships
 
-Open **Chips** and select a mount. Equipped parts gain a socket at level 4. Pilots start with one of each color. Destroy a flagship weapon or clear a secret mission to earn more. Making a missing chip costs 110 scrap and requires confirmation.
+Open **Chips** and select a mount. Equipped parts gain a socket at level 4. Press **I** or controller **Y** when the socket notice appears in Explore to open that exact part in Ship. Pilots start with one of each color. [Interrupt a sentry](#interrupt-a-sentry), destroy a flagship weapon or clear a secret mission to earn more. Making a missing chip costs 110 scrap and requires confirmation.
 
 Click a fitted part and **1–4** to pick a chip. **Enter** fits it. Press **R** to remove a fitted chip for free. Replacing a chip returns the original to storage. A part keeps its chip when unequipped. Only chips on installed parts count toward bonuses.
 
-| Chip | Per chip | Three fitted | Six fitted, press E |
+| Chip | Per chip | Three fitted | Six fitted |
 | --- | --- | --- | --- |
 | Ember | +1 damage | +8 missile power | Firestorm fires five guided barrages |
 | Bastion | +6 shield | +24 hull | Mirror reflects nearby rounds for 5 seconds |
 | Storm | +2% critical chance | +12% fire rate | Thunderhead sends three waves of lightning through enemy ships |
-| Vortex | +12 pickup range | +45 speed | Recovery restores 40 hull and pulls in drops for 8 seconds |
+| Vortex | +12 pickup range | +45 speed | Recovery repairs up to 40 hull and gives 8 seconds of support |
 
-In a gate flight, click the chip on the display or press **E** to use the special. All four share a 28-second cooldown that survives mid-flight refits. A new sortie starts with the ability ready. Mirror cannot turn away a laser.
+Click the power or use **R** or **LT** in Explore. In gate flights and the firing range use **E** or controller **Y**. Mirror reflects rounds. Dodge lasers, beams and floor hazards yourself. In Explore, Recovery adds 3 shield and repairs 2 wingmate hull per second for eight seconds. It cannot revive a lost pilot. In gate flights, Recovery pulls in drops and loose fragments for eight seconds.
+
+Each power takes 28 seconds to recharge. Switching to a different power stops the active effect and keeps the remaining cooldown. The free-flight clock pauses while you work on the ship or fly through a gate. A gate mission starts with its own charge. Leaving the landing zone in Picket Drift arms the power for combat.
+
+[Watch a sixth Storm chip unlock Thunderhead and link two weapons](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/powers.mp4)
 
 In **Builds**, use the **Saved ships** row. Choose a slot with **1–3**, then press **Enter** to save an empty slot or equip an existing loadout. **R** overwrites a saved loadout and **Delete** clears it. Confirm either action a second time. Each loadout saves the current airframe and core. In flight you can only switch to builds with the same airframe and core. Older loadouts use the Kestrel. A saved loadout shares the actual parts with other ships, including any later upgrades. To salvage it, clear or overwrite every loadout using it, remove its chip and unpin it. If an empty mount would leave no storage for the displaced part, the whole swap is canceled.
 
@@ -271,9 +284,9 @@ Regular kill rewards are saved within four seconds during combat. Level changes,
 
 ### Weapon links
 
-Choose a chip to see the weapon links it can form. At Breakwater use the **Try** actions to borrow the linked weapons or a full six-chip setup. The trial includes incoming fire or hull damage when an effect needs it.
+When your main gun and missiles reach level 4, open **Ship → Chips**. Select the gun, press **1** and **Enter** for Ember. Choose **Next weapon** with **L** or the left stick button. Check the proposed weapon and color, then press **Enter** or controller **A** to fit the second chip. On the starting ship that pair is Ember and Bastion. You can use **Try** at Breakwater to borrow the linked weapons or a full six-chip setup.
 
-Hit one enemy with two different weapons carrying different chip colors within 1.65 seconds. A small colored mark shows the first hit. The second weapon triggers the pair in either order. All pairs share a 1.4-second cooldown.
+In Explore or a gate flight, hit one enemy with two different weapons carrying different chip colors within 1.65 seconds. A small colored mark shows the first hit. The second weapon triggers the pair in either order. All pairs share a 1.4-second cooldown. Your main gun fires frequently, so put the color you most want to trigger there. For one reliable effect use only two colors across the weapons.
 
 | Weapon chips | Result |
 | --- | --- |
@@ -282,7 +295,7 @@ Hit one enemy with two different weapons carrying different chip colors within 1
 | Ember + Vortex | **Flare** fires ten fragments outward from the target. |
 | Bastion + Storm | **Induction** restores 10 shield unless jammed or corroded. |
 | Bastion + Vortex | **Stasis** slows hostile rounds in the field by 65% for two seconds. |
-| Storm + Vortex | **Surge** banks half a cell for a charged shot. |
+| Storm + Vortex | **Surge** banks half a cell. With a main gun fitted, it unlocks automatic charged fire in Explore. At three cells your next volley releases the charge. |
 
 All eleven sockets still contribute to set bonuses. For a focused build, use **Ember** on the main gun and **Bastion** on the other four weapons, then put five Embers and one Bastion on the remaining parts. You get Breach, Firestorm and the Bastion hull bonus. Check the flight log to see which links fired.
 
@@ -874,7 +887,7 @@ Use an Xbox-style controller recognized by Godot. The game follows the last acti
 
 | Where | Controller |
 | --- | --- |
-| Explore | Steer with the left stick. Aim with the right. RB dashes, LB recalls, X pulses, A interacts and Y opens Ship. Press the left stick for wingmate orders. |
+| Explore | Steer with the left stick. Aim with the right. RB dashes, LB recalls, X pulses, LT activates the six-chip power, A interacts and Y opens Ship. Press the left stick for wingmate orders. |
 | Ship | Left stick sideways selects a mount. D-pad selects an item. LT and RT change tools, A confirms, B returns. Flick the right stick sideways to change angle. |
 | Parts | Left stick up inspects the fitted part, down selects a spare. LB and RB cycle replacements. X changes wings, Y inspects the next new part. |
 | Parts management | Press the left stick to pin or the right stick to move a spare. View twice sells a spare in port or removes the focused fitted part. |
