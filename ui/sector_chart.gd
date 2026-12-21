@@ -7,6 +7,7 @@ const Bearing = preload("res://ui/bearing.gd")
 const Intel = preload("res://world/pursuit_intel.gd")
 const Wanted = preload("res://ui/wanted_intel.gd")
 const Bridge = preload("res://ui/bridge_intel.gd")
+const Convoy = preload("res://ui/freight_intel.gd")
 const LABEL = Color("061322f7")
 const TARGET = Color("ffc783")
 const PIN = Rect2(693,659,168,44)
@@ -108,6 +109,12 @@ func set_pin(h,key,zone=0):
 func ace_blip(h,e,p,full):
 	return Wanted.blip(h,e,p,full)
 
+func freight_blip(h,e,p,full):
+	if not e.get("freight",false):
+		return false
+	Convoy.Art.badge(h,p,12 if full else 6,Convoy.tint(h.a.run.convoy))
+	return true
+
 func contact():
 	if dossier:
 		return dossier
@@ -122,7 +129,16 @@ func bridge_target():
 	# Gate descriptors also name a boss, but only enemy hulls are elites.
 	return target if target.get("elite",false) and target.boss else null
 
+func freight_target():
+	if index<0 or dossier:
+		return null
+	var target = pins[index].entity
+	return target if target.get("freight",false) else null
+
 func ace_card(h):
+	if freight_target():
+		Convoy.card(h)
+		return true
 	var boss = bridge_target()
 	if boss:
 		Bridge.card(h,boss)
@@ -171,7 +187,10 @@ func build(h):
 	var threats = []
 	for enemy in run.enemies:
 		var p = origin+enemy.pos*scale
-		if enemy.elite:
+		if enemy.get("freight",false):
+			avoid.append(Rect2(p-Vector2(14,14),Vector2(28,28)))
+			pins.append(pin(enemy,p,Convoy.tint(run.convoy)))
+		elif enemy.elite:
 			avoid.append(Rect2(p-Vector2(13,13),Vector2(26,26)))
 			if enemy.id!=map.jailer():
 				pins.append(pin(enemy,p,Wanted.Art.GOLD if enemy.get("ace",-1)>=0 else TARGET))
@@ -330,6 +349,12 @@ func details(h,item,pinned):
 			info = ("Tracking " if pinned else "Pin to track ")+Intel.Pursuit.NAMES[zone]+" across sectors."
 	elif pinned and bearing.lead.active():
 		info = bearing.lead.hint(h.a)
+	elif item.entity.get("freight",false):
+		var convoy = h.a.run.convoy
+		if convoy.disabled==2:
+			info = "Stay close to finish boarding." if convoy.distance<=convoy.tether else "Plot a course to board the disabled hauler."
+		else:
+			info = "Plot a course to follow the hauler. Steer to take control."
 	elif item.entity.kind=="lantern":
 		info = h.a.lantern.hint(h.a)
 	elif item.entity.kind=="stargate":

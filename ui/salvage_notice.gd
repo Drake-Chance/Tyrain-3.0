@@ -25,6 +25,7 @@ func clear():
 	obscured = 0
 
 static func score(item):
+	if item.has("freight"): return 6
 	if item.has("bounty"): return 6
 	if Gear.Bio.alien(item): return 5
 	if item.has("signature") or item.has("relic"): return 4
@@ -129,7 +130,10 @@ func draw(h):
 	var part = drop if drop else growth
 	var tint = Color(Gear.COLORS[part.tier]) if drop else h.GREEN
 	var label = Gear.RARITY[part.tier].to_upper() if drop else "LEVEL UP"
-	if drop and part.has("bounty"):
+	if drop and part.has("freight"):
+		tint = h.GOLD
+		label = "CONVOY"
+	elif drop and part.has("bounty"):
 		tint = h.GOLD
 		label = "BOUNTY"
 	elif drop and Gear.Bio.alien(part):

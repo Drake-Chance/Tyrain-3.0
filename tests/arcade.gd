@@ -130,6 +130,8 @@ func interface_and_crew():
 	press(KEY_ENTER)
 	press(KEY_ESCAPE)
 	press(KEY_1)
+	check(panel.selected==1 and is_same(panel.finds[1],gear.cargo[1]),"Uninspected purchase is highlighted")
+	click(panel.row(0).get_center())
 	gear.builds.assign(gear,0)
 	var gun = gear.equipped[0]
 	var spare = gear.cargo[0]

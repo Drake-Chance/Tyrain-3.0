@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 72
+# Tyrain 3.0 · Windows Playtest 73
 
 **[Download for Windows x64](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip)** · [Releases](https://github.com/Drake-Chance/Tyrain-3.0/releases) · [Exploration study](docs/exploration-study.md) · [Music kit](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/Tyrain-Music-Kit.zip)
 
@@ -57,7 +57,8 @@ Follow Jade’s ferry through the three escorts in order. Iona leads to Red Mesa
 
 | Flight input | Action |
 | --- | --- |
-| WASD, arrows or left-click | Fly in any direction or plot a route around walls. Manual movement cancels a route. |
+| WASD, arrows or hold left mouse | Steer in any direction. With the mouse, bring the pointer toward the center to slow down. Release to stop. |
+| Tap left mouse | Plot a route around walls or approach an entrance. Tap an entrance under the ship to open it. Drag away to leave. Steering takes over from a plotted course. |
 | Right mouse held | Aim and fire at the pointer while flying independently. Automatic fire tracks nearby enemies by default. Hold Space for target tracking with auto-fire off. |
 | Shift, Q | Dash through danger or clear nearby rounds with a pulse. Kills shorten the pulse cooldown. |
 | C | Order your wingmate into cover or back on attack. In cover, your pilot shares shields with them and a pulse repairs 16 wing hull. |
@@ -83,6 +84,23 @@ Fire while the hull reads **Exposed**. At half hull, each commander changes atta
 | Cinder Maru | High Court |
 | --- | --- |
 | ![Sol points out Krail’s vent during the furnace attack](docs/gallery/krail.png) | ![Voss reverses her transmitter sweep in overdrive](docs/gallery/voss.png) |
+
+### Intercept a convoy
+
+Look for the gold freight symbol on the Waypoints board. In flight, open **Tab** and select the moving convoy to preview its cargo. Plot a course to follow the ship or steer into its wake yourself. The escorts stay with it until you close in.
+
+1. Get behind the engines. Fire while the arc is green. Each drive has its own health bar.
+2. If the wake turns red, dash across it. The Crown Mint always has this defense. The Tithe Runner gains it on Veteran, Ace or a later warrant.
+3. Once both engines stop, stay inside the transfer ring for 1.6 seconds. Use **I** or **Y** on the pickup notice to compare your prize. Each convoy pays once per warrant. Your first copy is pinned.
+
+| Convoy | Where it appears | Prize |
+| --- | --- | --- |
+| Tithe Runner | Southwest in Picket Drift after a local stargate victory or your first freighter log | **Wake coil** thrusters halve dash cooldown. Gain 105 scrap. |
+| Crown Mint | Northwest in Crown Reach | **Resonance core** restores 5 shield per kill. Gain 175 scrap. |
+
+| Track the Tithe Runner | Disable its drives |
+| --- | --- |
+| ![Map with both drives and the gear reward](docs/gallery/intercept.png) | ![Flying behind a Ministry convoy and targeting the second engine](docs/gallery/wake.png) |
 
 ### Hunt a Ministry ace
 
@@ -120,7 +138,7 @@ Aim at a fuel cell to chain an explosion through a patrol. Break a green repair 
 * **2 · [Outfitter](docs/gallery/arcade-shop.png)** sells exact parts. **3 · Gamble** lets you choose a slot and roll a random model and stats for scrap. Odds are 45% common, 35% rare, 16% epic and 4% legendary. Both shops show the current price and require free storage.
 * **4 · Mercenaries** manages the roster. **5 · Waypoints** jumps to previously visited areas. **6 · Case file** shows objectives, witnesses and progress.
 
-The outfitter and stash compare actual ship totals, including model tuning, fitted chips and set bonuses. Choose a wing with **Q** before buying a sidekick. After a purchase press **I** or gamepad **Y** to select that exact part, even if it went straight to reserve.
+The outfitter and stash compare actual ship totals, including model tuning, fitted chips and set bonuses. Look for matching spares before buying another copy. Choose a wing with **Q** before buying a sidekick. Use **0** for the tenth slot. [Gamble](docs/gallery/gamble.png) reveals the part and its effect on your build. After a purchase press **I** or gamepad **Y** to select that exact part, even if it went straight to reserve.
 
 * **Compare a mount.** Click a part in the top row of Cargo & stash. The outlined replacements include both bays. Click the mount again to cycle. **F** or **RT** toggles mount selection. Move left or right to switch mounts and up or down to compare parts. To review the fitted unit when you have no spares, press **O** or **RS**.
 * **Inspect a drop.** Press **I** or **Y** while its pickup notice is visible. The hold opens on that copy, even if a rarer part is waiting. During a level-up notice **O** or **RS** selects the part that grew. At level 10 this opens its first free mastery choice.
@@ -997,6 +1015,12 @@ godot --headless --script tests/stargates.gd
 godot --headless --script tests/explore_title.gd
 godot --headless --script tests/explore_combat.gd
 godot --headless --script tests/explore_piloting.gd
+godot --headless --script tests/explore_helm.gd
+godot --headless --script tests/explore_convoy.gd
+godot --headless --script tests/explore_convoy_art.gd
+godot --headless --script tests/explore_freight_intel.gd
+godot --headless --script tests/explore_haul.gd
+godot --headless --script tests/explore_trader.gd
 godot --headless --script tests/explore_response.gd
 godot --headless --script tests/explore_mounts.gd
 godot --headless --script tests/explore_outfit.gd
@@ -1022,6 +1046,7 @@ godot --headless --script tests/explore_salvage.gd
 godot --headless --script tests/explore_inventory.gd
 godot --audio-driver Dummy --script tests/explore_audio.gd
 godot --audio-driver Dummy --script tests/explore_audio_bridge.gd
+godot --audio-driver Dummy --script tests/explore_audio_convoy.gd
 python3 tests/explore_profile.py
 python3 tests/package_windows.py
 godot

@@ -477,6 +477,62 @@ def commanders():
     render('breach', send(opened, .14))
 
 
+def shipping():
+    # Retain the six notes of the gate discovery in effects.py. Soften the
+    # opening pair to leave the radio room, then let the top notes answer.
+    finding = np.zeros_like(clock(.96))
+    for i, key in enumerate([69, 74, 76, 81, 78, 86]):
+        add(finding, .061 + .098 * i, bell(key, .40, .47, -.52), [.48, .53, .61, .87, .77, .92][i])
+    render('discovery', finding, rms=.14)
+
+    # A pair of propulsors with slightly different bearing speeds. The
+    # carrier and blade counts complete whole cycles inside the loop.
+    t = clock(4)
+    angle = TAU * t / 4
+    blades = np.cos(33 * angle + .43 * np.sin(angle))
+    other = np.cos(35 * angle + .38 * np.sin(2 * angle))
+    engine = .54 * np.sin(423 * angle + .34 * blades)
+    engine += .37 * np.sin(429 * angle + .26 * other)
+    engine += .41 * np.sin(1363 * angle + 1.13 * blades) * (.77 + .23 * other)
+    engine += .24 * air(t, 323, 104) * (1 + .5 * blades)
+    engine += .13 * air(t, 986, 149) * (.62 + .34 * np.sin(3 * angle))
+    render('hauler', engine, True, rms=.135)
+
+    # Drive collapse has the same overtone as the running engine, falling
+    # through the pitch of a steel latch before escaping through a valve.
+    t = clock(.64)
+    brake = tone(t, 334 * np.exp(-2.28 * t), .88, 1.57) * taper(t, .013, .34)
+    brake += air(t, 1380, 538) * taper(t, .055, .52) * .35
+    add(brake, .305, strike(135, .28, .79), .68)
+    render('brake', brake)
+
+    # A pulsing low pair followed by a rising whine marks the live wake.
+    t = clock(.79)
+    gate = .65 - .33 * np.cos(TAU * t * (3 + t * 4.7))
+    plume = tone(t, 287 + 675 * t ** 2, .76, 1.5) + .25 * air(t, 910, 270)
+    plume *= gate * taper(t, .042, .12)
+    for at in [0, .17]:
+        add(plume, at, strike(169, .22, .68), .89)
+    render('wake', plume)
+
+    # Individual magnetic contacts. Their pitch follows actual progress,
+    # so backing away never leaves a countdown running in empty space.
+    pin = np.zeros_like(clock(.36))
+    add(pin, .002, strike(262, .17, .59), .75)
+    add(pin, .058, bell(74, .29, .48, -1.5), .68)
+    render('contact', pin)
+
+    # A heavy coupling closes first. The confirmation comes in below
+    # the much brighter blueprints and rare item chimes.
+    lock = np.zeros_like(clock(1.04))
+    for at, key in [(.0, 143), (.106, 86)]:
+        add(lock, at, strike(key, .32, .84))
+    for at, key in [(.21, 50), (.335, 57), (.52, 62)]:
+        add(lock, at, bell(key, .51, .82, .63))
+        add(lock, at + .012, bell(key + 12, .34, .43), .26)
+    render('secured', send(lock, .18))
+
+
 if __name__ == '__main__':
     ROOT.mkdir(exist_ok=True)
     locations()
@@ -487,4 +543,5 @@ if __name__ == '__main__':
     ministry()
     prizes()
     commanders()
+    shipping()
     print(sum(path.stat().st_size for path in ROOT.glob('*.ogg')), 'bytes')

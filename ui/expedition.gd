@@ -207,6 +207,7 @@ func resume():
 			elif slot<0 and g.gear.pending_rewards.any(func(item):return is_same(item,g.prize)):
 				a.receive(g.prize,true)
 		var call = a.lantern.returned(a,site,g.victory)
+		run.convoy.deploy(run)
 		# Give a first distress call the channel to itself. Gate clues stay
 		# on the gate card, including any signal just found during the flight.
 		if call!="":

@@ -371,7 +371,7 @@ const GUIDE = [
 		["Remove chip or save over slot","R","X"],
 		["Clear saved ship","Delete twice","Press right stick twice"]
 	],[
-		["Move or set a course","WASD or left click","Left stick or D-pad"],
+		["Steer or set a course","WASD, hold LMB or click","Left stick or D-pad"],
 		["Interact or enter a stargate","E or click a target","A"],
 		["Confirm a jump or briefing","Enter","A"],
 		["Fire manually","Space or hold right mouse","RT or right stick"],

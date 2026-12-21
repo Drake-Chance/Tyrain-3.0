@@ -36,6 +36,10 @@ const LAST_STAND = {
 	3:"Flood the ward. Nobody leaves.",
 	5:"Jam that frequency. They can hear us!"
 }
+const MANIFEST = {
+	Sector.DRIFT:"That’s a Lantern seal. They stole those coils from rescue boats.",
+	Sector.REACH:"Crown Mint has the core that powered our distress beacon."
+}
 const CALLSIGN = ["Capt. Anya Jade","Chief Tomás Vega","Choir","Rook Vale","Kit Arden","Nox Sato","Chancellor Voss",
 	"Emergency channel","Warden Krail","Director Ives","Marshal Pell","Dockhand Sol","Nurse Elian","Clerk Lin"]
 const LAST = ["Still on your six. Keep flying.","My beacon’s out. Tell them I got the patients through.","Cut my line. You’ve got the recorder to protect."]
@@ -55,6 +59,7 @@ var warnings = 0
 var lines = []
 var keyed = false
 var last_stand = false
+var cargo_seen = false
 
 static func boss_portrait(h,zone,rect):
 	portrait(h,LEADERS.get(zone,CIVILIAN),rect)
@@ -118,6 +123,7 @@ func arrive(a,first,cue):
 	warnings = 0
 	keyed = false
 	last_stand = false
+	cargo_seen = false
 	if LEADERS.has(a.run.map.area):
 		a.Textures.request([CREW,PORTRAITS])
 	if cue!="":
@@ -145,6 +151,13 @@ func arrive(a,first,cue):
 func intercept(a):
 	var run = a.run
 	var zone = run.map.area
+	if run.convoy.active and not cargo_seen:
+		cargo_seen = true
+		var pilot = JADE if zone==Sector.REACH else VEGA
+		if zone==Sector.DRIFT and run.record.taken.has("2/witness"):
+			pilot = SOL
+		speak(a,pilot,MANIFEST[zone])
+		return
 	if not LEADERS.has(zone):
 		return
 	if zone==Sector.REACH:

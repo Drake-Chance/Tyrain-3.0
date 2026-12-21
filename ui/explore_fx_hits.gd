@@ -3,6 +3,7 @@ extends RefCounted
 const Burns = preload("res://world/impact.gd")
 const Craft = preload("res://ui/pursuit_craft.gd")
 const Flagship = preload("res://ui/bridge_craft.gd")
+const Freight = preload("res://ui/convoy_signals.gd")
 const SIGHT = Rect2(-190,-190,1820,1280)
 
 static func fireball(c,p,s,f,still,quiet):
@@ -135,6 +136,13 @@ static func paint(c,d):
 				ace(c,p,s,f,still,quiet)
 			"flagship":
 				flagship(c,p,s,f,still,quiet)
+			"convoy":
+				Freight.found(c,p,s,f,still)
+			"drive":
+				fireball(c,p,s,f,still,quiet)
+				feedback(c,p,s,f,still,quiet)
+			"freight":
+				Freight.captured(c,p,s,f,still,quiet)
 			"blast":
 				fireball(c,p,s,f,still,quiet)
 			"impact":

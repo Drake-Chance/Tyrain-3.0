@@ -7,6 +7,8 @@ const Briefing = preload("res://ui/gate_briefing.gd")
 const Fit = preload("res://ui/fit_preview.gd")
 const Case = preload("res://ui/case_file.gd")
 const Radio = preload("res://ui/radio.gd")
+const Freight = preload("res://world/freight.gd")
+const ConvoyArt = preload("res://ui/convoy_art.gd")
 const Outfit = Rect2(1114,328,169,58)
 const GOLD = View.GOLD
 const FULL = Rect2(110,85,1220,730)
@@ -50,6 +52,7 @@ var right_wing = false
 var selling = false
 var chart = preload("res://ui/sector_chart.gd").new()
 var mounts = preload("res://ui/stash_mounts.gd").new()
+var trader = preload("res://ui/black_market.gd").new()
 var loot_rect = Rect2()
 var bridge_rect = Rect2()
 var flagship = preload("res://ui/bridge_hud.gd").new()
@@ -87,6 +90,7 @@ func open(page):
 	feedback = ""
 	last_item = null
 	receipt = -1
+	trader.reset()
 	right_wing = a.gear and a.gear.supports[0]!=null and a.gear.supports[1]==null
 	selling = false
 	if page in ["intro","evidence"]:
@@ -227,14 +231,19 @@ func buy():
 		return
 	last_item = gear.at(dst)
 	receipt = dst
+	# Purchases stay discoverable through New Finds even after the pilot
+	# leaves the counter. Do not award a second drop or filter a paid part.
+	gear.acknowledge(last_item)
+	gear.recent.push_front(last_item)
+	trader.receive(self)
 	note("Received "+gear.RARITY[last_item.tier]+" "+gear.title(last_item)+"    /    "+("Stash" if dst>=gear.RESERVE else "Cargo"),true)
-	a.g.sfx("loot")
+	a.ambience.reward(last_item)
 
 func review_purchase():
 	# Duplicate rolls compare equal. Follow the transaction's actual address.
-	var dst = receipt
+	var dst = trader.latest(a.gear)
 	var wing = right_wing
-	var purchased = last_item
+	var purchased = trader.part
 	open("stash")
 	if purchased and dst>=0 and is_same(purchased,a.gear.at(dst)):
 		selected = dst if dst<32 else dst-a.gear.RESERVE+32
@@ -356,7 +365,7 @@ func key(code):
 		a.g.trip.storage()
 	elif panel=="stash" and code==KEY_N:
 		next_find()
-	elif panel in ["stash","shop","gamble"] and code==KEY_Q:
+	elif code==KEY_Q and (panel=="stash" or (panel in ["shop","gamble"] and selected==8)):
 		right_wing = not right_wing
 		selling = false
 		a.g.sfx("tick")
@@ -371,6 +380,8 @@ func key(code):
 			choose(posmod(selected+(-step if code in [KEY_LEFT,KEY_A] else step),count()))
 		elif code>=KEY_1 and code<KEY_1+mini(count(),9):
 			choose(code-KEY_1)
+		elif code==KEY_0 and panel in ["shop","gamble"]:
+			choose(9)
 
 func click(p):
 	if panel!="":
@@ -461,6 +472,33 @@ func incoming_rescue():
 func show_prompt(site):
 	return site and not (site.kind=="stargate" and site.completed and incoming_rescue())
 
+func convoy_orders():
+	var c = a.run.convoy
+	var heading = c.hauler.title.to_upper()
+	var tone = GOLD
+	var hint = c.tip
+	if c.stage==c.BOARD:
+		tone = GREEN
+		heading += "    /    CARGO   %d%%"%floori(c.progress*100)
+		meter(308,820,164,c.progress,GREEN,6)
+		hint = "Stay close to take the cargo" if c.distance<=c.tether else "Close to within %d m to board"%roundi(c.tether)
+	elif c.wake:
+		tone = RED
+		heading += "    /    DISCHARGE"
+		hint = "Fly across the wake or dash through it"
+	else:
+		heading += "    /    DRIVES DISABLED    %d / 2"%c.disabled
+		if c.exposed:
+			tone = GREEN
+			if not a.options.values.auto_fire and not a.focus and not a.trigger and not a.held.has(KEY_SPACE):
+				hint = "Shoot the exposed drive    "+("[RT]" if a.controller else "[Space]")
+		elif c.distance>c.OUTER:
+			hint = "Catch the freighter and get behind it"
+		elif c.distance<c.INNER:
+			hint = "Drop back behind the engines"
+	caption(26,835,heading,18,tone)
+	label(26,875,hint,22,ICE,true)
+
 func nav():
 	var run = a.run
 	var zone = run.map.area
@@ -512,6 +550,8 @@ func nav():
 		frame(Rect2(0,806,1440,94),Color("030d19ee"))
 		if run.bridge.active:
 			flagship.status(self)
+		elif run.convoy.active:
+			convoy_orders()
 		else:
 			var help = a.lantern.hint(a)
 			var rescue = help!="" and (incoming_rescue() or chart.bearing.id.begins_with("lantern-"))
@@ -562,6 +602,8 @@ func minimap(rect,full):
 		draw_rect(Rect2(center+wall.position*scale_factor,wall.size*scale_factor),RED if wall==Sector.DOOR else Color("67859e"))
 	for e in a.run.enemies:
 		var p = center+e.pos*scale_factor
+		if chart.freight_blip(self,e,p,full):
+			continue
 		if chart.ace_blip(self,e,p,full):
 			continue
 		if e.elite:
@@ -593,7 +635,7 @@ func chrome():
 	right(1095,145,"%d   SCRAP"%a.gear.scrap,19,GOLD,true)
 	button(CLOSE,"Back    [B]" if a.controller else "Back    [Esc]")
 	line(156,191,1285,191,STEEL)
-	if feedback!="":
+	if feedback!="" and panel not in ["shop","gamble"]:
 		var size = 17
 		while panel=="map" and size>12 and font.get_string_size(feedback,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x>370:
 			size -= 1
@@ -633,6 +675,10 @@ func case_map():
 	var action = "Plot course" if chart.index>=0 else "Return"
 	button(GO,action+("    [A]" if a.controller else "    [Enter]"),true)
 
+func freight_signal(zone):
+	var state = a.run.record
+	return (zone==Sector.DRIFT or state.seen(zone)) and Freight.available(state,zone)
+
 func waypoints():
 	var state = a.run.record
 	var lead = chart.bearing.lead
@@ -645,6 +691,8 @@ func waypoints():
 		label(179,r.position.y+45,"%02d    %s"%[id,Sector.NAMES[id]],21,ICE if unlocked else DIM,true)
 		var anchored = a.anchor.get("area")==id
 		var status = "Beacon" if anchored else "Online" if unlocked else "Unvisited"
+		if freight_signal(id):
+			ConvoyArt.badge(self,Vector2(430,r.position.y+36),14,GOLD)
 		if next==id:
 			status = ("Beacon   /   " if anchored else "")+("Gate lead" if lead.active() else "Bounty")
 		right(664,r.position.y+43,status,16,GOLD if anchored or next==id else GREEN if unlocked else DIM,true)
@@ -660,6 +708,12 @@ func waypoints():
 	][selected]
 	for i in 2:
 		label(732,555+29*i,lines[i],19,ICE)
+	if freight_signal(zone):
+		var chart_key = "[View]" if a.controller else "[Tab]"
+		frame(Rect2(732,601,553,66),Color("191b24"),Color(GOLD,.48))
+		ConvoyArt.badge(self,Vector2(762,634),18,GOLD)
+		caption(798,626,"INTERCEPT    /    "+Freight.name_of(zone).to_upper(),17,GOLD)
+		label(798,651,"Track on arrival   %s     /     %s"%[chart_key,Freight.prize(zone)],18,ICE,true)
 	if next>0 and lead.active():
 		caption(160,733,"TRACKING    /    "+state.gates.get_site(lead.id).title.to_upper(),18,GOLD)
 		label(160,767,lead.hint(a),18,ICE,true)
@@ -719,40 +773,7 @@ func aura(p,tint):
 	ring(p.x,p.y,84,Color(tint,.37))
 
 func trade():
-	var gamble = panel=="gamble"
-	var gear = a.gear
-	for i in count():
-		var rect = row(i)
-		var x = rect.position.x
-		var y = rect.position.y
-		frame(rect,Color("163149") if selected==i else PANEL,AQUA if selected==i else LINE)
-		var item = a.run.record.stock(gear,i)
-		var price = a.run.record.price(i,gamble)
-		if gamble:
-			middle(x+37,y+51,"?",35,GOLD,true)
-		else:
-			icon(item,Vector2(x+37,y+39),56)
-		label(x+78,y+33,gear.SLOTS[i] if gamble else gear.title(item),18,ICE,true)
-		caption(x+78,y+59,"SEALED LOT" if gamble else gear.SLOTS[i].to_upper(),16,DIM)
-		right(x+311,y+48,str(price),19,GOLD,true)
-	var part = last_item if last_item or gamble else a.run.record.stock(gear,selected)
-	if part:
-		Fit.market(self,part)
-	else:
-		aura(Vector2(1065,330),GOLD)
-		middle(1065,357,"?",80,GOLD,true)
-		middle(1065,470,"Unidentified "+gear.SLOTS[selected].to_lower(),22,ICE,true)
-		for i in 4:
-			label(918,512+32*i,gear.RARITY[i],18,Color(gear.COLORS[i]),true)
-			right(1227,512+32*i,str([45,35,16,4][i])+"%",18,ICE,true)
-	var price = a.run.record.price(selected,gamble)
-	if selected==8:
-		wing_button()
-	else:
-		label(160,740,"Choose a slot. Roll for rarity." if gamble else "Compare before you buy.",18,ICE,true)
-		label(160,767,"Rolls cost scrap, even for common parts." if gamble else "Includes set bonuses gained and lost.",17,SILVER)
-	button(OTHER,("View purchase" if last_item else "View inventory")+("    [Y]" if a.controller else "    [I]"))
-	button(GO,("Roll" if gamble else "Buy")+"    /    %d scrap"%price+("    [A]" if a.controller else "    [Enter]"),true,gear.scrap<price or gear.free_slot()<0)
+	trader.draw(self)
 
 func wing_button():
 	button(EXTRA,"Wing    /    "+("Right" if right_wing else "Left")+("    [X]" if a.controller else "    [Q]"))

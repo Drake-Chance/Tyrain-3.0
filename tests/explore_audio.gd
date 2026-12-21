@@ -322,7 +322,10 @@ func transitions():
 	for sample in warnings:
 		total += sample.length_squared()
 	check(mixed.length()>.03 and layer.pulse.playing and total>1.0,"Score and environmental layers coexist with a warning")
-	check(layer.library.size()==30,"All synthesized sounds played")
+	var heard = layer.ROOMS+layer.PRIZES+["beacon","bridge","crew","cross","discovery","gantry",
+		"horn_hit","horn_hold","level","lost","mines","monitor","pickup","pursuit","radar",
+		"radio","return","rush","shockwave","sights","volley"]
+	check(heard.all(func(id):return layer.library.has(id)),"All room, pursuit and travel sounds played")
 	mode.leave()
 	check(not layer.is_processing() and layer.get_children().all(func(p):return not p.playing),"Title leaves no Explore voices")
 	await create_timer(.26).timeout
@@ -363,6 +366,9 @@ func test():
 			var id = AudioServer.get_bus_index(bus)
 			AudioServer.remove_bus_effect(id,AudioServer.get_bus_effect_count(id)-1)
 	game.stop_audio()
+	# Let the mixer drain voices that received stop on this frame.
+	if DisplayServer.get_name()!="headless":
+		await create_timer(.26).timeout
 	var path = game.save_path
 	var config = game.options.path
 	game.free()

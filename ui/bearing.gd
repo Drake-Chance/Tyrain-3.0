@@ -5,6 +5,7 @@ extends RefCounted
 const Sector = preload("res://world/rogue_map.gd")
 const Intel = preload("res://world/pursuit_intel.gd")
 const Craft = preload("res://ui/pursuit_craft.gd")
+const Convoy = preload("res://ui/freight_intel.gd")
 const PIN_COLOR = Color("ffc66d")
 const EDGES = Rect2(16,95,1408,696)
 const HEIGHT = 40
@@ -17,6 +18,7 @@ var tracked = ""
 var followed = ""
 var course = ""
 var course_end = Vector2.ZERO
+var intercepting = false
 var suggested = ""
 var id = ""
 var title = ""
@@ -37,6 +39,7 @@ func reset():
 	tracked = ""
 	followed = ""
 	course = ""
+	intercepting = false
 	suggested = ""
 	id = ""
 	title = ""
@@ -71,7 +74,7 @@ static func find(a,key):
 		if site.id==key:
 			return site
 	for enemy in a.run.enemies:
-		if enemy.elite and enemy.id==key and enemy.hp>0:
+		if enemy.id==key and (enemy.get("freight",false) or (enemy.elite and enemy.hp>0)):
 			return enemy
 	return null
 
@@ -158,7 +161,34 @@ func hold_course(a,key):
 		start = step
 	course = key
 	course_end = a.run.path.back()
+	var haul = a.run.convoy.hauler
+	if haul and haul.id==key:
+		intercepting = true
+		advance(a)
 	a.g.sfx("tick")
+
+func cancel_intercept(a):
+	if not intercepting:
+		return
+	intercepting = false
+	a.run.convoy.tracked = false
+	if a.run.path and a.run.path.back()==course_end:
+		a.run.path.clear()
+	course = ""
+
+# A pin tracks the live contact but never touches the helm. Only a plotted
+# course grants control, and even a single tick of manual input takes it back.
+func advance(a,input=Vector2.ZERO):
+	if not intercepting:
+		return
+	var run = a.run
+	var convoy = run.convoy
+	if input!=Vector2.ZERO or run.blink>0 or run.hull<=0 or convoy.claimed or not convoy.hauler or convoy.hauler.id!=course:
+		cancel_intercept(a)
+		return
+	convoy.tracked = true
+	course_end = Convoy.intercept(run)
+	run.path = [course_end]
 
 func click(h,p):
 	if not marker.has_point(p):
@@ -187,7 +217,7 @@ func choose(a):
 	if a.run.path and a.waypoint:
 		course = a.waypoint.id
 		course_end = a.run.path.back()
-	elif not a.run.path or a.run.path.back()!=course_end:
+	elif not intercepting and (not a.run.path or a.run.path.back()!=course_end):
 		course = ""
 	var active = target if course==followed else find(a,course)
 	if active:
@@ -276,7 +306,9 @@ func exclusions(h):
 		if not EDGES.grow(radius).has_point(p):
 			continue
 		blocked.append(Rect2(p-Vector2.ONE*radius,Vector2.ONE*radius*2))
-		if enemy.elite:
+		if enemy.get("freight",false) and Convoy.Art.PLAYFIELD.has_point(p):
+			blocked.append(Convoy.Art.plate(p,run.pos+offset,enemy.aim,a.radio.left>0).grow(7))
+		elif enemy.elite:
 			# Reserve both possible health banner positions. The label flips
 			# under the hull when the ship closes on the top of the viewport.
 			for side in [-1,1]:
@@ -356,9 +388,12 @@ func locate(h):
 	update(a)
 	if not route or direction==Vector2.ZERO:
 		return
-	# Let attack telegraphs and the commander's tactics occupy the screen.
-	# Preserve the chosen destination for when the pilot leaves the duel.
+	# Leave room for attack telegraphs during a duel or chase. A pilot
+	# following the convoy can still find it after dodging off-screen.
 	if a.run.bridge.active:
+		return
+	var convoy = a.run.convoy
+	if convoy.active and (id!=convoy.hauler.id or Convoy.Art.PLAYFIELD.has_point(convoy.hauler.pos+a.offset())):
 		return
 	# The captain's in-world banner already identifies this exact contact.
 	# Keep tracking it and restore the arrow as soon as the banner leaves.

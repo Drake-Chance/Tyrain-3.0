@@ -8,6 +8,7 @@ const Hits = preload("res://ui/explore_fx_hits.gd")
 const Space = preload("res://ui/explore_fx_space.gd")
 const Signals = preload("res://ui/pursuit_signals.gd")
 const Bridge = preload("res://ui/bridge_signals.gd")
+const Freight = preload("res://ui/convoy_signals.gd")
 const ATLAS = "res://assets/freeport.png"
 const Deck = preload("res://ui/explore_fx_deck.gd")
 const CROPS = [Rect2(6,4,613,567),Rect2(620,121,634,325),Rect2(13,574,609,653),Rect2(624,573,630,626)]
@@ -29,6 +30,8 @@ static func prepare(c,area):
 			images.append(Deck.LIVES)
 		if not c.gear.arcade.taken.has(c.run.Pursuit.id(area)):
 			images.append_array(Signals.Art.art_paths(area-1))
+		if Freight.Route.Freight.available(c.gear.arcade,area):
+			images.append_array(Freight.Art.PATHS)
 		for site in c.gear.arcade.gates.catalog():
 			if site.area==area:
 				images.append(Gate.destination(c,site))
@@ -63,6 +66,10 @@ static func site_rect(c,site):
 	var plate = Rect2(p+Vector2(0,y)-size*.5,size)
 	if plate.end.y>798 or plate.grow(50).has_point(c.run.pos+c.offset()):
 		plate.position.y -= 2*y
+	# The southern cache and the Mint's locker border the patrol lanes.
+	# Retain the clickable cargo, but yield label space to the active ship.
+	if site.kind=="cache" and Freight.Craft.blocks(c,plate):
+		return Rect2()
 	return plate
 
 static func freighter(c,site,p,pulse):
@@ -145,7 +152,8 @@ static func paint_site(c,site):
 	for i in 4:
 		var angle = i*PI*.5
 		c.draw_arc(p,36+pulse*6,angle-.46,angle+.46,15,tint,3,true)
-	nameplate(c,site,r,tint,locked,hot)
+	if r.has_area():
+		nameplate(c,site,r,tint,locked,hot)
 
 static func boundary(c,bounds,inside):
 	var a = bounds.position
@@ -179,6 +187,7 @@ static func boundary(c,bounds,inside):
 		c.draw_set_transform(Vector2.ZERO)
 
 static func course(c,d):
+	c.helm.paint(c)
 	var p = c.run.pos+d
 	var t = .5 if c.options.values.reduced_motion else fposmod(c.clock*1.3,1.0)
 	for coord in c.run.path:
@@ -209,6 +218,7 @@ static func paint(c):
 	if c.run.scenery and layer:
 		hint = layer.fixtures.floor_pass(c,d)
 	course(c,d)
+	Freight.paint(c,c.run.convoy,d)
 	Hits.paint(c,d)
 	if layer:
 		if c.run.scenery:

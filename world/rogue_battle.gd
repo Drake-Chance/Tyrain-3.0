@@ -7,6 +7,7 @@ const Systems = preload("res://world/rogue_systems.gd")
 const Deck = preload("res://world/rogue_environment.gd")
 const Pursuit = preload("res://world/pursuit.gd")
 const Bridge = preload("res://world/bridge.gd")
+const Convoy = preload("res://world/orbital_convoy.gd")
 const Hull = preload("res://world/airframes.gd")
 const MODES = ["fire","twin","scatter","arc","rail","drone"]
 const PACK = ["dart","weaver","dive","heavy","rail"]
@@ -54,6 +55,7 @@ var enemies = []
 var scenery = []
 var pursuit = Pursuit.new()
 var bridge = Bridge.new()
+var convoy = Convoy.new()
 var rounds = []
 var sparks = []
 var beams = []
@@ -97,6 +99,7 @@ func arrive(g,area,where=null):
 	scenery = Deck.build(area,record.taken)
 	pursuit = Pursuit.new()
 	bridge = Bridge.new()
+	convoy = Convoy.new()
 	record.visited |= 1<<area
 	rounds.clear()
 	sparks.clear()
@@ -147,6 +150,7 @@ func arrive(g,area,where=null):
 		bridge.won = record.taken.has(map.boss())
 		spawn(map.jailer(),Sector.CELLS[area]+Vector2(140,0),5)
 	pursuit.deploy(self)
+	convoy.deploy(self)
 
 func spawn(id,p,kind,boss=false):
 	if record.taken.has(id):
@@ -161,6 +165,7 @@ func spawn(id,p,kind,boss=false):
 		title = "Ministry jailer"
 	enemies.append({"id":id,"pos":p,"home":p,"hp":hp,"max":hp,"title":title,"class":kind,
 		"ace":-1,"escort":-1,"ward":false,"linked":false,"dormant":false,"stun":0.0,
+		"freight":false,"guard_ship":false,
 		"kind":"ace" if elite else PACK[kind],"boss":boss,"elite":elite,"radius":78 if boss else SCALE[kind],
 		"locked":false,"tilt":0.0,"flash":0.0,"age":0.0,"phase":0,"cd":.25+fposmod(p.y*.032,.48),
 		"aim":Vector2.DOWN,"engaged":false,"enraged":false,"windup":0.0,"duration":0.0,
@@ -273,9 +278,11 @@ func burst(p,r,tint,life=.23,words="",end=null,kind="",axis=Vector2.ZERO):
 func on_station(e):
 	if bridge.active and not e.elite and e.escort<0 and e.alert<=0 and e.pos.distance_squared_to(pos)>170*170:
 		return true
-	return pursuit.reserve(e,pos)
+	return pursuit.reserve(e,pos) or convoy.reserve(e,pos)
 
 func nearest(p,reach,skip=[]):
+	if convoy.exposed and convoy.hauler.id not in skip and p.distance_to(convoy.hauler.pos)<reach:
+		return convoy.hauler
 	var found
 	var best = reach
 	for e in enemies:
@@ -301,6 +308,8 @@ func volley(p,dir,n,spacing,velocity,amount,fx,bad=false):
 func acquire():
 	if safe_entry:
 		return null
+	if convoy.exposed:
+		return convoy.hauler
 	var other = nearest(pos,555)
 	if not target or target.hp<=0 or is_same(target,other) or target.has("state") or target.dormant or on_station(target):
 		return other
@@ -500,6 +509,8 @@ func hurt_escort(g,amount):
 func hit(e,amount):
 	if e.hp<=0 or e.dormant:
 		return 0
+	if e.freight:
+		return convoy.damage(self,amount)
 	if e.boss and (bridge.armor or bridge.screen):
 		amount = bridge.plating(self,amount)
 	if e.ward:
@@ -556,6 +567,10 @@ func impact(g,b,e,fixture=false):
 		Deck.hit(self,g,e,amount)
 	else:
 		amount = hit(e,amount)
+		if e.freight and amount==0:
+			# A plate can absorb a shot, but cannot trigger on-hit bonuses.
+			burst(b.pos,13,"6d9abb",.13,"",null,"shield",b.v.normalized())
+			return true
 	systems.impact(self,b,e.id)
 	b.struck.append(e.id)
 	g.sfx("impact",720+e.pos.x-pos.x)
@@ -646,6 +661,9 @@ func attack(g,e):
 	elif e.boss:
 		for i in range(start,rounds.size()):
 			rounds[i].flagship = true
+	elif e.guard_ship:
+		for i in range(start,rounds.size()):
+			rounds[i].convoy = true
 	g.sfx("turret",720+e.pos.x-pos.x)
 	Tactics.clear(e)
 
@@ -720,6 +738,8 @@ func patrol(g,e,dt):
 		if e.engaged:
 			Tactics.clear(e)
 			e.engaged = false
+		if reserved and convoy.active and convoy.give_way(self,e,dt):
+			return
 		if e.pos!=e.home:
 			var step = e.pos.move_toward(e.home,dt*87)-e.pos
 			e.pos = map.slide(e.pos,step,e.radius)
@@ -813,16 +833,23 @@ func save_reward(g):
 		g.persist()
 
 func defeat(g,e):
-	record.taken[e.id] = true
-	if gear.reward(roundi((47 if e.boss else 20 if e.elite else 4)*Challenge.XP[level]))>0:
-		refresh()
-		g.sfx("up")
+	if not e.guard_ship:
+		record.taken[e.id] = true
+		if gear.reward(roundi((47 if e.boss else 20 if e.elite else 4)*Challenge.XP[level]))>0:
+			refresh()
+			g.sfx("up")
 	if gear.legendary(3):
 		shield = minf(shield+5,stats[4])
 	if gear.legendary(5) and hull>0:
 		hull = minf(hull+2,stats[5])
 	systems.kill(self,e)
 	charge = maxf(0,charge-(1.25 if gear.airframe==3 else .48))
+	if e.guard_ship:
+		# Reinforcements return on the next visit. Only the cargo pays out.
+		convoy.escorts.erase(e)
+		burst(e.pos,51,"ff833c",.38,"",null,"blast")
+		g.sfx("blast",720+e.pos.x-pos.x)
+		return
 	if e.ace>=0:
 		pursuit.complete(self,g)
 		save_reward(g)
@@ -891,12 +918,13 @@ func tick(g,dt,v,aim,shoot):
 		shield = minf(stats[4],shield+dt*Challenge.REGEN[level]*(1.75 if gear.legendary(4) else 1.0))
 	if not safe_entry:
 		pursuit.tick(self,g,dt,aim)
+	convoy.tick(self,g,dt,aim)
 	weapons(g,dt,aim,shoot and not safe_entry)
 	turn(dt)
 	escort(g,dt)
 	if not safe_entry:
 		for e in enemies:
-			if e.hp>0 and e.ace<0 and e.escort<0:
+			if e.hp>0 and e.ace<0 and e.escort<0 and not e.freight and not e.guard_ship:
 				patrol(g,e,dt)
 	resolving_hits = true
 	projectiles(g,dt)
@@ -907,6 +935,7 @@ func tick(g,dt,v,aim,shoot):
 		if e.hp<=0:
 			enemies.remove_at(i)
 			defeat(g,e)
+	convoy.board(self,g,dt)
 	resolving_hits = false
 	if reward_pending:
 		reward_pending = false

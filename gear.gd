@@ -6,6 +6,7 @@ signal trained(part,previous)
 const Mastery = preload("res://world/mastery.gd")
 const Affix = preload("res://world/affixes.gd")
 const Wanted = preload("res://world/wanted_rewards.gd")
+const Freight = preload("res://world/freight.gd")
 const Signature = preload("res://world/trophies.gd")
 const Tune = preload("res://world/tuning.gd")
 const Core = preload("res://world/cores.gd")
@@ -159,6 +160,8 @@ func specimen(index,difficulty):
 	return part
 
 func title(item):
+	if item.has("freight"):
+		return Freight.prize(item.freight)
 	if item.has("bounty"):
 		return Wanted.NAMES[item.bounty]
 	if item.has("vault"):
@@ -513,7 +516,7 @@ func restore(path):
 			return false
 		if item.base<1 or item.xp<0 or item.get("locked",false) is not bool:
 			return false
-		if not Relics.valid(item) or not Bio.valid(item) or not Signature.valid(item) or not Affix.valid(item) or not Mastery.valid(item) or not Wanted.valid(item):
+		if not Relics.valid(item) or not Bio.valid(item) or not Signature.valid(item) or not Affix.valid(item) or not Mastery.valid(item) or not Wanted.valid(item) or not Freight.valid(item):
 			return false
 		if item.has("relic"):
 			item.relic = int(item.relic)

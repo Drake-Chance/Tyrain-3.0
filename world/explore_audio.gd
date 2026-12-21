@@ -76,6 +76,11 @@ var bridge_rest = 0.0
 var bridge_cue = 0
 var counters = 0
 var impacts = 0
+var engine
+var engine_gain = 0.0
+var freight_cue = 0
+var stalled = false
+var contact = 0
 
 func _ready():
 	set_process(false)
@@ -131,10 +136,14 @@ func enter(zone):
 		bridge_cue = 0
 		counters = 0
 		impacts = 0
+		freight_cue = 0
+		stalled = false
+		contact = 0
 	suspended = -1
 	last_panel = ""
 	if events.has("detail"):
 		events.detail.stop()
+	stop_freight()
 	stop_squad()
 	stop_rhythm()
 	set_process(true)
@@ -160,7 +169,15 @@ func stop_squad():
 		if events.has(slot) and events[slot].playing:
 			events[slot].stop()
 
+func stop_freight():
+	engine_gain = 0.0
+	if engine and engine.playing:
+		engine.stop()
+	if events.has("freight") and events.freight.playing:
+		events.freight.stop()
+
 func silence():
+	stop_freight()
 	stop_squad()
 	stop_rhythm()
 	for player in rooms:
@@ -189,13 +206,15 @@ func effects():
 func cue(slot,id,trim,interval=0.0,pitch=1.0,pan=0.0):
 	if not ready_to_play or effects()<=0 or cooldown.get(slot,0.0)>0:
 		return
-	var spatial = slot in ["detail","tell"]
+	var spatial = slot in ["detail","tell","discovery","freight"]
 	if not events.has(slot):
 		events[slot] = voice(spatial)
 		if slot=="tell":
 			events[slot].bus = &"Alerts"
 			events[slot].panning_strength = 1.04
 	var player = events[slot]
+	if slot=="freight":
+		player.bus = &"Alerts" if id=="wake" else &"Combat"
 	if spatial:
 		player.position = Vector2(720+clampf(pan,-1,1)*540,450)
 		# Centered 2D sources contribute half amplitude per channel.
@@ -206,6 +225,9 @@ func cue(slot,id,trim,interval=0.0,pitch=1.0,pan=0.0):
 	player.volume_linear = trim*effects()
 	player.play()
 	cooldown[slot] = interval
+
+func discovery(x):
+	cue("discovery","discovery",.19,.83,1.0,(x-720.0)/540.0)
 
 func radio(crew=false,lost=false):
 	if area<0:
@@ -281,6 +303,84 @@ func detail(run,dt):
 		Region.MERCY: cue("detail","monitor",.10,0,1.0,pan)
 		Region.REACH: cue("detail","radar",.12,0,1.0,pan)
 		Region.COURT: cue("detail","radio",.09,0,.71,pan)
+
+# Drive health and speed set the engine note. Shift that note by
+# relative radial velocity even when only the listener is moving.
+func flyby(run,ship,delta,dt):
+	var proximity = 1.0-smoothstep(110,730,delta.length())
+	if proximity<=0 and engine_gain==0:
+		return
+	var power = .5*(ship.drives[0]+ship.drives[1])
+	var closing = (run.speed-ship.motion).dot(delta.normalized())
+	var rate = .74+.18*power+.00076*ship.motion.length()+.10*clampf(closing/350,-1,1)
+	if not engine:
+		engine = voice(true)
+		engine.stream = clip("hauler",true)
+	if not engine.playing:
+		engine.volume_linear = 0
+		engine.pitch_scale = rate
+		engine.play()
+	var target = (.046+.147*power)*proximity
+	for slot in ["freight","radio","tell","pickup"]:
+		if events.has(slot) and events[slot].playing:
+			target *= .45
+			break
+	var blend_rate = 1.0-exp(-dt*9)
+	engine_gain = lerpf(engine_gain,target,blend_rate)
+	if proximity<=0 and engine_gain<.0005:
+		engine_gain = 0.0
+		engine.stop()
+		return
+	engine.pitch_scale = lerpf(engine.pitch_scale,rate,blend_rate)
+	engine.position = Vector2(720+clampf(delta.x*1.38,-510,510),450)
+	engine.volume_linear = 2*engine_gain*effects()
+
+# Keep the engine and a single foreground voice independent of the score.
+# Mark new steps even while muted. A failed pass cannot replay contacts
+# by hovering on the edge of the tractor radius.
+func freight(run,blocked,dt):
+	var convoy = run.convoy
+	if not convoy.hauler:
+		return
+	var signal_changed = freight_cue!=convoy.cue
+	freight_cue = convoy.cue
+	# Reacquiring an already disabled ship also issues a Board order.
+	var final_brake = not stalled and convoy.stage==convoy.BOARD
+	stalled = stalled or final_brake
+	var progress = convoy.progress
+	var step = int(progress>=.21)+int(progress>=.48)+int(progress>=.77)
+	var latch = step>contact and convoy.stage==convoy.BOARD
+	contact = maxi(step,contact) if convoy.stage==convoy.BOARD else 0
+	if blocked:
+		stop_freight()
+		return
+	if convoy.claimed:
+		if signal_changed:
+			stop_freight()
+			cue("freight","secured",.17 if cooldown.get("pickup",0)>0 else .21)
+		return
+	var delta = convoy.hauler.pos-run.pos
+	var pan = delta.x/460.0
+	if signal_changed:
+		match convoy.order:
+			"Drive":
+				cue("freight","brake",.19,0,1.13,pan)
+			"Board":
+				if final_brake:
+					cue("freight","brake",.19,0,.91,pan)
+			"Wake":
+				# On slow frames still finish before the pulse. Drop a
+				# missed warning rather than playing it over the impact.
+				var wake = convoy.wake
+				if wake and not wake.live and wake.timer>.55:
+					var pitch = maxf(1,clip("wake").get_length()/(wake.timer-.08))
+					cue("freight","wake",.23,0,pitch,pan)
+			"Break":
+				if events.has("freight"):
+					events.freight.stop()
+	elif latch and delta.length()<=convoy.tether:
+		cue("freight","contact",.195,0,[.89,1.06,1.33][step-1],pan)
+	flyby(run,convoy.hauler,delta,dt)
 
 func pressure(run):
 	if area<=0:
@@ -518,6 +618,8 @@ func _process(dt):
 		bridge_fight(scene.run,blocked,dt)
 	else:
 		squad(scene.run,blocked)
+	if area in [Region.DRIFT,Region.REACH]:
+		freight(scene.run,blocked or level<=0,dt)
 	if scene.g.muted:
 		silence()
 		return
@@ -532,10 +634,13 @@ func _process(dt):
 			if player.playing:
 				player.stop()
 		return
-	if panel=="" and goal<.28:
+	if panel=="" and goal<.28 and engine_gain<.04 and not scene.run.convoy.active:
 		detail(scene.run,dt)
 	# Panels leave a little environmental sound in the room.
 	var target = .34 if panel!="" else lerpf(1.0,.43,goal)
+	# Yield some of the room's low register to a passing hauler.
+	if engine_gain>0:
+		target *= lerpf(1,.65,smoothstep(.04,.13,engine_gain))
 	bed_level = lerpf(bed_level,target,1-exp(-dt*4))
 	blend = minf(1.0,blend+dt/FADE)
 	var angle = smoothstep(0,1,blend)*PI*.5

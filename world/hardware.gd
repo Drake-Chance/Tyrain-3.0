@@ -66,9 +66,35 @@ static func paired(index):
 static func exhaust(jets,id):
 	if not jets:
 		return Color("8197bc")
+	if jets.has("freight"):
+		return Color("28ffc3")
 	if Bio.alien(jets):
 		return Bio.Strain.color(jets)
 	return [Hull.PLUME[id],Color("ffb131"),Color("ff4838")][jets.model]
+
+# The recovered parts retain the split coils of the Tithe Runner or the
+# paired resonator from Crown Mint, visible in the bay and on the hull.
+static func confiscated(c,item,p,size,t=0.0):
+	var unit = minf(size.x,size.y)
+	var w = maxf(.95,unit*.045)
+	var dark = Color("071520")
+	if item.slot==6:
+		for sign_x in [-1,1]:
+			var tip = p+Vector2(size.x*sign_x*.235,-size.y*.16)
+			var rail = PackedVector2Array([tip,tip+size*Vector2(sign_x*.08,.11),tip+size*Vector2(sign_x*.04,.37)])
+			c.draw_polyline(rail,dark,2.9*w,true)
+			c.draw_polyline(rail,Color("25efb2"),w*1.5,true)
+			c.draw_circle(rail[-1],w*1.3,Color("9bffe9"))
+	else:
+		var phase = t*1.35
+		c.draw_circle(p,unit*.17,dark)
+		c.draw_circle(p,unit*.117,Color("ffd992"))
+		c.draw_circle(p,unit*.073,Color("ffffed"))
+		for i in 3:
+			var start = phase+i*TAU/3.
+			c.draw_arc(p,unit*.29,start,start+1.48,14,dark,3.0*w,true)
+			c.draw_arc(p,unit*.29,start,start+1.48,14,Color("ffc475"),1.65*w,true)
+			c.draw_circle(p+Vector2.from_angle(start)*unit*.29,w,Color("fff0bd"))
 
 static func paint(c,parts,id,center,scale_factor,frame,flight,selected=-1,t=0.0,guide=false,hide_supports=false,installation=null):
 	Wings.paint(c,Wings.Sets.full(parts),SOCKETS[id][0],center,scale_factor,frame)
@@ -126,6 +152,8 @@ static func paint(c,parts,id,center,scale_factor,frame,flight,selected=-1,t=0.0,
 					Bio.Strain.fin(c,item,p,d)
 					casing = Bio.Strain.FINISH[item.strain]
 				sprite(c,item,rect,casing*Color(lit,lit,lit))
+				if item.has("freight"):
+					confiscated(c,item,p,d,t)
 				if item.has("razor"):
 					Bio.Razor.fangs(c,p,d)
 				if item.has("crown"):

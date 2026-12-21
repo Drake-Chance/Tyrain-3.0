@@ -17,6 +17,7 @@ var radio = preload("res://ui/radio.gd").new()
 var transit = preload("res://ui/transit.gd").new()
 var hero = preload("res://ui/arcade_ship.gd").new()
 var camera = preload("res://ui/flight_camera.gd").new()
+var helm = preload("res://ui/mouse_helm.gd").new()
 var held = {}
 var stick = Vector2.ZERO
 var aim_stick = Vector2.ZERO
@@ -85,6 +86,8 @@ func promote(part,old_level):
 		hud.loot.promotion(part,old_level)
 
 func stop():
+	hud.chart.bearing.cancel_intercept(self)
+	helm.stop()
 	g.feedback.reset()
 	focus = false
 	held.clear()
@@ -121,6 +124,7 @@ func arrive(area,p=null):
 	score(Sector.MUSIC[area])
 	ambience.enter(area)
 	radio.arrive(self,first,lantern.arrive(self))
+	run.convoy.deploy(run)
 	g.persist()
 	sync()
 
@@ -136,7 +140,7 @@ func scan(refresh_all=false):
 			site.completed = gates.clear(gear,site)
 	if fresh:
 		var dest = fresh[0]
-		g.sfx("secret",dest.pos.x+offset().x)
+		ambience.discovery(dest.pos.x+offset().x)
 		run.tell("Stargate found    /    "+dest.title+("    /    Locked" if dest.locked else "    /    Approach to inspect"))
 		if not refresh_all:
 			g.persist()
@@ -195,13 +199,31 @@ func point(p):
 			if run.map.area==0:
 				hud.open(SERVICES[site.to])
 			elif run.pos.distance_to(site.pos)<=Sector.RADIUS:
-				interact(site)
+				hud.chart.bearing.cancel_intercept(self)
+				run.path.clear()
+				waypoint = null
+				helm.begin(self,site)
 			else:
 				navigate(site.pos,site)
-			return
-	navigate(aim_point(p))
+				return true
+			return false
+	var dest = aim_point(p)
+	# Starting a detour can point the ship backwards while we are still
+	# distinguishing a press from a hold. Delay only obstructed clicks.
+	if run.map.area and (not run.map.passable(dest,21) or not run.map.clear_ray(run.pos,dest,21)):
+		hud.chart.bearing.cancel_intercept(self)
+		run.path.clear()
+		waypoint = null
+		helm.begin(self)
+		if helm.pressed:
+			helm.detour = dest
+		return false
+	navigate(dest)
+	return true
 
 func navigate(p,site=null):
+	hud.chart.bearing.cancel_intercept(self)
+	helm.stop()
 	run.path = run.map.route(run.pos,p)
 	waypoint = site if run.path else null
 	if not run.path:
@@ -215,7 +237,9 @@ func direction():
 			KEY_D,KEY_RIGHT: motion.x += 1
 			KEY_W,KEY_UP: motion.y -= 1
 			KEY_S,KEY_DOWN: motion.y += 1
-	return motion.limit_length() if motion!=Vector2.ZERO else tilt(stick)
+	if motion!=Vector2.ZERO:
+		return motion.limit_length()
+	return helm.command if helm.steering else tilt(stick)
 
 func tilt(value):
 	var dead = .10+.025*options.values.stick_deadzone
@@ -224,6 +248,7 @@ func tilt(value):
 func device(id=-1):
 	var pad = id>=0
 	if pad!=controller or (pad and id!=g.controls.device):
+		helm.stop()
 		g.feedback.reset()
 		stick = Vector2.ZERO
 		aim_stick = Vector2.ZERO
@@ -305,6 +330,8 @@ func handle(ev):
 			return
 		device()
 		mouse = ev.position
+		if helm.pressed:
+			helm.update(self,0)
 		if hud.panel=="map" and ev.relative.length_squared()>0:
 			hud.chart.hover(mouse)
 		return
@@ -319,9 +346,13 @@ func handle(ev):
 				hud.chart.right_click(hud,mouse)
 				return
 			focus = ev.pressed and hud.panel==""
-		if ev.pressed and ev.button_index==MOUSE_BUTTON_LEFT:
-			if not hud.click(mouse):
-				point(mouse)
+		if ev.button_index==MOUSE_BUTTON_LEFT:
+			if not ev.pressed:
+				helm.release(self)
+				return
+			helm.stop()
+			if not hud.click(mouse) and point(mouse):
+				helm.begin(self)
 		return
 	var code = 0
 	if ev is InputEventJoypadButton:
@@ -359,6 +390,8 @@ func handle(ev):
 		hud.key(code)
 		return
 	held[code] = true
+	if code in [KEY_W,KEY_A,KEY_S,KEY_D,KEY_UP,KEY_LEFT,KEY_DOWN,KEY_RIGHT]:
+		helm.stop()
 	if run.map.area==0 and code in SHORTCUTS:
 		hud.open(SERVICES[SHORTCUTS.find(code)])
 		return
@@ -403,6 +436,7 @@ func advance(dt):
 		return
 	transit.advance(dt)
 	hud.loot.advance(self,dt)
+	helm.update(self,dt)
 	var input = direction()
 	if input!=Vector2.ZERO:
 		waypoint = null
@@ -413,6 +447,7 @@ func advance(dt):
 	var perfect = run.perfect_dash
 	var ace = run.pursuit.active
 	var pilot = run.record.escort if run.record.enlisted() else -1
+	hud.chart.bearing.advance(self,input)
 	run.tick(g,dt,input,aim,options.values.auto_fire or focus or held.has(KEY_SPACE) or trigger)
 	camera.advance(self,dt,shield,flash,perfect,ace)
 	hud.flagship.advance(self,dt)

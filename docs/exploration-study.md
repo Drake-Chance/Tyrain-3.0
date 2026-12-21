@@ -170,3 +170,25 @@ For 27 more attempts we let the pilot steer toward the opening every 250 millise
 The most useful change was learning where to leave Voss’s artillery marks. Across those three builds, the circling pilot baited four successful counters out of 30 barrages. The responding pilot baited 19 out of 24. Shorter fights meant fewer barrages. On the Twin lance route, median combined shield and hull damage against Voss fell from 124 to 33.
 
 A deliberate catch against Ives has a cost. The responding pilot caught all 15 serum capsules, up from three of 15, but took 500 combined shield and hull damage across nine encounters versus 341 while circling. A useful playtest question is whether taking that risk feels worthwhile when the fight ends sooner. These scripted runs measure combat outcomes. They cannot tell us when a new player first notices the green capsule.
+
+## When a click becomes a turn
+
+An action RPG lets you pick a distant spot and trust the path around the corner. During a chase, the ship needs to turn with your hand. In Playtest 73 a tap plots the route and a held left button steers. Dragging takes control immediately. In open space the first frame of motion is common to both actions.
+
+On a freighter, a bulkhead can make the first step of a route point behind you. The original hold timer gave the plotter time to pull the ship nearly 60 pixels the wrong way at 60 Hz. Now the ship waits for release if a wall blocks the route. A hold or drag steers directly and slides along the wall.
+
+We tested 2,377 deck routes at 30, 60 and 120 Hz. At each rate, taps reached 2,330 destinations, the 47 behind a seal stayed sealed and no hold produced the initial reversal. In open space, a two-second straight hold moved the test ship 788 pixels at every rate. Returning the pointer to the ship stopped it while the camera settled. We also checked input scaling at six window sizes from 1024 × 768 to 3440 × 1440.
+
+## What does a good dodge buy?
+
+The Tithe Runner can enter the story through either the first stargate win in Picket Drift or a freighter log. Its first Pilot encounter teaches the exposed arc and the transfer ring. Later warrants, Veteran and Ace add an attack along that same arc. The Crown Mint always has the attack.
+
+For a matched test we fitted the starter Twin lance, leveled all equipped parts to 7, left the wingmate in port and used seed 727 on the first warrant. Both pilots had automatic fire. One plotted the course and let it run. The other steered six times a second, used Pulse near enemies and dashed across the marked wake in the final 150 milliseconds before a discharge.
+
+| Encounter | Plotted course | Manual flight with Dash and Pulse |
+| --- | --- | --- |
+| Tithe Runner on Veteran | 9.0 s, 63 damage | 9.5 s, 39 damage |
+| Tithe Runner on Ace | 10.9 s, 135 damage | 11.2 s, 50 damage |
+| Crown Mint on Ace | Destroyed after 15.8 s | Boarded in 18.7 s, 130 damage |
+
+Damage includes shield and hull. In these runs, steering traded a little speed for survival. The comparison changes steering, Dash and Pulse together. A human playtest should check how quickly the pilot recognizes when to leave the firing arc, especially with both escorts still alive.

@@ -3,6 +3,7 @@ extends RefCounted
 const Tactics = preload("res://world/rogue_tactics.gd")
 const Craft = preload("res://ui/pursuit_craft.gd")
 const Flagship = preload("res://ui/bridge_craft.gd")
+const Convoy = preload("res://ui/convoy_craft.gd")
 const WAR = Color("ff655c")
 const AMBER = Color("ffc060")
 const MAGENTA = Color("ff5c97")
@@ -129,7 +130,11 @@ static func laser(c,beam,d):
 
 static func enemy(c,e,d):
 	var p = e.pos+d
-	if e.boss:
+	if e.freight:
+		Convoy.carrier(c,c.run.convoy,d)
+	elif e.guard_ship:
+		Convoy.guard(c,e,p)
+	elif e.boss:
 		Flagship.paint(c,e,p)
 	elif e.ace>=0:
 		Craft.captain(c,e,p)
@@ -140,11 +145,11 @@ static func enemy(c,e,d):
 		actor.pos = p
 		c.enemy_art(actor,0,false)
 	if is_same(e,c.run.target) and e.engaged:
-		var radius = e.radius+(21 if e.ace>=0 or e.boss else 6)
+		var radius = e.radius+(21 if e.ace>=0 or e.boss or e.freight else 6)
 		for i in 4:
 			var a = (i+.5)*PI*.5
 			c.draw_arc(p,radius,a-.24,a+.24,10,Color(c.AQUA,.8),2,true)
-	if e.ace>=0 or e.escort>=0 or e.boss:
+	if e.ace>=0 or e.escort>=0 or e.boss or e.freight or e.guard_ship:
 		return
 	if not e.elite:
 		if e.engaged or e.hp<e.max:
@@ -267,5 +272,6 @@ static func paint(c,d):
 	var ace = c.run.pursuit.leader
 	if ace:
 		Craft.title(c,ace,ace.pos+d)
+	Convoy.title(c,c.run.convoy,d)
 	rounds(c,d)
 	aim(c)
