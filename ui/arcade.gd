@@ -11,9 +11,16 @@ var g
 var gear
 var run = preload("res://world/rogue_battle.gd").new()
 var hud = HUD.new()
+var ambience = preload("res://world/explore_audio.gd").new()
+var lantern = preload("res://world/lantern.gd").new()
+var radio = preload("res://ui/radio.gd").new()
+var transit = preload("res://ui/transit.gd").new()
 var hero = preload("res://ui/arcade_ship.gd").new()
 var held = {}
 var stick = Vector2.ZERO
+var aim_stick = Vector2.ZERO
+var trigger = false
+var next_armed = true
 var focus = false
 var mouse = Vector2.ZERO
 var track = -1
@@ -30,6 +37,7 @@ func _ready():
 	hero.options = options
 	add_child(hero)
 	add_child(hud)
+	add_child(ambience)
 
 func start():
 	g.front.hide()
@@ -38,8 +46,10 @@ func start():
 	hero.gear = gear
 	controller = g.controls.pad
 	anchor.clear()
+	hud.chart.bearing.lead.clear()
 	show()
 	arrive(0)
+	transit.finish()
 	if not gear.arcade.started:
 		hud.open("intro")
 
@@ -47,6 +57,7 @@ func leave():
 	if not visible:
 		return
 	stop()
+	ambience.stop()
 	hide()
 	g.dock = true
 	g.refresh()
@@ -60,6 +71,9 @@ func stop():
 	focus = false
 	held.clear()
 	stick = Vector2.ZERO
+	aim_stick = Vector2.ZERO
+	trigger = false
+	next_armed = true
 	recall = 0
 	waypoint = null
 	run.path.clear()
@@ -76,10 +90,16 @@ func score(id):
 func arrive(area,p=null):
 	View.prepare(self,area)
 	stop()
+	var first = not gear.arcade.seen(area)
+	transit.begin(run.map.area,area)
+	hero.trail.clear()
 	run.arrive(g,area,p)
+	hud.chart.reset()
 	scan(true)
 	hud.open("")
 	score(Sector.MUSIC[area])
+	ambience.enter(area)
+	radio.arrive(self,first,lantern.arrive(self))
 	g.persist()
 	sync()
 
@@ -174,30 +194,107 @@ func direction():
 			KEY_D,KEY_RIGHT: motion.x += 1
 			KEY_W,KEY_UP: motion.y -= 1
 			KEY_S,KEY_DOWN: motion.y += 1
-	return motion.limit_length() if motion!=Vector2.ZERO else stick
+	return motion.limit_length() if motion!=Vector2.ZERO else tilt(stick)
+
+func tilt(value):
+	var dead = .10+.025*options.values.stick_deadzone
+	return value.normalized()*clampf((value.length()-dead)/(1.0-dead),0,1)
+
+func device(id=-1):
+	var pad = id>=0
+	if pad!=controller or (pad and id!=g.controls.device):
+		stick = Vector2.ZERO
+		aim_stick = Vector2.ZERO
+		trigger = false
+		focus = false
+		held.clear()
+	controller = pad
+	g.controls.pad = pad
+	if pad:
+		g.controls.device = id
+
+func analog(ev):
+	if ev.axis==JOY_AXIS_TRIGGER_LEFT and hud.panel=="stash":
+		if ev.axis_value<.32:
+			next_armed = true
+		elif next_armed and ev.axis_value>.65:
+			device(ev.device)
+			next_armed = false
+			hud.next_find()
+		return
+	if hud.panel!="" or ev.axis not in [JOY_AXIS_LEFT_X,JOY_AXIS_LEFT_Y,JOY_AXIS_RIGHT_X,JOY_AXIS_RIGHT_Y,JOY_AXIS_TRIGGER_RIGHT]:
+		return
+	if (not controller or ev.device!=g.controls.device) and absf(ev.axis_value)<.4:
+		return
+	device(ev.device)
+	match ev.axis:
+		JOY_AXIS_LEFT_X,JOY_AXIS_LEFT_Y:
+			stick[ev.axis] = ev.axis_value
+		JOY_AXIS_RIGHT_X,JOY_AXIS_RIGHT_Y:
+			aim_stick[ev.axis-JOY_AXIS_RIGHT_X] = ev.axis_value
+			focus = run.map.area!=0 and not tilt(aim_stick).is_zero_approx()
+		JOY_AXIS_TRIGGER_RIGHT:
+			if ev.axis_value>.55 or ev.axis_value<.3:
+				trigger = ev.axis_value>.55
+
+func aim_at():
+	if not focus:
+		return Vector2.ZERO
+	if not controller:
+		return mouse-run.pos-offset()
+	# A circular stick reaches the full width of a widescreen playfield.
+	# Aiming at an intact fixture gives a little leeway at full extension.
+	var v = tilt(aim_stick)
+	if v.is_zero_approx():
+		return Vector2.ZERO
+	var axis = v.normalized()
+	var reach = 1.0/maxf(absf(axis.x)/658.0,absf(axis.y)/313.0)
+	var cursor = axis*lerpf(49.0,reach,v.length())
+	var intent = cursor
+	var best = INF
+	for part in run.scenery:
+		if part.hp<=0:
+			continue
+		var relative = part.pos-run.pos
+		var gap = relative.distance_to(intent)
+		if gap<best and gap<part.radius+28 and run.map.clear_ray(run.pos,part.pos):
+			best = gap
+			cursor = relative
+	mouse = CENTER+cursor
+	return cursor
 
 func handle(ev):
 	if ev is InputEventJoypadMotion:
-		if ev.axis in [JOY_AXIS_LEFT_X,JOY_AXIS_LEFT_Y] and hud.panel=="":
-			stick[ev.axis] = ev.axis_value if absf(ev.axis_value)>.22 else 0.0
-			if stick!=Vector2.ZERO:
-				controller = true
+		analog(ev)
 		return
 	if ev is InputEventMouseMotion:
+		if controller and ev.relative.length_squared()<=2:
+			return
+		device()
 		mouse = ev.position
+		if hud.panel=="map" and ev.relative.length_squared()>0:
+			hud.chart.hover(mouse)
 		return
 	if ev is InputEventMouseButton:
+		if ev.pressed:
+			device()
+		elif controller:
+			return
 		mouse = ev.position
 		if ev.button_index==MOUSE_BUTTON_RIGHT:
+			if ev.pressed and hud.panel=="map":
+				hud.chart.right_click(hud,mouse)
+				return
 			focus = ev.pressed and hud.panel==""
 		if ev.pressed and ev.button_index==MOUSE_BUTTON_LEFT:
-			controller = false
 			if not hud.click(mouse):
 				point(mouse)
 		return
 	var code = 0
 	if ev is InputEventJoypadButton:
-		controller = true
+		if not ev.pressed and (not controller or ev.device!=g.controls.device):
+			return
+		device(ev.device)
 		code = {JOY_BUTTON_DPAD_UP:KEY_UP,JOY_BUTTON_DPAD_DOWN:KEY_DOWN,JOY_BUTTON_DPAD_LEFT:KEY_LEFT,
 			JOY_BUTTON_DPAD_RIGHT:KEY_RIGHT,JOY_BUTTON_A:KEY_ENTER,JOY_BUTTON_B:KEY_ESCAPE,
 			JOY_BUTTON_START:KEY_ESCAPE,JOY_BUTTON_X:KEY_Q,JOY_BUTTON_Y:KEY_I,JOY_BUTTON_BACK:KEY_TAB,
@@ -206,7 +303,10 @@ func handle(ev):
 		if hud.panel=="stash" and ev.button_index==JOY_BUTTON_RIGHT_SHOULDER:
 			code = KEY_X
 	elif ev is InputEventKey and not ev.echo:
-		controller = false
+		if ev.pressed:
+			device()
+		elif controller:
+			return
 		code = ev.keycode
 	else:
 		return
@@ -217,6 +317,10 @@ func handle(ev):
 		var setting = {KEY_F11:"fullscreen",KEY_B:"music",KEY_M:"sound"}[code]
 		g.set_option(setting,not options.values[setting])
 		score(track)
+		return
+	if code==KEY_F and hud.panel=="":
+		g.set_option("auto_fire",not options.values.auto_fire)
+		run.tell("Automatic fire on" if options.values.auto_fire else "Automatic fire off    /    Hold Space or right mouse to shoot")
 		return
 	if hud.panel!="":
 		hud.key(code)
@@ -252,12 +356,17 @@ func handle(ev):
 func advance(dt):
 	if hud.panel!="" or not visible:
 		return
+	transit.advance(dt)
 	var input = direction()
 	if input!=Vector2.ZERO:
 		waypoint = null
-	var aim = mouse-run.pos-offset() if focus else Vector2.ZERO
+	var aim = aim_at()
 	var health = run.shield+run.hull
-	run.tick(g,dt,input,aim,options.values.auto_fire or focus or held.has(KEY_SPACE) or controller)
+	var pilot = run.record.escort if run.record.enlisted() else -1
+	run.tick(g,dt,input,aim,options.values.auto_fire or focus or held.has(KEY_SPACE) or trigger)
+	radio.advance(self,dt,pilot)
+	if run.hull>0:
+		radio.call_in(self,lantern.advance(self,dt))
 	scan_interval -= dt
 	if run.map.area!=0 and scan_interval<=0:
 		scan()
@@ -288,6 +397,7 @@ func sync():
 	hero.clock = clock
 	hero.position = run.pos+offset()
 	hero.rotation = Vector2.UP.angle_to(run.heading)
+	hero.scale = Vector2.ONE*transit.scale_for(self)
 	hero.power = 2.2 if run.blink>0 else 1.2 if run.speed!=Vector2.ZERO else .43
 	hero.queue_redraw()
 	hud.queue_redraw()
@@ -296,3 +406,4 @@ func sync():
 func _draw():
 	if gear:
 		View.paint(self)
+		transit.paint(self)

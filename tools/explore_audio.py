@@ -1,0 +1,322 @@
+"""Render the six locations and their short, original Explore sounds.
+
+Run with Python, NumPy and an ffmpeg build with libvorbis. All synthesis
+happens here. The game only decodes short Vorbis clips. No input samples.
+"""
+from pathlib import Path
+from subprocess import check_output, run
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1] / 'assets' / 'effects' / 'explore'
+RATE = 16000
+TAU = np.pi * 2
+rng = np.random.default_rng(3070)
+
+
+def clock(seconds):
+    return np.arange(round(seconds * RATE)) / RATE
+
+
+def phase(t, hz):
+    """Integrate a pitch curve, including warped clock rates."""
+    if np.isscalar(hz):
+        return TAU * hz * t
+    return TAU / RATE * np.cumsum(hz)
+
+
+def hz(note):
+    return 440 * 2 ** ((note - 69) / 12)
+
+
+def tone(t, freq, index=0, ratio=2):
+    a = phase(t, freq)
+    return np.sin(a + index * np.sin(a * ratio))
+
+
+def drone(t, note, cycles=1, depth=.18):
+    # Snap the carrier, its FM operator and the slow shimmer to whole
+    # cycles. A repeating steady state needs no fade across the splice.
+    fundamental = round(hz(note) * len(t) / RATE) * RATE / len(t)
+    mod = TAU * cycles * t * RATE / len(t)
+    return tone(t, fundamental, depth * (1 + .67 * np.sin(mod)), 2)
+
+
+def air(t, center, width):
+    # A shaped, periodic noise field. No click at a wrap, no DC or subsonics.
+    bins = np.fft.rfftfreq(len(t), 1 / RATE)
+    curve = np.exp(-.5 * ((bins - center) / width) ** 2)
+    curve[bins < 42] = 0
+    data = np.fft.irfft(np.fft.rfft(rng.normal(size=len(t))) * curve, n=len(t))
+    return data / np.std(data)
+
+
+def taper(t, attack=.006, release=.07):
+    return np.sin(np.pi * .5 * np.minimum(t / attack, 1)) ** 2 * \
+        np.sin(np.pi * .5 * np.minimum((t[-1] - t) / release, 1)) ** 2
+
+
+def add(dst, when, data, level=1):
+    pos = round(when * RATE)
+    n = min(len(dst) - pos, len(data))
+    if n > 0:
+        dst[pos:pos+n] += data[:n] * level
+
+
+def strike(pitch, decay, hardness):
+    """A plate with a short exciter and inharmonic resonant modes."""
+    t = clock(decay)
+    out = .54 * hardness * air(t, 1020, 760) * np.exp(-t * 55)
+    for i, ratio in enumerate([1, 1.511, 2.09, 3.72, 5.44, 7.13]):
+        amount = hardness ** (i / 3) / (i + 1)
+        out += amount * tone(t, pitch * ratio) * np.exp(-(4 + i) * t / decay)
+    return out * taper(t, .002, .12)
+
+
+def bell(note, length, bite=.9, bend=0):
+    t = clock(length)
+    freq = hz(note) * 2 ** (bend * np.exp(-t * 48) / 12)
+    ring = tone(t, freq, .12 + bite * np.exp(-t * 21), 2.005)
+    return ring * taper(t, .004, .09) * np.exp(-4.5 * t / length)
+
+
+def send(signal, width=.22):
+    """Unequal early reflections, kept quiet for summed-mono listeners."""
+    stereo = np.stack((signal, signal), axis=1)
+    for side, taps in enumerate(((.033, .162, .227, .361), (.049, .141, .244, .399))):
+        for n, tap in enumerate(taps):
+            add(stereo[:, side], tap, signal, width * (.65 ** n))
+    return stereo
+
+
+def room(name, bed, detail, position):
+    # Anchor the locomotive and carrier notes in the middle. Only the
+    # secondary sound moves, so the beds still translate to a mono speaker.
+    left = bed + detail * np.sqrt(1 - position)
+    right = bed + detail * np.sqrt(1 + position)
+    render(name, np.column_stack((left, right)), True)
+
+
+def render(name, signal, loop=False, rms=.15):
+    if signal.ndim == 1:
+        signal = signal[:, None]
+    signal -= signal.mean(axis=0)
+    signal *= rms / np.sqrt(np.mean(signal ** 2))
+    signal = .80 * np.tanh(signal / .8)
+    # Give the Vorbis codec a short quiet boundary at the splice.
+    attack, release = (.011, .011) if loop else (.003, .052)
+    signal *= taper(clock(len(signal) / RATE), attack, release)[:, None]
+    channels = str(signal.shape[1])
+    path = ROOT / (name + '.ogg')
+    run(['ffmpeg', '-loglevel', 'error', '-f', 'f32le', '-ar', str(RATE), '-ac', channels,
+         '-i', '-', '-c:a', 'libvorbis', '-q:a', '2', '-fflags', '+bitexact', '-flags:a',
+         '+bitexact', '-y', str(path)], check=True, input=signal.astype('<f4').tobytes())
+    data = check_output(['ffmpeg', '-loglevel', 'error', '-i', str(path), '-f', 'f32le', '-'])
+    pcm = np.frombuffer(data, '<f4').reshape(-1, signal.shape[1])
+    if not (np.max(np.abs(pcm)) < .98 and .10 < np.sqrt(np.mean(pcm**2)) < .20):
+        raise ValueError(f'Unexpected level in {path}')
+    if loop and np.max(np.abs(pcm[-1] - pcm[0])) > .02:
+        raise ValueError(f'Discontinuity at loop boundary in {path}')
+    print(f'{name:12} {len(signal)/RATE:6.2f}s  {path.stat().st_size/1024:6.1f} KiB')
+
+
+def locations():
+    # The six local pieces start on D, F, A, D, E and F#. Long notes
+    # are roots or open fifths, leaving the harmony to the score.
+    t = clock(16 * 60 / 128)
+    cycle = TAU * t / (16 * 60 / 128)
+    port = .67 * drone(t, 38, 3) + .32 * drone(t, 45, 2)
+    port += .37 * air(t, 175, 78) * (1 + .5 * np.sin(cycle))
+    # A tug throttles down, then disappears behind the station.
+    u = clock(4.4)
+    tug = tone(u, 199 - 48 * np.tanh(u - 1.8), .54, 2.05) + .7 * air(u, 550, 160)
+    passing = np.zeros_like(t)
+    add(passing, 1.3, tug * taper(u, 1.55, 2.25), .26)
+    # Short welding flashes across the dock from the passing vehicle.
+    u = clock(.28)
+    for start in [.73, .84, 5.97, 6.29, 6.73]:
+        add(passing, start, air(u, 1810, 630) * taper(u, .014, .23), .18)
+    room('breakwater', port, passing, .76 * np.sin(cycle - .23))
+
+    span = 32 * 60 / 156
+    t = clock(span)
+    cycle = TAU * t / span
+    drift = drone(t, 29, 2) * (.44 + .14 * np.sin(cycle))
+    drift += .51 * air(t, 132, 65) + .17 * air(t, 393, 48) * (1 + np.cos(cycle))
+    drift += .24 * drone(t, 60, 5, .38) * np.sin(cycle)
+    debris = .21 * drone(t, 65, 2, .51) * np.sin(cycle + .34)
+    debris += .087 * air(t, 1244, 109) * (1 + np.sin(3 * cycle))
+    room('drift', drift, debris, .78 * np.sin(cycle))
+
+    # An ore press, a connecting rod and the valve on the return stroke.
+    t = clock(16 * 60 / 150)
+    ore = drone(t, 33, 7, .42) * .42 + air(t, 156, 104) * .46
+    valve = np.zeros_like(t)
+    u = clock(.63)
+    for i in range(4):
+        start = .15 + 1.60 * i
+        add(ore, start, strike(65, .92, .45), 1.48 if i == 0 else .94)
+        add(valve, start + .31, strike(172, .64, .76), .78)
+        add(valve, start + .54, air(u, 745, 345) * taper(u, .08, .52), .46)
+        if i == 2:
+            add(ore, start + .92, strike(171, .44, 1), .74)
+    room('cinder', ore, valve, -.66)
+
+    # A breathing apparatus running on emergency power.
+    t = clock(16 * 60 / 132)
+    ventilator = .38 * drone(t, 38, 2) + .36 * drone(t, 45, 5, .14)
+    ventilator += .24 * air(t, 235, 160)
+    oxygen = np.zeros_like(t)
+    for start in [.12, 3.76]:
+        u = clock(2.85)
+        inhale = air(u, 695, 285) * taper(u, 1.20, 1.35)
+        valve = tone(u, 153 + 28 * np.sin(1.64 * u)) * taper(u, .91, 1.84)
+        add(ventilator, start, .45 * valve)
+        add(oxygen, start, .39 * inhale)
+        add(ventilator, start + 1.75, strike(98, .53, .75), .7)
+    room('mercy', ventilator, oxygen, .55)
+
+    t = clock(16 * 60 / 144)
+    reach = .69 * drone(t, 40, 4, .55) + .23 * drone(t, 47, 3)
+    reach += air(t, 102, 70) * .34
+    # The shadow of a carrier passes from one side of the fleet to the other.
+    u = clock(4.8)
+    sweep = (tone(u, 297 - 48 * np.tanh(u - 2), .82, 1.51) + air(u, 378, 132))
+    shadow = np.zeros_like(t)
+    add(shadow, .96, sweep * taper(u, 2.4, 2.4), .46)
+    room('reach', reach, shadow, .86 * np.tanh(1.32 * (t - 3.3)))
+
+    t = clock(16 * 60 / 140)
+    cycle = TAU * t / (16 * 60 / 140)
+    court = drone(t, 30, 9, .52) * .42 + drone(t, 37, 4, .34) * .37
+    court += .38 * drone(t, 54, 8) * np.cos(cycle) + .25 * air(t, 200, 94)
+    scramble = .11 * air(t, 732, 183) * (1 + np.cos(cycle * 3))
+    # A broken carrier signal is still broadcasting in the transmitter room.
+    for tick in [.8, 1.06, 2.38, 3.1, 4.86, 5.13, 5.39]:
+        add(scramble, tick, bell(61, .78, 1.51, 1), .47)
+    room('court', court, scramble, .7 * np.cos(cycle))
+
+
+def details():
+    # Gantry brakes, first impact, return, vent.
+    t = clock(2.6)
+    u = clock(.82)
+    crane = np.zeros_like(t)
+    add(crane, .015, tone(u, 212 - 66 * u, 1.3, 2.4) * taper(u, .52, .12), .22)
+    add(crane, .65, strike(131, 1.32, .9), 1.14)
+    add(crane, .91, strike(84, 1.55, .64), .76)
+    add(crane, 1.08, air(u, 1350, 485) * taper(u, .05, .74), .21)
+    render('gantry', crane)
+
+    # A five-note burst that answers itself through a degraded channel.
+    t = clock(2.74)
+    beacon = np.zeros_like(t)
+    for at, note, length in [(.04, 72, .21), (.31, 72, .19), (.62, 77, .68),
+                            (1.54, 72, .21), (1.82, 65, .58)]:
+        u = clock(length)
+        dropout = 1 - .29 * np.sin(TAU * 13.4 * u) ** 10
+        freq = hz(note) * (1 - .012 * u + .0018 * np.sin(TAU * 4 * u))
+        call = (tone(u, freq, .32, 2.02) + .17 * air(u, 885, 350)) * dropout
+        add(beacon, at, call * taper(u, .025, length * .55), .51 if at > 1.5 else 1.0)
+    add(beacon, .146, beacon.copy(), .19)
+    render('beacon', beacon)
+
+    pulse = np.zeros_like(clock(1.4))
+    for at, note in [(.03, 69), (.36, 62)]:
+        add(pulse, at, bell(note, .84, .46))
+        add(pulse, at + .065, strike(92, .42, .36), .38)
+    render('monitor', pulse)
+
+    t = clock(1.7)
+    sweep = tone(t, 181 + 702 * (t / 1.7) ** 2, .74, 2.5) * taper(t, .97, .61)
+    add(sweep, 1.17, air(clock(.48), 1045, 265) * taper(clock(.48), .074, .38), .47)
+    render('radar', sweep)
+
+
+def combat():
+    # Two bars of unpitched percussion. The mixer changes the playback
+    # rate to follow the score and opens this layer as patrols engage.
+    beat = 60 / 144
+    t = clock(beat * 8)
+    chase = air(t, 205, 94) * (.03 + .019 * np.sin(TAU * t / beat))
+    for i in [0, 3, 7, 10, 12, 16, 19, 22, 25, 27]:
+        u = clock(.32)
+        note = 64 if i % 16 == 0 else 92 if i % 2 else 73
+        thump = tone(u, note + 127 * np.exp(-u * 28), .57 * np.exp(-u * 19), 1.6)
+        thump += .24 * air(u, 476, 235) * np.exp(-u * 39)
+        add(chase, beat * i / 4, thump * taper(u, .005, .14) * np.exp(-u * 12),
+            1 if i % 16 == 0 else .56)
+    for i in [2, 6, 14, 20, 26, 28]:
+        add(chase, beat * i / 4, strike(177, .31, .87), .29)
+    render('pursuit', chase, True)
+
+    t = clock(2.02)
+    rise = air(t, 240, 137) + tone(t, 72 + 31 * t, 1.23, 2.5)
+    result = .40 * rise * taper(t, .81, 1.21)
+    add(result, .64, strike(55, 1.36, .53), 1.6)
+    add(result, .78, strike(83, 1.13, .78), .92)
+    render('bridge', send(result, .32))
+
+
+def radio_and_items():
+    for crew in [False, True]:
+        t = clock(.74)
+        hiss = air(t, 1490, 711)
+        msg = hiss * (.031 + .42 * np.exp(-t * 48)) * taper(t, .002, .24)
+        for i, note in enumerate([62, 69, 74] if crew else [72, 67]):
+            u = clock(.13)
+            clocked = np.floor(u * 65) / 65
+            syllable = tone(u, hz(note) * (1 - .22 * clocked), .62, 2.09)
+            add(msg, .052 + i * .128, syllable * taper(u, .008, .054), .7)
+        add(msg, .5, strike(246, .15, .71), .29)
+        render('crew' if crew else 'radio', msg)
+
+    # The wingmate's opening pair, interrupted before the answer.
+    t = clock(1.58)
+    lost = np.zeros_like(t)
+    for at, note in [(.012, 62), (.175, 69), (.334, 65)]:
+        add(lost, at, bell(note, .42, .82))
+    u = clock(.93)
+    carrier = tone(u, 279 * np.exp(-1.64 * u), .63, 2.109)
+    crackle = air(u, 985, 524) * (.36 + .29 * np.cos(TAU * 11.8 * u))
+    drop = np.clip(1 - 2 * u, 0, 1) * carrier + crackle
+    add(lost, .38, drop * taper(u, .17, .58))
+    render('lost', send(lost, .16))
+
+    for level in [False, True]:
+        out = np.zeros_like(clock(.98 if level else .44))
+        for i, note in enumerate([62, 69, 74, 81] if level else [79, 74]):
+            add(out, .012 + i * (.098 if level else .068),
+                bell(note, .56 if level else .3, .98, -1.3), 1 - i * .065)
+        render('level' if level else 'pickup', send(out))
+
+
+def transit():
+    # Stretch a train of impulses toward the instant the image clears.
+    # The FM harmonics converge to a fifth on arrival. The reverse flight
+    # has a lower, falling contour and a much softer release.
+    for back in (False, True):
+        t = clock(1.12)
+        x = np.minimum(t / .45, 1)
+        warp = 1 - (1 - x) ** 3
+        sweep = (2.55 - 1.55 * warp) if back else (.37 + .63 * warp)
+        glow = tone(t, 146.83 * sweep, .32 + .88 * (1 - warp), 1.99)
+        glow += .6 * tone(t, 220 * sweep, .55, 2.002)
+        echo = np.exp(-t * 1.38)
+        wind = air(t, 784, 504)
+        grains = np.maximum(0, np.sin(TAU * (13 * warp + t))) ** 3
+        tail = .73 * glow + wind * (.13 + .65 * grains) + .5 * tone(t, 73.4 * sweep)
+        tail *= echo * taper(t, .082, .65)
+        add(tail, .396, strike(72 if back else 95, .69, .77))
+        add(tail, .422, bell(69 if back else 74, .54, .63), .77)
+        render('return' if back else 'cross', send(tail, .25), rms=.18)
+
+
+if __name__ == '__main__':
+    ROOT.mkdir(exist_ok=True)
+    locations()
+    details()
+    combat()
+    radio_and_items()
+    transit()
+    print(sum(path.stat().st_size for path in ROOT.glob('*.ogg')), 'bytes')

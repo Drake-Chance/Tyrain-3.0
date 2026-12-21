@@ -24,6 +24,29 @@ static func shuttle(c,p,angle,i):
 	c.draw_texture_rect_region(atlas,target,source,Color("c9e8ff"))
 	c.draw_set_transform(Vector2.ZERO)
 
+static func rescue_berths(c):
+	# The civilian flotilla grows as each of these empty landing pads fills.
+	var record = c.run.record.lantern
+	var p = c.CENTER+Vector2(-180,10)
+	var strip = Rect2(p-Vector2(92,31),Vector2(184,62))
+	c.cut_panel(strip.grow(3),Color("030818dd"),5)
+	c.cut_panel(strip,Color("576675"),5)
+	c.cut_panel(strip.grow(-2),Color("132132"),4)
+	var atlas = c.Textures.fetch(c.View.ATLAS)
+	var k = atlas.get_width()/1254.0
+	c.draw_texture_rect_region(atlas,strip.grow(-3),Rect2(Vector2(109,235)*k,Vector2(381,121)*k),Color("95bade5c"))
+	for area in record.AREAS:
+		var center = p+Vector2(62*(area-2),0)
+		var saved = record.saved(area)
+		var ink = c.GREEN if saved else Color("c4ab83")
+		for side in [-1,1]:
+			var x = center.x+side*21
+			c.box(x-1,center.y-23,2,46,Color(ink,.27))
+			for y in [-25,23]:
+				c.box(x-4,center.y+y,8,2,Color(ink,.82))
+		if not saved:
+			c.middle(center.x,center.y+6,"0"+str(area),16,Color(ink,.39),true)
+
 static func dock(c,t):
 	var p = c.CENTER
 	for side in [-1,1]:
@@ -49,6 +72,7 @@ static func dock(c,t):
 				c.draw_circle(point,1.6,Color(c.ICE,k+.28))
 				c.halo(point,15,Color(c.AQUA,k))
 		c.draw_set_transform(Vector2.ZERO)
+	rescue_berths(c)
 	var tint = COLORS[4]
 	for n in 3:
 		var y = p.y-99-n*36-fposmod(t*36,36)

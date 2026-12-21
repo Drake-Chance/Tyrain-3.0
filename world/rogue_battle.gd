@@ -4,6 +4,7 @@ const Sector = preload("res://world/rogue_map.gd")
 const Challenge = preload("res://world/difficulty.gd")
 const Tactics = preload("res://world/rogue_tactics.gd")
 const Systems = preload("res://world/rogue_systems.gd")
+const Deck = preload("res://world/rogue_environment.gd")
 const Hull = preload("res://world/airframes.gd")
 const MODES = ["fire","twin","scatter","arc","rail","drone"]
 const PACK = ["dart","weaver","dive","heavy","rail"]
@@ -47,6 +48,7 @@ var wing_heal = 6.0
 var wing_guard = 0.0
 var wing_face = Vector2.UP
 var enemies = []
+var scenery = []
 var rounds = []
 var sparks = []
 var beams = []
@@ -57,6 +59,8 @@ var target
 var path = []
 var dashed = Vector2.UP
 var salvos = 0
+var resolving_hits = false
+var reward_pending = false
 
 func tell(msg):
 	noticed = msg
@@ -85,6 +89,7 @@ func arrive(g,area,where=null):
 	level = g.difficulty
 	record = gear.arcade
 	map.build(area,record)
+	scenery = Deck.build(area,record.taken)
 	record.visited |= 1<<area
 	rounds.clear()
 	sparks.clear()
@@ -176,7 +181,9 @@ func steer(v,dt):
 	else:
 		# Spend excess travel distance on the next segment. No overshoot
 		# oscillation or cutting a corner at an intermediate waypoint.
-		while travel>0 and not path.is_empty():
+		# A subpixel remainder can be smaller than Vector2 precision at the
+		# edge of the deck. Carry the route into the next frame in that case.
+		while travel>.001 and not path.is_empty():
 			var next = path[0]
 			var delta = next-pos
 			var step = delta.limit_length(travel)
@@ -218,6 +225,8 @@ func boost(g,input):
 	invincible = maxf(invincible,.31)
 	wing_guard = maxf(wing_guard,.4)
 	dash = Hull.DASH[gear.airframe]*(.5 if gear.legendary(6) else 1.0)
+	if record.lantern.saved(Sector.DRIFT):
+		dash *= .88
 	if map.area:
 		systems.dash(self,g)
 	burst(pos,51,"71d4ff",.21,"",null,"dash",dashed)
@@ -227,12 +236,13 @@ func pulse(g):
 	if charge>0 or map.area==0:
 		return
 	safe_entry = false
-	charge = 10.0
+	charge = 8.5 if record.lantern.saved(Sector.CINDER) else 10.0
 	g.sfx("nova")
 	invincible = maxf(invincible,.48)
 	wing_guard = maxf(wing_guard,.48)
 	burst(pos,430,"64dffe",.42,"",null,"pulse")
 	systems.pulse(self)
+	Deck.pulse(self,g)
 	if guard and record.enlisted() and wing_hp>0:
 		var restored = minf(16,record.ROSTER[record.escort][3]-wing_hp)
 		wing_hp += restored
@@ -274,7 +284,7 @@ func acquire():
 	if safe_entry:
 		return null
 	var other = nearest(pos,555)
-	if not target or target.hp<=0 or target==other:
+	if not target or target.hp<=0 or is_same(target,other) or target.has("state"):
 		return other
 	# Steady the sight on crossing enemies. Break lock for a closer threat.
 	var gap = pos.distance_to(target.pos)
@@ -286,7 +296,11 @@ func weapons(g,dt,aim,shoot):
 	for i in 5:
 		cooldown[i] -= dt
 	target = acquire()
-	if aim!=Vector2.ZERO:
+	if not scenery.is_empty():
+		target = Deck.focus(self,aim,target)
+	if target and target.get("focused",false) and pos!=target.pos:
+		face = pos.direction_to(target.pos)
+	elif aim!=Vector2.ZERO:
 		face = aim.normalized()
 	elif target and shoot:
 		var lead = target.motion*minf(.32,pos.distance_to(target.pos)/1050)
@@ -483,41 +497,55 @@ func collide(g,b):
 		if record.enlisted() and b.pos.distance_to(wing)<20 and wing_guard<=0:
 			hurt_escort(g,b.power)
 			return true
+		var hazard = Deck.intersect(self,b)
+		if hazard:
+			Deck.hit(self,g,hazard,b.power)
+			return true
 		systems.graze(self,g,b)
 		return false
+	var fixture = Deck.intersect(self,b)
+	if fixture and impact(g,b,fixture,true):
+		return true
 	for e in enemies:
 		if e.hp<=0 or b.pos.distance_to(e.pos)>e.radius+5 or e.id in b.struck:
 			continue
-		var amount = systems.damage(self,b,e)
-		hit(e,amount)
-		systems.impact(self,b,e.id)
-		b.struck.append(e.id)
-		g.sfx("impact",720+e.pos.x-pos.x)
-		var label = str(roundi(amount)) if b.crit and g.options.values.damage_numbers else ""
-		burst(b.pos,17 if b.crit else 9,"ffdc71" if b.crit else "a7f4ff",
-			.46 if label else .14,label,null,"impact",b.v.normalized())
-		if b.fx=="slug":
-			continue
-		if b.fx=="repair":
-			shield = minf(stats[4],shield+1)
-		if b.fx in ["bomb","spore"]:
-			var radius = b.get("radius",136)
-			burst(e.pos,radius,"ff9b47",.23,"",null,"blast")
-			for other in enemies:
-				if not is_same(other,e) and e.pos.distance_to(other.pos)<radius and map.clear_ray(e.pos,other.pos):
-					hit(other,b.power*.65)
-		if b.fx=="arc":
-			var start = e.pos
-			for i in b.get("jumps",2+gear.rank(gear.equipped[0])):
-				var other = nearest(start,228,b.struck)
-				if not other:
-					break
-				burst(start,1,"b69bff",.16,"",other.pos)
-				hit(other,b.power*.57)
-				b.struck.append(other.id)
-				start = other.pos
-		return true
+		if impact(g,b,e):
+			return true
 	return false
+
+func impact(g,b,e,fixture=false):
+	var amount = systems.damage(self,b,e)
+	if fixture:
+		Deck.hit(self,g,e,amount)
+	else:
+		hit(e,amount)
+	systems.impact(self,b,e.id)
+	b.struck.append(e.id)
+	g.sfx("impact",720+e.pos.x-pos.x)
+	var label = str(roundi(amount)) if b.crit and g.options.values.damage_numbers else ""
+	burst(b.pos,17 if b.crit else 9,"ffdc71" if b.crit else "a7f4ff",
+		.46 if label else .14,label,null,"impact",b.v.normalized())
+	if b.fx=="slug":
+		return false
+	if b.fx=="repair":
+		shield = minf(stats[4],shield+1)
+	if b.fx in ["bomb","spore"]:
+		var radius = b.get("radius",136)
+		burst(e.pos,radius,"ff9b47",.23,"",null,"blast")
+		for other in enemies:
+			if not is_same(other,e) and e.pos.distance_to(other.pos)<radius and map.clear_ray(e.pos,other.pos):
+				hit(other,b.power*.65)
+	if b.fx=="arc":
+		var start = e.pos
+		for i in b.get("jumps",2+gear.rank(gear.equipped[0])):
+			var other = nearest(start,228,b.struck)
+			if not other:
+				break
+			burst(start,1,"b69bff",.16,"",other.pos)
+			hit(other,b.power*.57)
+			b.struck.append(other.id)
+			start = other.pos
+	return true
 
 func projectiles(g,dt):
 	for i in range(rounds.size()-1,-1,-1):
@@ -673,11 +701,18 @@ func patrol(g,e,dt):
 		if Tactics.next(e)!="Rush" or dist<325:
 			charge_attack(g,e)
 
-func loot(g,drop,p):
+const Salvage = preload("res://world/salvage.gd")
+
+func loot(g,drop,p,source=Salvage.FIELD):
+	Salvage.prepare(gear,drop,source)
 	var name = gear.title(drop)
 	var dst = gear.free_slot()
 	var note = "  /  Stash" if dst>=gear.RESERVE else ""
-	if not gear.collect(drop):
+	if gear.filtered(drop):
+		gear.scrap += gear.price(drop)
+		note = "  /  Salvaged +%d"%gear.price(drop)
+		systems.collect(self)
+	elif not gear.collect(drop):
 		name += "  /  Sold +%d"%gear.price(drop)
 	else:
 		systems.collect(self)
@@ -694,7 +729,7 @@ func supply(g,site):
 	gear.scrap += 21
 	var item = gear.roll(gear.priority_slot,2 if randf()<.25 else 1)
 	item.level = record.parts_level()
-	loot(g,item,site.pos)
+	loot(g,item,site.pos,Salvage.LOCKER)
 	hull = minf(stats[5],hull+25)
 	tell("Locker opened    /    +21 scrap and hull repairs")
 	g.persist()
@@ -710,10 +745,18 @@ func rescue(g,site):
 		var slot = gear.priority_slot if gear.priority_slot>=0 else 0
 		var gift = gear.graft(slot)
 		gift.level = maxi(record.parts_level(),4)
-		loot(g,gift,pos)
+		loot(g,gift,pos,Salvage.WITNESS)
 	g.sfx("recover")
 	g.persist()
 	return true
+
+# A single detonation can destroy several ships and the next battery.
+# Commit that whole frame once. Standalone interactions still save at once.
+func save_reward(g):
+	if resolving_hits:
+		reward_pending = true
+	else:
+		g.persist()
 
 func defeat(g,e):
 	record.taken[e.id] = true
@@ -735,7 +778,7 @@ func defeat(g,e):
 		var slot = gear.priority_slot if e.elite else -1
 		var item = gear.roll(slot,3 if e.boss else 2 if e.elite else -1)
 		item.level = mini(10,record.parts_level()+int(e.elite))
-		loot(g,item,e.pos)
+		loot(g,item,e.pos,Salvage.BOSS if e.boss else Salvage.OFFICER if e.elite else Salvage.FIELD)
 	if e.boss:
 		briefing = [Sector.CINDER,Sector.MERCY,Sector.COURT].find(map.area)
 		if briefing==2:
@@ -747,7 +790,7 @@ func defeat(g,e):
 	elif e.elite:
 		map.layout()
 		tell("Bridge unlocked    /    +%d scrap"%value if map.inside() else "Court access granted" if map.area==Sector.REACH else "Patrol leader down    /    +%d scrap"%value)
-	g.persist()
+	save_reward(g)
 
 func tick(g,dt,v,aim,shoot):
 	notice_time -= dt
@@ -783,9 +826,16 @@ func tick(g,dt,v,aim,shoot):
 		for e in enemies:
 			if e.hp>0:
 				patrol(g,e,dt)
+	resolving_hits = true
 	projectiles(g,dt)
+	if not scenery.is_empty():
+		Deck.tick(self,g,dt)
 	for i in range(enemies.size()-1,-1,-1):
 		var e = enemies[i]
 		if e.hp<=0:
 			enemies.remove_at(i)
 			defeat(g,e)
+	resolving_hits = false
+	if reward_pending:
+		reward_pending = false
+		g.persist()

@@ -31,6 +31,8 @@ func connection(id,connected):
 		guide = false
 		device = -1
 		pad = false
+		if game.arcade.visible:
+			game.arcade.device()
 		game.pause_on_blur()
 		game.message("Controller disconnected")
 		queue_redraw()
@@ -366,7 +368,7 @@ const GUIDE = [
 		["Move or set a course","WASD or left click","Left stick or D-pad"],
 		["Interact or enter a stargate","E or click a target","A"],
 		["Confirm a jump or briefing","Enter","A"],
-		["Fire manually","Space or hold right mouse","Automatic"],
+		["Fire manually","Space or hold right mouse","RT or right stick"],
 		["Dash while moving","Shift","RB"],
 		["Clear shots with a pulse","Q","X"],
 		["Open cargo and equipment","I","Y"],

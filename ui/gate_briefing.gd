@@ -16,9 +16,47 @@ static func click(h,p):
 	elif h.OTHER.has_point(p):
 		h.a.g.trip.outfit()
 	elif h.GO.has_point(p):
-		h.confirm()
+		if not track(h):
+			h.confirm()
 	elif h.CLOSE.has_point(p):
 		h.open("")
+
+static func track(h):
+	var a = h.a
+	var site = a.g.trip.site
+	var nav = h.chart.bearing
+	if not site or a.run.record.gates.requirement(a.gear,site)=="":
+		return false
+	if nav.lead.id==site.id:
+		nav.lead.clear()
+		a.run.tell("Gate lead cleared")
+	elif nav.lead.start(a,site):
+		nav.tracked = ""
+		nav.course = ""
+		a.run.tell(nav.lead.hint(a))
+	else:
+		return false
+	a.g.sfx("equip")
+	h.open("")
+	return true
+
+static func clue(a,site):
+	match site.route:
+		"story":
+			if site.index==1:
+				return "Rescue the lifeboats and protect Jade's ferry in Picket Drift."
+			return "Get Jade's ferry out of Picket Drift, then shut down the defense grid aboard Cinder Maru."
+		"frontier":
+			if site.index==3:
+				return "After Iona, clear Red Mesa on Cinder Maru or Nacre on Blue Mercy. Both gates are in the northeast holds."
+			return "Look east of Lifeboats in Picket Drift. Defeat Whitecap to open the next two gates."
+		"vault":
+			if a.gear.maps[site.index]:
+				var goal = ["Destroy all six listening posts, two beyond quota.",
+					"Ignite all six fuel depots, one beyond quota.","Silence all six gun batteries."][site.index]
+				return goal+" Enter the gold ring within ten seconds."
+	var lane = "just left of center" if site.index==1 else "on the far left"
+	return "20 seconds in, shoot the gold dish "+lane+". You keep the chart even if you crash."
 
 static func reward(site,t):
 	# Use a visual descriptor. Previewing a find must never advance the
@@ -77,6 +115,8 @@ static func draw(h):
 	var t = a.g.trip
 	var s = t.site
 	var registry = a.run.record.gates
+	var lead = h.chart.bearing.lead
+	var step = lead.destination(a)
 	var locked = registry.requirement(a.gear,s)!=""
 	var won = registry.clear(a.gear,s,t.rank)
 	var tint = Emblem.CORAL if locked else h.GREEN if won else Emblem.GOLD
@@ -90,7 +130,10 @@ static func draw(h):
 	h.button(h.CLOSE,"Back    [B]" if pad else "Back    [Esc]")
 	h.line(156,191,1285,191,h.STEEL)
 	preview(h,s,tint)
-	h.caption(688,233,"FLIGHT PLAN",18,h.AQUA)
+	var plan = "FLIGHT PLAN"
+	if step and step.id==s.id and lead.id!=s.id:
+		plan = "LEAD FOR    /    "+registry.get_site(lead.id).title.to_upper()
+	h.caption(688,233,plan,18,h.AQUA)
 	h.label(687,269,s.brief,20,h.ICE,true)
 	h.label(687,301,registry.trail(a.gear,s),17,tint if locked else h.SILVER)
 	var loot = reward(s,t)
@@ -114,11 +157,22 @@ static func draw(h):
 		h.caption(689,477,"TARGET",17,h.SILVER)
 		h.label(688,512,s.objective,22,h.ICE,true)
 	h.line(157,562,1283,562,h.STEEL)
-	h.caption(158,597,"THROUGH THE GATE",19,h.AQUA)
-	var steer = "Left stick to steer     /     X to pulse     /     B to dash     /     Start to refit" if pad else "Mouse or "+a.g.keys.movement()+" to steer     /     Right-click to pulse     /     "+a.g.keys.name(5)+" to dash     /     I to refit"
-	h.label(158,630,"Forward flight is automatic.   "+steer,18,h.ICE)
-	var wing = "Your wingmate waits here. " if a.run.record.enlisted() else ""
-	h.label(158,662,wing+"Return here after the flight with your loot and experience.",18,h.SILVER)
+	var action = "Cross gate    [A]" if pad else "Cross gate    [Enter]"
+	if locked:
+		var tracking = lead.id==s.id
+		h.caption(158,597,"HOW TO UNLOCK",19,h.AQUA)
+		h.label(158,630,clue(a,s),18,h.ICE)
+		var guide = "Follow the gold arrow to each stop and back, even across sectors."
+		if tracking:
+			guide = "Following this lead. You can also stop tracking it on the map."
+		h.label(158,662,guide,18,h.SILVER)
+		action = ("Stop tracking" if tracking else "Track lead")+("    [Y]" if pad else "    [L]")
+	else:
+		h.caption(158,597,"THROUGH THE GATE",19,h.AQUA)
+		var steer = "Left stick to steer     /     X to pulse     /     B to dash     /     Start to refit" if pad else "Mouse or "+a.g.keys.movement()+" to steer     /     Right-click to pulse     /     "+a.g.keys.name(5)+" to dash     /     I to refit"
+		h.label(158,630,"Forward flight is automatic.   "+steer,18,h.ICE)
+		var wing = "Your wingmate waits here. " if a.run.record.enlisted() else ""
+		h.label(158,662,wing+"Return here after the flight with your loot and experience.",18,h.SILVER)
 	h.button(h.EXTRA,"Flight school   /   1–2 min"+("    [X]" if pad else "    [F2]"))
 	h.button(h.OTHER,"Outfit ship    [RS]" if pad else "Outfit ship    [O]")
-	h.button(h.GO,"Gate locked" if locked else "Cross gate    [A]" if pad else "Cross gate    [Enter]",true,locked)
+	h.button(h.GO,action,true)

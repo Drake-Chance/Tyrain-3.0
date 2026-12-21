@@ -3,26 +3,85 @@ extends RefCounted
 # Label positions and hit boxes are fixed for the lifetime of the paused chart.
 # Route each selection to the real point in space, never to the text offset.
 const Gate = preload("res://ui/explore_fx_gate.gd")
+const Bearing = preload("res://ui/bearing.gd")
 const LABEL = Color("061322f7")
 const TARGET = Color("ffc783")
+const PIN = Rect2(693,659,168,44)
+var bearing = Bearing.new()
 var pins = []
 var index = -1
+var marked = ""
+var preview = null
+var route = []
+var preview_id = ""
+
+func reset():
+	bearing.reset()
+	pins.clear()
+	index = -1
+	marked = ""
+	preview = null
+	route.clear()
+	preview_id = ""
+
+func hover(p):
+	var i = at(p)
+	if i>=0:
+		index = i
+
+func click(h,p):
+	if not PIN.has_point(p):
+		return false
+	toggle(h)
+	return true
+
+func right_click(h,p):
+	if not h.CHART.has_point(p):
+		return
+	var i = at(p)
+	if i>=0:
+		index = i
+		toggle(h)
+	elif marked!="":
+		set_pin(h,"")
+		h.a.g.sfx("tick")
+
+func toggle(h):
+	if pins.is_empty():
+		return
+	index = maxi(0,index)
+	var key = pins[index].id
+	set_pin(h,"" if marked==key else key)
+	h.a.g.sfx("equip")
+
+func set_pin(h,key):
+	var rebuild = bearing.lead.active()
+	bearing.lead.clear()
+	bearing.tracked = key
+	bearing.course = ""
+	marked = key
+	h.feedback = ""
+	# An unsighted signal only belongs on the chart while the pilot
+	# is following this particular lead.
+	if rebuild:
+		build(h)
 
 func build(h):
 	index = -1
+	preview_id = ""
 	pins.clear()
 	var run = h.a.run
 	var map = run.map
 	var scale = h.CHART.size/map.bounds.size
 	var origin = h.CHART.get_center()
-	var avoid = [Rect2(origin+run.pos*scale-Vector2(13,13),Vector2(26,26))]
+	var avoid = [Rect2(origin+run.pos*scale-Vector2(13,13),Vector2(26,26)),Rect2(origin-Vector2.ONE*4,Vector2.ONE*8)]
 	var threats = []
 	for enemy in run.enemies:
 		var p = origin+enemy.pos*scale
 		if enemy.elite:
 			avoid.append(Rect2(p-Vector2(13,13),Vector2(26,26)))
 			if enemy.id!=map.jailer():
-				pins.append(pin(enemy.pos,null,p,enemy.title,TARGET))
+				pins.append(pin(enemy,p,TARGET))
 		else:
 			threats.append(p)
 	for s in map.sites:
@@ -34,7 +93,32 @@ func build(h):
 			"witness": color = h.GREEN
 			_: color = h.AQUA if not map.area or run.record.unlocked(s.to) else h.RED
 		avoid.append(Rect2(p-Vector2(13,13),Vector2(26,26)))
-		pins.append(pin(s.pos,s,p,s.title,color))
+		pins.append(pin(s,p,color))
+	var rescue = Bearing.rescue(h.a)
+	if rescue:
+		var p = origin+rescue.pos*scale
+		avoid.append(Rect2(p-Vector2(13,13),Vector2(26,26)))
+		pins.append(pin(rescue,p,h.GREEN))
+	var active = bearing.pinned(h.a)
+	marked = active.id if active else ""
+	if active and active.kind=="lead":
+		var p = origin+active.pos*scale
+		avoid.append(Rect2(p-Vector2(13,13),Vector2(26,26)))
+		pins.append(pin(active,p,Bearing.PIN_COLOR))
+	# First D-pad step selects the current case objective, even when a
+	# newly discovered optional gate has moved to the front of map.sites.
+	var mission = bearing.objective(h.a)
+	if mission:
+		for i in pins.size():
+			if pins[i].id==mission.id:
+				pins.push_front(pins.pop_at(i))
+				break
+	for i in pins.size():
+		if pins[i].id==marked:
+			index = i
+		if pins[i].id==bearing.course:
+			index = i
+			break
 	for item in pins:
 		# Lockers get the same hover/selection affordance without filling
 		# narrow corridors with duplicate labels.
@@ -44,8 +128,9 @@ func build(h):
 		item.box = place(h.CHART,item.point,width,avoid,threats)
 		avoid.append(item.box.grow(2))
 
-func pin(world,goal,p,title,color):
-	return {"world":world,"goal":goal,"point":p,"title":title,"color":color,"box":Rect2()}
+func pin(entity,p,color):
+	var goal = Bearing.interaction(entity)
+	return {"id":entity.id,"entity":entity,"world":entity.pos,"goal":goal,"point":p,"title":entity.title,"color":color,"box":Rect2()}
 
 func place(chart,p,width,avoid,threats):
 	var best = INF
@@ -71,12 +156,16 @@ func place(chart,p,width,avoid,threats):
 
 func at(p):
 	for i in pins.size():
-		if pins[i].point.distance_to(p)<15:
-			return i
-	for i in pins.size():
 		if pins[i].box.has_point(p):
 			return i
-	return -1
+	var nearest = -1
+	var radius = 15*15
+	for i in pins.size():
+		var d = pins[i].point.distance_squared_to(p)
+		if d<radius:
+			radius = d
+			nearest = i
+	return nearest
 
 func cycle(h,step):
 	if pins.is_empty():
@@ -87,24 +176,107 @@ func cycle(h,step):
 
 func plot(h,i):
 	var item = pins[i]
-	h.course_to(item.world,item.goal)
+	var step = Bearing.reachable(h.a,item.entity)
+	if not step:
+		h.note("No route to this destination.")
+		return
+	if step.id!=item.id and not bearing.lead.active():
+		bearing.tracked = item.id
+	h.course_to(step.pos,item.goal if step.id==item.id else null)
+	bearing.hold_course(h.a,item.id)
+
+func preview_course(h,item):
+	if preview_id==item.id:
+		return
+	preview_id = item.id
+	preview = Bearing.reachable(h.a,item.entity)
+	var run = h.a.run
+	route = run.map.route(run.pos,preview.pos) if preview else []
+
+func trace(h,tint):
+	var scale = h.CHART.size/h.a.run.map.bounds.size
+	var center = h.CHART.get_center()
+	var start = center+h.a.run.pos*scale
+	for i in route.size():
+		var end = center+route[i]*scale
+		var delta = start.direction_to(end)
+		if start.distance_to(end)>29:
+			var p = start+delta*(12 if i==0 else 4)
+			var q = end-delta*(13 if i==route.size()-1 else 4)
+			h.draw_dashed_line(p,q,Color(tint,.78),2.2,6)
+		if i<route.size()-1:
+			h.draw_circle(end,4,h.INK)
+			h.draw_circle(end,2.6,tint)
+		start = end
+
+func details(h,item,pinned):
+	var color = Bearing.PIN_COLOR if pinned else h.AQUA
+	var prefix = "PINNED" if pinned else "NEXT" if index<0 else "COURSE"
+	h.caption(166,677,prefix,17,color)
+	h.label(248,677,item.title,18,h.ICE,true)
+	var info = ""
+	if not route:
+		info = "No flight path"
+	elif preview.id!=item.id:
+		info = "Bridge sealed. First reach "+preview.title+"."
+	elif pinned and bearing.lead.active():
+		info = bearing.lead.hint(h.a)
+	elif item.entity.kind=="lantern":
+		info = h.a.lantern.hint(h.a)
+	elif item.entity.kind=="stargate":
+		info = h.a.run.record.gates.requirement(h.a.gear,item.goal)
+		if info=="":
+			info = item.goal.duration+"    /    "+item.goal.reward
+	elif item.entity.kind=="witness":
+		info = "Release the witness" if h.a.run.record.taken.has(h.a.run.map.jailer()) else "Defeat the jailer to release the witness."
+	elif item.entity.kind=="service":
+		info = "Open this service at Breakwater."
+	elif item.entity.kind=="cache":
+		info = "Recover cargo and repair your hull."
+	elif item.entity.get("elite",false):
+		info = "Defeat the commander" if item.entity.boss else "Intercept the officer"
+	else:
+		info = "Plot a course to the entrance."
+	if route:
+		var distance = Bearing.length_from(h.a.run.pos,route)
+		h.right(666,677,Bearing.units(distance),18,color,true)
+	var size = 16
+	while size>13 and h.font.get_string_size(info,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x>511:
+		size -= 1
+	h.label(166,700,info,size,h.SILVER,false,511)
+	h.button(PIN,("Unpin" if pinned else "Pin")+"    "+("[X]" if h.a.controller else "[Q]"),pinned)
 
 func draw(h):
-	var hover = at(h.get_local_mouse_position()) if index<0 else index
+	if pins.is_empty():
+		return
+	var focus = maxi(0,index)
+	var target = pins[focus]
+	var pinned = target.id==marked
+	preview_course(h,target)
+	trace(h,Bearing.PIN_COLOR if pinned else h.AQUA)
 	for i in pins.size():
 		var item = pins[i]
-		var hot = i==hover
+		var hot = i==index
+		var selected = item.id==marked
+		if item.entity.kind=="lantern":
+			h.ring(item.point.x,item.point.y,8,h.GREEN,2)
+			for axis in [Vector2.RIGHT,Vector2.UP]:
+				h.draw_line(item.point-axis*4,item.point+axis*4,h.GREEN,2)
+		elif item.entity.kind=="lead":
+			h.draw_circle(item.point,3,Bearing.PIN_COLOR)
+			for angle in [0,PI]:
+				h.draw_arc(item.point,9,angle-.89,angle+.89,12,Bearing.PIN_COLOR,2,true)
+		if selected:
+			h.ring(item.point.x,item.point.y,15,Bearing.PIN_COLOR,2)
 		if hot:
-			h.ring(item.point.x,item.point.y,17,h.ICE,2)
+			h.ring(item.point.x,item.point.y,19,h.ICE,1.6)
 		if not item.box.has_area():
 			continue
 		var rect = item.box
 		var nearest = item.point.clamp(rect.position,rect.end)
 		h.draw_line(item.point.move_toward(nearest,12),nearest,Color(item.color,.68),1.3,true)
 		h.draw_rect(rect,item.color if hot else LABEL)
+		if selected:
+			h.draw_rect(rect.grow(1),Bearing.PIN_COLOR,false,1.6)
 		h.middle(rect.get_center().x,rect.position.y+17,item.title,16,h.INK if hot else item.color,true)
-	if hover>=0:
-		var target = pins[hover]
-		h.label(165,692,"›   "+target.title,18,target.color,true)
-		if target.goal and target.goal.kind=="stargate":
-			h.label(398,691,target.goal.duration+"    /    "+target.goal.reward,16,h.SILVER)
+	details(h,target,pinned)

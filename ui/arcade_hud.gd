@@ -4,6 +4,9 @@ const Sector = preload("res://world/rogue_map.gd")
 const Record = preload("res://world/rogue.gd")
 const View = preload("res://ui/arcade_view.gd")
 const Briefing = preload("res://ui/gate_briefing.gd")
+const Fit = preload("res://ui/fit_preview.gd")
+const Case = preload("res://ui/case_file.gd")
+const Radio = preload("res://ui/radio.gd")
 const Outfit = Rect2(1114,328,169,58)
 const GOLD = View.GOLD
 const FULL = Rect2(110,85,1220,730)
@@ -12,12 +15,15 @@ const GO = Rect2(960,713,324,62)
 const OTHER = Rect2(603,713,338,62)
 const EXTRA = Rect2(157,713,339,62)
 const SELL = Rect2(1114,252,169,66)
+const MANAGE = Rect2(1114,395,169,61)
+const NEW = Rect2(1114,200,169,43)
 const LOCAL_MAP = Rect2(1162,114,238,114)
 const CHART = Rect2(165,227,696,334)
 const BAG = Rect2(976,17,151,45)
 const MAP = Rect2(1138,17,143,45)
 const MENU = Rect2(1292,17,123,45)
 const PROMPT = Rect2(532,689,376,47)
+const OPTIONS = Rect2(158,422,280,60)
 const FORMAT = {
 	"intro":["MINISTRY WARRANT   /   01","The Lantern convoy"],
 	"map":["FLIGHT COMPUTER","Case file"],
@@ -38,6 +44,8 @@ var selected = 0
 var feedback = ""
 var success = false
 var last_item = null
+var receipt = -1
+var finds = {}
 var right_wing = false
 var selling = false
 var chart = preload("res://ui/sector_chart.gd").new()
@@ -46,17 +54,25 @@ func _ready():
 	a = get_parent()
 
 func open(page):
+	if panel=="stash":
+		acknowledge()
 	a.stop()
+	if page!="":
+		a.transit.finish()
 	panel = page
 	selected = 0
 	feedback = ""
 	last_item = null
-	right_wing = false
+	receipt = -1
+	right_wing = a.gear and a.gear.supports[0]!=null and a.gear.supports[1]==null
 	selling = false
+	if page in ["intro","evidence"]:
+		Textures.request([Radio.Campaign.CHAPTERS,Radio.Campaign.PORTRAITS,Radio.PORTRAITS])
 	if page=="crew" and a.run.record.escort>=0:
 		selected = a.run.record.escort
 	if page=="jumps":
-		selected = a.anchor.get("area",1)-1
+		var next = chart.bearing.lead.waypoint(a)
+		selected = (next if next>0 else a.anchor.get("area",1))-1
 	if page=="map":
 		chart.build(self)
 	if page=="stash":
@@ -64,7 +80,33 @@ func open(page):
 			if a.gear.at(address(i)):
 				selected = i
 				break
+		list_finds()
+		if finds:
+			selected = finds.keys()[0]
 	queue_redraw()
+
+func acknowledge():
+	if finds.has(selected) and is_same(a.gear.at(address(selected)),finds[selected]):
+		a.gear.acknowledge(finds[selected])
+	finds.erase(selected)
+
+func list_finds():
+	finds.clear()
+	# Newest within each rarity, with the most unusual part up first.
+	for tier in [3,2,1,0]:
+		for part in a.gear.recent:
+			if part.tier!=tier:
+				continue
+			var slot = a.gear.locate(part)
+			if slot>=0 and not a.gear.mounted(slot):
+				finds[slot if slot<32 else slot-a.gear.RESERVE+32] = part
+
+func next_find():
+	selling = false
+	feedback = ""
+	acknowledge()
+	if finds:
+		choose(finds.keys()[0])
 
 func address(idx):
 	return idx if idx<32 else a.gear.RESERVE+idx-32
@@ -80,10 +122,13 @@ func row(i):
 	return Rect2(155+(i/5)*345,213+(i%5)*87,334,78)
 
 func choose(i):
+	if panel=="stash" and selected!=i:
+		acknowledge()
 	selected = i
 	selling = false
 	feedback = ""
 	last_item = null
+	receipt = -1
 	a.g.sfx("tick")
 
 func note(text,ok=false):
@@ -91,6 +136,8 @@ func note(text,ok=false):
 	success = ok
 	a.g.sfx("equip" if ok else "alarm")
 	if ok:
+		if panel=="stash":
+			list_finds()
 		a.run.refresh()
 		a.g.persist()
 
@@ -133,7 +180,7 @@ func sell():
 		return
 	var cost = gear.price(part)
 	if not selling:
-		note("Press X again to sell "+gear.title(part)+" for %d scrap"%cost)
+		note(("Press RB" if a.controller else "Press X")+" again to sell "+gear.title(part)+" for %d scrap"%cost)
 		selling = true
 		return
 	if gear.salvage(source):
@@ -147,8 +194,19 @@ func buy():
 		note("Both bays full" if gear.free_slot()<0 else "Insufficient scrap")
 		return
 	last_item = gear.at(dst)
+	receipt = dst
 	note("Received "+gear.RARITY[last_item.tier]+" "+gear.title(last_item)+"    /    "+("Stash" if dst>=gear.RESERVE else "Cargo"),true)
 	a.g.sfx("loot")
+
+func review_purchase():
+	# Duplicate rolls compare equal. Follow the transaction's actual address.
+	var dst = receipt
+	var wing = right_wing
+	var purchased = last_item
+	open("stash")
+	if purchased and dst>=0 and is_same(purchased,a.gear.at(dst)):
+		selected = dst if dst<32 else dst-a.gear.RESERVE+32
+		right_wing = wing
 
 func hire():
 	var state = a.run.record
@@ -156,6 +214,7 @@ func hire():
 		note("Lost in action" if state.lost(selected) else "You already have a contract" if state.escort>=0 else "Insufficient scrap")
 		return
 	a.run.dock_crew()
+	a.ambience.radio(true)
 	note(Record.ROSTER[selected][0]+(" will stay at port" if state.berthed else " will fly with you"),true)
 
 func confirm():
@@ -184,6 +243,7 @@ func confirm():
 		"reset":
 			if a.run.record.next_case():
 				a.anchor.clear()
+				chart.bearing.lead.clear()
 				a.arrive(0)
 				a.run.tell("New warrant issued    /    Ministry reinforcements deployed")
 		_: open("")
@@ -212,6 +272,8 @@ func key(code):
 		confirm()
 	elif code==KEY_O and panel in ["gate","stash"]:
 		a.g.trip.outfit()
+	elif panel=="map" and code==KEY_Q:
+		chart.toggle(self)
 	elif panel=="map" and code in [KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN,KEY_W,KEY_A,KEY_S,KEY_D]:
 		chart.cycle(self,-1 if code in [KEY_LEFT,KEY_UP,KEY_W,KEY_A] else 1)
 	elif panel=="gate":
@@ -219,16 +281,30 @@ func key(code):
 			a.g.trip.adjust(-1 if code in [KEY_LEFT,KEY_A] else 1)
 		elif code==KEY_F2 or (code==KEY_Q and a.controller):
 			a.g.trip.train()
+		elif code==KEY_L or (a.controller and code==KEY_I):
+			Briefing.track(self)
 	elif code==KEY_T:
 		alternate()
+	elif panel=="pause" and (code==KEY_S or (a.controller and code==KEY_Q)):
+		a.g.trip.options()
+	elif panel=="pause" and a.controller and code==KEY_I and not a.run.map.area:
+		key(KEY_H)
+	elif code==KEY_I and panel in ["shop","gamble"]:
+		review_purchase()
 	elif code==KEY_TAB or code==KEY_I:
 		var target = "map" if code==KEY_TAB else "stash"
 		if panel not in ["intro","evidence","witness","down","reset"]:
 			open("" if panel==target else target)
 	elif panel=="stash" and code==KEY_X:
 		sell()
-	elif panel=="stash" and code==KEY_Q:
+	elif panel=="stash" and (code==KEY_L or (a.controller and code==KEY_C)):
+		a.g.trip.storage()
+	elif panel=="stash" and code==KEY_N:
+		next_find()
+	elif panel in ["stash","shop","gamble"] and code==KEY_Q:
 		right_wing = not right_wing
+		selling = false
+		a.g.sfx("tick")
 	elif panel=="pause" and code==KEY_H and not a.run.map.area:
 		a.g.set_option("difficulty",(a.g.difficulty+1)%4)
 	elif count():
@@ -246,6 +322,8 @@ func click(p):
 		if panel=="gate":
 			Briefing.click(self,p)
 			return true
+		if panel=="map" and chart.click(self,p):
+			return true
 		if panel=="map" and CHART.has_point(p):
 			chart_course(p)
 			return true
@@ -255,16 +333,23 @@ func click(p):
 				return true
 		if CLOSE.has_point(p):
 			key(KEY_ESCAPE)
+		elif panel=="pause" and OPTIONS.has_point(p):
+			a.g.trip.options()
 		elif panel=="stash" and SELL.has_point(p):
 			sell()
 		elif panel=="stash" and Outfit.has_point(p):
 			key(KEY_O)
+		elif panel=="stash" and MANAGE.has_point(p):
+			a.g.trip.storage()
+		elif panel=="stash" and NEW.has_point(p):
+			next_find()
 		elif GO.has_point(p):
 			confirm()
 		elif OTHER.has_point(p):
-			alternate()
+			if panel in ["shop","gamble"]: review_purchase()
+			else: alternate()
 		elif EXTRA.has_point(p):
-			if panel=="stash": key(KEY_Q)
+			if panel in ["stash","shop","gamble"]: key(KEY_Q)
 			if panel=="pause": key(KEY_H)
 		return true
 	if BAG.has_point(p):
@@ -273,7 +358,9 @@ func click(p):
 		open("map")
 	elif MENU.has_point(p):
 		a.pause()
-	elif a.run.map.area and PROMPT.has_point(p) and a.run.map.closest(a.run.pos):
+	elif a.run.map.area and chart.bearing.click(self,p):
+		return true
+	elif a.run.map.area and PROMPT.has_point(p) and show_prompt(a.run.map.closest(a.run.pos)):
 		a.interact(a.run.map.closest(a.run.pos))
 	else:
 		return false
@@ -302,6 +389,12 @@ func course_to(point,goal):
 	open("")
 	a.navigate(point,goal)
 
+func incoming_rescue():
+	return a.radio.left>0 and a.radio.who==Radio.CIVILIAN and a.run.record.lantern.active(a.run.map.area)
+
+func show_prompt(site):
+	return site and not (site.kind=="stargate" and site.completed and incoming_rescue())
+
 func nav():
 	var run = a.run
 	var zone = run.map.area
@@ -321,13 +414,14 @@ func nav():
 			right(x+180,35,"%d / %d"%[ceili(v),maximum],17,ICE,true)
 			meter(x,49,180,v/maxf(1,maximum),AQUA if i else ORANGE,7)
 	right(944,49,"%d   SCRAP"%a.gear.scrap,19,GOLD,true)
-	button(BAG,"Gear    [Y]" if a.controller else "Gear    [I]")
+	var added = a.gear.recent.size()
+	button(BAG,"Gear"+(" +%d"%added if added else "")+("   [Y]" if a.controller else "   [I]"))
 	button(MAP,"Map    [View]" if a.controller else "Map    [Tab]")
 	button(MENU,"Start" if a.controller else "Esc")
 	if zone:
 		minimap(LOCAL_MAP,false)
 		var site = run.map.closest(run.pos)
-		if site:
+		if show_prompt(site):
 			var action = "Inspect  " if site.kind=="stargate" else "Open  " if site.kind in ["cache","witness"] else "Enter  "
 			button(PROMPT,action+site.title+("     [A]" if a.controller else "     [E]"),true)
 		elif a.recall>0:
@@ -341,8 +435,17 @@ func nav():
 			frame(Rect2(25,172,235,35),Color("02121ef0"),LINE)
 			label(39,196,("In cover" if run.guard else "On attack")+("   /   Switch [LS]" if a.controller else "   /   Switch [C]"),16,AQUA)
 		frame(Rect2(0,806,1440,94),Color("030d19ee"))
-		caption(26,835,"MINISTRY BLOCKADE    /    "+a.g.Challenge.NAMES[a.g.difficulty].to_upper(),17,ORANGE)
-		label(26,875,run.map.objective(),22,ICE,true)
+		var help = a.lantern.hint(a)
+		var rescue = help!="" and (incoming_rescue() or chart.bearing.id.begins_with("lantern-"))
+		if rescue:
+			caption(26,835,"OPTIONAL RESCUE    /    "+("MAP    [VIEW]" if a.controller else "MAP    [TAB]"),18,GREEN)
+		elif help!="":
+			label(26,835,"Rescue     /     "+help,18,GREEN,true)
+		elif chart.bearing.lead.active():
+			label(26,835,chart.bearing.lead.hint(a),17,GOLD,true)
+		else:
+			caption(26,835,"MINISTRY BLOCKADE    /    "+a.g.Challenge.NAMES[a.g.difficulty].to_upper(),17,ORANGE)
+		label(26,875,help if rescue else run.map.objective(),22,ICE,true)
 		for i in 2:
 			var t = run.charge if i else run.dash
 			var x = 764+203*i
@@ -353,15 +456,19 @@ func nav():
 		label(1174,873,"Return to port",19,ICE,true)
 	else:
 		frame(Rect2(0,820,1440,80),Color("030d19ef"))
-		caption(28,849,"NEXT MOVE",17,ORANGE)
-		var order = "Review your case file" if run.record.evidence(2) else "Travel to High Court" if run.record.unlocked(4) else "Recover both flight logs" if run.record.seen(1) else "Launch into Picket Drift"
+		var hop = chart.bearing.lead.waypoint(a)
+		caption(28,849,"GATE LEAD" if hop>0 else "NEXT MOVE",17,ORANGE)
+		var order = "Launch to "+Sector.NAMES[hop] if hop>0 else "Review your case file" if run.record.evidence(2) else "Travel to High Court" if run.record.unlocked(4) else "Recover both flight logs" if run.record.seen(1) else "Launch into Picket Drift"
 		label(28,880,order,20,ICE,true)
-		middle(720,870,"Waypoints    [A]       /       Map    [View]" if a.controller else "Waypoints    [Enter]       /       Map    [Tab]",18,AQUA,true)
+		if run.notice_time>0:
+			middle(720,870,run.noticed,17,ICE,true)
+		else:
+			middle(720,870,"Waypoints    [A]       /       Map    [View]" if a.controller else "Waypoints    [Enter]       /       Map    [Tab]",18,AQUA,true)
 		var contract = "Solo flight"
 		if run.record.escort>=0:
 			contract = Record.ROSTER[run.record.escort][0]+("  /  At port" if run.record.berthed else "  /  On wing")
 		right(1408,869,contract,19,GREEN,true)
-	if run.notice_time>0 and panel=="":
+	if zone and run.notice_time>0 and panel=="":
 		frame(Rect2(349,747,742,44),INK,STEEL)
 		middle(720,776,run.noticed,18,ICE,true)
 
@@ -397,10 +504,13 @@ func chrome():
 	caption(157,125,FORMAT[panel][0],18,AQUA)
 	label(155,169,FORMAT[panel][1],35,ICE,true)
 	right(1095,145,"%d   SCRAP"%a.gear.scrap,19,GOLD,true)
-	button(CLOSE,"Back    [Esc]")
+	button(CLOSE,"Back    [B]" if a.controller else "Back    [Esc]")
 	line(156,191,1285,191,STEEL)
 	if feedback!="":
-		right(1281,686,feedback,17,GREEN if success else RED,true)
+		var size = 17
+		while panel=="map" and size>12 and font.get_string_size(feedback,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x>370:
+			size -= 1
+		right(1281,686,feedback,size,GREEN if success else RED,true)
 
 func case_map():
 	minimap(CHART,true)
@@ -420,14 +530,16 @@ func case_map():
 	label(902,656,"Witnesses    %d / 3     + Living part"%a.run.record.witnesses(),18,GREEN,true)
 	label(164,748,"Broadcasts sent    %d"%a.run.record.wins,19,GOLD,true)
 	if can_reset():
-		button(OTHER,"New warrant    [T]")
+		button(OTHER,"New warrant    [LB]" if a.controller else "New warrant    [T]")
 	else:
-		label(461,748,"D-pad to select a destination" if a.controller else "Click the chart or use arrows to select a course.",17,AQUA)
+		label(461,748,"D-pad select    /    X pin" if a.controller else "Click to fly    /    Right-click to pin",17,AQUA)
 	var action = "Plot course" if chart.index>=0 else "Return"
 	button(GO,action+("    [A]" if a.controller else "    [Enter]"),true)
 
 func waypoints():
 	var state = a.run.record
+	var lead = chart.bearing.lead
+	var next = lead.waypoint(a)
 	for i in 5:
 		var id = i+1
 		var unlocked = id==1 or state.seen(id)
@@ -435,7 +547,10 @@ func waypoints():
 		frame(r,Color("15354a") if i==selected else PANEL,AQUA if i==selected else LINE)
 		label(179,r.position.y+45,"%02d    %s"%[id,Sector.NAMES[id]],21,ICE if unlocked else DIM,true)
 		var anchored = a.anchor.get("area")==id
-		right(664,r.position.y+43,"Beacon" if anchored else "Online" if unlocked else "Unvisited",16,GOLD if anchored else GREEN if unlocked else DIM,true)
+		var status = "Beacon" if anchored else "Online" if unlocked else "Unvisited"
+		if next==id:
+			status = "Gate lead" if not anchored else "Beacon   /   Lead"
+		right(664,r.position.y+43,status,16,GOLD if anchored or next==id else GREEN if unlocked else DIM,true)
 	var zone = selected+1
 	View.sprite(self,[3,1,1,3,2][selected],Vector2(977,345),394 if zone in [2,3] else 224)
 	caption(732,514,Sector.KINDS[zone],20,AQUA)
@@ -448,8 +563,12 @@ func waypoints():
 	][selected]
 	for i in 2:
 		label(732,555+29*i,lines[i],19,ICE)
-	label(160,746,"Visit a destination in flight to unlock its waypoint.",18,SILVER)
-	button(GO,"Launch    [Enter]",true,not (zone==1 or state.seen(zone)))
+	if next>0:
+		caption(160,733,"TRACKING    /    "+state.gates.get_site(lead.id).title.to_upper(),18,GOLD)
+		label(160,767,lead.hint(a),18,ICE,true)
+	else:
+		label(160,746,"Visit a destination in flight to unlock its waypoint.",18,SILVER)
+	button(GO,"Launch    [A]" if a.controller else "Launch    [Enter]",true,not (zone==1 or state.seen(zone)))
 
 func contract():
 	var state = a.run.record
@@ -457,23 +576,43 @@ func contract():
 		var pilot = Record.ROSTER[i]
 		var r = row(i)
 		var x = r.position.x
-		var p = Vector2(x+181,357)
+		var p = Vector2(x+289,353)
 		var lost = state.lost(i)
 		var active = state.escort==i
 		var tint = RED if lost else GREEN if active else AQUA
 		frame(r,Color("13273b") if selected==i else PANEL,tint if selected==i else LINE)
+		var face = Rect2(x+15,245,202,202)
+		Radio.portrait(self,Radio.ROOK+i,face,lost)
+		draw_rect(face,tint if selected==i else STEEL,false,1)
+		if selected==i:
+			box(x,230,r.size.x,4,tint)
+			for y in [245,444]:
+				box(x+15,y,24,3,tint)
+				box(x+193,y,24,3,tint)
 		var texture = Textures.fetch(a.Hull.LIVERY[[1,3,2][i]])
-		aura(p,tint)
-		draw_texture_rect(texture,Rect2(p-Vector2(83,83),Vector2(166,166)),false,Color("494952") if lost else Color.WHITE)
-		var flag = "LOST IN ACTION" if lost else ("BERTHED" if state.berthed else "ON WING") if active else "%d SCRAP"%pilot[2]
-		caption(x+18,263,flag,18,tint)
-		right(x+345,263,"%d hull"%pilot[3],16,SILVER)
-		middle(p.x,475,pilot[0],24,ICE,true)
-		middle(p.x,506,pilot[1],17,tint,true)
-		middle(p.x,559,pilot[4],15,SILVER)
-	label(160,644,"One contract at a time. A fallen pilot is gone forever. Leave your wingmate at port to keep them safe.",19,GOLD,true)
+		draw_texture_rect(a.glow,Rect2(p-Vector2(72,72),Vector2(144,144)),false,Color(tint,.21))
+		ring(p.x,p.y,54,Color(tint,.36))
+		draw_texture_rect(texture,Rect2(p-Vector2(52,52),Vector2(104,104)),false,Color("494952") if lost else Color.WHITE)
+		var flag = "FALLEN" if lost else ("BERTHED" if state.berthed else "ON WING") if active else "%d SCRAP"%pilot[2]
+		middle(p.x,274,flag,16,tint,true)
+		middle(p.x,438,"Offline" if lost else "%d hull"%pilot[3],16,SILVER)
+		label(x+16,488,pilot[0],25,ICE,true)
+		right(x+345,487,pilot[1],16,tint,true)
+		line(x+16,507,x+345,507,STEEL)
+		var copy = "“"+Radio.LAST[i]+"”" if lost else pilot[4]
+		var rows = Radio.wrap_lines(self,copy,326,17)
+		for j in rows.size():
+			label(x+17,540+24*j,rows[j],17,SILVER)
+	label(160,639,"A fallen pilot is gone forever. You can leave your wingmate at port between flights.",19,GOLD,true)
+	label(160,751,"Call for cover [LS] and heal your wing with Pulse [X]." if a.controller else "Call for cover [C] and heal your wing with Pulse [Q].",17,SILVER)
 	var title = "Hire" if state.escort!=selected else "Return to wing" if state.berthed else "Stay at port"
-	button(GO,title+"    [Enter]",true,state.lost(selected) or (state.escort>=0 and state.escort!=selected))
+	if state.lost(selected):
+		title = "Lost in action"
+	elif state.escort>=0 and state.escort!=selected:
+		title = "Already under contract"
+	else:
+		title += "    [A]" if a.controller else "    [Enter]"
+	button(GO,title,true,state.lost(selected) or (state.escort>=0 and state.escort!=selected) or (state.escort<0 and a.gear.scrap<Record.ROSTER[selected][2]))
 
 func aura(p,tint):
 	draw_texture_rect(a.glow,Rect2(p-Vector2(135,135),Vector2(270,270)),false,Color(tint,.25))
@@ -498,18 +637,7 @@ func trade():
 		right(x+311,y+48,str(price),19,GOLD,true)
 	var part = last_item if last_item or gamble else a.run.record.stock(gear,selected)
 	if part:
-		var color = Color(gear.COLORS[part.tier])
-		aura(Vector2(1065,330),color)
-		icon(part,Vector2(1065,330),120)
-		middle(1065,463,gear.title(part),27,color,true)
-		middle(1065,495,"%s    /    Level %d"%[gear.RARITY[part.tier],part.level],18,ICE)
-		var y = 543
-		var stats = gear.bonuses(part)
-		for i in stats.size():
-			if stats[i]:
-				label(900,y,gear.STATS[i],18,SILVER)
-				right(1231,y,"+%d"%stats[i]+gear.UNITS[i],18,GREEN,true)
-				y += 29
+		Fit.market(self,part)
 	else:
 		aura(Vector2(1065,330),GOLD)
 		middle(1065,357,"?",80,GOLD,true)
@@ -518,13 +646,26 @@ func trade():
 			label(918,512+32*i,gear.RARITY[i],18,Color(gear.COLORS[i]),true)
 			right(1227,512+32*i,str([45,35,16,4][i])+"%",18,ICE,true)
 	var price = a.run.record.price(selected,gamble)
-	label(160,740,"Each roll costs scrap. The slot is guaranteed." if gamble else "The listed stats and model are guaranteed.",18,SILVER)
-	label(160,767,"Press I to compare and equip your purchase.",17,AQUA)
-	button(GO,("Roll" if gamble else "Buy")+"    /    %d scrap    [Enter]"%price,true,gear.scrap<price or gear.free_slot()<0)
+	if selected==8:
+		wing_button()
+	else:
+		label(160,740,"Choose a slot. Roll for rarity." if gamble else "Compare before you buy.",18,ICE,true)
+		label(160,767,"Rolls cost scrap, even for common parts." if gamble else "Includes set bonuses gained and lost.",17,SILVER)
+	button(OTHER,("View purchase" if last_item else "View inventory")+("    [Y]" if a.controller else "    [I]"))
+	button(GO,("Roll" if gamble else "Buy")+"    /    %d scrap"%price+("    [A]" if a.controller else "    [Enter]"),true,gear.scrap<price or gear.free_slot()<0)
+
+func wing_button():
+	button(EXTRA,"Wing    /    "+("Right" if right_wing else "Left")+("    [X]" if a.controller else "    [Q]"))
 
 func stash():
 	var gear = a.gear
 	button(Outfit,"Outfit    [RS]" if a.controller else "Outfit    [O]")
+	if not a.run.map.area:
+		button(MANAGE,"Manage    [LS]" if a.controller else "Manage    [L]")
+	if finds:
+		button(NEW,"%d new"%finds.size()+("    [LT]" if a.controller else "    [N]"))
+	if gear.pending_rewards:
+		right(1091,231,"%d queued"%gear.pending_rewards.size(),16,GOLD,true)
 	for i in 2:
 		var bay = gear.cargo if i==0 else gear.reserve
 		caption(160+482*i,231,("CARGO" if i==0 else "STASH    /    RESERVE")+"     %d of 32"%(32-bay.count(null)),19,AQUA)
@@ -537,12 +678,15 @@ func stash():
 			icon(item,r.get_center(),42)
 			if not gear.can_recycle(item):
 				box(r.position.x+4,r.position.y+4,6,6,GOLD)
+			if finds.has(i):
+				var edge = r.position+Vector2(53,0)
+				poly([edge.x-14,edge.y,edge.x,edge.y,edge.x,edge.y+14],GREEN)
 		if selected==i:
 			draw_rect(r.grow(2),ICE,false,2)
 	var part = gear.at(address(selected))
 	if part:
 		if a.run.map.area==0:
-			button(SELL,"Confirm    [X]" if selling else "Sell   +%d    [X]"%gear.price(part),selling,not gear.can_recycle(part))
+			button(SELL,("Confirm" if selling else "Sell   +%d"%gear.price(part))+("   [RB]" if a.controller else "   [X]"),selling,not gear.can_recycle(part))
 		var equipped = gear.at(destination(part))
 		var color = Color(gear.COLORS[part.tier])
 		icon(part,Vector2(208,579),80)
@@ -550,24 +694,20 @@ func stash():
 		var xp = "MAX" if part.level==gear.MAX_LEVEL else "%d/%d XP"%[part.xp,gear.need(part)]
 		label(268,591,"%s   /   Lv %d   /   %s"%[gear.RARITY[part.tier],part.level,xp],17,SILVER)
 		label(268,623,"Fitted    "+(gear.title(equipped) if equipped else "Empty"),18,ICE,true)
-		var values = gear.bonuses(part)
-		var old = gear.bonuses(equipped)
-		var j = 0
-		for i in 10:
-			var diff = values[i]-old[i]
-			if diff==0:
-				continue
-			var x = 628+211*(j/4)
-			var y = 539+(j%4)*33
-			label(x,y,gear.STATS[i],16,SILVER)
-			right(x+190,y,"%+d"%diff+gear.UNITS[i],17,GREEN if diff>0 else RED,true)
-			j += 1
+		var preview = Fit.project(gear,part,destination(part))
+		label(160,654,Fit.feature(preview),17,GOLD)
+		caption(628,502,"SHIP TOTALS    /    CHANGE IF FITTED",18,AQUA)
+		right(1281,502,Fit.breakpoint_note(preview),16,GOLD,true)
+		if preview.changes.size()<=8:
+			Fit.table(self,preview,628,534,330,2,4,31)
+		else:
+			Fit.table(self,preview,628,534,211,3,4,31)
 		if part.slot==8:
-			button(EXTRA,"Wing    /    "+("Right" if right_wing else "Left")+"    [Q]")
+			wing_button()
 	else:
 		label(160,570,"Choose a part in either bay.",21,SILVER)
-	button(OTHER,"To "+("stash" if selected<32 else "cargo")+"    [T]",false,not part)
-	button(GO,"Equip    [Enter]",true,not part)
+	button(OTHER,"To "+("stash" if selected<32 else "cargo")+("    [LB]" if a.controller else "    [T]"),false,not part)
+	button(GO,"Equip    [A]" if a.controller else "Equip    [Enter]",true,not part)
 
 func message_page():
 	var lines = []
@@ -576,41 +716,17 @@ func message_page():
 	var second = ""
 	var art = 0
 	match panel:
-		"witness":
-			var person = Record.WITNESSES[a.run.map.area]
-			subtitle = person[0]+"    /    "+Sector.NAMES[a.run.map.area]
-			lines = [person[1],person[2],"Rescue paid    /    +85 scrap",
-				"All three witnesses are safe. A living part awaits in your cargo." if a.run.record.witnesses()==3 else "Rescue all three witnesses for a living part."]
-		"intro":
-			subtitle = "They put your name on the firing order."
-			lines = ["You pulled survivors from the wreckage. Now the Ministry wants",
-				"you to confess to the attack. You left with your ship instead.",
-				"Two freighters in Picket Drift still carry the original flight logs.",
-				"Recover both and broadcast the truth from High Court."]
-			primary = "Accept   /   +160 scrap"
-			second = "Title"
-			art = 1
-		"evidence":
-			var i = a.run.briefing
-			var file = Record.FILES[i]
-			subtitle = file[0]+"     /     "+file[1]
-			lines = [file[2],"A legendary part has been recovered from the bridge.",
-				"Both records are intact. Take the north gate in Picket Drift." if a.run.record.unlocked(4) else "The second freighter still has a copy of the order."]
-			if i==2:
-				lines = [file[2],"Aboard Breakwater, the families of the missing hear their names.",
-					"Patrol craft lower their weapons. The Lantern inquiry has begun.",
-					"Your crew receives three spores and a legendary part."]
-			art = 2 if i==2 else 1
-			primary = "Keep exploring"
-			second = "Port repairs"
 		"pause":
-			subtitle = "Return to the flight or leave for the title."
-			lines = ["Parts, kills, evidence and lost crew are saved with your pilot.",
-				"Continue from Breakwater with your waypoints and stargates charted."]
+			subtitle = Sector.NAMES[a.run.map.area]+"    /    "+a.g.Challenge.NAMES[a.g.difficulty]
+			lines = ["Your ship, gear, crew and discoveries are saved automatically.",
+				"After leaving, you’ll resume at Breakwater with your waypoints and gates."]
+			button(OPTIONS,"Settings    [X]" if a.controller else "Settings    [S]")
+			var auto = "Automatic fire on" if a.options.values.auto_fire else "Automatic fire off"
+			label(472,459,auto+("    /    Hold RT to shoot" if a.controller else "    /    Switch in flight [F]"),18,AQUA,true)
 			primary = "Resume"
-			second = "Save and exit"
+			second = "Save and return to title"
 			if not a.run.map.area:
-				button(EXTRA,"Difficulty    /    "+a.g.Challenge.NAMES[a.g.difficulty]+"   [H]")
+				button(EXTRA,"Difficulty    /    "+a.g.Challenge.NAMES[a.g.difficulty]+("   [Y]" if a.controller else "   [H]"))
 		"down":
 			subtitle = "Your ship has been recovered."
 			lines = ["Repairs are complete. Your equipment and evidence are safe.",
@@ -630,31 +746,29 @@ func message_page():
 	for i in lines.size():
 		label(159,323+38*i,lines[i],20,ICE)
 	line(157,519,1283,519,LINE)
-	if panel=="intro":
-		caption(158,562,"FIRST STOP     /     BREAKWATER",20,AQUA)
-		label(159,603,"Spend your advance on equipment or hire a wingmate. Open Waypoints when you’re ready to launch.",19,ICE)
-		label(159,642,"Fly freely in Picket Drift. Investigate the gold stargate ahead or chart a course for a freighter.",19,SILVER)
-	elif panel=="evidence":
-		caption(158,562,"EXTRACTION",20,AQUA)
-		label(159,603,"Stay and search for survivors, hidden stargates and cargo, or return to Breakwater.",19,ICE)
-		label(159,642,"Docking repairs your ship and surviving crew. Use Waypoints to return.",19,SILVER)
-	else:
-		caption(158,562,"FREE FLIGHT",20,AQUA)
-		label(159,603,"Stick to fly. A boards or inspects a gate. RB dashes and X clears fire. LS switches wing orders." if a.controller else "WASD or click to fly. Hold right-click to aim. Shift dashes and Q clears fire. C switches wing orders.",19,ICE)
-		label(159,642,"Y swaps gear. View opens your map. LB recalls you to port if you avoid damage." if a.controller else "E interacts. I swaps gear. Tab opens your map. T recalls you to port if you avoid damage.",19,SILVER)
-	if second!="":
-		button(OTHER,second+("    [LB]" if a.controller else "    [T]"))
-	button(GO,primary+("    [A]" if a.controller else "    [Enter]"),true)
+	caption(158,562,"FREE FLIGHT",20,AQUA)
+	label(159,603,"Left stick moves. Right stick aims and fires. A boards. RB dashes. X clears fire. LS switches wing orders." if a.controller else "WASD or click to fly. Hold right-click to aim. Shift dashes and Q clears fire. C switches wing orders.",19,ICE)
+	label(159,642,"Y swaps gear. View opens your map. LB recalls you to port if you avoid damage." if a.controller else "E interacts. I swaps gear. Tab opens your map. T recalls you to port if you avoid damage.",19,SILVER)
+	Case.buttons(self,primary,second)
 
 func _draw():
 	if not a or not a.gear:
 		return
 	nav()
-	if panel=="gate":
+	if panel=="":
+		if incoming_rescue() and chart.bearing.tracked=="" and not chart.bearing.lead.active() and not a.run.path:
+			chart.bearing.marker = Rect2()
+		else:
+			chart.bearing.draw(self)
+		a.radio.draw(self)
+	elif panel=="gate":
 		Briefing.draw(self)
 	elif panel!="":
 		chrome()
 		match panel:
+			"intro": Case.opening(self)
+			"witness": Case.witness(self)
+			"evidence": Case.evidence(self)
 			"map": case_map()
 			"jumps": waypoints()
 			"stash": stash()

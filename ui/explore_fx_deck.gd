@@ -5,11 +5,7 @@ const DECK = "res://assets/deck.png"
 const LIVES = "res://assets/convoy.png"
 const POD = Rect2(782,130,317,349)
 const SCREEN = Rect2(-130,-130,1700,1160)
-const ZONES = {
-	Sector.CINDER:["AFT","HOLD","MILL","CORE","BRIDGE"],
-	Sector.MERCY:["AFT","WARD","LAB","ICU","BRIDGE"],
-	Sector.COURT:["DOCK","VAULT","HALL","RELAY","BRIDGE"]
-}
+const Rooms = preload("res://ui/explore_fx_rooms.gd")
 
 static func divider(c,rect,color,locked):
 	c.draw_rect(Rect2(rect.position+Vector2(7,10),rect.size),Color("05101db3"))
@@ -23,14 +19,18 @@ static func divider(c,rect,color,locked):
 	var n = maxi(1,roundi(h/79))
 	var length = h/n
 	c.draw_set_transform(rect.position+Vector2(0,w) if horizontal else rect.position,-PI/2 if horizontal else 0.0)
+	# Finish each material in one pass. Rebinding the glow map for every
+	# lamp costs more draw calls than all of the room machinery combined.
+	for i in n:
+		c.draw_texture_rect_region(deck_art,Rect2(2,i*length,w-4,length),crop,Color("ff716c") if locked else Color("c4d3ed"))
 	for i in n:
 		var y = i*length
-		c.draw_texture_rect_region(deck_art,Rect2(2,y,w-4,length),crop,Color("ff716c") if locked else Color("c4d3ed"))
 		c.box(0,y,w,5,c.STEEL)
 		c.box(2,y+1,w-4,1,c.SILVER)
-		for x in [2,w-5]:
-			c.box(x,y+length*.22,3,length*.56,color)
-			c.halo(Vector2(x,y+length*.5),33,Color(color,.47))
+		c.box(2,y+length*.22,3,length*.56,color)
+		c.box(w-5,y+length*.22,3,length*.56,color)
+	for i in n:
+		c.draw_texture_rect(c.glow,Rect2(-21,i*length,w+42,length),false,Color(color,.41))
 	c.draw_set_transform(Vector2.ZERO)
 
 static func pod(c,p,w,tint):
@@ -50,56 +50,15 @@ static func medallion(c,p,tint):
 		c.draw_line(p-axis,p+axis,Color(tint,.73),4,true)
 	c.halo(p,26,Color(tint,.23))
 
-static func cargo(c,p,w,tint):
-	var atlas = c.Textures.fetch(c.View.ATLAS)
-	var k = atlas.get_width()/1254.0
-	var crop = Rect2(Vector2(797,202)*k,Vector2(112,45)*k)
-	var size = Vector2(w,w*.41)
-	c.draw_rect(Rect2(p-size*.5+Vector2(5,7),size),Color("040812ac"))
-	c.draw_texture_rect_region(atlas,Rect2(p-size*.5,size),crop,tint)
-
-static func equipment(c,p,area,i,t):
-	if area==Sector.CINDER:
-		var ore = Color("e4c6a7") if i%3 else Color("aaa5b2")
-		for n in 3 if i%2 else 2:
-			cargo(c,p+Vector2(0,n*31-28),87,ore)
-		if i%3:
-			cargo(c,p+Vector2(58,4),55,Color("baa298"))
-		# Drifting embers stay close to hot machinery, clear of the lanes.
-		for n in 6:
-			var k = fposmod(t*.34+i*.28+n*.18,1.0)
-			var point = p+Vector2(cos(i+n*2.1+k)*47,19-k*81)
-			c.draw_circle(point,1.4,Color(c.ORANGE,.62*(1-k)))
-			c.halo(point,8,Color(c.ORANGE,.57*(1-k)))
-	elif area==Sector.MERCY:
-		var atlas = c.Textures.fetch(DECK)
-		var k = atlas.get_width()/1402.0
-		var grille = Rect2(Vector2(146,42)*k,Vector2(124,152)*k)
-		for n in 3:
-			var point = p+Vector2(n*43-43,0)
-			var rack = Rect2(point-Vector2(22,31),Vector2(44,62))
-			c.draw_rect(Rect2(rack.position+Vector2(5,6),rack.size),Color("0005109e"))
-			c.draw_texture_rect_region(atlas,rack,grille,Color("99b8c2"))
-			if n!=i%5:
-				pod(c,point,41,Color("819ebd"))
-				c.halo(point,28,Color(c.AQUA,.25))
-			c.draw_circle(point+Vector2.DOWN*25,1.6,Color(c.AQUA,.56))
-	else:
-		var size = Vector2.ONE*91
-		var crop = c.PADS[3][0]
-		c.draw_texture_rect_region(c.Textures.fetch(c.STRUCTURES),Rect2(p-size*.5,size),crop,Color("ac8079"))
-		c.halo(p,61,Color(c.RED,.3+.13*sin(t*2.5+i)))
-
 static func stencil(c,p,id,area,tint):
-	var color = Color(tint,.18)
-	var nameplate = ZONES[area][id%5]+"   /   %02d"%(id+1)
-	c.middle(p.x,p.y+77,nameplate,27,color,true)
-	for sign_x in [-1,1]:
-		var origin = p+Vector2(122*sign_x,66)
-		c.draw_line(origin,origin+Vector2(38*sign_x,0),Color(tint,.16),3,true)
-		for i in 3:
-			var v = origin-Vector2(8*sign_x,0)*i
-			c.draw_line(v,v-Vector2(6*sign_x,-7),Color(tint,.19),3,true)
+	var color = Color(tint,.21)
+	var nameplate = Rooms.ROOMS[area][id][0]+"   /   %02d"%(id+1)
+	var size = 24 if nameplate.length()>14 else 26
+	c.middle(p.x,p.y+77,nameplate,size,color,true)
+	for side in [-1,1]:
+		var x = p.x+123*side
+		c.box(x-14,p.y+66,28,3,color)
+		c.box(x+20*side,p.y+66,6,3,color)
 	if area==Sector.CINDER:
 		c.draw_set_transform(p-Vector2(0,54))
 		c.poly([-42,-32,0,-12,42,-32,0,-44],color)
@@ -113,38 +72,56 @@ static func stencil(c,p,id,area,tint):
 	else:
 		# Worn wing insignia of the Ministry, painted into the deck.
 		c.draw_set_transform(p-Vector2(0,58))
-		c.poly([-15,-18,0,-25,16,-18,9,4,0,31,-10,4],color)
-		for side in [-1,1]:
-			for n in 3:
-				var y = n*13-16
-				var span = side*(95-18*n)
-				var inner = side*(20-2*n)
-				c.poly([inner,y,span,y-21,span-11*side,y-8,inner,y+9],color)
+		Rooms.insignia(c,color)
 		c.draw_set_transform(Vector2.ZERO)
+
+static func light_shaft(c,p,direction,light,t):
+	# Dust drifts through a work light. Fade both the edges and far end.
+	var end = p+direction*368
+	var rail = direction.orthogonal()*27
+	var power = .155+.018*sin(t*1.43)
+	var clear = Color(light,0)
+	var colors = PackedColorArray([Color(light,power),clear,clear,clear])
+	for side in [-1,1]:
+		c.draw_polygon(PackedVector2Array([p,p+rail*side,end+rail*side*3.7,end]),colors)
+	for n in 7:
+		var age = fposmod(t*.24+n*.17,1.0)
+		var pos = p.lerp(end,age)+rail*sin(n*3.08+age*3.9)*1.34
+		c.box(pos.x,pos.y,1.6,1.6,Color(light,.58*(1-age)))
 
 static func room(c,center,i,area,color,tint,t):
 	var r = Rect2(center-Sector.ROOM*.5,Sector.ROOM)
+	if not Rooms.VISIBLE.intersects(r):
+		return
 	var bridge = i==9
-	var grade = .92 if bridge else .85+.035*(i%3)
-	c.draw_texture_rect(c.Textures.fetch(DECK),r,false,tint.darkened(1-grade))
-	stencil(c,center,i,area,tint)
-	c.halo(center+Vector2(0,-180),307,Color(color,.09))
+	var grade = .94 if bridge else .79+.047*(i%3)
+	var deck = c.Textures.fetch(DECK)
+	var surface = tint.darkened(1-grade)
+	c.draw_texture_rect(deck,r,false,surface)
+	Rooms.furnish(c,center,i,area,t)
+	if SCREEN.grow(40).has_point(center):
+		stencil(c,center,i,area,tint)
+	# The same seams and weathering continue across the inlaid machinery
+	# and the floor markings. Silhouettes above the deck stay much brighter.
+	c.draw_texture_rect(deck,r,false,Color(surface,.31))
+	var light = Rooms.BRASS if area==Sector.COURT else color
+	if bridge and c.run.record.taken.has(c.run.map.boss()):
+		light = c.GREEN
 	for side in [-1,1]:
-		var n = i+int(side>0)
-		var p = center+Vector2(289*side,205*(1 if n%2 else -1))
+		var p = center+Vector2(side*297,207*(1 if i%2 else -1)*side)
 		if SCREEN.has_point(p):
-			equipment(c,p,area,n,t)
-		var light = center+Vector2(-280*side,p.y-center.y)
-		if SCREEN.has_point(light):
-			var point = light+Vector2(0,15*signf(light.y-center.y))
-			c.halo(point,127,Color(color,.42+.06*sin(n+t*2)))
-			c.draw_line(point-Vector2(27,0),point+Vector2(27,0),Color(color,.7),3,true)
-			c.draw_line(point-Vector2(24,0),point+Vector2(24,0),Color(c.ICE,.62),1,true)
+			c.halo(p,151,Color(light,.34+.065*sin(i+side+t*2)))
+			c.box(p.x-27,p.y-2,54,4,Color(light,.67))
+			c.box(p.x-24,p.y-1,48,2,Color(c.ICE,.54))
+		if side==1:
+			light_shaft(c,p,p.direction_to(center),light,t+i)
 	if bridge:
-		for i_arc in 12:
-			var a = i_arc*TAU/12.0
-			c.draw_arc(center,217,a+.04,a+.46,22,Color(color,.29),3,true)
-			c.halo(center+Vector2.from_angle(a)*217,50,Color(color,.29))
+		for n in 12:
+			var a = n*TAU/12.0
+			c.draw_arc(center,174,a+.04,a+.46,14,Color(light,.31),3)
+		for n in 6:
+			var point = center+Vector2.from_angle(n*TAU/6+.27)*174
+			c.halo(point,77,Color(light,.41+.18*sin(n+t*2.1)))
 
 static func thresholds(c,d,color):
 	# Use the navigation graph so alternate layouts and the unlocked bridge
@@ -159,16 +136,21 @@ static func thresholds(c,d,color):
 			var midpoint = (p+q)*.5
 			if not SCREEN.has_point(midpoint):
 				continue
+			var bridge = midpoint.is_equal_approx(Sector.DOOR.get_center()+d)
+			var ink = c.GREEN if bridge else color
 			c.draw_set_transform(midpoint,(q-p).angle())
 			for side in [-1,1]:
 				var y = side*119
-				c.line(-93,y,93,y,Color(color,.27),2)
+				c.box(-93,y-1,186,2,Color(ink,.29))
+				c.box(-98,mini(y,y-19*side),2,19,Color(ink,.48))
+				c.box(96,mini(y,y-19*side),2,19,Color(ink,.48))
 				for n in 7:
-					var x = n*24-72
-					c.line(x-7,y,x+7,y,Color(color,.63),3)
-					c.halo(Vector2(x,y),16,Color(color,.39))
-				c.line(-99,y,-99,y-19*side,Color(color,.43),2)
-				c.line(99,y,99,y-19*side,Color(color,.43),2)
+					c.box(n*24-79,y-1.5,14,3,Color(ink,.71))
+				if bridge and not c.run.record.taken.has(c.run.map.boss()):
+					for n in 3:
+						c.chevron(Vector2(n*18-27,y*.77),Color(ink,.75),.81)
+			for y in [-119,119]:
+				c.draw_texture_rect(c.glow,Rect2(-126,y-27,252,54),false,Color(ink,.33))
 			c.draw_set_transform(Vector2.ZERO)
 
 static func paint(c,area,d):
@@ -179,12 +161,11 @@ static func paint(c,area,d):
 	var t = 0.0 if c.options.values.reduced_motion else c.clock
 	for i in map.paths.get_point_ids():
 		var center = map.paths.get_point_position(i)+d
-		if SCREEN.grow(400).has_point(center):
-			room(c,center,i,area,color,tint,t)
+		room(c,center,i,area,color,tint,t)
 	thresholds(c,d,color)
 	for wall in map.walls:
 		var r = Rect2(wall.position+d,wall.size)
-		if SCREEN.intersects(r):
+		if Rooms.VISIBLE.grow(22).intersects(r):
 			divider(c,r,c.RED if wall==Sector.DOOR else color,wall==Sector.DOOR)
 	if map.seal:
 		var p = Sector.DOOR.get_center()+d

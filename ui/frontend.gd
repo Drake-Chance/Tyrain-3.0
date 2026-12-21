@@ -191,6 +191,9 @@ func open(view, via_hangar=false):
 func back():
 	if from_dock:
 		hide()
+		if pilot.trip.state==pilot.trip.State.OPTIONS:
+			pilot.trip.resume()
+			return
 	elif page==Page.GAUNTLET:
 		open(Page.ROUTES)
 	elif page==Page.TITLE:

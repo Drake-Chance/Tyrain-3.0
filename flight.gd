@@ -185,6 +185,9 @@ func sound_bank():
 		sounds[key] = player
 
 func stop_audio():
+	var explore = get("arcade")
+	if explore:
+		explore.ambience.stop()
 	sound_field.stop()
 	if music:
 		music.stop()
@@ -195,6 +198,11 @@ const INTERVAL = {"aftershock":.092,"ping":.08,"impact":.094,"blast":.059,"lock"
 
 func sfx(key,x=NAN,ratio=1.0):
 	if not muted and options.values.effects_level>0 and DisplayServer.get_name()!="headless":
+		if key in ["loot","up"]:
+			var explore = get("arcade")
+			if explore and explore.visible:
+				explore.ambience.ping(key)
+				return
 		if INTERVAL.has(key):
 			if clock<sound_times.get(key,-1.0):
 				return
@@ -515,6 +523,7 @@ func finish(success):
 				prize = hive.prize(self) if hive.active else gear.hybrid(siege.active) if siege.active>=0 else gear.relic(source)
 			if secret:
 				gear.add_xp(prize,260)
+			Gear.Salvage.prepare(gear,prize,Gear.Salvage.FLIGHT)
 			recorder.collect(gear,prize,gear.collect(prize))
 			loot_count += 1
 	if secret and victory:
@@ -531,7 +540,8 @@ func finish(success):
 	elif field.broken>0:
 		debrief = "%d ground targets destroyed    /    +%d scrap"%[field.broken,field.broken*10]
 	if vault.found:
-		debrief = "Vault unlocked    /    "+Vault.NAMES[sector]+"    /    Follow the gold ring"
+		var location = gear.arcade.gates.get_site("vault-"+str(sector)).location
+		debrief = "Vault unlocked    /    "+Vault.NAMES[sector]+"    /    "+location
 	if vault.active>=0:
 		debrief = vault.summary(self,success)
 	if story.active and victory:
@@ -772,7 +782,7 @@ func damage(amount,normal=Vector2.UP):
 func field_part(tier=-1):
 	random_drops += 1
 	var slot = gear.priority_slot if random_drops%3==0 else -1
-	return Gear.Affix.mark(gear.roll(slot,tier))
+	return Gear.Salvage.prepare(gear,Gear.Affix.mark(gear.roll(slot,tier)))
 
 func store_drop(item):
 	var kept = gear.collect(item)
@@ -899,7 +909,11 @@ func destroy(e):
 		sfx("blast",e.pos.x,clampf(1.13-e.radius*.004,.82,1.1))
 	if e.kind!="specialist" and (e.elite or e.kind=="officer" or kills == 1 or randf()<.052):
 		var chance = [0.025,0.06,0.13,0.21][difficulty]
-		var item = gear.graft(randi_range(0,9)) if e.elite and randf()<chance else field_part(3 if e.boss else 2 if e.elite or e.kind=="officer" else -1)
+		var item
+		if e.elite and randf()<chance:
+			item = Gear.Salvage.prepare(gear,gear.graft(randi_range(0,9)),Gear.Salvage.OFFICER)
+		else:
+			item = field_part(3 if e.boss else 2 if e.elite or e.kind=="officer" else -1)
 		drops.append({"pos":e.pos,"item":item})
 	if kills%10==0 and not e.boss and (difficulty==0 or kills%40!=0):
 		drops.append({"pos":e.pos+Vector2(37,0),"power":"repair" if kills%20==0 else "boost"})

@@ -164,6 +164,9 @@ func leave(inspect=false):
 		game.bay = int(game.selected>=Gear.RESERVE)
 	marked.clear()
 	hide()
+	if game.trip.state==game.trip.State.STORAGE:
+		game.trip.close_storage(inspect and not display.is_empty())
+		return
 	game.sfx("equip")
 
 func change_filter(hand,delta):

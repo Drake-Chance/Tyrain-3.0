@@ -5,6 +5,7 @@ const Port = preload("res://ui/explore_fx_port.gd")
 const Gate = preload("res://ui/explore_fx_gate.gd")
 const Combat = preload("res://ui/explore_fx_combat.gd")
 const Hits = preload("res://ui/explore_fx_hits.gd")
+const Space = preload("res://ui/explore_fx_space.gd")
 const ATLAS = "res://assets/freeport.png"
 const Deck = preload("res://ui/explore_fx_deck.gd")
 const CROPS = [Rect2(6,4,613,567),Rect2(620,121,634,325),Rect2(13,574,609,653),Rect2(624,573,630,626)]
@@ -17,16 +18,17 @@ static func prepare(c,area):
 	c.hero.trail.clear()
 	var images = [ATLAS,"res://sky.png",c.SCENERY]
 	if area==Sector.PORT:
-		images.append(Port.Freight.ART)
+		images.append_array([Port.Freight.ART,c.TERRAIN[0]])
 	else:
 		images.append_array([c.FLEET,c.MUNITIONS,c.STRUCTURES,Hits.Burns.ATLAS])
 		if area in [Sector.CINDER,Sector.MERCY,Sector.COURT]:
-			images.append(Deck.DECK)
+			images.append_array([Deck.DECK,Deck.Rooms.PITS[area]])
 		if area in [Sector.CINDER,Sector.MERCY,Sector.COURT,Sector.DRIFT]:
 			images.append(Deck.LIVES)
 		for site in c.gear.arcade.gates.catalog():
 			if site.area==area:
 				images.append(Gate.destination(c,site))
+	Space.prepare(c,area,images)
 	c.Textures.request(images)
 
 static func sprite(c,i,p,width,tint=Color.WHITE):
@@ -40,47 +42,11 @@ static func background(c,area):
 	var quiet = c.options.values.reduced_motion
 	var t = 0.0 if quiet else c.clock
 	var travel = c.CENTER-c.offset()
-	var tint = Color("cfdffa") if area==Sector.PORT else Color("93dafa") if area==Sector.DRIFT else Color("ffa29a")
-	var shift = Vector2.ZERO if quiet else travel*.071
-	c.draw_texture_rect(c.Textures.fetch("res://sky.png"),Rect2(Vector2(-180,-112)-shift,Vector2(1800,1125)),false,tint)
-	c.box(0,0,1440,900,Color("04102855"))
-	if area==Sector.DRIFT:
-		c.halo(Vector2(315,246)-shift,487,Color("3864b945"))
-		c.halo(Vector2(1234,410)-shift,503,Color("25698b4d"))
-	elif area==Sector.REACH:
-		c.halo(Vector2(1112,450)-shift,578,Color("ef462e4f"))
-		c.halo(Vector2(390,250)-shift,550,Color("a1348740"))
-	# A distant, moving starfield and close pinpricks of ice moving opposite
-	# our velocity give the player two distinct speed cues in open space.
-	var blur = Vector2.ZERO if quiet or not area else c.run.speed*.012
-	for i in 154:
-		var depth = .12+.084*(i%9)
-		var p = Vector2(i*117.03+17*(i%13),i*272.8+i%7*73)-travel*(1 if quiet else depth)
-		p = p.posmodv(Vector2(1470,930))-Vector2(15,15)
-		var amount = .42+depth*.28+.12*sin(i+t*1.63)
-		var color = Color(tint.lerp(c.ICE,depth),amount)
-		if not quiet and blur.length_squared()>2:
-			c.draw_line(p,p-blur*depth,color,1+depth,true)
-		else:
-			c.draw_circle(p,.62+depth,color)
-		if i%13==0:
-			c.halo(p,13,Color(tint,.5*amount))
-			c.draw_line(p-Vector2(4,0),p+Vector2(4,0),Color(c.ICE,.54*amount),1,true)
-			c.draw_line(p-Vector2(0,4),p+Vector2(0,4),Color(c.ICE,.54*amount),1,true)
+	if c.run.map.inside() and Rect2(c.run.map.bounds.position+c.offset(),c.run.map.bounds.size).encloses(Rect2(0,0,1440,900)):
+		return
+	Space.atmosphere(c,area,t,travel,quiet)
 	if not area:
 		Port.dock(c,t)
-		return
-	for i in 38:
-		var k = .24+(i%6)*.109
-		var point = Vector2((i*1493)%4400-2200,(i*521)%2460-1230)
-		point += c.CENTER-travel*(1 if quiet else .39+k*.61)
-		if SCREEN.has_point(point):
-			var spin = i*7.1+t*.014*(i%5-2)
-			var zone = 0 if area==Sector.DRIFT else 1
-			c.rock(point,k,spin,zone)
-			for j in (i%4):
-				var unit = Vector2.from_angle(i*.82+j*.42)
-				c.rock(point+unit*(k*154+j*12),k*(.26-.08*j),spin*1.7+j,zone)
 
 static func site_rect(c,site):
 	if site.kind=="service":
@@ -233,6 +199,16 @@ static func paint(c):
 			Gate.beacon(c,p+d)
 	for site in map.sites:
 		paint_site(c,site)
+	c.lantern.paint(c)
+	var fixtures
+	var hint
+	if c.run.scenery:
+		var layer = c.get_node_or_null(Space.NAME)
+		if layer:
+			fixtures = layer.fixtures
+			hint = fixtures.floor_pass(c,d)
 	course(c,d)
 	Hits.paint(c,d)
+	if fixtures:
+		fixtures.active_pass(c,d,hint)
 	Combat.paint(c,d)

@@ -2,7 +2,7 @@ extends Node2D
 
 # The same pilot owns both flights. Keep the current sector alive while its
 # pilot is in the fitting bay or on the other side of a gate.
-enum State { IDLE, OUTFIT, SORTIE }
+enum State { IDLE, OUTFIT, SORTIE, OPTIONS, STORAGE }
 const CENTER = Vector2(720,450)
 const TRANSIT = .48
 
@@ -14,6 +14,7 @@ var rank = 0
 var sample = 0
 var return_page = ""
 var return_selection = 0
+var return_wing = false
 var transit = 0.0
 var inbound = false
 
@@ -25,8 +26,36 @@ func _ready():
 func active():
 	return state!=State.IDLE
 
+func options():
+	if active() or not a.visible or a.hud.panel!="pause":
+		return
+	return_page = "pause"
+	suspend_world(State.OPTIONS)
+	g.front.open(g.Frontend.Page.OPTIONS,true)
+	g.sfx("equip")
+
+func storage():
+	if active() or not a.visible or a.hud.panel!="stash" or a.run.map.area!=0:
+		return
+	return_page = "stash"
+	return_selection = a.hud.selected
+	return_wing = a.hud.right_wing
+	suspend_world(State.STORAGE)
+	g.choose_bay(int(return_selection>=32))
+	g.selected = a.hud.address(return_selection)
+	g.refit.begin(g)
+	g.storage.open()
+
+func close_storage(inspect):
+	if state!=State.STORAGE:
+		return
+	if inspect:
+		return_selection = g.selected if g.selected<32 else g.selected-g.gear.RESERVE+32
+	resume()
+
 func inspect(marker):
 	site = marker
+	a.hud.chart.bearing.lead.arrived(a,marker)
 	sample = g.gauntlet.sample if site.route=="gauntlet" else g.hive.sample if site.route=="hive" else 0
 	rank = 0
 	a.hud.open("gate")
@@ -51,6 +80,7 @@ func adjust(direction):
 func suspend_world(next):
 	state = next
 	a.stop()
+	a.ambience.stop()
 	a.hide()
 	g.front.hide()
 	g.release_controls()
@@ -67,6 +97,7 @@ func outfit():
 		return
 	return_page = a.hud.panel
 	return_selection = a.hud.selected
+	return_wing = a.hud.right_wing
 	suspend_world(State.OUTFIT)
 	g.dock = true
 	g.refresh()
@@ -126,7 +157,6 @@ func resume():
 		run.blink = 0
 		run.dash_trace.clear()
 		a.scan(true)
-		run.tell(run.record.gates.trail(g.gear,site,g.field.discovered) if g.victory or g.field.discovered or g.vault.found else "Back in "+a.Sector.NAMES[run.map.area]+"    /    Gate available to retry")
 		a.hud.open("")
 		g.sfx("dash")
 		cross(true)
@@ -134,13 +164,28 @@ func resume():
 		a.hud.open(return_page)
 		if return_page=="stash":
 			a.hud.selected = return_selection
+			a.hud.right_wing = return_wing
 		g.sfx("equip")
 	a.show()
 	a.score(a.track)
+	a.ambience.enter(run.map.area)
+	if sortie:
+		a.radio.left = 0
+		var call = a.lantern.returned(a,site,g.victory)
+		# Give a first distress call the channel to itself. Gate clues stay
+		# on the gate card, including any signal just found during the flight.
+		if call!="":
+			run.notice_time = 0
+			a.radio.call_in(a,call)
+		elif g.victory or g.field.discovered or g.vault.found:
+			run.tell(run.record.gates.trail(g.gear,site,g.field.discovered))
+		else:
+			run.tell("Back in "+a.Sector.NAMES[run.map.area]+"    /    Gate available to retry")
 	a.sync()
 	g.persist()
 
 func cross(back):
+	a.ambience.transit(back)
 	inbound = back
 	transit = TRANSIT
 	set_process(true)

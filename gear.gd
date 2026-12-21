@@ -6,6 +6,7 @@ const Signature = preload("res://world/trophies.gd")
 const Tune = preload("res://world/tuning.gd")
 const Core = preload("res://world/cores.gd")
 const Rogue = preload("res://world/rogue.gd")
+const Salvage = preload("res://world/salvage.gd")
 var arcade = Rogue.new()
 var core = -1
 var cores = [false,false,false,false,false,false]
@@ -72,6 +73,9 @@ var maps = [false,false,false]
 var vaults = [false,false,false]
 var badges = [0,0,0]
 var pending_rewards = []
+# Session-only notifications. Keep references to the actual rolls so a sort,
+# a duplicate model or a reward delivered into a sold slot can't move a badge.
+var recent = []
 var priority_slot = -1
 var auto_salvage = 0
 
@@ -248,8 +252,7 @@ func price(item):
 	return (item.tier + 1) * 12 + (item.level - 1) * 5
 
 func upgrade_cost(item):
-	var advanced = maxi(0,item.level-4)
-	return item.level*30+advanced*advanced*10
+	return Salvage.upgrade_cost(item)
 
 func upgrade(item):
 	if item.level >= MAX_LEVEL or scrap < upgrade_cost(item):
@@ -301,7 +304,17 @@ func at(index):
 		return reserve[index-RESERVE]
 	return cargo[index] if index < CAPACITY else equipped[index-CAPACITY]
 
+func acknowledge(item):
+	if not item:
+		return
+	for i in recent.size():
+		if is_same(recent[i],item):
+			recent.remove_at(i)
+			return
+
 func put(index, item):
+	if recent and not is_same(at(index),item):
+		acknowledge(at(index))
 	if index>=SUPPORT:
 		supports[index-SUPPORT] = item
 	elif index>=RESERVE:
@@ -323,7 +336,9 @@ func deliver_rewards():
 		var index = free_slot()
 		if index<0:
 			return
-		put(index,pending_rewards.pop_front())
+		var item = pending_rewards.pop_front()
+		put(index,item)
+		recent.push_front(item)
 
 func priority(item):
 	return item.slot==priority_slot
@@ -340,6 +355,7 @@ func collect(item):
 		scrap += price(item)
 		return false
 	put(index,item)
+	recent.push_front(item)
 	return true
 
 func move_item(src, dst):
@@ -526,6 +542,7 @@ func restore(path):
 		support_kit()
 	cargo = data.cargo
 	reserve = stored
+	recent.clear()
 	deliver_rewards()
 	scrap = int(data.get("scrap",0))
 	spores = int(data.get("spores",0))

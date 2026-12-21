@@ -1,4 +1,4 @@
-# Tyrain 3.0 · Windows Playtest 69
+# Tyrain 3.0 · Windows Playtest 70
 
 **[Download for Windows x64](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/playtests/windows/Tyrain-Windows-x64.zip)** · [Releases](https://github.com/Drake-Chance/Tyrain-3.0/releases) · [Exploration study](docs/exploration-study.md) · [Music kit](https://github.com/Drake-Chance/Tyrain-3.0/raw/refs/heads/main/docs/gallery/Tyrain-Music-Kit.zip)
 
@@ -19,13 +19,14 @@ You pulled the survivors of the Lantern convoy from the wreckage. The Ministry p
 3. Click the gold stargate ahead to approach it and inspect The Rift. Read the reward and flight time, try Flight school on a loaner ship or cross with your own ship. Going straight for the freighters is also a valid start.
 4. Open **Tab** to see your current objective and chart a course. Fly to either freighter to begin investigating the warrant.
 
-**Fresh start in Playtest 69.** This build starts a new pilot in `explore-v1.json`. Older pilots and their backups stay untouched. Continue returns you to Breakwater with your equipment, contracts, losses, case progress and discovered gates. Your audio, display, controls and difficulty settings carry over. On Windows, saves live in `%APPDATA%\Godot\app_userdata\Tyrain 3.0`.
+**Saves** carry forward from Playtest 69. Coming from Playtest 68 or earlier starts a new pilot in `explore-v1.json` and preserves the previous files. Continue returns you to Breakwater with your equipment, contracts, losses, rescues, case progress and discovered gates. Your audio, display, control and difficulty settings carry over. Windows saves live in `%APPDATA%\Godot\app_userdata\Tyrain 3.0`.
 
 ## Stargates
 
 Gold diamonds mark open stargates, coral marks a lock and green marks a victory. Approach a signal to add it to your chart. Bulkheads can block the scan. You can fly past the gate now and come back later. Hover over a charted signal to see its time and reward. Click a name or marker to plot your approach.
 
 * **At the gate** use **O** to outfit your ship, **F2** for Flight school or **Enter** to cross. Use left and right to adjust a blockade’s Overrun rank or choose a living part at the Hive and Gauntlet.
+* **At a lock** choose **Track lead** with **L** or gamepad **Y**. Follow the bearing to the missing requirement, through the next waypoint or freighter and back to the original gate. Selecting another pin replaces this lead. Tracking lasts until you return to the title or change warrants.
 * **Through the gate** the terrain scrolls forward automatically. Move the mouse to steer, right-click to pulse and use Shift to dash. **I** pauses for a refit. Your hired pilot waits at the entrance.
 * **Coming back** press **Enter** after a win or loss to return to the same place in Explore. Your crew, enemies and damage from free flight are preserved. Drops, experience and unlocks come back with you. To withdraw, pause with **Esc**, select **End flight** and confirm.
 
@@ -48,7 +49,7 @@ Follow Jade’s ferry through the three escorts in order. Iona leads to Red Mesa
 
 ### Your first trip
 
-1. Accept the case for a one-time **160 scrap** advance. In Breakwater, click a service, press its number, or fly close and press **E**. Try **1 → Enter** on a fresh pilot to fit the Twin lance. Press **Esc** to close a panel.
+1. Accept [Jade’s offer](docs/gallery/warrant.png) for a one-time **160 scrap** advance. In Breakwater, click a service, press its number, or fly close and press **E**. Try **1 → Enter** on a fresh pilot to fit the Twin lance. Press **Esc** to close a panel.
 2. Open **4** for [Mercenaries](docs/gallery/mercenaries.png). Rook fires a fast twin cannon, Kit repairs your hull in battle and Nox fires heavy volleys. **Each has one life per pilot profile.** Hire one at a time. Select your wingmate again to leave them safely in port or call them back for free. If killed, they stay dead through reloads and new warrants. You can hire a surviving pilot or finish solo.
 3. Press **5 → Enter** to reach Picket Drift. Use the gold stargate or open **Tab** and click either freighter to approach and board. Movement cancels the course. You can also steer toward any entrance and press **E** nearby.
 4. Hunt the named officer for the bridge key. Fly through the east bulkhead and defeat the boss. Check the side holds for lockers and green detention pods. Defeat the jailer, then open the pod to rescue a witness. The three witnesses aboard Cinder Maru, Blue Mercy and High Court award a living part for your priority slot, or a Fang bloom if none is set.
@@ -61,16 +62,31 @@ Follow Jade’s ferry through the three escorts in order. Iona leads to Red Mesa
 | Shift, Q | Dash through danger or clear nearby rounds with a pulse. Kills shorten the pulse cooldown. |
 | C | Order your wingmate into cover or back on attack. In cover, your pilot shares shields with them and a pulse repairs 16 wing hull. |
 | E, Enter | Board a ship, take a gate or open nearby cargo. |
-| Tab | Pause for the area map and case file. Click an accessible point to fly there. |
+| Tab | Pause for the area map and case file. Click to fly, or right-click a marker to pin it for manual navigation. Use arrows and **Q** or D-pad and **X** to pin. Click the bearing at the screen edge to take its route. |
 | I | Open both bays, compare and equip gear. Use **O** here for full outfitting. Select a sidekick and use Q to switch wings. |
 | T | Return to port. Taking damage interrupts the jump. Use the marked waypoint to return to that spot during the session. |
-| Esc | Pause, resume or save and exit. **H** while paused in port changes difficulty. |
+| F | Toggle automatic fire. On a controller use the right stick to aim and fire independently, or hold RT to shoot at nearby threats. |
+| Esc | Pause, resume or save and exit. **S** or gamepad **X** opens Settings. **H** or gamepad **Y** while paused in port changes difficulty. |
+
+### Distress calls and freighter hazards
+
+Clear a stargate flight in each of the first three regions. Follow the [green rescue cue](docs/gallery/after-rift.png) after returning, or come back later. Each checkpoint saves as you reach it. Returning from a past playtest with a victory in the region also unlocks its call. Hover over a rescued ship at Breakwater to review its permanent benefit.
+
+| Region | Rescue | Benefit |
+| --- | --- | --- |
+| Picket Drift | Fly through the three escape pods west of the Rift. | Dash recharges 12% sooner. |
+| Cinder Maru | Stay inside the tug’s ring while slipping clear of the orange cutting beam three times. | Pulse recharges 15% sooner. |
+| Blue Mercy | Meet the medical shuttle in the east passage. Lead it south inside its ring. | Your hull and surviving wingmate recover between fights. |
+
+Aim at a fuel cell to chain an explosion through a patrol. Break a green repair unit and stay inside the cloud to restore damaged hulls and shields. Shoot a sentry while its beam locks, or pulse nearby. Bulkheads block the effects. Repeat warrants rearrange the passages while preserving rescue progress and the bridge seal.
 
 ### Breakwater services
 
-* **1 · Stash** uses your pilot’s reserve. **T** transfers the selected part, **Enter** equips it and **X** twice sells it in town. Saved, pinned and socketed parts are protected.
+* **1 · Stash** shows green corners on unreviewed drops from this session. **N** or controller **LT** inspects the next find, rarest first. **T** transfers the selected part, **Enter** equips it and **X** twice sells it in town. Saved, pinned and socketed parts are protected. In port, **L** opens Manage for sorting and bulk salvage. Press **L** again there to set loot rules.
 * **2 · [Outfitter](docs/gallery/arcade-shop.png)** sells exact parts. **3 · Gamble** lets you choose a slot and roll a random model and stats for scrap. Odds are 45% common, 35% rare, 16% epic and 4% legendary. Both shops show the current price and require free storage.
 * **4 · Mercenaries** manages the roster. **5 · Waypoints** jumps to previously visited areas. **6 · Case file** shows objectives, witnesses and progress.
+
+The outfitter and stash compare actual ship totals, including model tuning, fitted chips and set bonuses. Choose a wing with **Q** before buying a sidekick. After a purchase press **I** or gamepad **Y** to select that exact part, even if it went straight to reserve.
 
 Press **O** at port, in your inventory or at a gate for full outfitting. Press **Enter** to return to where you were. Explore and scrolling battles share your airframe, gear, part XP, scrap and stash. Each uses its own flight model and cooldowns. Manual sidekick commands and six-chip specials are available during gate flights.
 
@@ -108,6 +124,8 @@ Your first graduation earns 90 scrap. The course keeps your own equipment, inven
 Eleven mounts control main fire, homing missiles, targeting, reactor output, shields, hull, thrust, collection, two sidekicks and a rear turret. The cargo bay starts with one spare Twin lance. When its 32 slots fill up, another 32 slots open in reserve. You can switch between bays at any time while outfitting. Damage is the base value before the weapon's shot multiplier. A backup gun works if the main mount is empty. Missiles require a launcher.
 
 Each part rolls a primary stat. Rare parts add a random bonus, epic parts get two, and legendary parts also have a perk specific to their mount. Defeating the flagship guarantees a legendary. In gate flights each equipped part gains 3 XP for a light ship, 8 for a heavy, rail ship, guard or bomber, 12 for a flagship weapon, 30 for an interceptor and 60 for a flagship. A part keeps its level and XP when moved. Levels improve its primary stat up to level 10. Main gun and missile patterns improve at levels 4, 7 and 10. These milestones take 240, 920 and 4,270 total XP respectively.
+
+Epic and legendary gun drops can keep the level 4 or 7 firing pattern your current mount has earned. Ship XP still levels fitted gear in combat. The last three upgrades cost 550, 950 and 1,400 scrap if you choose to pay instead.
 
 Spend scrap to buy the next level or select Salvage twice to recycle unwanted cargo. Use **Pin** to protect your favorites. Parts in saved loadouts and parts with fitted chips also have salvage protection. **Sort** puts pins first and groups by mount, rarity and level. **Salvage common** previews the total, then recycles unprotected common parts in the current bay on confirmation. When both bays are full, new legendary and socketed pickups wait for the next free slot. Other overflow converts to scrap. Parts that drift off screen are lost. Drops still on screen at the end of a flight are recovered.
 
@@ -162,7 +180,7 @@ In **Ship outfitting**, press **Q**, or open **Builds** and click **Set planner*
 * Press **R** or **X** to fly the proposal for free while docked. Return with **Esc** or **Start**. Press **Enter** or **A** twice to fit the real parts. **Esc** or **B** cancels confirmation.
 * You keep the same airframe and flight core. Fitting moves your old parts to storage. Existing saved ships still reference their original equipment.
 
-A fresh pilot can try this immediately. Press **Q**, then **2** to see the Kiln build made from six spare parts. Keep a favorite mount and see how the set bonuses and handling change.
+Press **Q**, then **2** to see which Kiln pieces you already own. Keep a favorite mount and see how the set bonuses and handling change as you collect parts.
 
 ### See where your bonuses come from
 
@@ -396,7 +414,7 @@ In **Ship outfitting**, hover over cargo to preview a swap. The brackets show wh
 * **E** or **A** fits a stored part. To build a missing model, confirm a second time. A mechanical blueprint costs 180 scrap. The previous part goes to storage. Each blueprint displays the exact stats you’ll get.
 * **R** or **X** tries the preview in the firing range. For an all-alien trial, press **Tab** or **Y** first. **Esc** or **Start** returns you to the preview. You keep your original ship, currency and inventory. Trials and paid builds are available between flights.
 * Living equipment can drop from an interceptor or flagship. The chance per elite is 2.5%, 6%, 13% or 21% from Cadet through Ace. Living parts start pinned. You can also grow one for **4 spores and 240 scrap**. Each victory awards 1 spore on Cadet or Pilot, 2 on Veteran or 3 on Ace. A secret mission awards an extra spore.
-* More living parts change the color of the hull and spread veins across the wings. They work with all four airframes, chips, item XP and saved loadouts. Earlier pilot saves load directly. Playtest 18 and later import older equipment and spores on first launch.
+* More living parts change the color of the hull and spread veins across the wings. They work with all four airframes, chips, item XP and saved loadouts. Explore pilots keep living gear and spores across updates starting with Playtest 69.
 
 Targeting, reactor, shield, hull, thrusters and collector models have different tradeoffs. A Titan shell adds 55 hull and costs 68 speed. Carbon weave adds 70 speed and costs 30 hull. Check the bonuses before replacing a matching piece.
 
@@ -699,7 +717,7 @@ These details follow the actual terrain in regular flights, secret raids and sto
 
 Your forward guns can hit structures on the ground. Guided missiles pursue aircraft. Destroy a turquoise crate for equipment, a twin cannon for repairs or a red tank for an explosion that can catch other tanks and aircraft. Each target yields 10 scrap and 500 points. You can fly safely over the structures.
 
-Look for an encrypted signal as you descend. Each of the three sectors hides a separate 78-second mission. Once you reveal a mission it stays available, even after a defeat. After returning to Explore, follow the location hint to the covert stargate. Destroy the highlighted targets and survive until extraction for a level 4 legendary part and 120 scrap. Secret missions have their own records.
+Look for an encrypted signal as you descend. Each of the three sectors hides a separate 78-second mission. Once you reveal a mission it stays available, even after a defeat. After returning to Explore, follow the location hint to the covert stargate. Destroy the highlighted targets and survive until extraction for a legendary part of at least level 4 and 120 scrap. Secret missions have their own records.
 
 <details>
 <summary>Reveal the first location</summary>
@@ -939,6 +957,16 @@ godot --headless --script tests/expedition.gd
 godot --headless --script tests/stargates.gd
 godot --headless --script tests/explore_title.gd
 godot --headless --script tests/explore_combat.gd
+godot --headless --script tests/explore_piloting.gd
+godot --headless --script tests/explore_bearing.gd
+godot --headless --script tests/gate_lead.gd
+godot --headless --script tests/lantern.gd
+godot --headless --script tests/explore_decks.gd
+godot --headless --script tests/explore_environment.gd
+godot --headless --script tests/explore_fit.gd
+godot --headless --script tests/explore_salvage.gd
+godot --headless --script tests/explore_inventory.gd
+godot --audio-driver Dummy --script tests/explore_audio.gd
 python3 tests/explore_profile.py
 python3 tests/package_windows.py
 godot
@@ -957,6 +985,8 @@ Run `godot --headless --script tests/balance.gd -- 1` with sector 1, 2 or 3 to c
 To regenerate the four 13-pose airframe sheets from the 3D models, run `godot --script tools/poses.gd` with a display, then `godot --headless --import`. The checked-in sheets let players fly without rendering the 3D models at startup. `godot --script tests/controls.gd` captures customized controls and training prompts. `godot --audio-driver Dummy --script tests/performance.gd` measures the time from script startup to first draw and 180 gameplay frames. Use the same display size, graphics driver and machine load for comparisons.
 
 The included art and music are ready to use. The title illustration, sector paintings, landscapes, character portraits, spacecraft, explosion frames and structure sprites are original AI-generated art. For the procedural backdrops, tools/sky.py and tools/worlds.py use Python, NumPy, Pillow and SciPy. The 16 music cues and 58 effects are already rendered. To reproduce them with NumPy, SciPy and FFmpeg, run `python3 tools/score.py`, `python3 tools/frontier.py`, `python3 tools/raids.py`, `python3 tools/hive.py`, `python3 tools/effects.py` and `python3 tools/signals.py`. Use `python3 tests/audio.py` to decode and check levels and loop boundaries. The earlier single-loop composition remains in tools/soundtrack.py.
+
+Explore adds 19 original sound clips. Use `python3 tools/explore_audio.py` with NumPy and FFmpeg to regenerate them. The audio test above uses a display and Godot’s stereo mixer. The freighter distress signal follows the nearest missing log and stops once both are recovered.
 
 Install matching Godot export templates before building releases.
 

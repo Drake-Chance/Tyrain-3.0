@@ -104,3 +104,25 @@ Use Godot 4.7.2 with a fresh profile for each trial at [Playtest 68](https://git
 Navigate to the named objective, pulse when ready within 300 units of an enemy, take no evasive action and retry immediately on defeat. Include retry flight time and skip menu time. Time an engagement from the first engaged frame through defeat, including retries.
 
 The separate scrolling test steers and evades hazards using the existing sector script. For the combined route, take the Twin lance and Rook to the first wreck in each seed and order, then fly The Rift without refitting. To compare kits, initialize gear with `initial(false)` for the single spare. These pilots already know the way. Measuring discovery time requires a human playtest.
+
+## Does a good first flight spoil the next drop?
+
+The first playtest with a shared pilot made this easy to measure. A Twin lance could reach level 7 during The Rift. A player returning to Picket Drift then had two problems. Early loot could cost a firing pattern, and a single flight paid enough to buy the last three levels of the equipped gun. There was little reason to switch.
+
+Playtest 70 [scales incoming rewards](../world/salvage.gd) to the appropriate mount. Epic and legendary guns and racks can keep the level 4 or 7 pattern. The last pattern still takes investment. Advancing a level 7 mount to 10 with scrap costs 550, 950 and 1,400 for the three steps. The pilots in this trial came back from The Rift with 1,389–1,469 scrap. Even selling all the eligible parts from that flight left them short of the full 2,900.
+
+We tested the reward change in isolation against Playtest 69 on Pilot difficulty. Five seeds (727, 1433, 9771, 3571, 8191) each ran five ship choices twice through the warrant. They used the original gun, the spare Twin lance, the Twin with an early Rift clear, the same route with Crosswind equipped or an immediate paid gun upgrade. The route used the in-game menus, flew to Cinder Maru first, returned to port for repairs after each log and took Crown Reach to High Court. The table excludes the paid gun trial to isolate the effect on drops.
+
+| Incoming equipment | Higher base power before | Higher base power after | Fitted primary stat improves before | Fitted primary stat improves after |
+| --- | ---: | ---: | ---: | ---: |
+| First warrant with either starter gun | 94/226 | 97/226 | 105/226 | 106/226 |
+| First warrant after The Rift | 11/252 | 66/270 | 62/252 | 95/270 |
+| Second warrant after The Rift | 13/211 | 50/184 | 63/211 | 79/184 |
+
+Each count includes drops stored or awaiting delivery. Forced sales are excluded. Equipping a stronger Crosswind changes the route and drop count, so we also replayed all 252 first-warrant drops against the same ship states and found 66 base power increases. All 34 epic or legendary main guns and racks in the original two-warrant sample cost at least one firing rank. None did in the revised sample. The fitted comparison includes model tuning, sets and chips and uses mount power for the wings and rear gun. An increase in one number can still mean losing a useful pattern or ability. The [comparison tests](../tests/explore_fit.gd) perform the real swap to verify what the shop and stash predict.
+
+## How much of a warrant repeats?
+
+Across 15 scripted pairs on the same five seeds, the second warrant repeated 10 of 20 crossings seen on the first, down from 14 of 18 on Playtest 69. Each direction counts once per ship. All 30 revised warrants reached the end without the pilot getting stuck at a waypoint. These are simulated routes through known objectives. A human looking for hidden entrances or reading transmissions will take a different route.
+
+The [deck test](../tests/explore_decks.gd) follows paths to every room, fixture and gate before and after each officer falls. It also checks a fresh load of the same save. In the first 128 warrants we counted 104 layouts for Cinder Maru, 117 for Blue Mercy and 65 for High Court. High Court deliberately alternates four paths to Pryce so the main pursuit changes along with the side holds.

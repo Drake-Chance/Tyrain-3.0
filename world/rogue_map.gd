@@ -75,9 +75,73 @@ func boss():
 func jailer():
 	return "%d/jailer"%area
 
-# Each column has an open spine. Adjacent columns join at one or more
-# bulkheads. Room centers and aligned doorways make a navigation graph
-# for point-and-click travel. Collision and both maps use these same walls.
+# The two digit room labels follow the nav graph
+#    0   1   2   3  |  4
+#    5   6   7   8  |  9   ← bridge
+#   10  11  12  13  | 14
+# Never change the original chart or move the sealed bridge. Subsequent
+# warrants close a mix of hatches around a different pair of side loops.
+func refit_deck():
+	var required = []
+	var omit = []
+	var odd = state.cycle%2==1
+	match area:
+		CINDER:
+			# Pass the western gate. Alternate a north or south detour.
+			required = [Vector2i(5,6)]
+			omit = [Vector2i(0,5),Vector2i(5,10)] if odd else [Vector2i(0,1),Vector2i(10,11)]
+		MERCY:
+			# The first ward is by the southwest gate. Keep the ambulance
+			# passage clear even if its neighbors are closed.
+			required = [Vector2i(5,10),Vector2i(10,11),Vector2i(8,13)]
+			omit = [Vector2i(5,6)] if odd else [Vector2i(6,11)]
+			required.append(Vector2i(6,11) if odd else Vector2i(5,6))
+		COURT:
+			# Reach the atrium by the center, north or south aisle.
+			# The final approach to Pryce alternates between the east airlock
+			# and the upper corridor. Preserve direct access to the bridge.
+			required = [Vector2i(3,8)]
+			match state.cycle%4:
+				1:
+					required.append_array([Vector2i(5,6),Vector2i(6,7),Vector2i(7,8)])
+					omit = [Vector2i(0,5),Vector2i(1,6)]
+				2:
+					required.append_array([Vector2i(0,5),Vector2i(0,1),Vector2i(1,6),Vector2i(6,7),Vector2i(2,7),Vector2i(2,3)])
+					omit = [Vector2i(5,6),Vector2i(5,10),Vector2i(1,2),Vector2i(7,8)]
+				3:
+					required.append_array([Vector2i(5,10),Vector2i(10,11),Vector2i(11,12),Vector2i(7,12),Vector2i(7,8)])
+					omit = [Vector2i(0,5),Vector2i(5,6),Vector2i(6,11),Vector2i(12,13)]
+				_:
+					required.append_array([Vector2i(5,6),Vector2i(6,7),Vector2i(2,7),Vector2i(2,3)])
+					omit = [Vector2i(1,2),Vector2i(7,8)]
+	var pool = []
+	for i in 14:
+		if i%5==4:
+			continue
+		for step in [1,5]:
+			if (i%5==3 and step==1) or i+step>13:
+				continue
+			var link = Vector2i(i,i+step)
+			if link in omit:
+				continue
+			paths.connect_points(link.x,link.y)
+			if link not in required:
+				pool.append(link)
+	# Shuffle without disturbing combat rolls. Only remove a link if its
+	# ends still have a route between them. Keep one or two optional loops.
+	var rng = RandomNumberGenerator.new()
+	rng.seed = state.cycle*7919+area*109
+	var cut = 0
+	var count = 4+int(rng.randi()%2)-omit.size()
+	while pool and cut<count:
+		var link = pool.pop_at(rng.randi_range(0,pool.size()-1))
+		paths.disconnect_points(link.x,link.y)
+		if paths.get_id_path(link.x,link.y).is_empty():
+			paths.connect_points(link.x,link.y)
+		else:
+			cut += 1
+
+# Collision, route planning and both maps all use these same bulkheads.
 func layout():
 	walls.clear()
 	paths.clear()
@@ -89,25 +153,31 @@ func layout():
 		MERCY:[[0,2],[1,2],[0,1],[1]],
 		COURT:[[1,2],[0,1],[0,2],[1]]
 	}[area]
+	for id in 15:
+		paths.add_point(id,Vector2(id%5-2,id/5-1)*ROOM)
+	if state.cycle>0:
+		refit_deck()
 	for row in 3:
 		for col in 5:
 			var id = row*5+col
-			var p = Vector2(col-2,row-1)*ROOM
-			paths.add_point(id,p)
+			var p = paths.get_point_position(id)
 			if row>0:
-				paths.connect_points(id,id-5)
-				for dx in [-400,150]:
-					walls.append(Rect2(p+Vector2(dx,-342),Vector2(250,44)))
+				if state.cycle==0 or col==4:
+					paths.connect_points(id,id-5)
+				if paths.are_points_connected(id,id-5):
+					for dx in [-400,150]:
+						walls.append(Rect2(p+Vector2(dx,-342),Vector2(250,44)))
+				else:
+					walls.append(Rect2(p+Vector2(-400,-342),Vector2(800,44)))
 			if col==0:
 				continue
 			var top = p+Vector2(-424,-320)
-			# Alternate the bulkhead openings on successive warrants.
-			var side = 2-row if state.cycle%2 else row
-			if side in routes[col-1]:
-				for dy in [0,458]:
-					walls.append(Rect2(top+Vector2(0,dy),Vector2(48,182)))
+			if (state.cycle==0 and row in routes[col-1]) or (col==4 and row==1):
 				if col!=4 or not seal:
 					paths.connect_points(id,id-1)
+			if paths.are_points_connected(id,id-1) or (col==4 and row==1):
+				for dy in [0,458]:
+					walls.append(Rect2(top+Vector2(0,dy),Vector2(48,182)))
 			else:
 				walls.append(Rect2(top,Vector2(48,640)))
 	if seal:
@@ -191,6 +261,8 @@ func patrols():
 func objective():
 	if area==PORT:
 		return "Open Waypoints and launch into Picket Drift"
+	if state.evidence(2):
+		return "Broadcast sent    /    Return south to Breakwater" if area==DRIFT else "Broadcast sent    /    Return through the west exit"
 	if area==DRIFT:
 		if state.unlocked(REACH):
 			return "Take the north gate to Crown Reach"
